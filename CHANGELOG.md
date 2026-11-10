@@ -7,6 +7,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 ### Ny funksjonalitet
 
 - `Prosjektliste` viser områder som venter på prosjektoppsett. Områder brukeren eier som er opprettet for et prosjekt, men der oppsettet ikke er kjørt, vises først under `Mine prosjekter` med merket «Venter på oppsett» og knappen «Fullfør oppsett». Områdene hentes fra brukerens grupper i Microsoft Graph, så de vises før søkeindeksen kjenner dem, og krever ingen nye tilganger. Ny egenskap `Vis prosjekter som venter på oppsett (dager tilbake)` (standard 60, 0 slår av) [#1807](https://github.com/Puzzlepart/prosjektportalen365/pull/1807)
+- **Skjermede prosjekter.** Nytt prosjekttillegg, `Skjerming`, som kobles til malene som skal være skjermet. Et skjermet prosjekt lagrer statusrapporter (også utkast), øyeblikksbilder, prosjektegenskaper og arkiveringslogg på prosjektområdet i stedet for på porteføljeområdet, og får ingen rad i listen `Prosjekter`. Bare prosjektets medlemmer og en innsynsgruppe (standard `Porteføljeinnsyn`, med det nye omfanget «Skjermede lister» i `Tillatelseskonfigurasjon`) ser dataene, og porteføljen og programmene viser dem via søk. Eksisterende data flyttes ikke, skjerming kan ikke fjernes, og tidslinjeelementer kan ikke registreres på skjermede prosjekter. Se releasenotes for 1.16.0 for detaljer [#1806](https://github.com/Puzzlepart/prosjektportalen365/issues/1806)
 
 ### Forbedringer
 
