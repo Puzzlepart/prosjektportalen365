@@ -6,6 +6,8 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- `Prosjektliste` viser områder som venter på prosjektoppsett. Områder brukeren eier som er opprettet for et prosjekt, men der oppsettet ikke er kjørt, vises først under `Mine prosjekter` med merket «Venter på oppsett» og knappen «Fullfør oppsett». Områdene hentes fra brukerens grupper i Microsoft Graph, så de vises før søkeindeksen kjenner dem, og krever ingen nye tilganger. Ny egenskap `Vis prosjekter som venter på oppsett (dager tilbake)` (standard 60, 0 slår av)
+
 ### Forbedringer
 
 - `CleanupProsjektportalenInstall.ps1` beholder nå huben og prosjektområdene som standard. Skriptet fjerner appene (også installasjonen på huben), områdedesignene, site scriptene og søkekonfigurasjonen, og gir huben en ny forside med webdelen `Områder`, som viser områdene i huben. Prosjektområdene røres ikke, og termgruppen `Prosjektportalen` beholdes. Med den nye parameteren `-FullRemoval` slettes også prosjektområdene, huben og termgruppen, etter en tydelig advarsel og en bekreftelse der hubens adresse må skrives inn
