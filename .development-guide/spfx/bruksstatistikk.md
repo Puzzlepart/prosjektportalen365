@@ -51,9 +51,19 @@ Alle avsendere går gjennom den samme porten, også malpakkekatalogen: `resolveT
 ### Telle en feil (nivå 3)
 
 - Tell en last- eller lagringsfeil som komponenten selv håndterer og viser, én gang, i `catch`-blokken som håndterer den: `telemetry.trackError(error)`.
-- Feilen telles på koden sin (`errorCodeFrom`) og HTTP-statusen, aldri på meldingen. En melding kan inneholde navn og adresser, og den forlater aldri tenanten.
+- Feilen telles på koden sin (`errorCodeFrom`) og HTTP-statusen, aldri på meldingen. En melding kan inneholde navn og adresser. Opp til nivå 3 leses den aldri, og den forlater aldri tenanten.
 - Kaster koden en ny feil med en generell tekst, skal den ta med den opprinnelige: `errorWithCause(tekst, error)`, eller `errorWithStatus(tekst, status)` når bare statusen er kjent. `errorCodeFrom` følger `cause`.
 - Tell ikke validering, avbrutte dialoger, feil som svelges fordi funksjonen er valgfri, eller et avslag som er villet. Et eksempel på det siste: en bruker i «Minimum lesetilganger på hub» får ikke lese Prosjekter.
+
+### Diagnostiske rapporter (nivå 4)
+
+- Nivå 4 er av i utgivelsen til de juridiske avklaringene er signert (`TELEMETRY_DIAGNOSTICS_ENABLED` i `contract.ts`). Til da er verdien `4` ugyldig, og porten lukkes. Planen er `docs/plans/usage-logging-level-4.md`.
+- På nivå 4 tar `trackError` feilen med i en rapport og gir tilbake referansekoden, de åtte første tegnene i rapportens id, som brukeren kan oppgi. Ellers gir den `undefined`.
+- Den som teller en kode (`render_failed`, `provisioning_failed`), sender feilen i tredje argument: `trackError(alias, 'render_failed', { error, componentStack })`. Prosjektoppsettet sender motorens advarsler og feil som `log`, og loggen tas bare med fra `ProjectSetup`.
+- Bare `diagnostics.ts` leser en feils navn, melding, stack og årsaker, og bare når porten har sagt nivå 4. En feil som fanges før porten har svart, holdes ulest til svaret kommer. Alle tekster skrubbes og kortes etter kontraktens regler (`scrub.ts`), og Assist skrubber dem igjen.
+- En sidelasting rapporterer hver feil én gang og høyst ti feil, med en tilfeldig `pageId` som bare finnes i minnet. Rapporten tar med brukerens hendelser fra de ti siste minuttene, sidens kontekst fra SharePoint (rolleklasse, språk, tidssone, Teams) og en grov beskrivelse av nettleseren. Aldri hvem brukeren er.
+- En rapport som ikke får plass ved siden av tellerne, går i en batch for seg, og kortes ned om den ikke får plass der heller. Svarer Assist `202`, har den lagret tellerne og forkastet rapportene, og siden sender ingen flere.
+- I en test slås nivå 4 på ved å mocke kontrakten før importene: `jest.mock('pp365-shared-library/lib/telemetry/contract', () => ({ ...jest.requireActual('pp365-shared-library/lib/telemetry/contract'), TELEMETRY_DIAGNOSTICS_ENABLED: true }))`.
 
 ### Legge til en hendelse
 
@@ -66,7 +76,7 @@ Et nytt felt i batchen er en større endring. Det må inn i begge kontraktene, g
 
 ### Lagring og personvern i koden
 
-- Telemetri skriver ingenting til cookies, localStorage, sessionStorage, IndexedDB eller Cache API, og lagrer ingen identifikator. Den leser bare flagget `PP_DISABLE_TELEMETRY`. Tellerne ligger i minnet, på `window.__pp365UsageV1`, som alle buntene deler.
+- Telemetri skriver ingenting til cookies, localStorage, sessionStorage, IndexedDB eller Cache API, og lagrer ingen identifikator. Den leser bare flagget `PP_DISABLE_TELEMETRY`. Tellerne ligger i minnet, på `window.__pp365UsageV2`, som alle buntene deler.
 - Batchen sendes med `fetch` som `text/plain`, med `keepalive`, `credentials: 'omit'` og `referrerPolicy: 'no-referrer'`, aldri med `sendBeacon`.
 
 ### Teste

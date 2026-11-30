@@ -88,6 +88,12 @@ export const TELEMETRY_DIAGNOSTICS_LEVEL = 4
  */
 export const TELEMETRY_DIAGNOSTICS_ENABLED: boolean = false
 
+/**
+ * Whether a report carries `env`, the coarse facts read from the browser (level 4). The legal
+ * check L9 decides: false leaves `env` out, and nothing is read from the browser for a report.
+ */
+export const TELEMETRY_REPORT_ENVIRONMENT_ENABLED: boolean = true
+
 /** The aliases of the web parts, as in `channels/main.json`. */
 export const TELEMETRY_WEB_PARTS = [
   'LatestProjectsWebPart',
@@ -520,7 +526,10 @@ export interface ITelemetryReportError extends ITelemetryReportCause {
   causes?: ITelemetryReportCause[]
 }
 
-/** Level 4: the site an error happened on, as its type and its web's URL without a query. */
+/**
+ * Level 4: the site an error happened on, as its type (`other` while the type is not known) and
+ * its web's URL without a query.
+ */
 export interface ITelemetryReportSite {
   s: TelemetrySiteType
   url: string
@@ -565,6 +574,7 @@ export interface ITelemetryReportContext {
 /** Level 4: the browser, coarsely, read from the device. Left out unless L9 allows it. */
 export interface ITelemetryReportEnvironment {
   browser: TelemetryBrowser
+  /** The browser's major version, 0 when it is not known */
   browserMajor: number
   os: TelemetryOperatingSystem
   viewport: TelemetryViewport

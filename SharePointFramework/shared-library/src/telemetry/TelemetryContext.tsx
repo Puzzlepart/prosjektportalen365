@@ -5,6 +5,7 @@ import {
   TelemetryTimingMetric,
   TelemetryVariant
 } from './contract'
+import { ITelemetryErrorDetail } from './diagnostics'
 import { trackError, trackTiming, trackUsage } from './track'
 import { isTelemetryComponent } from './validate'
 
@@ -12,8 +13,12 @@ import { isTelemetryComponent } from './validate'
 export interface ITelemetryTracker {
   /** Counts a usage event for the host component. */
   track<E extends TelemetryEvent>(event: E, variant?: TelemetryVariant<E>): void
-  /** Counts an error for the host component: the caught error, or an error code of the contract. */
-  trackError(errorOrCode: unknown): void
+  /**
+   * Counts an error for the host component: the caught error, or an error code of the contract
+   * with the error in `detail`. At level 4 the error goes into a report, whose reference code
+   * comes back for the user to quote.
+   */
+  trackError(errorOrCode: unknown, detail?: ITelemetryErrorDetail): string | undefined
   /** Counts a duration for the host component. */
   trackTiming(metric: TelemetryTimingMetric, milliseconds: number): void
 }
@@ -47,9 +52,8 @@ export function useTelemetry(): ITelemetryTracker {
       track: <E extends TelemetryEvent>(event: E, variant?: TelemetryVariant<E>) => {
         if (host) trackUsage(host as TelemetryEventComponent<E>, event, variant)
       },
-      trackError: (errorOrCode) => {
-        if (host) trackError(host, errorOrCode)
-      },
+      trackError: (errorOrCode, detail) =>
+        host ? trackError(host, errorOrCode, detail) : undefined,
       trackTiming: (metric, milliseconds) => {
         if (host) trackTiming(host, metric, milliseconds)
       }

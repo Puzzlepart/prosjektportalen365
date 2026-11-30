@@ -2,21 +2,25 @@ import {
   ITelemetryBatch,
   ITelemetryErrorEntry,
   ITelemetryHeartbeat,
+  ITelemetryReport,
   ITelemetrySiteEntry,
   ITelemetryTimingEntry,
   ITelemetryUsageEntry,
   MAX_BATCH_BYTES,
   MAX_ENTRY_COUNT,
   MAX_ERROR_ENTRIES,
+  MAX_REPORT_ENTRIES,
   MAX_SITE_ENTRIES,
   MAX_TIMING_ENTRIES,
   MAX_USAGE_ENTRIES,
+  TELEMETRY_DIAGNOSTICS_LEVEL,
   TELEMETRY_FIELDS,
   TELEMETRY_SCHEMA
 } from './contract'
+import { shrinkTelemetryReport, takeTelemetryReports } from './diagnostics'
 import { osloYearMonth } from './siteHash'
 import { currentTelemetryDecision, ITelemetryStore } from './store'
-import { normalizeHubUrl, utf8ByteLength } from './validate'
+import { inFieldOrder, normalizeHubUrl, utf8ByteLength } from './validate'
 
 /** A batch id's length, for measuring a batch before it has one. */
 const BATCH_ID_PLACEHOLDER = '00000000-0000-4000-8000-000000000000'
@@ -30,20 +34,8 @@ interface IOpenBatch {
   siteCount: number
   errors: ITelemetryErrorEntry[]
   timings: ITelemetryTimingEntry[]
+  reports: ITelemetryReport[]
   bytes: number
-}
-
-/**
- * Writes the values under the contract's field names, in the contract's order, leaving out what is
- * undefined. A field the contract does not name cannot be written.
- */
-function inFieldOrder<T>(fields: readonly string[], values: T): T {
-  const ordered: Record<string, unknown> = {}
-  fields.forEach((field) => {
-    const value = (values as Record<string, unknown>)[field]
-    if (value !== undefined) ordered[field] = value
-  })
-  return ordered as T
 }
 
 /** The bytes an entry adds to a batch: its JSON and the comma before the next one. */
@@ -65,7 +57,8 @@ function sortedValues<T>(record: Record<string, T>): T[] {
 
 /** Whether a batch carries one of the kinds a batch must have at least one of. */
 function hasContent(batch: IOpenBatch): boolean {
-  return !!batch.heartbeat || batch.usageCount + batch.errors.length + batch.timings.length > 0
+  const entries = batch.usageCount + batch.errors.length + batch.timings.length
+  return !!batch.heartbeat || entries + batch.reports.length > 0
 }
 
 /**
@@ -106,11 +99,13 @@ function siteEntryOf(
  * hub URL or version). Everything then stays in memory.
  *
  * A batch carries only what its level allows: the heartbeat from level 1, usage and sites from
- * level 2, errors and timings at level 3. A usage counter is sent with its site's type in place of
- * the site id; a counter whose site type is not known yet stays for the next flush. `sites` lists
- * the monthly hash of each site with usage in the batch, leaving out a site without a hash for
- * this month. Batches are split so that each stays within the contract's entry counts and
- * `MAX_BATCH_BYTES`.
+ * level 2, errors and timings from level 3, and the reports with the page load's `pageId` at
+ * level 4. A usage counter is sent with its site's type in place of the site id; a counter whose
+ * site type is not known yet stays for the next flush. `sites` lists the monthly hash of each site
+ * with usage in the batch, leaving out a site without a hash for this month. Batches are split so
+ * that each stays within the contract's entry counts and `MAX_BATCH_BYTES`: a report that does not
+ * fit beside the counts goes in a batch of its own, shortened first if it would not fit even there
+ * (`shrinkTelemetryReport`).
  *
  * @param store The window's store
  * @param now The time
@@ -148,6 +143,7 @@ export function drainTelemetryBatches(
     siteCount: 0,
     errors: [],
     timings: [],
+    reports: [],
     bytes: envelopeBytes + (heartbeat ? fieldBytes('heartbeat') + entryBytes(heartbeat) : 0)
   })
 
@@ -235,6 +231,25 @@ export function drainTelemetryBatches(
     store.timings = {}
   }
 
+  if (level >= TELEMETRY_DIAGNOSTICS_LEVEL) {
+    // A batch's first report brings the field `reports` and the page load's `pageId`.
+    const reportsBytes =
+      fieldBytes('reports') + utf8ByteLength(`,"pageId":"${BATCH_ID_PLACEHOLDER}"`)
+    const roomInEmptyBatch = MAX_BATCH_BYTES - envelopeBytes - reportsBytes - 1
+    takeTelemetryReports(store).forEach((taken) => {
+      const report = shrinkTelemetryReport(taken, roomInEmptyBatch)
+      if (!report) return
+      const bytes = (batch: IOpenBatch) =>
+        entryBytes(report) + (batch.reports.length ? 0 : reportsBytes)
+      const batch = batchWithRoom(
+        bytes,
+        (candidate) => candidate.reports.length >= MAX_REPORT_ENTRIES
+      )
+      batch.bytes += bytes(batch)
+      batch.reports.push(report)
+    })
+  }
+
   return batches.filter(hasContent).map((batch) => {
     const usage = sortedValues(batch.usage)
     const sites = sortedValues(batch.sites)
@@ -243,7 +258,9 @@ export function drainTelemetryBatches(
       usage: usage.length ? usage : undefined,
       sites: usage.length && sites.length ? sites : undefined,
       errors: batch.errors.length ? batch.errors : undefined,
-      timings: batch.timings.length ? batch.timings : undefined
+      timings: batch.timings.length ? batch.timings : undefined,
+      pageId: batch.reports.length ? store.pageId : undefined,
+      reports: batch.reports.length ? batch.reports : undefined
     })
   })
 }

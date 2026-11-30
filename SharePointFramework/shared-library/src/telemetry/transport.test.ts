@@ -953,7 +953,13 @@ describe('the anchor portal', () => {
   })
 
   it.each([
-    ['an error', '1', (): void => trackError('Footer', 'render_failed')],
+    [
+      'an error',
+      '1',
+      (): void => {
+        trackError('Footer', 'render_failed')
+      }
+    ],
     ['a duration', '1', (): void => trackTiming('PortfolioOverviewWebPart', 'init', 120)],
     ['a heartbeat', '0', (): void => queueHeartbeat({ channel: 'main', hubLanguage: 'nb-NO' })],
     [

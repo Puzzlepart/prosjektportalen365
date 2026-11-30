@@ -4,8 +4,10 @@ import {
   ITelemetryBatch,
   MAX_SENDS_PER_WINDOW,
   MIN_SEND_INTERVAL_MS,
+  TELEMETRY_REPORTS_DROPPED_STATUS,
   USAGE_TELEMETRY_URL
 } from './contract'
+import { settleCaughtErrors, stopTelemetryReports } from './diagnostics'
 import { ITelemetryGate, readTelemetrySignals, resolveTelemetryGate } from './gate'
 import { ensureTelemetryHeartbeat } from './heartbeat'
 import { ensureTelemetrySiteInfo } from './siteInfo'
@@ -17,7 +19,7 @@ import {
   ITelemetryStore,
   pruneTelemetryStore
 } from './store'
-import { normalizeGuid } from './validate'
+import { normalizeGuid, randomGuid } from './validate'
 
 /** Swallows a rejection: telemetry never retries and never reports its own failures. */
 function ignore(): void {
@@ -58,9 +60,10 @@ function lowerOf(gate: ITelemetryGate, other: ITelemetryGate): ITelemetryGate {
 
 /**
  * Makes the anchor's answer the store's decision, unless the page has moved to another hub since
- * the answer was asked for. What was collected above the level is dropped, at level 2 and up the
- * lookups of the sites in memory start, and at level 1 and up a heartbeat that was asked for
- * while the gate was pending is read and sent.
+ * the answer was asked for. What was collected above the level is dropped, at level 4 the errors
+ * caught while the gate was pending are read for their reports, at level 2 and up the lookups of
+ * the sites in memory start, and at level 1 and up a heartbeat that was asked for while the gate
+ * was pending is read and sent.
  */
 function decide(store: ITelemetryStore, anchor: ITelemetryAnchor, gate: ITelemetryGate): void {
   if (store.anchor !== anchor) return
@@ -69,6 +72,7 @@ function decide(store: ITelemetryStore, anchor: ITelemetryAnchor, gate: ITelemet
   store.gateCap = undefined
   store.decision = { level, catalog, reason, at: now, hubSiteId: anchor.hubSiteId }
   pruneTelemetryStore(store, level)
+  settleCaughtErrors(store)
   ensureTelemetrySiteInfo(store, now)
   ensureTelemetryHeartbeat(store, now, flushTelemetryNow)
 }
@@ -212,22 +216,14 @@ export function refreshTelemetryGate(): void {
   }
 }
 
-/** A random id for one batch. It is never stored, and links nothing to anything. */
-function createBatchId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID().toLowerCase()
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
-    const random = Math.floor(Math.random() * 16)
-    return (character === 'x' ? random : (random % 4) + 8).toString(16)
-  })
-}
-
 /**
  * Posts one batch to Assist, without waiting for the answer and without a retry. `keepalive` lets
  * the request outlive the page, `text/plain` keeps it a CORS simple request (no preflight),
  * `credentials: 'omit'` keeps cookies out and `no-referrer` keeps the page's URL out. A DEBUG build
  * logs the batch instead.
+ *
+ * The answer is read in one case only: for a batch with reports (level 4), the status that says
+ * Assist stored the counts and dropped the reports. The page load then stops its reports.
  */
 function sendBatch(store: ITelemetryStore, batch: ITelemetryBatch, now: number): void {
   if (store.sendCount >= MAX_SENDS_PER_WINDOW) return
@@ -249,7 +245,13 @@ function sendBatch(store: ITelemetryStore, batch: ITelemetryBatch, now: number):
       mode: 'cors',
       headers: { 'content-type': 'text/plain;charset=UTF-8' }
     })
-    Promise.resolve(request).catch(ignore)
+    Promise.resolve(request)
+      .then((response) => {
+        if (batch.reports && response?.status === TELEMETRY_REPORTS_DROPPED_STATUS) {
+          stopTelemetryReports(store)
+        }
+      })
+      .catch(ignore)
   } catch {
     // No retry: the batch is lost.
   }
@@ -277,9 +279,7 @@ export function flushTelemetry(options?: { urgent?: boolean }): void {
     const now = Date.now()
     const sinceLastSend = now - store.lastSendAt
     if (!options?.urgent && sinceLastSend >= 0 && sinceLastSend < MIN_SEND_INTERVAL_MS) return
-    drainTelemetryBatches(store, now, createBatchId).forEach((batch) =>
-      sendBatch(store, batch, now)
-    )
+    drainTelemetryBatches(store, now, randomGuid).forEach((batch) => sendBatch(store, batch, now))
     ensureTelemetrySiteInfo(store, now)
   } catch {
     // Telemetry never breaks the code that reports to it.

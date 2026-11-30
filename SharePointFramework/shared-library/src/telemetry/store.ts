@@ -1,10 +1,16 @@
+import { ISiteTimeZone } from '../util/pageContext'
 import {
   GATE_MAX_AGE_MS,
+  ITelemetryReport,
+  TELEMETRY_DIAGNOSTICS_LEVEL,
   TelemetryComponent,
   TelemetryErrorCode,
   TelemetryEvent,
   TelemetryHttpStatus,
+  TelemetryHubLanguage,
   TelemetryLevel,
+  TelemetryRole,
+  TelemetryShell,
   TelemetrySiteType,
   TelemetryTimingMetric,
   TelemetryVariant
@@ -15,9 +21,10 @@ import { TelemetryHeartbeatInput, TelemetryUsageSnapshot } from './validate'
 /**
  * The name of the store on `window`. The shared library is copied into every bundle, so a module
  * variable exists once per bundle: all telemetry state lives here, where every copy finds the same
- * object. A new schema version, or a change to the store's shape, gets a new name.
+ * object. A new schema version, or a change to the store's shape, gets a new name: version 2 holds
+ * what level 4 needs. A bundle of 1.15 on the same page keeps its own store under version 1.
  */
-export const TELEMETRY_STORE_KEY = '__pp365UsageV1'
+export const TELEMETRY_STORE_KEY = '__pp365UsageV2'
 
 /**
  * The hub's data service as telemetry needs it: `PortalDataService` fits. Telemetry reads the
@@ -33,6 +40,23 @@ export interface ITelemetryPortal {
   getUsageSnapshot?(): Promise<TelemetryUsageSnapshot | null>
 }
 
+/**
+ * What a report (level 4) says about the page, read from SharePoint's page context when telemetry
+ * starts: never who the user is. It stays in memory, and goes only into a report.
+ */
+export interface ITelemetryPageFacts {
+  /** The user's role class on the site */
+  role: TelemetryRole
+  /** The user's SharePoint language */
+  uiLang: TelemetryHubLanguage
+  /** The site's language */
+  siteLang: TelemetryHubLanguage
+  /** The site's time zone, as SharePoint's page context carries it */
+  siteTimeZone?: ISiteTimeZone
+  /** Teams or the browser */
+  shell: TelemetryShell
+}
+
 /** The page telemetry runs on, normalised: a value that is not valid is an empty text. */
 export interface ITelemetryPage {
   host: string
@@ -44,6 +68,43 @@ export interface ITelemetryPage {
   /** True once any bundle on the page is a DEBUG build: batches are then logged, never sent. */
   isDebug: boolean
   canManageHub: boolean
+  /** The web's URL, for a report (level 4): in memory only, and empty when it is not valid */
+  webUrl: string
+  /** What a report says about the page (level 4) */
+  facts?: ITelemetryPageFacts
+}
+
+/** A usage event as a breadcrumb of a report (level 4): when it was counted, and what it was. */
+export interface ITelemetryCrumb {
+  at: number
+  c: TelemetryComponent
+  e: TelemetryEvent
+  v?: TelemetryVariant
+}
+
+/**
+ * An error as it was caught, with what its caller passed beside it (level 4). Kept unread while
+ * the gate's decision is pending: the error is read only to build a report at level 4.
+ */
+export interface ITelemetryCaughtError {
+  at: number
+  component: TelemetryComponent
+  code: TelemetryErrorCode
+  http?: TelemetryHttpStatus
+  /** The caught error, `undefined` when the caller passed only a code */
+  error?: unknown
+  componentStack?: string
+  log?: unknown
+  /** The page the error happened on, as it was then: its site, web and facts */
+  page: ITelemetryPage
+  /** The path of the page's address, without query and fragment */
+  path: string
+}
+
+/** A report waiting for a flush, with the site whose type it is sent with (level 4). */
+export interface ITelemetryReportRecord {
+  report: ITelemetryReport
+  siteId: string
 }
 
 /** The portal of the page's own hub: the only portal telemetry reads through. */
@@ -126,6 +187,23 @@ export interface ITelemetryStore {
   lastSendAt: number
   sendCount: number
   listenersInstalled: boolean
+  /**
+   * A random id for the page load, which ties its reports together (level 4). Made with the first
+   * report, so a page below level 4 has none.
+   */
+  pageId?: string
+  /** The versions of the bundles that started telemetry on the page, for a report (level 4). */
+  bundleVersions: string[]
+  /** The page's last usage events, oldest first: the breadcrumbs of a report (level 4). */
+  crumbs: ITelemetryCrumb[]
+  /** Errors caught while the decision is pending, unread (level 4). */
+  caughtErrors: ITelemetryCaughtError[]
+  /** Reports waiting for a flush, by the error's fingerprint (level 4). */
+  reports: Record<string, ITelemetryReportRecord>
+  /** The reference code of every error the page load has reported, by its fingerprint. */
+  reportedErrors: Record<string, string>
+  /** Whether Assist has said it drops the page's reports: none is made after that (level 4). */
+  reportsStopped: boolean
 }
 
 /** An empty store. */
@@ -142,7 +220,13 @@ export function createTelemetryStore(): ITelemetryStore {
     siteHashRequested: {},
     lastSendAt: 0,
     sendCount: 0,
-    listenersInstalled: false
+    listenersInstalled: false,
+    bundleVersions: [],
+    crumbs: [],
+    caughtErrors: [],
+    reports: {},
+    reportedErrors: {},
+    reportsStopped: false
   }
 }
 
@@ -183,7 +267,8 @@ export function isTelemetryLevelClosed(store: ITelemetryStore, level: TelemetryL
 
 /**
  * Drops what was collected above a level: the heartbeat, and one that was asked for, below 1,
- * usage below 2, errors and timings below 3.
+ * usage below 2, errors and timings below 3, and the breadcrumbs, the errors caught unread and the
+ * reports below 4.
  */
 export function pruneTelemetryStore(store: ITelemetryStore, level: TelemetryLevel): void {
   if (level < 1) {
@@ -194,6 +279,11 @@ export function pruneTelemetryStore(store: ITelemetryStore, level: TelemetryLeve
   if (level < 3) {
     store.errors = {}
     store.timings = {}
+  }
+  if (level < TELEMETRY_DIAGNOSTICS_LEVEL) {
+    store.crumbs = []
+    store.caughtErrors = []
+    store.reports = {}
   }
 }
 

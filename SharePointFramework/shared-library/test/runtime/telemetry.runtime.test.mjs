@@ -57,7 +57,7 @@ test('every telemetry call is a no-op without a window', async (t) => {
   await new Promise((resolve) => setTimeout(resolve, 10))
 
   assert.deepEqual(telemetry.getTelemetryGate(), { level: 0, catalog: false, reason: 'pending' })
-  assert.equal(globalThis.__pp365UsageV1, undefined)
+  assert.equal(globalThis.__pp365UsageV2, undefined)
   assert.equal(fetchMock.mock.callCount(), 0)
 })
 

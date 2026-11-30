@@ -1,6 +1,7 @@
 import { isHubSite } from '../util/isHubSite'
 import {
   MAX_ENTRY_COUNT,
+  MAX_REPORT_ITEMS,
   TELEMETRY_TIMING_BUCKETS,
   TelemetryComponent,
   TelemetryEvent,
@@ -10,6 +11,13 @@ import {
   TelemetryTimingMetric,
   TelemetryVariant
 } from './contract'
+import {
+  captureTelemetryReport,
+  ITelemetryErrorDetail,
+  recordTelemetryCrumb,
+  sanitizePageFacts,
+  telemetryPageFactsFrom
+} from './diagnostics'
 import { errorCodeFrom, errorHttpStatusFrom } from './errorCode'
 import {
   flushTelemetry,
@@ -23,6 +31,7 @@ import {
   getTelemetryStore,
   isTelemetryLevelClosed,
   ITelemetryPage,
+  ITelemetryPageFacts,
   ITelemetryStore,
   resetTelemetryHub
 } from './store'
@@ -35,6 +44,7 @@ import {
   normalizeGuid,
   normalizeHost,
   normalizeVersion,
+  normalizeWebUrl,
   sanitizeHeartbeat,
   TelemetryHeartbeatInput,
   timingBucketOf
@@ -58,16 +68,23 @@ export interface ITelemetryInit {
   isDebug: boolean
   /** Whether the user may manage the hub web. Only the Footer knows, and only it passes it. */
   canManageHub?: boolean
+  /** The web's URL (`pageContext.web.absoluteUrl`), for a report (level 4) */
+  webUrl?: string
+  /** What a report says about the page (level 4), from the page context: never who the user is */
+  facts?: ITelemetryPageFacts
 }
 
 /** The parts of an SPFx component's context that describe the page. */
 export interface ITelemetrySpfxContext {
   pageContext: {
-    web: { absoluteUrl: string }
+    web: { absoluteUrl: string; language?: number }
     site: { id: { toString(): string } }
     legacyPageContext: Record<string, any>
+    cultureInfo?: { currentUICultureName?: string }
   }
   manifest: { version: string }
+  /** The SDKs of the host the component runs in: Teams' when it runs in Teams */
+  sdks?: { microsoftTeams?: unknown }
 }
 
 /**
@@ -105,7 +122,8 @@ function hostOf(url: string): string {
 /**
  * Builds what `startTelemetry` needs from an SPFx component's context. It never throws: the caller
  * evaluates it before `startTelemetry` can catch anything, so a context that cannot be read (no
- * `legacyPageContext`, a site id that is no text) gives a page that nothing is sent from.
+ * `legacyPageContext`, a site id that is no text) gives a page that nothing is sent from. The web's
+ * URL and the page's facts are only ever used in a report (level 4), and stay in memory.
  *
  * @param context The web part's or extension's context
  * @param options The bundle's `DEBUG` constant and, from the Footer, whether the user manages
@@ -129,6 +147,8 @@ export function telemetryInitFromContext(
         !!legacyPageContext.siteId &&
         isHubSite(pageContext as unknown as Parameters<typeof isHubSite>[0]),
       appVersion: manifest.version,
+      webUrl: pageContext.web.absoluteUrl,
+      facts: telemetryPageFactsFrom(pageContext, !!context.sdks?.microsoftTeams),
       ...options
     }
   } catch {
@@ -142,7 +162,8 @@ export function telemetryInitFromContext(
  *
  * A later call with another site or hub id is how an SPA navigation is seen. When the new page
  * belongs to another hub, what was counted is sent under the old hub's decision, and the anchor
- * and the decision are dropped: the new hub's setting has not been read.
+ * and the decision are dropped: the new hub's setting has not been read. The bundles' versions are
+ * kept for the page load, for a report (level 4).
  *
  * @param init The page and the bundle, as plain values
  */
@@ -151,17 +172,25 @@ export function startTelemetry(init: ITelemetryInit): void {
     const store = getTelemetryStore(true)
     if (!store || !init) return
     const previous = store.page
+    const host = normalizeHost(init.host)
     const hubSiteId = normalizeGuid(init.hubSiteId)
     const isSameHub = !!previous && previous.hubSiteId === hubSiteId
+    const version = normalizeVersion(init.appVersion)
     const page: ITelemetryPage = {
-      host: normalizeHost(init.host),
+      host,
       tenantId: normalizeGuid(init.tenantId),
       siteId: normalizeGuid(init.siteId),
       hubSiteId,
       isHubPage: init.isHubPage === true,
-      appVersion: normalizeVersion(init.appVersion) || previous?.appVersion || '',
+      appVersion: version || previous?.appVersion || '',
       isDebug: init.isDebug === true || previous?.isDebug === true,
-      canManageHub: init.canManageHub ?? (isSameHub && previous.canManageHub)
+      canManageHub: init.canManageHub ?? (isSameHub && previous.canManageHub),
+      webUrl: normalizeWebUrl(init.webUrl, host),
+      facts: sanitizePageFacts(init.facts)
+    }
+    const { bundleVersions } = store
+    if (version && bundleVersions.indexOf(version) === -1) {
+      if (bundleVersions.length < MAX_REPORT_ITEMS.bundles) bundleVersions.push(version)
     }
     if (previous && !isSameHub) {
       flushTelemetry({ urgent: true })
@@ -180,7 +209,8 @@ export function startTelemetry(init: ITelemetryInit): void {
 /**
  * Counts a usage event (level 2 and up) for a component on the page's site. The contract decides
  * which events a component may count and which variants an event has: a pairing it does not have
- * fails to compile, and is dropped at runtime where the types were cast away.
+ * fails to compile, and is dropped at runtime where the types were cast away. At level 4 the event
+ * is also kept as a breadcrumb for the reports.
  *
  * @param component The component's alias (`manifest.alias`), one the contract lists for the event
  * @param event The event
@@ -200,6 +230,7 @@ export function trackUsage<E extends TelemetryEvent>(
     if (variant != null) counter.v = variant
     counter.n = Math.min(MAX_ENTRY_COUNT, counter.n + 1)
     store.usage[key] = counter
+    recordTelemetryCrumb(store, component, event, variant)
     afterTracking(store)
   })
 }
@@ -251,22 +282,46 @@ export function trackPageView(component: TelemetryEventComponent<'page.viewed'>)
 /**
  * Counts an error (level 3) for a component. Only a code from the contract is counted: one the
  * caller passes (`render_failed`, `provisioning_failed`), or the code and HTTP status
- * `errorCodeFrom` reads off the error. The error's message is never read.
+ * `errorCodeFrom` reads off the error. Up to level 3 the error's message is never read.
+ *
+ * At level 4 the error also goes into a diagnostic report (`captureTelemetryReport`), with what
+ * `detail` carries: the error itself for a caller that passes a code, React's component stack, or
+ * the provisioning engine's log. The report's reference code comes back, for the user to quote.
  *
  * @param component The component's alias (`manifest.alias`)
  * @param errorOrCode The caught error, or an error code of the contract
+ * @param detail What the caller has beside the error, for a report (level 4)
+ * @returns The report's reference code, or `undefined` when the error is in no report
  */
-export function trackError(component: TelemetryComponent, errorOrCode: unknown): void {
+export function trackError(
+  component: TelemetryComponent,
+  errorOrCode: unknown,
+  detail?: ITelemetryErrorDetail
+): string | undefined {
+  let reference: string | undefined
   withStore((store) => {
     if (isTelemetryLevelClosed(store, 3) || !isTelemetryComponent(component)) return
-    const code = isTelemetryErrorCode(errorOrCode) ? errorOrCode : errorCodeFrom(errorOrCode)
-    const http = isTelemetryErrorCode(errorOrCode) ? undefined : errorHttpStatusFrom(errorOrCode)
+    const isCode = isTelemetryErrorCode(errorOrCode)
+    const code = isCode ? errorOrCode : errorCodeFrom(errorOrCode)
+    const http = isCode ? undefined : errorHttpStatusFrom(errorOrCode)
     const key = [component, code, http].join('|')
     const counter = store.errors[key] ?? { c: component, code, http, n: 0 }
     counter.n = Math.min(MAX_ENTRY_COUNT, counter.n + 1)
     store.errors[key] = counter
     afterTracking(store)
+    reference = captureTelemetryReport(store, {
+      at: Date.now(),
+      component,
+      code,
+      http,
+      error: isCode ? detail?.error : errorOrCode,
+      componentStack: detail?.componentStack,
+      log: detail?.log,
+      page: store.page,
+      path: window.location.pathname
+    })
   })
+  return reference
 }
 
 /**

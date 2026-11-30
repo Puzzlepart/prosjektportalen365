@@ -31,6 +31,7 @@ export {
   TelemetryVariant,
   USAGE_TELEMETRY_URL
 } from './contract'
+export { ITelemetryErrorDetail } from './diagnostics'
 export { errorCodeFrom, errorHttpStatusFrom } from './errorCode'
 export { attachTelemetryPortal, flushTelemetry, getTelemetryGate } from './flush'
 export {

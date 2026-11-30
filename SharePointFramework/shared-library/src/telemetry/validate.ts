@@ -3,6 +3,8 @@ import {
   MAX_HEARTBEAT_COUNT,
   MAX_HOST_LENGTH,
   MAX_HUB_URL_LENGTH,
+  MAX_REPORT_LENGTHS,
+  TELEMETRY_TIMEZONE_OFFSETS,
   TELEMETRY_CHANNELS,
   TELEMETRY_COMPONENTS,
   TELEMETRY_ERROR_CODES,
@@ -172,6 +174,66 @@ export function sanitizeHeartbeat(heartbeat: TelemetryHeartbeatInput): Telemetry
     if (count !== undefined) sanitized[key] = count
   })
   return sanitized
+}
+
+/**
+ * Writes the values under the contract's field names, in the contract's order, leaving out what is
+ * undefined. A field the contract does not name cannot be written.
+ *
+ * @param fields The contract's field names for the object
+ * @param values The values, by field name
+ */
+export function inFieldOrder<T>(fields: readonly string[], values: T): T {
+  const ordered: Record<string, unknown> = {}
+  fields.forEach((field) => {
+    const value = (values as Record<string, unknown>)[field]
+    if (value !== undefined) ordered[field] = value
+  })
+  return ordered as T
+}
+
+/** A random GUID v4 in lowercase. It is never stored, and links nothing to anything. */
+export function randomGuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().toLowerCase()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const random = Math.floor(Math.random() * 16)
+    return (character === 'x' ? random : (random % 4) + 8).toString(16)
+  })
+}
+
+/**
+ * The web's URL as a report names it (level 4): https on the page's own host in lowercase, the path
+ * as it is, without a query, a fragment or a trailing slash, and no longer than the contract
+ * allows. Anything else gives an empty text, and no report is made on such a page.
+ *
+ * @param url The web's absolute URL (`pageContext.web.absoluteUrl`)
+ * @param host The page's host, normalised
+ */
+export function normalizeWebUrl(url: unknown, host: string): string {
+  if (typeof url !== 'string' || !host) return ''
+  const webUrl = url
+    .trim()
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '')
+  const origin = `https://${host}`
+  const lower = webUrl.toLowerCase()
+  if (lower !== origin && lower.indexOf(`${origin}/`) !== 0) return ''
+  const normalized = `${origin}${webUrl.substring(origin.length)}`
+  return normalized.length <= MAX_REPORT_LENGTHS.url ? normalized : ''
+}
+
+/**
+ * The offset from UTC in whole minutes, when a time zone can have it (level 4), otherwise
+ * `undefined`. `-0` comes back as `0`.
+ *
+ * @param minutes The offset
+ */
+export function telemetryOffset(minutes: unknown): number | undefined {
+  if (typeof minutes !== 'number' || minutes % 1 !== 0) return undefined
+  const { min, max } = TELEMETRY_TIMEZONE_OFFSETS
+  return minutes >= min && minutes <= max ? minutes + 0 : undefined
 }
 
 /**

@@ -845,3 +845,80 @@ Coverage is over the floors: shared-library 82.12 / 86.43 / 70.84 / 82.12, Portf
 Found: a solution's test turns level 4 on by mocking the library's contract module
 (`jest.mock('pp365-shared-library/lib/telemetry/contract', ...)`), and the gate inside the library
 then reads the mocked switch.
+
+### Slice 5: capture and transport (2026-11-30)
+
+Done, in `SharePointFramework/shared-library/src/telemetry`:
+- `diagnostics.ts` (new) is the one module that reads an error's name, message, stack and causes,
+  and only at level 4. `trackError` hands it the caught error, unread, with what the caller passes
+  beside it (`ITelemetryErrorDetail`: the error of a caller that passes a code, React's component
+  stack, the engine's log). It:
+  - keeps up to ten errors caught while the decision is pending, unread, and builds or drops them
+    when the decision comes (`settleCaughtErrors`, from `decide`);
+  - makes one report per distinct error (component, code, status, name and message) and page load,
+    at most ten, and counts repeats in `n` until the report is sent; a repeat after that gets the
+    same reference and makes no report;
+  - reads SharePoint's answer off the error the code comes from (`tellingErrorOf`, now exported):
+    the status, `sprequestguid`, the method, and the path with its query's names, the path only for
+    a request to the page's own host;
+  - keeps the last twenty usage events as breadcrumbs, and gives a report those of the ten minutes
+    before its error;
+  - shortens a report that does not fit a batch of its own (`shrinkTelemetryReport`): the causes'
+    stacks, the log, the component stack, the breadcrumbs, the stack, the causes, and last the
+    message, cut to 200 characters.
+- `environment.ts` (new): the browser's family and major version, the operating system, the
+  window's class and the offset from UTC, read only to build a report, and not at all while
+  `TELEMETRY_REPORT_ENVIRONMENT_ENABLED`, new in the contract for L9, is `false`.
+- `scrub.ts` (new): the contract's rules in their order, then the cut. A cut text is scrubbed once
+  more, with room left for what that adds, so that Assist's scrub finds nothing to change.
+- `store.ts`: the window name is `__pp365UsageV2`. The page keeps the web's URL and its facts (the
+  role class, the user's and the site's language, the site's time zone, Teams or the browser); the
+  store keeps `pageId`, the bundles' versions, the breadcrumbs, the errors caught unread, the
+  reports waiting and the references given. Below level 4 the breadcrumbs, errors and reports go.
+- `batch.ts`: at level 4 a batch takes the reports and `pageId`. A report that does not fit beside
+  the counts goes in a batch of its own. `flush.ts` takes its batch ids from `randomGuid`, and
+  reads the answer to a batch with reports for one status: `202` stops the page load's reports,
+  and the counts go on.
+- `track.ts`: `trackError(component, errorOrCode, detail?)` returns the reference code, as
+  `useTelemetry().trackError` does; `telemetryInitFromContext` reads the web's URL and the facts;
+  `startTelemetry` keeps the bundles' versions; `trackUsage` keeps a breadcrumb.
+- `validate.ts`: `inFieldOrder`, `randomGuid`, `normalizeWebUrl` and `telemetryOffset`.
+- Fixtures: the golden level 4 batch counts `statusReport.edited`, which its breadcrumbs name, and
+  a contract test now checks that every breadcrumb's event is counted. `hubPage`, `projectPage`
+  and `spfxTestContext` carry the web's URL and the facts.
+- `.development-guide/spfx/bruksstatistikk.md` and the guide's README: the window name, and a
+  section on reports.
+
+Tests: `diagnostics.test.tsx` (36): the golden batch byte for byte, the split and the shortening,
+the limits, the pending decision both ways, the dropped-reports status, SharePoint's answer, the
+breadcrumbs, the role classes and the page kinds. `environment.test.ts` (22), `scrub.test.ts` (17:
+every golden case, and a cut at every length of a text with a query, an address, a password and a
+cookie comes out as the scrub leaves it). `privacy.test.ts`: at levels 1 to 3, and at `4` while
+level 4 is off, no message, stack, log line or user agent is read, and no batch carries `pageId`
+or `reports`. `validate.test.ts`: the new helpers.
+
+Verified: shared-library's `npm test` green, 1,127 Jest tests in 114 files and `test:runtime` 15 of
+15. Coverage 82.67 / 87.09 / 72.07 / 82.67 over the floors 78 / 82 / 61 / 78; the new and changed
+modules are at 92 to 100 per cent of branches. No new lint warning. PortfolioExtensions' 344
+tests are green against the new library.
+
+Choices within the plan:
+- A report does not wait for its site's type, as usage does: a lookup that fails never answers,
+  and a report matters most where reads fail. A site whose type is not known is sent as `other`
+  (said in the contract); its URL is in the report.
+- The reference code is the report id's first eight characters, as they are; slice 6 decides how
+  it is shown. While the decision is pending `trackError` gives none, since the error may never be
+  reported: an error in the first moments of a page shows no reference.
+- The role classes: a guest (external or anonymous), then a site collection administrator, an
+  owner, a member who can edit items (`EditListItems` in `webPermMasks`), and a visitor.
+- A log line carries its level when the caller gives one: `warning: …` or `error: …`.
+- ChromeOS counts as Linux; Opera and Samsung's browser as `other`.
+
+Found:
+- Assist's `202` must carry the CORS headers its other answers carry, or the browser cannot read
+  it and never stops (slice 3).
+- The golden batch changed (one usage count, and its formatting): Assist copies the file as it is
+  now, in slice 3.
+
+Left: slice 6, where the error boundaries pass the error and the component stack, the setup its
+engine log, and `UserMessage` shows the reference.

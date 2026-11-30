@@ -38,9 +38,10 @@ function isTimeoutError(error: unknown): boolean {
  * The error the code is read from: the error itself when it has an HTTP status or a timeout's
  * name, otherwise the nearest error it was made from (`cause`, as `errorWithCause` sets it) that
  * has one. A fetch that shows the user a generic text keeps the error SharePoint gave as its
- * cause. When no error in the chain tells anything, it is the error itself.
+ * cause. When no error in the chain tells anything, it is the error itself. A report (level 4)
+ * reads SharePoint's answer off the same error.
  */
-function tellingErrorOf(error: unknown): unknown {
+export function tellingErrorOf(error: unknown): unknown {
   let current = error
   for (let depth = 0; depth <= MAX_CAUSE_DEPTH; depth++) {
     if (httpStatusOf(current) !== undefined || isTimeoutError(current)) return current

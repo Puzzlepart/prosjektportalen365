@@ -8,7 +8,8 @@
   "appVersion": "1.16.0",
   "usage": [
     { "c": "Footer", "e": "page.viewed", "s": "project", "n": 2 },
-    { "c": "ProjectStatusWebPart", "e": "loaded", "s": "project", "n": 1 }
+    { "c": "ProjectStatusWebPart", "e": "loaded", "s": "project", "n": 1 },
+    { "c": "ProjectStatusWebPart", "e": "statusReport.edited", "s": "project", "n": 1 }
   ],
   "sites": [{ "h": "b07e5d2c91a4f386", "s": "project" }],
   "errors": [{ "c": "ProjectStatusWebPart", "code": "permission_denied", "http": 403, "n": 1 }],
@@ -54,7 +55,13 @@
         "siteTz": 60,
         "shell": "browser"
       },
-      "env": { "browser": "edge", "browserMajor": 131, "os": "windows", "viewport": "large", "tz": 60 }
+      "env": {
+        "browser": "edge",
+        "browserMajor": 131,
+        "os": "windows",
+        "viewport": "large",
+        "tz": 60
+      }
     }
   ]
 }

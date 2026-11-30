@@ -1,7 +1,13 @@
 import { createHash } from 'crypto'
 import { ITelemetryBatch, USAGE_TELEMETRY_URL } from '../contract'
 import { CATALOG_TELEMETRY_KEY, USAGE_STATISTICS_LEVEL_KEY } from '../gate'
-import { getTelemetryStore, ITelemetryPortal, ITelemetryStore, TELEMETRY_STORE_KEY } from '../store'
+import {
+  getTelemetryStore,
+  ITelemetryPageFacts,
+  ITelemetryPortal,
+  ITelemetryStore,
+  TELEMETRY_STORE_KEY
+} from '../store'
 import { ITelemetryInit, startTelemetry } from '../track'
 import { TelemetryUsageSnapshot } from '../validate'
 
@@ -32,6 +38,17 @@ export const OTHER_HUB_URL = 'https://contoso.sharepoint.com/sites/annenportal'
 /** 12 November 2026, 10:00 in Oslo. */
 export const START_TIME = Date.UTC(2026, 10, 12, 9, 0, 0)
 
+/**
+ * What a report (level 4) says about the page, as `telemetryInitFromContext` reads it off the
+ * fixtures' context: a visitor on a Norwegian site, in the browser.
+ */
+export const PAGE_FACTS: ITelemetryPageFacts = {
+  role: 'visitor',
+  uiLang: 'nb-NO',
+  siteLang: 'nb-NO',
+  shell: 'browser'
+}
+
 /** A page on the hub site itself, as a bundle reports it. */
 export function hubPage(overrides: Partial<ITelemetryInit> = {}): ITelemetryInit {
   return {
@@ -42,13 +59,15 @@ export function hubPage(overrides: Partial<ITelemetryInit> = {}): ITelemetryInit
     isHubPage: true,
     appVersion: '1.15.0',
     isDebug: false,
+    webUrl: HUB_URL,
+    facts: PAGE_FACTS,
     ...overrides
   }
 }
 
 /** A page on a project site of the hub. */
 export function projectPage(overrides: Partial<ITelemetryInit> = {}): ITelemetryInit {
-  return hubPage({ siteId: PROJECT_SITE_ID, isHubPage: false, ...overrides })
+  return hubPage({ siteId: PROJECT_SITE_ID, isHubPage: false, webUrl: PROJECT_URL, ...overrides })
 }
 
 /**
@@ -116,8 +135,8 @@ export interface ISpfxTestContextOptions {
 
 /**
  * The parts of an SPFx component's context that telemetry reads (`telemetryInitFromContext`), for
- * a page on the hub or on a project of it, with what the Footer reads beside them: the web's
- * language (Norwegian Bokmål) and the user's permissions on the web. A test of a web part or an
+ * a page on the hub or on a project of it, in Norwegian Bokmål, with what the Footer reads beside
+ * them: the web's language and the user's permissions on the web. A test of a web part or an
  * extension that starts telemetry in its own `onInit` spreads them into the context its fixtures
  * build: on a context without a site id and a hub id that are GUIDs, nothing is counted.
  *
@@ -131,7 +150,8 @@ export function spfxTestContext(options: ISpfxTestContextOptions = {}) {
     pageContext: {
       web: { absoluteUrl, language: 1044, permissions: { hasPermission: () => canManageWeb } },
       site: { absoluteUrl, id: { toString: () => siteId } },
-      legacyPageContext: { aadTenantId: TENANT_ID, siteId: `{${siteId}}`, hubSiteId: HUB_SITE_ID }
+      legacyPageContext: { aadTenantId: TENANT_ID, siteId: `{${siteId}}`, hubSiteId: HUB_SITE_ID },
+      cultureInfo: { currentUICultureName: 'nb-NO' }
     },
     manifest: { alias, version: '1.15.0' }
   }

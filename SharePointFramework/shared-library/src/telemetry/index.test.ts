@@ -62,6 +62,6 @@ describe('the telemetry barrel', () => {
       telemetry.flushTelemetry()
     ]
     expect(results).toEqual(results.map(() => undefined))
-    delete (window as any).__pp365UsageV1
+    delete (window as any).__pp365UsageV2
   })
 })

@@ -1,4 +1,5 @@
 import {
+  inFieldOrder,
   isTelemetryComponent,
   isTelemetryErrorCode,
   isTelemetrySiteType,
@@ -8,8 +9,11 @@ import {
   normalizeHost,
   normalizeHubUrl,
   normalizeVersion,
+  normalizeWebUrl,
+  randomGuid,
   sanitizeHeartbeat,
   telemetryHttpStatus,
+  telemetryOffset,
   timingBucketOf,
   utf8ByteLength
 } from './validate'
@@ -154,5 +158,68 @@ describe('the normalisers', () => {
     expect(utf8ByteLength('€')).toBe(3)
     expect(utf8ByteLength('😀')).toBe(4)
     expect(utf8ByteLength('a😀b')).toBe(6)
+  })
+})
+
+/** What a report (level 4) and the batches build on. */
+describe('the helpers of level 4', () => {
+  it('normalizeWebUrl takes a web on the host, without query, fragment or trailing slash', () => {
+    expect(normalizeWebUrl('https://contoso.sharepoint.com/sites/Nytt-Bygg/', HOST)).toBe(
+      'https://contoso.sharepoint.com/sites/Nytt-Bygg'
+    )
+    expect(normalizeWebUrl('https://Contoso.SharePoint.com/sites/x/Sub?a=1#b', HOST)).toBe(
+      'https://contoso.sharepoint.com/sites/x/Sub'
+    )
+    expect(normalizeWebUrl('https://contoso.sharepoint.com', HOST)).toBe(
+      'https://contoso.sharepoint.com'
+    )
+    expect(normalizeWebUrl('https://contoso.sharepoint.com.example.org/sites/x', HOST)).toBe('')
+    expect(normalizeWebUrl('http://contoso.sharepoint.com/sites/x', HOST)).toBe('')
+    expect(normalizeWebUrl('/sites/x', HOST)).toBe('')
+    expect(normalizeWebUrl('https://contoso.sharepoint.com/sites/x', '')).toBe('')
+    expect(normalizeWebUrl(undefined, HOST)).toBe('')
+    expect(normalizeWebUrl(`https://contoso.sharepoint.com/sites/${'x'.repeat(500)}`, HOST)).toBe(
+      ''
+    )
+  })
+
+  it('telemetryOffset takes whole minutes a time zone can have', () => {
+    expect(telemetryOffset(60)).toBe(60)
+    expect(telemetryOffset(-720)).toBe(-720)
+    expect(telemetryOffset(840)).toBe(840)
+    expect(Object.is(telemetryOffset(-0), 0)).toBe(true)
+    expect(telemetryOffset(-721)).toBeUndefined()
+    expect(telemetryOffset(841)).toBeUndefined()
+    expect(telemetryOffset(5.5)).toBeUndefined()
+    expect(telemetryOffset('60')).toBeUndefined()
+    expect(telemetryOffset(NaN)).toBeUndefined()
+  })
+
+  it('inFieldOrder writes the named fields in their order, and leaves out what is undefined', () => {
+    const ordered = inFieldOrder(['a', 'b', 'c'], { c: 3, b: undefined, a: 1, d: 4 } as object)
+    expect(JSON.stringify(ordered)).toBe('{"a":1,"c":3}')
+  })
+
+  it('randomGuid gives a lowercase GUID v4, with or without crypto.randomUUID', () => {
+    const scope = globalThis as any
+    const descriptor = Object.getOwnPropertyDescriptor(scope, 'crypto')
+    try {
+      Object.defineProperty(scope, 'crypto', {
+        configurable: true,
+        value: { randomUUID: () => 'C41F7A2E-9D38-4B6A-8E15-7A0C3F9B2D64' }
+      })
+      expect(randomGuid()).toBe('c41f7a2e-9d38-4b6a-8e15-7a0c3f9b2d64')
+      Object.defineProperty(scope, 'crypto', { configurable: true, value: {} })
+      const guids = [randomGuid(), randomGuid()]
+      guids.forEach((guid) =>
+        expect(guid).toMatch(
+          /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+        )
+      )
+      expect(guids[0]).not.toBe(guids[1])
+    } finally {
+      delete scope.crypto
+      if (descriptor) Object.defineProperty(scope, 'crypto', descriptor)
+    }
   })
 })

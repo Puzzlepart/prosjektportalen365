@@ -95,7 +95,8 @@ describe('startTelemetry', () => {
       isHubPage: true,
       appVersion: '1.15.0',
       isDebug: false,
-      canManageHub: false
+      canManageHub: false,
+      webUrl: ''
     })
     expect(telemetryStore().siteTypes).toEqual({ [HUB_SITE_ID]: 'hub' })
 
@@ -193,7 +194,9 @@ describe('startTelemetry', () => {
       hubSiteId: HUB_SITE_ID,
       isHubPage: true,
       appVersion: '1.15.0',
-      isDebug: false
+      isDebug: false,
+      webUrl: 'https://Contoso.sharepoint.com/sites/prosjekt-a',
+      facts: { role: 'visitor', uiLang: 'other', siteLang: 'other', shell: 'browser' }
     })
     const project = telemetryInitFromContext(context(HUB_SITE_ID, PROJECT_SITE_ID), {
       isDebug: true,
