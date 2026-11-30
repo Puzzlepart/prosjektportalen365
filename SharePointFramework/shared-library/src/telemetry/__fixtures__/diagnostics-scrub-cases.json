@@ -1,0 +1,72 @@
+[
+  {
+    "name": "a JSON web token",
+    "input": "Token rejected: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjb250b3NvIn0.c2lnbmF0dXJlLWV4YW1wbGU is expired",
+    "output": "Token rejected: [token] is expired"
+  },
+  {
+    "name": "a bearer token",
+    "input": "Authorization: Bearer 3k9QzL0pXa7vR2mN8tYwE1sD",
+    "output": "Authorization: Bearer [token]"
+  },
+  {
+    "name": "a request digest",
+    "input": "X-RequestDigest: 0x5F3A9C2B7E1D4F6A8B0C2E4D6F8A0B1C3E5D7F9A1B2C3D4E5F6A7B8C9D0E1F2A,01 Dec 2026 09:15:42 -0000",
+    "output": "X-RequestDigest: [digest]"
+  },
+  {
+    "name": "a cookie header",
+    "input": "Cookie: FedAuth=77u/PD94bWwgdmVyc2lvbj0iMS4wIj8+; rtFa=Zk9vQmFy",
+    "output": "Cookie: [cookie]"
+  },
+  {
+    "name": "a sign-in cookie in running text",
+    "input": "Request sent with FedAuth=77u/PD94bWwgdmVyc2lvbj0iMS4wIj8+ and failed",
+    "output": "Request sent with FedAuth=[cookie] and failed"
+  },
+  {
+    "name": "a secret in JSON",
+    "input": "{\"client_secret\":\"s3cr3t-Value_42\",\"scope\":\"Sites.Read.All\"}",
+    "output": "{\"client_secret\":\"[secret]\",\"scope\":\"Sites.Read.All\"}"
+  },
+  {
+    "name": "a claims login, which holds an e-mail address",
+    "input": "The user i:0#.f|membership|kari.nordmann@contoso.no could not be found",
+    "output": "The user [login] could not be found"
+  },
+  {
+    "name": "an e-mail address",
+    "input": "Could not share with ola.nordmann@contoso.no (external)",
+    "output": "Could not share with [email] (external)"
+  },
+  {
+    "name": "the values of a query string, the names kept",
+    "input": "Error making HttpClient request in queryable [404] Not Found ::> https://contoso.sharepoint.com/sites/nytt-bygg/_api/web/lists/getByTitle('Prosjektlogg')/items?$select=Title,GtProjectLogDescription&$filter=GtProjectLogType%20eq%20%27Risiko%27&$top=5000",
+    "output": "Error making HttpClient request in queryable [404] Not Found ::> https://contoso.sharepoint.com/sites/nytt-bygg/_api/web/lists/getByTitle('Prosjektlogg')/items?$select=[value]&$filter=[value]&$top=[value]"
+  },
+  {
+    "name": "a password in a query string",
+    "input": "Login failed ::> https://contoso.sharepoint.com/_forms/default.aspx?ReturnUrl=%2fsites%2fnytt-bygg&password=hunter2",
+    "output": "Login failed ::> https://contoso.sharepoint.com/_forms/default.aspx?ReturnUrl=[value]&password=[value]"
+  },
+  {
+    "name": "a long opaque value",
+    "input": "Correlation data AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMnOp was refused",
+    "output": "Correlation data [long] was refused"
+  },
+  {
+    "name": "names in running text, which stay",
+    "input": "Kunne ikke lagre statusrapporten for Bymiljøprosjektet, endret av Kari Nordmann",
+    "output": "Kunne ikke lagre statusrapporten for Bymiljøprosjektet, endret av Kari Nordmann"
+  },
+  {
+    "name": "a list id and a site address, which stay",
+    "input": "List '6d1a8c2e-4b7f-4e3a-9c5d-0f2b1a3c4d5e' does not exist at site with URL 'https://contoso.sharepoint.com/sites/nytt-bygg'",
+    "output": "List '6d1a8c2e-4b7f-4e3a-9c5d-0f2b1a3c4d5e' does not exist at site with URL 'https://contoso.sharepoint.com/sites/nytt-bygg'"
+  },
+  {
+    "name": "a bundle's name in a stack, which stays",
+    "input": "at e (https://contoso.sharepoint.com/sites/appcatalog/ClientSideAssets/4d2e7c1a-9b3f-4e8d-a5c6-7f0b1e2d3c4a/project-web-parts_0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d.js:1:23456)",
+    "output": "at e (https://contoso.sharepoint.com/sites/appcatalog/ClientSideAssets/4d2e7c1a-9b3f-4e8d-a5c6-7f0b1e2d3c4a/project-web-parts_0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d.js:1:23456)"
+  }
+]

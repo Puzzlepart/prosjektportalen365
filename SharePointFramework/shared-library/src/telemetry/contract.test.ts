@@ -150,7 +150,7 @@ describe('the usage statistics contract', () => {
   it('has the levels, site types, error codes, statuses and metrics of the plan', () => {
     expect(TELEMETRY_SCHEMA).toBe(1)
     expect(USAGE_TELEMETRY_URL).toBe('https://assist.prosjektportalen.no/api/telemetry/usage')
-    expect(TELEMETRY_LEVELS).toEqual([0, 1, 2, 3])
+    expect(TELEMETRY_LEVELS).toEqual([0, 1, 2, 3, 4])
     expect(TELEMETRY_SITE_TYPES).toEqual(['hub', 'project', 'program', 'parent', 'other'])
     expect(TELEMETRY_ERROR_CODES).toEqual([
       'permission_denied',
@@ -196,7 +196,9 @@ describe('the usage statistics contract', () => {
       'usage',
       'sites',
       'errors',
-      'timings'
+      'timings',
+      'pageId',
+      'reports'
     ])
     expect(TELEMETRY_FIELDS.usage).toEqual(['c', 'e', 's', 'v', 'n'])
     expect(TELEMETRY_FIELDS.sites).toEqual(['h', 's'])

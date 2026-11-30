@@ -588,8 +588,10 @@ L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assis
      `telemetry/batch.ts`, `telemetry/flush.ts`, `telemetry/track.ts`,
      `telemetry/TelemetryContext.tsx`, `telemetry/privacy.test.ts`, the test fixtures.
    - Done when: the payload equals the fixture; the scrub cases pass; the limits, the split of a
-     large report and the stop on the dropped-reports status are tested; the privacy tests of
-     "PP365 client" pass; shared-library's coverage floors hold.
+     large report and the stop on the dropped-reports status are tested; a report too large for a
+     batch of its own is shortened until it fits (the contract's lengths add up to some 25,000
+     characters, more than a batch's 15,000 bytes), the causes' stacks and the log first; the
+     privacy tests of "PP365 client" pass; shared-library's coverage floors hold.
    - Effort: L (3 days).
 6. **Emit sites.**
    - Repo: prosjektportalen365 (ProjectWebParts, PortfolioWebParts, ProgramWebParts,
@@ -776,3 +778,49 @@ The user went through the remaining proposals one by one, and the company name.
 
 The legal checks L7 to L13 were written out for legal the same day, in a separate document with a
 status per check, owners as for L1 to L6, and the texts to approve.
+
+### Slice 1: contract and fixtures (2026-11-30)
+
+Done, in `SharePointFramework/shared-library/src/telemetry`:
+- `contract.ts`:
+  - level 4 in `TELEMETRY_LEVELS`, `TELEMETRY_DIAGNOSTICS_LEVEL`, and the constant that turns it on,
+    `TELEMETRY_DIAGNOSTICS_ENABLED`, which is `false`;
+  - the envelope's `pageId` and `reports`, and the report's field names in
+    `TELEMETRY_REPORT_FIELDS`;
+  - the limits: `MAX_REPORT_ENTRIES`, `MAX_REPORT_LENGTHS`, `MAX_REPORT_ITEMS`,
+    `MAX_REPORT_CRUMB_AGE_MS` and `TELEMETRY_TIMEZONE_OFFSETS`;
+  - the values: page kinds, role classes, shells, browsers, operating systems, window classes
+    with their bounds, and HTTP methods;
+  - `TELEMETRY_PATTERNS.reportTime`, the ten scrub rules (`TELEMETRY_SCRUB_RULES`) and the
+    report's types;
+  - the status that says the reports were dropped, `TELEMETRY_REPORTS_DROPPED_STATUS`: `202`.
+- `__fixtures__/usage-batch-v1-level4.json`: a level 4 batch with one report, 2,248 bytes.
+- `__fixtures__/diagnostics-scrub-cases.json`: 14 cases. Every rule changes at least one, and three
+  show what stays: names in running text, a list id with a site address, and a bundle's name in
+  a stack.
+- `contract.level4.test.ts` (22 tests): the values and limits, the golden batch at every depth,
+  every scrub case scrubbed once and again. `contract.test.ts` takes the new level and fields.
+
+Verified: shared-library's `npm test` green, 1,034 tests in 111 files, and `test:runtime` 15 of
+15. Coverage 82.1 / 86.42 / 70.81 / 82.1 over the floors 78 / 82 / 61 / 78. No lint warning in
+the changed files.
+
+Choices within the plan:
+- The role classes are `admin`, `owner`, `member`, `visitor` and `guest`.
+- The user's SharePoint language and the site's take the heartbeat's language values.
+- The window classes are under 640 pixels, under 1024, and wider.
+- The scrub's markers are `[token]`, `[digest]`, `[cookie]`, `[secret]`, `[login]`, `[email]`,
+  `[value]` and `[long]`. The rule for opaque values takes 48 or more letters, digits and `+` in
+  a row, so a GUID and a bundle's 32-character hash stay.
+- A batch may carry reports without counts: a large report goes in a batch of its own.
+
+Found:
+- A report's lengths add up to some 25,000 characters, more than a batch holds. Slice 5 shortens
+  a report that does not fit in a batch of its own (added to its "Done when").
+- A new worktree must run `npm run generate-resx-ts` in `Templates` before shared-library
+  builds: `SharedResources` comes from `src/loc/shared`, which is generated.
+
+Left:
+- Assist's verbatim copy of the contract and both fixtures, in slice 3. Assist deploys first.
+- The e2e spec's own list of field names stays without `pageId` and `reports` until slice 12, so a
+  batch below level 4 that carries them still fails it.

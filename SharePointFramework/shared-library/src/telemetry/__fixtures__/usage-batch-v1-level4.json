@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "batchId": "8b3e2f71-0c9d-4a5b-b6e8-1f2d3c4b5a69",
+  "host": "contoso.sharepoint.com",
+  "tenantId": "9a5c0f3e-1b2d-4c6e-8f70-1a2b3c4d5e6f",
+  "hubUrl": "https://contoso.sharepoint.com/sites/prosjektportalen",
+  "level": 4,
+  "appVersion": "1.16.0",
+  "usage": [
+    { "c": "Footer", "e": "page.viewed", "s": "project", "n": 2 },
+    { "c": "ProjectStatusWebPart", "e": "loaded", "s": "project", "n": 1 }
+  ],
+  "sites": [{ "h": "b07e5d2c91a4f386", "s": "project" }],
+  "errors": [{ "c": "ProjectStatusWebPart", "code": "permission_denied", "http": 403, "n": 1 }],
+  "pageId": "5d2b8e61-3c4f-4a7e-9b10-2e6f8a4c1d93",
+  "reports": [
+    {
+      "id": "c41f7a2e-9d38-4b6a-8e15-7a0c3f9b2d64",
+      "at": "2026-12-01T09:15:42Z",
+      "c": "ProjectStatusWebPart",
+      "code": "permission_denied",
+      "http": 403,
+      "n": 1,
+      "site": { "s": "project", "url": "https://contoso.sharepoint.com/sites/nytt-bygg" },
+      "page": { "kind": "sitePage", "path": "/sites/nytt-bygg/SitePages/Prosjektstatus.aspx" },
+      "error": {
+        "name": "Error",
+        "message": "Kunne ikke lagre statusrapporten.",
+        "stack": "Error: Kunne ikke lagre statusrapporten.\n    at t.submit (https://contoso.sharepoint.com/sites/appcatalog/ClientSideAssets/4d2e7c1a-9b3f-4e8d-a5c6-7f0b1e2d3c4a/project-web-parts_0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d.js:1:98765)",
+        "causes": [
+          {
+            "name": "HttpRequestError",
+            "message": "Error making HttpClient request in queryable [403] Forbidden ::> {\"odata.error\":{\"code\":\"-2147024891, System.UnauthorizedAccessException\",\"message\":{\"lang\":\"nb-NO\",\"value\":\"Tilgang nektet.\"}}}",
+            "stack": "HttpRequestError: Error making HttpClient request in queryable [403] Forbidden\n    at e (https://contoso.sharepoint.com/sites/appcatalog/ClientSideAssets/4d2e7c1a-9b3f-4e8d-a5c6-7f0b1e2d3c4a/project-web-parts_0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d.js:1:23456)"
+          }
+        ]
+      },
+      "sp": {
+        "status": 403,
+        "requestId": "a0c3f19e-7b42-4d10-9e6a-2c8b5d7f1e03",
+        "method": "POST",
+        "path": "/sites/prosjektportalen/_api/web/lists/getByTitle('Prosjektstatus')/items?$select=[value]"
+      },
+      "crumbs": [
+        { "t": 48200, "c": "Footer", "e": "page.viewed" },
+        { "t": 47900, "c": "ProjectStatusWebPart", "e": "loaded" },
+        { "t": 12500, "c": "ProjectStatusWebPart", "e": "statusReport.edited" }
+      ],
+      "ctx": {
+        "role": "member",
+        "bundles": ["1.16.0"],
+        "uiLang": "nb-NO",
+        "siteLang": "nb-NO",
+        "siteTz": 60,
+        "shell": "browser"
+      },
+      "env": { "browser": "edge", "browserMajor": 131, "os": "windows", "viewport": "large", "tz": 60 }
+    }
+  ]
+}
