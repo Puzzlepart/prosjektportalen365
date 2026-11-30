@@ -1,13 +1,13 @@
 # Usage statistics level 4: diagnostics, an opt-in switch
 
-Status: proposed 2026-11-25, and gone through with the user on 2026-11-26 and 2026-11-27 (the
-decisions round in the slice log). Nothing is built.
+Status: proposed 2026-11-25, and decided with the user in two rounds, on 2026-11-26 and 27 and on
+2026-11-30 (the decisions rounds in the slice log). Nothing is built.
 
-- Decided: what a report holds (N3), that level 4 is a plain switch (N4), what the Premium Assist
-  agreement means for it (N5), how the customer is informed (N6), the footer mark (N7), retention
-  (N12), who reads reports (N13) and the release (N15).
-- Still proposals, not yet put to the user: N1, N2, N8 to N11, N14 and N16 to N20.
-- The legal checks L7 to L13 are a gate of the release.
+- Every proposal N1 to N20 is decided. Two came out against the recommendation: the reports go in
+  the same batch as the usage counts (N2), and their text is stored without encryption of its own
+  (N14).
+- The legal checks L7 to L13 are a gate of the release. They are written out for legal in a
+  separate document (2026-11-30).
 
 Parent plan: `docs/plans/usage-logging.md` (levels 0 to 3, decisions D1 to D9 and P1 to P25, shipped
 in 1.15.0, which was published on 2026-11-18 as tag `v1.15.0` on `e8397b018` with level 3 as the
@@ -39,9 +39,10 @@ follow.
 1. **The never-list holds for levels 0 to 3 only.** The rule in the guide and in `AGENTS.md`
    ("never reads or sends an error's message, only its code") gets a level. Each item of the
    never-list is restated for level 4 in "Levels and the data contract".
-2. **A second flow, not a bigger batch.** Diagnostics get their own endpoint, contract, tables,
-   retention and access (N2). The usage flow keeps its shape, so its promise stays true by
-   construction and not only by discipline.
+2. **One batch, two kinds of data.** The reports ride in the usage batch (N2), as a part that only
+   a level 4 batch may carry. Assist rejects it below level 4, and stores the reports apart from
+   the counts, with their own retention and access. So the promise of levels 0 to 3 rests on the
+   validators on both sides and on the one module that reads messages.
 3. **The roles are a new question.** For levels 1 to 3 the controller is SoftwareOne, on legitimate
    interest (L2, approved; see the slice log). Error text about an organisation's users and
    projects is that organisation's data, and it can come from an organisation with no agreement
@@ -191,22 +192,26 @@ G1 to G6 above.
 - **Owners of L7 to L13.** As for L1 to L6: the legal adviser with the personvernombud takes L7 to
   L10 and L12, the Assist owner L11, and the user L13.
 
-### Still proposed (not yet put to the user)
+### Decided in the second walk-through (2026-11-30)
+
+The user accepted each recommendation below as written, except N2 and N14, which are rewritten
+with the user's choice. N16 is adapted to N2.
 
 - **N1. Name and number.**
   - Recommendation: the value `4`, named «Diagnostikk» in Norwegian and "Diagnostics" in English;
     `Diagnostic` in PowerShell output. Level 4 is level 3 plus diagnostic reports.
   - Alternatives: «Feilsøking», «Support».
-- **N2. A separate flow.**
-  - Recommendation: diagnostic reports go to `POST /api/telemetry/diagnostics` under their own
-    contract (`diagnosticsContract.ts`, schema 1, with its own golden fixture) and are stored in
-    their own tables. The usage contract changes in one place: `level` may be `4`, with the same
-    content as level 3.
-  - Reason: free text never passes the usage validator, the usage tables and their open-ended
-    retention never hold text, and the two flows can have different access, retention, kill
-    switches and legal roles.
-  - Alternative: a `diagnostics[]` array in the usage batch. One transport, but text would share the
-    16 KB budget with the counts and travel through code written to hold no text.
+- **N2. The same batch.**
+  - Decided: the reports travel in the usage batch, to `POST /api/telemetry/usage`, as a `reports`
+    array and a `pageId` that only a level 4 batch may carry. The usage contract and its golden
+    fixtures grow by those fields. Assist validates them with the rest of the batch, writes the
+    counts as today, and stores the reports apart from the counts (N12, N13).
+  - Turned down: a flow of its own, with its own endpoint, contract and tables (the
+    recommendation). It would have kept free text out of the usage validator and given the
+    reports their own kill switch at the edge.
+  - Consequences: a report shares the 16 KB budget with the counts, and a large report goes in a
+    batch of its own. A customer's firewall rule now stops reports and counts together (N16).
+    Reports go with the next flush, as counts do.
 - **N8. Gate semantics.**
   - Recommendation: rules 1 to 6 of `resolveTelemetryGate` stay. `4` becomes a valid value: the
     level is 4 and `diagnostics` is true. The tester flag, Global Privacy Control and Do Not Track
@@ -238,21 +243,20 @@ G1 to G6 above.
     or the setup's engine log. No global `error` or `unhandledrejection` listener in the first
     version: it would catch other solutions' errors on the page.
 - **N14. Protection at rest.**
-  - Recommendation: the text of a report is encrypted in the application (AES-256-GCM) before it is
-    stored, with a key that exists only where diagnostics may be stored: production, and a test
-    environment with its own database. The columns used for lists and grouping (host, day,
-    component, code, fingerprint) stay readable. Without the key the route answers 204 and stores
-    nothing, and the pages show nothing.
-  - Reason: a report's text must be readable only where it is meant to be handled, whichever
-    database an environment is connected to. Every environment that is not production has its own
-    database before the release. Two years of text (N12) makes this weigh more.
+  - Decided: a report is stored as the usage statistics are, in the same database, with no
+    encryption of its own. Whoever can read the database can read the text. The permission and the
+    access log (N13) govern the pages, not the database.
+  - Turned down: encrypting the text in the application (AES-256-GCM), with a key that only
+    production and a test environment with its own database would hold (the recommendation).
+  - Consequence: who can read the database, and from which environments, is now part of L11.
 - **N16. Kill switches.**
-  - The hub: level 3 or lower, the browsers' privacy signals, a firewall rule for
-    `assist.prosjektportalen.no/api/telemetry/diagnostics`.
-  - The team: `PP_DIAGNOSTICS_INGEST_DISABLED` and `PP_DIAGNOSTICS_BLOCKED_HOSTS`. Assist answers
-    403 for both, and a browser that gets 403 sends no more reports from that page: the one place
-    the client reads a response status, so that text stops leaving a tenant we do not store for.
-    Also a Vercel Firewall rule, and the purge.
+  - The hub: level 3 or lower, and the browsers' privacy signals. A firewall rule for
+    `assist.prosjektportalen.no/api/telemetry/*` stops reports and counts together (N2).
+  - The team: `PP_DIAGNOSTICS_INGEST_DISABLED` and `PP_DIAGNOSTICS_BLOCKED_HOSTS`. Assist then
+    stores the counts, drops the reports, and answers with a status of its own (chosen in slice 1;
+    `202` is the proposal). A browser that gets it attaches no more reports from that page load:
+    the one place the client reads a response, so that text stops leaving a tenant we do not store
+    for. Also the purge, and a firewall rule for a host that must stop sending altogether.
 - **N17. No user is named by a field.**
   - Recommendation: a report has no field for a user's name, login, e-mail, Entra object id or
     SharePoint user id, and no count of users. It has the user's role class (administrator, owner,
@@ -309,44 +313,33 @@ are decided for the first version (N3).
 
 ## Levels and the data contract
 
-**The usage contract (schema 1)** changes in one place: `TELEMETRY_LEVELS` gets `4`, and a batch's
-`level` may be `4`. A level 4 batch may hold what a level 3 batch holds, nothing more.
+**The usage contract (schema 1)** grows in three places, all for level 4 only:
+- `TELEMETRY_LEVELS` gets `4`, and a batch's `level` may be `4`, behind the constant that turns
+  level 4 on (N15).
+- The envelope gets `pageId` and `reports` (N2). Assist answers 400 to either in a batch below
+  level 4, as it does to any data above the declared level.
+- A level 4 batch carries everything a level 3 batch may, and the reports.
 
 **The catalog contract** does not change: a catalog event from a hub at level 4 says `level: 3` and
 carries its error code as at level 3.
 
-**The diagnostics contract (schema 1, new).**
+Transport, as for every usage batch (P2):
+- `POST https://assist.prosjektportalen.no/api/telemetry/usage`, JSON as
+  `text/plain;charset=UTF-8`, `keepalive`, `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`,
+  no custom header.
+- At most 16,384 bytes per request. The client splits at 15,000 bytes, and a report that does not
+  fit beside the counts goes in a batch of its own.
+- Assist answers as it does today, and with one more status: the one that says the reports were
+  dropped (N16). The client reads that status only, and only at level 4. It never retries.
 
-Transport:
-- `POST https://assist.prosjektportalen.no/api/telemetry/diagnostics`, sent as the usage batch is
-  (P2): JSON as `text/plain;charset=UTF-8`, `keepalive`, `credentials: 'omit'`,
-  `referrerPolicy: 'no-referrer'`, no custom header. There is no override of the URL.
-- At most 16,384 bytes per request; the client stays at 15,000 and sends a large report alone.
-- Assist answers:
-
-  | Status | Meaning |
-  |---|---|
-  | 204 | stored, a replay, over the cap, or an environment without the encryption key |
-  | 400 | malformed, or an unknown field |
-  | 403 | a foreign Origin, a blocked host, or the ingest switched off |
-  | 413 | too large |
-  | 500 | database error |
-
-- The client reads only the status. After 403 it sends no more reports from that page load. It
-  never retries.
-
-Envelope:
+New envelope fields (level 4 only):
 
 | Field | Type and allowed values | Source |
 |---|---|---|
-| `schema` | integer `1` | constant |
-| `batchId` | lowercase GUID v4, new for each request | random |
-| `host`, `hubUrl`, `appVersion` | as in the usage contract | the page |
-| `tenantId` | lowercase GUID, required here | `legacyPageContext.aadTenantId` |
-| `pageId` | lowercase GUID v4, new for each page load, never stored | random |
-| `reports` | 1 to 10 entries | |
+| `pageId` | lowercase GUID v4, new for each page load, never stored in the browser | random |
+| `reports` | 1 to 10 entries | `diagnostics.ts` |
 
-Report:
+A report:
 
 | Field | Type and allowed values |
 |---|---|
@@ -399,9 +392,8 @@ solutions on the page.
 
 ### PP365 client (shared-library)
 
-- `contract.ts`: `TELEMETRY_LEVELS` gets `4`, behind the constant that turns level 4 on (N15).
-- `diagnosticsContract.ts` (new, data only, no imports): the schema, the URL, the limits, the field
-  lists, the enumerations and the scrub patterns.
+- `contract.ts`: `TELEMETRY_LEVELS` gets `4`, behind the constant that turns level 4 on (N15), and
+  the contract gets the report's fields, limits, enumerations and scrub patterns (N2, N10).
 - `gate.ts`: accepts `4` and answers `diagnostics`.
 - `store.ts`: the store gets the diagnostics buffer, the breadcrumb ring and `pageId`, and a new
   window name (`__pp365UsageV2`), since two bundle versions can share a page.
@@ -410,8 +402,9 @@ solutions on the page.
   as they are, unread, and drops them when the decision says no. Only with a yes does it read an
   error: it builds, scrubs and truncates the report, and merges repeats.
 - `environment.ts` (new): reads the browser facts of `env`, only after `diagnostics` is decided.
-- `diagnosticsFlush.ts` (new): sends shortly after a capture and on the existing flush events, at
-  most ten requests per page load, reading only the status.
+- `batch.ts` and `flush.ts`: at level 4 a batch takes the reports in memory and `pageId`, a report
+  that does not fit beside the counts goes in a batch of its own, and the flush reads the status
+  that says the reports were dropped (N16).
 - `track.ts`: `trackError(component, errorOrCode, detail?)`, where `detail` carries the error, a
   component stack or log lines for the callers that pass a code. `useTelemetry().trackError` returns
   the reference code, or nothing when diagnostics are off. `ITelemetryInit` gains the page-context
@@ -419,8 +412,8 @@ solutions on the page.
 - `PortfolioExtensions/src/services/TelemetryService.ts`: a level above 3 is sent as `3`, and the
   error code is added at level 3 and up. It holds today's only comparison of the level with
   `=== 3`.
-- `privacy.test.ts` grows: at levels 0 to 3 no message, stack or browser fact is read, nothing is
-  posted to the diagnostics endpoint, and storage is untouched.
+- `privacy.test.ts` grows: at levels 0 to 3 no message, stack or browser fact is read, no batch
+  carries `reports` or `pageId`, and storage is untouched.
 
 ### Emit sites
 
@@ -463,18 +456,16 @@ solutions on the page.
 
 ### Assist: ingest and storage
 
-- `src/lib/pp-usage-contract.ts` (synced) and `src/lib/pp-usage-telemetry.ts`: level 4 is accepted
-  with level 3's content.
+- `src/lib/pp-usage-contract.ts` (synced) and `src/lib/pp-usage-telemetry.ts`: level 4 is
+  accepted, and its `reports` and `pageId` are validated and scrubbed with the rest of the batch.
 - `src/db/schema.ts` and the next migration: `pp_diagnostics_report` and `pp_diagnostics_access`,
   the diagnostics permission on the user, and a `pp_activity_type` value for deleted reports.
-- `src/lib/pp-diagnostics-contract.ts` (a verbatim copy, synced by the existing script or a twin),
-  `src/lib/pp-diagnostics-telemetry.ts` (the validator and the scrub),
-  `src/lib/pp-diagnostics-crypto.ts` (AES-256-GCM with `PP_DIAGNOSTICS_ENC_KEY`),
-  `src/lib/pp-diagnostics-store.ts` (one statement: the host is under its cap and the report id is
-  new), `src/app/api/telemetry/diagnostics/route.ts`.
-- The route reuses `src/lib/telemetry-http.ts`, answers 204 where the encryption key is not set,
-  and logs only the host and the SQLSTATE, never a body or a driver's error text. The same rule
-  holds for every telemetry route.
+- `src/lib/pp-usage-store.ts`: the batch's one statement also inserts the reports, so a replayed
+  batch stores neither its counts nor its reports twice. The host's daily cap covers both.
+- `src/app/api/telemetry/usage/route.ts`: the switches of N16 drop the reports and keep the
+  counts, and the route answers with the status that tells the browser so. It logs only the host
+  and the SQLSTATE, never a body or a driver's error text. The same rule holds for every telemetry
+  route.
 - Reports are stored for every host, also one that has no tenant row. Ingest never creates tenant
   rows (D8).
 - `src/lib/pp-usage-maintenance.ts`: deletes reports and access rows older than two years (N12,
@@ -487,9 +478,8 @@ solutions on the page.
   withdrawing it is audited (N13).
 - Under Logging › Prosjektportalen: hubs at level 4, with since when, the agreement's badge and
   their report counts (all admins); the hosts without a tenant row among them, as "Ukoblede verter"
-  are shown for usage; the reports of a host grouped by fingerprint, and one report opened and
-  decrypted (the permission, with an access row written each time); delete one report or all of a
-  host's.
+  are shown for usage; the reports of a host grouped by fingerprint, and one report opened (the
+  permission, with an access row written each time); delete one report or all of a host's.
 - The stack is resolved against the release's source maps when they exist (N20).
 - `docs/pp-kundekort.md`, `docs/avtalekoer.md`.
 
@@ -534,7 +524,8 @@ the user for L13.
   party on our side is SoftwareOne? For an organisation with an agreement, do its data processing
   terms cover it? For one without, the published terms the description links to are all there is:
   is setting a list value, after reading a description, enough? Does fixing the product for
-  everyone with what a report taught us fit within the purpose?
+  everyone with what a report taught us fit within the purpose? Which SoftwareOne entity is the
+  party, with its organisation number? The texts say «SoftwareOne» until legal has answered.
 - **L8. The organisation's side.** Its legal basis, its information to employees and guests, and
   the rules on monitoring employees' use of electronic equipment (the regulation on the employer's
   access to e-mail and other electronically stored material, § 2, and the Working Environment Act
@@ -549,6 +540,8 @@ the user for L13.
   about, and whether the organisation needs a DPIA.
 - **L11. Sub-processors and location.** Vercel (Stockholm; function logs must hold no body), Neon
   (Frankfurt; the restore window, in which deleted rows still exist), transfers outside the EEA.
+  The text is stored without encryption of its own (N14), so who can read the database, and from
+  which environments, is part of this check.
 - **L12. Retention.** Two years for free text that can hold personal data, also from organisations
   without an agreement (N12). The access log's period.
 - **L13. Our own use.** The rules of N18, who gets the permission, two-factor, and whether report
@@ -559,13 +552,14 @@ the user for L13.
 L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assist) can run beside
 4 to 8 (PP365) once slice 1 is done. Effort is in agent days, as in the parent plan.
 
-1. **Contracts and fixtures.**
+1. **Contract and fixtures.**
    - Repo: prosjektportalen365 (shared-library).
-   - Depends on: N1, N2, N10 and N17 confirmed.
-   - Files: `telemetry/contract.ts`, `telemetry/diagnosticsContract.ts`,
-     `__fixtures__/diagnostics-batch-v1.json`, `__fixtures__/diagnostics-scrub-cases.json`, their
-     tests.
-   - Done when: the contract matches this plan's tables and the tests are green.
+   - Depends on: nothing; N1, N2, N10 and N17 are decided.
+   - Files: `telemetry/contract.ts`, a second golden fixture for a level 4 batch
+     (`__fixtures__/usage-batch-v1-level4.json`), `__fixtures__/diagnostics-scrub-cases.json`,
+     their tests.
+   - Done when: the contract matches this plan's tables, the status that says the reports were
+     dropped is chosen, and the tests are green.
    - Effort: S (1 day).
 2. **Assist: the agreement's badge.**
    - Depends on: the rule, from the brief.
@@ -573,12 +567,12 @@ L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assis
    - Done when: the badge follows the rule in tests, and only the answer is stored.
    - Effort: S (1 day).
 3. **Assist: ingest, live and empty.**
-   - Depends on: 1, N14.
+   - Depends on: 1.
    - Files: as under "Assist: ingest and storage".
    - Done when: CI is green; the curl matrix passes on an environment with its own database (a
-     valid report, its replay, a blocked host, an unknown field, a body with a token that is
-     scrubbed, a host without a tenant row); production answers 400 to an invalid payload and
-     holds no rows; a level 4 usage batch is accepted.
+     level 4 batch with a report, its replay, reports in a level 3 batch, a host whose reports are
+     blocked, an unknown field in a report, a report with a token that is scrubbed, a host without
+     a tenant row); production answers 400 to an invalid payload and holds no report rows.
    - Effort: M (2 to 3 days).
 4. **The gate at level 4.**
    - Repo: prosjektportalen365 (shared-library, PortfolioExtensions).
@@ -590,11 +584,12 @@ L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assis
    - Effort: S (1 day).
 5. **Capture and transport.**
    - Depends on: 4.
-   - Files: `telemetry/diagnostics.ts`, `telemetry/environment.ts`, `telemetry/diagnosticsFlush.ts`,
-     `telemetry/scrub.ts`, `telemetry/track.ts`, `telemetry/TelemetryContext.tsx`,
-     `telemetry/privacy.test.ts`, the test fixtures.
-   - Done when: the payload equals the fixture; the scrub cases pass; the limits and the 403 stop
-     are tested; the privacy tests of "PP365 client" pass; shared-library's coverage floors hold.
+   - Files: `telemetry/diagnostics.ts`, `telemetry/environment.ts`, `telemetry/scrub.ts`,
+     `telemetry/batch.ts`, `telemetry/flush.ts`, `telemetry/track.ts`,
+     `telemetry/TelemetryContext.tsx`, `telemetry/privacy.test.ts`, the test fixtures.
+   - Done when: the payload equals the fixture; the scrub cases pass; the limits, the split of a
+     large report and the stop on the dropped-reports status are tested; the privacy tests of
+     "PP365 client" pass; shared-library's coverage floors hold.
    - Effort: L (3 days).
 6. **Emit sites.**
    - Repo: prosjektportalen365 (ProjectWebParts, PortfolioWebParts, ProgramWebParts,
@@ -635,24 +630,25 @@ L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assis
     - Repo: prosjektportalen365 (`e2e`, `integration`).
     - Files: `e2e/tests/smoke/usage-statistics.spec.ts` (its own copy of the diagnostics fields),
       `integration/tests/template.test.ts`. `guardTelemetry` in `e2e/tests/fixtures/pp365.ts`
-      already holds every address under `/api/telemetry/`, the new one included.
+      already holds every address under `/api/telemetry/`.
     - Done when: no test sends a report to production by accident, and the spec checks a forced
       error's report on the test hub at level 4.
     - Effort: S to M (1 to 2 days).
 13. **Verification and the release gate.**
     - A checklist on the test channel: every gate row, the description on a new and an upgraded
       hub, the mark, an upgrade that leaves `4` alone, a blocked host, the purge.
-    - The gate: L7 to L13 signed, the terms published, the wiki live, Assist in production, and
-      N14 verified. Then the constant is turned on and the texts that name level 4 are merged.
+    - The gate: L7 to L13 signed, the terms published, the wiki live, and Assist in production.
+      Then the constant is turned on and the texts that name level 4 are merged.
 
 ## Rules for the executing agent (additions to the parent plan's)
 
 - Only `diagnostics.ts` reads an error's message or stack, and only when the decision says
   `diagnostics`. `errorCodeFrom` and everything at levels 0 to 3 still never do.
-- No real customer text anywhere outside the encrypted column: not in fixtures, tests, commit
+- No real customer text anywhere outside the reports table: not in fixtures, tests, commit
   messages, issues, logs or this plan. Examples use `contoso`.
-- A new field of a report is a decision of its own, as a new event is: both contracts, both
-  fixtures, the e2e field list and the wiki table change together, and Assist deploys first.
+- A new field of a report is a decision of its own, as a new event is: the contract, its Assist
+  copy, the fixtures, the e2e field list and the wiki table change together, and Assist deploys
+  first.
 - No browser storage, as before. `pageId` lives in memory.
 - No field that names a user, and no count of users.
 - No script and no default ever sets the level to `4`.
@@ -670,13 +666,14 @@ L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assis
 | Any organisation that runs Prosjektportalen can switch level 4 on and send personal data, with no agreement | The legal checks gate the release (N15); the description and the published terms (N6); the view of new hubs at level 4, and blocking a host (N16) | User, Legal |
 | The value is set by someone who did not read the description, or by mistake | The description and the title where the value is set; the mark for administrators (N7); Assist shows since when a hub has been at level 4 | User |
 | Ordinary users are not told | The organisation's own information (L8); the terms say it is theirs to give | User, Legal |
-| Two years of free text | Encryption (N14), the permission and the access log (N13), deletion on request, L12 | Assist owner, Legal |
-| A bug sends error text at level 3 or lower | A separate flow, one module that reads messages, the privacy tests, the e2e guard and payload spec | Agent |
+| Two years of free text, stored without encryption of its own | The permission and the access log (N13), deletion on request, L11 and L12 | Assist owner, Legal |
+| A bug sends error text at level 3 or lower | One module that reads messages; Assist rejects reports below level 4; the privacy tests, the e2e guard and payload spec | Agent |
 | Error text carries a token or a login | The scrub on both sides against the same golden cases, built from real PnP error shapes | Agent |
-| Text leaks through logs or an environment that is not production | No body or driver error in logs; encryption with a key that only production and the test environment hold (N14) | Assist owner |
+| Text leaks through logs, or is read through the database outside the pages | No body or driver error in logs; who can read the database is part of L11 | Assist owner |
 | Reports are read by more people than need to, or unseen | The permission, two-factor, the access log (N13) | Assist owner |
 | Published promises become untrue ("feilmeldinger sendes aldri"), and published texts name the wrong party | The texts change in the same release, per level (N19); the texts that name Puzzlepart are corrected | User |
 | An error storm fills the table or the bill | One report per distinct error per page load, ten per page load, a daily cap per host | Agent |
+| Reports crowd the counts out of a batch | A report that does not fit beside the counts goes in a batch of its own (N2) | Agent |
 | Stacks from minified bundles cannot be read | Source maps (N20) | Agent |
 | Level 4 is read as employee monitoring | No user fields, the rules of use (N18), L8 | User, Legal |
 | A hub at 4 on 1.15 apps goes silent | Stated in the texts | User |
@@ -691,16 +688,16 @@ L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assis
   the parent plan hold.
 - A hub at `4` sends reports that match the contract. No installation or upgrade sets `4`.
 - A new hub and an upgraded hub show the description where the level is set.
-- In production Assist: reports are encrypted, read only with the permission and logged, and
-  deleted after two years and on request.
+- In production Assist: reports are stored apart from the counts, read only with the permission
+  and logged, and deleted after two years and on request.
 - The wiki, the terms, the description and the footer mark describe the same fields as
-  `diagnosticsContract.ts`, and name the right party. Legal has signed L7 to L13.
+  `contract.ts`, and name the right party. Legal has signed L7 to L13.
 
 ## Open points
 
-- The proposals not yet put to the user: N1, N2, N8 to N11, N14 and N16 to N20.
-- The exact name of the entity in the texts (SoftwareOne), and the correction of the published
-  texts that name Puzzlepart.
+- The status that tells the browser its reports were dropped (N16, slice 1).
+- The exact name of the entity in the texts: «SoftwareOne» until legal answers (L7). The published
+  texts that named Puzzlepart as the recipient were corrected on 2026-11-27.
 - Where the terms for level 4 are published, and the link the description holds.
 - Whether the description is plain or rich text (N6).
 
@@ -752,4 +749,30 @@ The user went through the questions one by one.
     Puzzlepart.
 14. **Owners of L7 to L13.** As for L1 to L6.
 
-What the walk-through left: the proposals listed under "Open points".
+What the walk-through left: the proposals N1, N2, N8 to N11, N14 and N16 to N20.
+
+### Second decisions round (2026-11-30)
+
+The user went through the remaining proposals one by one, and the company name.
+
+1. **Name (N1).** «Diagnostikk», as proposed.
+2. **The same batch (N2).** Against the recommendation, the reports go in the usage batch, not a
+   flow of their own. Assist stores them apart from the counts, as two years' retention and the
+   permission require.
+3. **Gate (N8).** As proposed: the tester flag, Global Privacy Control and Do Not Track stop the
+   reports as they stop everything else, and a DEBUG build never sends.
+4. **Install and upgrade (N9).** As proposed: no script ever sets `4`.
+5. **Scrubbing and limits (N10).** As proposed.
+6. **Capture (N11).** As proposed: the errors counted at level 3, and no global listener.
+7. **Protection at rest (N14).** Against the recommendation, the text is stored as the usage
+   statistics are, without encryption of its own. L11 now covers who can read the database.
+8. **Kill switches (N16).** As proposed, adapted to N2: the team's switches drop the reports and
+   keep the counts, and tell the browser to stop attaching reports from that page load.
+9. **No user field (N17).** As proposed: the role class only, and `pageId` in memory.
+10. **Rules of use (N18).** As proposed.
+11. **One canonical text (N19).** As proposed: the wiki page Bruksstatistikk.
+12. **Source maps (N20).** As proposed.
+13. **The company name.** «SoftwareOne» for now; the exact entity is a question in L7.
+
+The legal checks L7 to L13 were written out for legal the same day, in a separate document with a
+status per check, owners as for L1 to L6, and the texts to approve.
