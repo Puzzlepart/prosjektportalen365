@@ -11,4 +11,7 @@ export interface IErrorDialogProps extends IBaseDialogProps {
 
   /** Renders the stack as plain text instead of an announcing message bar. */
   showStackAsSubText?: boolean
+
+  /** The reference code of the error's diagnostic report (level 4), shown with the error. */
+  reference?: string
 }

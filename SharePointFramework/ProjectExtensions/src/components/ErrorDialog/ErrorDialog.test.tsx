@@ -58,12 +58,32 @@ describe('ErrorDialog', () => {
     expect(screen.getByText('Uventet feil')).toBeInTheDocument()
     expect(screen.getByText('Hubområdet svarte ikke')).toBeVisible()
     expect(screen.queryByText('Hubområdet svarte ikke', { selector: 'p' })).toBeNull()
+    expect(screen.queryByText(/^Referanse:/)).toBeNull()
   })
 
-  it('breaks no rule axe can check, with its version', async () => {
+  it.each([false, true])(
+    "shows the reference of the error's report, with the explanation as subtitle: %s",
+    (showStackAsSubText) => {
+      const error = new Error('Uventet feil')
+      error.stack = 'Hubområdet svarte ikke'
+      render(
+        <ErrorDialog
+          error={error}
+          showStackAsSubText={showStackAsSubText}
+          reference='c41f7a2e'
+          onDismiss={jest.fn()}
+        />
+      )
+      expect(screen.getByText(/^Referanse:/)).toHaveTextContent('Referanse: C41F-7A2E')
+    }
+  )
+
+  it('breaks no rule axe can check, with its version and a reference', async () => {
     const error = new Error('Uventet feil')
     error.stack = 'Hubområdet svarte ikke'
-    render(<ErrorDialog error={error} version='v1.15.0' onDismiss={jest.fn()} />)
+    render(
+      <ErrorDialog error={error} version='v1.15.0' reference='c41f7a2e' onDismiss={jest.fn()} />
+    )
     expect(await axeComponent(screen.getByRole('dialog'))).toHaveNoViolations()
   })
 

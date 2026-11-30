@@ -61,9 +61,11 @@ export {
   setSiteType,
   startTelemetry,
   telemetryInitFromContext,
+  telemetryReferenceOf,
   trackError,
   trackPageView,
   trackTiming,
   trackUsage
 } from './track'
+export { useTelemetryReference } from './useTelemetryReference'
 export { isTelemetryComponent, TelemetryHeartbeatInput, TelemetryUsageSnapshot } from './validate'

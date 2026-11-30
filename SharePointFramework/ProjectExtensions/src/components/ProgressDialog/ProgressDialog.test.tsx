@@ -90,6 +90,7 @@ describe('ProgressDialog', () => {
         currentStep={1}
         totalSteps={3}
         error={new Error('Oppsettet feilet')}
+        reference='c41f7a2e'
         onDismiss={onDismiss}
       />
     )
@@ -98,6 +99,8 @@ describe('ProgressDialog', () => {
     // jsdom's en-US, where it would read 02:05:09 PM.
     expect(screen.getByText('14:05:09')).toBeInTheDocument()
     expect(screen.getByText('Oppsettet feilet')).toBeInTheDocument()
+    // The reference of the failure's report (level 4), for the user to quote.
+    expect(screen.getByText(/^Referanse:/)).toHaveTextContent('Referanse: C41F-7A2E')
     fireEvent.click(screen.getByRole('button', { name: strings.CloseModalText }))
     expect(onDismiss).toHaveBeenCalled()
   })

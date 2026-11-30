@@ -36,11 +36,13 @@ describe('the telemetry barrel', () => {
         'siteTypeFromTemplate',
         'startTelemetry',
         'telemetryInitFromContext',
+        'telemetryReferenceOf',
         'trackError',
         'trackPageView',
         'trackTiming',
         'trackUsage',
-        'useTelemetry'
+        'useTelemetry',
+        'useTelemetryReference'
       ].sort()
     )
     const exported: Record<string, unknown> = telemetry

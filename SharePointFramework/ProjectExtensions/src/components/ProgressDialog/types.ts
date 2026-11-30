@@ -39,6 +39,9 @@ export interface IProgressDialogProps extends IBaseDialogProps {
   /** Forces the advanced log open and displays the error below it. */
   error?: Error
 
+  /** The reference code of the error's diagnostic report (level 4), shown with the error. */
+  reference?: string
+
   /** Keeps the completed dialog open until the user acknowledges the limitation. */
   warning?: { title: string; text: string }
 }

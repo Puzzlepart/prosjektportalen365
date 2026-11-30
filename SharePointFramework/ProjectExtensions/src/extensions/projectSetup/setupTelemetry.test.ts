@@ -3,7 +3,12 @@ import {
   startTestTelemetry
 } from 'pp365-shared-library/lib/telemetry/__fixtures__/testFixtures'
 import { isProjectSetupError, ProjectSetupError } from './ProjectSetupError'
-import { siteTypeAfterSetup, trackSetupCheckFailure, trackSetupStopped } from './setupTelemetry'
+import {
+  setupLogOf,
+  siteTypeAfterSetup,
+  trackSetupCheckFailure,
+  trackSetupStopped
+} from './setupTelemetry'
 
 /**
  * What the setup counts where the count depends on a condition: the kind of site a completed setup
@@ -92,6 +97,29 @@ describe('trackSetupCheckFailure', () => {
     trackSetupCheckFailure(new ProjectSetupError('AlreadySetup', 'Allerede satt opp', ''))
     trackSetupCheckFailure(new ProjectSetupError('NoHubConnection', 'Ingen hub', '', 'warning'))
     expect(countedTelemetry()).toEqual({ usage: {}, errors: {}, timings: {} })
+  })
+})
+
+describe('setupLogOf', () => {
+  it("gives the tasks' warnings and errors, oldest first, each named by its task", () => {
+    const at = new Date(2026, 11, 1)
+    expect(
+      setupLogOf([
+        { name: 'PreTask', entries: [{ timestamp: at, message: 'Forberedte', level: 'info' }] },
+        {
+          name: 'ApplyTemplate',
+          entries: [
+            { timestamp: at, message: 'Feltet finnes ikke', level: 'warning' },
+            { timestamp: at, message: 'Listen ble ikke laget', level: 'error' }
+          ]
+        },
+        { name: 'SetTaxonomy', entries: undefined }
+      ])
+    ).toEqual([
+      { message: 'ApplyTemplate: Feltet finnes ikke', level: 'warning' },
+      { message: 'ApplyTemplate: Listen ble ikke laget', level: 'error' }
+    ])
+    expect(setupLogOf(undefined)).toEqual([])
   })
 })
 

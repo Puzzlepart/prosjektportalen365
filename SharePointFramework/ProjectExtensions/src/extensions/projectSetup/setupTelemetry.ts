@@ -7,6 +7,7 @@ import {
   trackError,
   trackUsage
 } from 'pp365-shared-library/lib/telemetry'
+import { ITaskProgress } from '../../components/ProgressDialog/types'
 import { isProjectSetupError } from './ProjectSetupError'
 
 /**
@@ -38,15 +39,23 @@ export function siteTypeAfterSetup(
  * the user closed is `setup.aborted`, and nothing else. Anything else is `setup.failed` and one
  * error: under the failure's own code and HTTP status when it, or the error it was made from,
  * has one to tell (denied, not found, throttled, a server error, a timeout), and as
- * `provisioning_failed` when it tells nothing.
+ * `provisioning_failed` when it tells nothing. At level 4 the failure goes into a report with
+ * the tasks' warnings and errors, and the report's reference comes back for the dialog.
  *
  * @param aborted Whether the user closed the wizard
  * @param error What the setup's catch caught
+ * @param log The tasks' warnings and errors, oldest first (`setupLogOf`)
+ * @returns The reference code of the failure's report, or `undefined`
  */
-export function trackSetupStopped(aborted: boolean, error: unknown): void {
+export function trackSetupStopped(
+  aborted: boolean,
+  error: unknown,
+  log?: ISetupLogLine[]
+): string | undefined {
   trackUsage('ProjectSetup', setupOutcomeEvent(aborted))
-  if (aborted) return
-  trackError('ProjectSetup', errorCodeFrom(error) === 'unknown' ? 'provisioning_failed' : error)
+  if (aborted) return undefined
+  const errorOrCode = errorCodeFrom(error) === 'unknown' ? 'provisioning_failed' : error
+  return trackError('ProjectSetup', errorOrCode, { error, log })
 }
 
 /**
@@ -55,8 +64,34 @@ export function trackSetupStopped(aborted: boolean, error: unknown): void {
  * admin, no hub, set up already) are `ProjectSetupError`s: no failure, and not counted.
  *
  * @param error What the customizer's `onInit` caught
+ * @returns The reference code of the failure's report (level 4), or `undefined`
  */
-export function trackSetupCheckFailure(error: unknown): void {
-  if (isProjectSetupError(error)) return
-  trackError('ProjectSetup', error)
+export function trackSetupCheckFailure(error: unknown): string | undefined {
+  if (isProjectSetupError(error)) return undefined
+  return trackError('ProjectSetup', error)
+}
+
+/** A warning or an error of the setup, as a report's log carries it. */
+export interface ISetupLogLine {
+  message: string
+  level: 'warning' | 'error'
+}
+
+/**
+ * The tasks' warnings and errors, oldest first, each named by its task, for the report of a
+ * failed setup (level 4). What the provisioning engine logged reaches the tasks' entries through
+ * `captureEngineLog`. Informational entries are left out.
+ *
+ * @param tasks The setup's tasks with their entries
+ */
+export function setupLogOf(tasks: Array<Pick<ITaskProgress, 'name' | 'entries'>>): ISetupLogLine[] {
+  const lines: ISetupLogLine[] = []
+  ;(tasks ?? []).forEach(({ name, entries }) =>
+    (entries ?? []).forEach(({ message, level }) => {
+      if (level === 'warning' || level === 'error') {
+        lines.push({ message: `${name}: ${message}`, level })
+      }
+    })
+  )
+  return lines
 }

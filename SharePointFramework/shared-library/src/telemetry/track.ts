@@ -325,6 +325,23 @@ export function trackError(
 }
 
 /**
+ * The reference code of the report made for an error (level 4), for the component that shows the
+ * error, and `undefined` when the error is in no report. An error boundary's fallback reads it
+ * once the boundary has counted the error (`useTelemetryReference`).
+ *
+ * @param error The error, as it was given to `trackError`
+ */
+export function telemetryReferenceOf(error: unknown): string | undefined {
+  try {
+    const store = getTelemetryStore()
+    if (!store || !error || typeof error !== 'object') return undefined
+    return store.errorReferences.get(error)
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Counts a duration (level 3) for a component in one of the seven buckets. The duration itself is
  * not kept.
  *

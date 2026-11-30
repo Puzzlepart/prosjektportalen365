@@ -4,16 +4,20 @@ import { BaseDialog } from '../@BaseDialog'
 import styles from './ErrorDialog.module.scss'
 import { IErrorDialogProps } from './types'
 import { Button } from '@fluentui/react-components'
-import { UserMessage } from 'pp365-shared-library'
+import { ErrorReference, UserMessage } from 'pp365-shared-library'
 
-/** Shows setup errors and offers recovery actions for an already configured project. */
+/**
+ * Shows setup errors and offers recovery actions for an already configured project. At level 4
+ * of usage statistics it shows the reference of the error's report, for the user to quote.
+ */
 export const ErrorDialog: FC<IErrorDialogProps> = ({
   error,
   version,
   intent = 'error',
   onDismiss,
   onSetupClick,
-  showStackAsSubText = false
+  showStackAsSubText = false,
+  reference
 }) => {
   const footer = () => {
     if (error.name === 'AlreadySetup') {
@@ -45,9 +49,12 @@ export const ErrorDialog: FC<IErrorDialogProps> = ({
     >
       {/* One or the other: a message bar announces itself when it mounts, hidden or not. */}
       {showStackAsSubText ? (
-        <p className={styles.subText}>{error.stack}</p>
+        <>
+          <p className={styles.subText}>{error.stack}</p>
+          <ErrorReference reference={reference} />
+        </>
       ) : (
-        <UserMessage text={error.stack} intent={intent} />
+        <UserMessage text={error.stack} intent={intent} reference={reference} />
       )}
     </BaseDialog>
   )

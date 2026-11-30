@@ -1,0 +1,10 @@
+.root {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+
+  .code {
+    font-family: Consolas, 'Courier New', monospace;
+    user-select: all;
+  }
+}

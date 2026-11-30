@@ -202,6 +202,11 @@ export interface ITelemetryStore {
   reports: Record<string, ITelemetryReportRecord>
   /** The reference code of every error the page load has reported, by its fingerprint. */
   reportedErrors: Record<string, string>
+  /**
+   * The reference code of each error object a report was made for, so that the component that
+   * shows the error can show its reference (`telemetryReferenceOf`). Weak: it keeps no error.
+   */
+  errorReferences: WeakMap<object, string>
   /** Whether Assist has said it drops the page's reports: none is made after that (level 4). */
   reportsStopped: boolean
 }
@@ -226,6 +231,7 @@ export function createTelemetryStore(): ITelemetryStore {
     caughtErrors: [],
     reports: {},
     reportedErrors: {},
+    errorReferences: new WeakMap(),
     reportsStopped: false
   }
 }

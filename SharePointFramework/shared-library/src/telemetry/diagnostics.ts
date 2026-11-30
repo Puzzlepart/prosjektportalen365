@@ -378,7 +378,8 @@ function buildTelemetryReport(
   )
   const waiting = store.reports[fingerprint]
   if (waiting) waiting.report.n = Math.min(MAX_ENTRY_COUNT, waiting.report.n + 1)
-  if (store.reportedErrors[fingerprint]) return store.reportedErrors[fingerprint]
+  const known = store.reportedErrors[fingerprint]
+  if (known) return rememberReference(store, caught.error, known)
   if (Object.keys(store.reportedErrors).length >= MAX_REPORT_ENTRIES) return undefined
   store.pageId = store.pageId || randomGuid()
   const id = randomGuid()
@@ -408,6 +409,15 @@ function buildTelemetryReport(
   const reference = id.slice(0, REFERENCE_LENGTH)
   store.reports[fingerprint] = { report, siteId: page.siteId }
   store.reportedErrors[fingerprint] = reference
+  return rememberReference(store, caught.error, reference)
+}
+
+/**
+ * Remembers the reference code for the error object, for the component that shows the error
+ * (`telemetryReferenceOf`), and gives it back.
+ */
+function rememberReference(store: ITelemetryStore, error: unknown, reference: string): string {
+  if (error && typeof error === 'object') store.errorReferences.set(error, reference)
   return reference
 }
 

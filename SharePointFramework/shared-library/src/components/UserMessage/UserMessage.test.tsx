@@ -31,6 +31,19 @@ describe('UserMessage', () => {
   it('leaves out the title and the text it does not have', () => {
     render(<UserMessage />)
     expect(screen.queryByTestId('react-markdown')).toBeNull()
+    expect(screen.queryByText(/Referanse/)).toBeNull()
+  })
+
+  it("shows the reference of an error's report under its text, for the user to quote", () => {
+    render(
+      <UserMessage
+        title='Feil'
+        text='Kunne ikke lagre statusrapporten.'
+        intent='error'
+        reference='c41f7a2e'
+      />
+    )
+    expect(screen.getByText(/^Referanse:/)).toHaveTextContent('Referanse: C41F-7A2E')
   })
 
   it('can be hidden, and reports a click', () => {
@@ -42,9 +55,14 @@ describe('UserMessage', () => {
     expect(container.firstElementChild).not.toBeVisible()
   })
 
-  it('breaks no rule axe can check, with a title, a text and a link', async () => {
+  it('breaks no rule axe can check, with a title, a text, a link and a reference', async () => {
     const { container } = render(
-      <UserMessage title='Ingen tilgang' text='Kontakt **administrator**.' intent='warning'>
+      <UserMessage
+        title='Ingen tilgang'
+        text='Kontakt **administrator**.'
+        intent='warning'
+        reference='c41f7a2e'
+      >
         <a href='/hjelp'>Les mer</a>
       </UserMessage>
     )

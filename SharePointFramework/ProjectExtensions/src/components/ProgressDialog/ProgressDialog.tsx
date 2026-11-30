@@ -90,6 +90,7 @@ export const ProgressDialog: FC<IProgressDialogProps> = (props) => {
           text={props.error.stack}
           intent='error'
           containerStyle={{ marginTop: 12 }}
+          reference={props.reference}
         />
       )}
       {props.isComplete && props.warning && (

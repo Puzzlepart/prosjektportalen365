@@ -31,4 +31,10 @@ export interface IUserMessageProps extends MessageBarProps {
   isCompact?: boolean
 
   linkTarget?: string
+
+  /**
+   * The reference code of the diagnostic report made for the error the message shows (level 4),
+   * as `trackError` gives it: shown under the text, for the user to quote
+   */
+  reference?: string
 }

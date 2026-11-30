@@ -154,6 +154,7 @@ declare interface ISharedLibraryStrings {
   DataGridSelectRowLabel: string
   DataGridSelectNamedRowLabel: string
   ProjectPropertiesNotFoundErrorText: string
+  ErrorReferenceLabel: string
 }
 
 declare module 'SharedLibraryStrings' {

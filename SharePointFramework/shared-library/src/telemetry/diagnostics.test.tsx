@@ -32,9 +32,11 @@ import {
   setSiteType,
   startTelemetry,
   telemetryInitFromContext,
+  telemetryReferenceOf,
   trackError,
   trackUsage
 } from './track'
+import { useTelemetryReference } from './useTelemetryReference'
 import { utf8ByteLength } from './validate'
 import { expectTelemetryReport, readTelemetryFixture } from './__fixtures__/reportFixtures'
 import {
@@ -529,6 +531,32 @@ describe('a report', () => {
     const { result: unhosted } = renderHook(() => useTelemetry())
     expect(hosted.current.trackError(new Error('Feil'))).toMatch(/^[0-9a-f]{8}$/)
     expect(unhosted.current.trackError(new Error('Feil'))).toBeUndefined()
+  })
+})
+
+describe('the reference of a shown error', () => {
+  it('is found for the error a report was made for, once the component is on the page', () => {
+    startOnProject('4')
+    const error = new Error('Feil')
+    const reference = trackError('ProjectStatusWebPart', error)
+    expect(telemetryReferenceOf(error)).toBe(reference)
+    const { result } = renderHook(() => useTelemetryReference(error))
+    expect(result.current).toBe(reference)
+    // Another error object with the same text is the same error, and gets the same reference.
+    const again = new Error('Feil')
+    expect(trackError('ProjectStatusWebPart', again)).toBe(reference)
+    expect(telemetryReferenceOf(again)).toBe(reference)
+  })
+
+  it('is none for an error in no report, or for a value that is no object', () => {
+    startOnProject('3')
+    const error = new Error('Feil')
+    trackError('ProjectStatusWebPart', error)
+    expect(telemetryReferenceOf(error)).toBeUndefined()
+    expect(telemetryReferenceOf('Feil')).toBeUndefined()
+    expect(telemetryReferenceOf(undefined)).toBeUndefined()
+    const { result } = renderHook(() => useTelemetryReference(error))
+    expect(result.current).toBeUndefined()
   })
 })
 

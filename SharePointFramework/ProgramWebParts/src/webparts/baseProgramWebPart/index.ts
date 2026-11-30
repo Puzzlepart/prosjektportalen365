@@ -84,8 +84,12 @@ export abstract class BaseProgramWebPart<
         { component: this._telemetryComponent },
         createElement(
           ErrorBoundary,
-          // Counted by a code: the error's message can hold names and URLs, and stays on the page.
-          { onError: () => trackError(this._telemetryComponent, 'render_failed') },
+          // Counted by a code: the error's message can hold names and URLs, and stays on the page
+          // below level 4. At level 4 the error and React's component stack go into a report.
+          {
+            onError: (error: Error, componentStack?: string) =>
+              trackError(this._telemetryComponent, 'render_failed', { error, componentStack })
+          },
           element
         )
       ),

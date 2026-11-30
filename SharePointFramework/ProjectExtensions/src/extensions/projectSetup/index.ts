@@ -49,7 +49,12 @@ import { ProjectSetupError } from './ProjectSetupError'
 import { NAVIGATION_NODES_STORAGE_KEY } from './constants'
 import { deleteCustomizer } from './deleteCustomizer'
 import { isAddedBefore } from './listContentRecord'
-import { siteTypeAfterSetup, trackSetupCheckFailure, trackSetupStopped } from './setupTelemetry'
+import {
+  setupLogOf,
+  siteTypeAfterSetup,
+  trackSetupCheckFailure,
+  trackSetupStopped
+} from './setupTelemetry'
 import { TemplateQuickLaunch } from './templateQuickLaunch'
 import * as Tasks from './tasks'
 import { IProjectSetupData, IProjectSetupProperties, ProjectSetupValidation } from './types'
@@ -170,8 +175,8 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
         properties: this.properties
       })
     } catch (error) {
-      trackSetupCheckFailure(error)
-      this._renderErrorDialog({ error, showStackAsSubText: true })
+      const reference = trackSetupCheckFailure(error)
+      this._renderErrorDialog({ error, showStackAsSubText: true, reference })
     }
   }
 
@@ -287,7 +292,7 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
         })
       }
     } catch (error) {
-      trackSetupStopped(this._setupAborted, error)
+      const reference = trackSetupStopped(this._setupAborted, error, setupLogOf(this._taskProgress))
       if (this._taskProgress?.some((task) => task.status === 'error')) {
         this._renderProgressDialog({
           progressIndicator: {
@@ -301,6 +306,7 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
           currentStep: this._currentTaskIndex,
           totalSteps: this._totalTasks,
           error,
+          reference,
           onDismiss: async () => {
             if (this._isSetup) {
               await deleteCustomizer(this)
@@ -309,7 +315,7 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
           }
         })
       } else {
-        this._renderErrorDialog({ error })
+        this._renderErrorDialog({ error, reference })
       }
     }
   }

@@ -159,6 +159,7 @@ define([], function () {
     DataGridSelectAllLabel: 'Velg alle',
     DataGridSelectRowLabel: 'Velg rad',
     DataGridSelectNamedRowLabel: 'Velg {0}',
-    ProjectPropertiesNotFoundErrorText: 'Fant ikke prosjektegenskapene i listen "{0}".'
+    ProjectPropertiesNotFoundErrorText: 'Fant ikke prosjektegenskapene i listen "{0}".',
+    ErrorReferenceLabel: 'Referanse'
   }
 })

@@ -922,3 +922,42 @@ Found:
 
 Left: slice 6, where the error boundaries pass the error and the component stack, the setup its
 engine log, and `UserMessage` shows the reference.
+
+### Slice 6: emit sites (2026-11-30)
+
+Done:
+- The error boundaries of `BaseProjectWebPart` and `BasePortfolioWebPart` pass the error and
+  React's component stack with `render_failed`. ProgramWebParts' own `ErrorBoundary` takes both
+  from `componentDidCatch`, gets the reference back from `onError`, and shows it.
+- ProjectExtensions: `trackSetupStopped` passes the error and the tasks' warnings and errors
+  (`setupLogOf`, each line named by its task), and it and `trackSetupCheckFailure` return the
+  reference, which the setup's error dialog and progress dialog show.
+- shared-library: `ErrorReference` shows «Referanse: C41F-7A2E» (the code in capitals, in two
+  groups of four, selectable as a whole), `UserMessage` takes `reference`, and the strings have
+  `ErrorReferenceLabel`. `telemetryReferenceOf(error)` gives the reference of the report made for
+  an error object (the store keeps them in a `WeakMap`), and `useTelemetryReference(error)` reads
+  it once the component is on the page: an error boundary counts the error after its fallback has
+  rendered, before the fallback's effects run.
+- The developer guide, and the pp365-ui and pp365-testing skills: how to show the reference, and
+  that a test of level 4 mocks the contract in a file of its own (`*.level4.test.tsx`).
+
+Tests: `baseProjectWebPart.level4.test.tsx` and `basePortfolioWebPart.level4.test.tsx` render a
+failing component at level 4, find React's component stack in the report and the reference on the
+page. `ErrorBoundary.test.tsx` (ProgramWebParts) shows the error and the component stack handed to
+`onError` and the reference shown. `setupTelemetry.level4.test.ts` sends a failed setup with its
+log lines; `setupTelemetry.test.ts` covers `setupLogOf`; the error and progress dialogs,
+`UserMessage` (an axe scan with the reference) and `ErrorReference` show it. In the library,
+`diagnostics.test.tsx` covers `telemetryReferenceOf` and `useTelemetryReference`.
+
+Verified: green against the new library, in order (ProjectWebParts before PortfolioWebParts, whose
+TypeScript reads its `lib`): shared-library 1,135 Jest tests and `test:runtime` 15 of 15,
+ProjectWebParts 476, PortfolioWebParts 499, ProgramWebParts 117, ProjectExtensions 359. Coverage
+over every floor: shared-library 82.73 / 87.12 / 72.25 / 82.73, ProjectWebParts 71.19 / 75.08 /
+68.86 / 71.19, PortfolioWebParts 82.34 / 82.46 / 77.69 / 82.34, ProgramWebParts 51.85 / 83.92 /
+82.66 / 51.85, ProjectExtensions 83.49 / 86.28 / 84 / 83.49. No new lint warning; `validate-loc`
+finds no gap in the library.
+
+Choices within the plan:
+- An error caught in a component's own `catch` (some fifty places) shows no reference yet: each can
+  pass `trackError`'s answer to its `UserMessage` as it is touched.
+- Assist finds a report by the code as shown, ignoring the dash and the case (slice 9).

@@ -160,6 +160,7 @@ define([], function () {
     DataGridSelectAllLabel: 'Select all',
     DataGridSelectRowLabel: 'Select row',
     DataGridSelectNamedRowLabel: 'Select {0}',
-    ProjectPropertiesNotFoundErrorText: 'The project properties were not found in the list "{0}".'
+    ProjectPropertiesNotFoundErrorText: 'The project properties were not found in the list "{0}".',
+    ErrorReferenceLabel: 'Reference'
   }
 })

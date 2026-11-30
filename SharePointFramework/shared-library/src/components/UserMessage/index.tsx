@@ -13,6 +13,7 @@ import { IUserMessageProps } from './types'
 import { useUserMessage } from './useUserMessage'
 import styles from './UserMessage.module.scss'
 import { customLightTheme, withDefaults } from '../../util'
+import { ErrorReference } from '../ErrorReference'
 
 const USER_MESSAGE_DEFAULT_PROPS: Partial<IUserMessageProps> = {
   linkTarget: '_blank',
@@ -53,6 +54,7 @@ export const UserMessage: FC<IUserMessageProps> = (incomingProps: IUserMessagePr
               </ReactMarkdown>
             )}
             {props.children && props.children}
+            <ErrorReference reference={props.reference} />
           </MessageBarBody>
         </MessageBar>
       </FluentProvider>
