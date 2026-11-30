@@ -47,6 +47,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Feilrettinger
 
+- Rettet en feil hvor bøttene i planen i Planner kom i alfabetisk rekkefølge. De kommer nå i rekkefølgen til oppgavene i `Planneroppgaver` (`GtSortOrder`), slik at fasene står i riktig rekkefølge når tavlen grupperes etter bøtte
 - `UpgradeAllSitesToLatest.ps1` legger `Footer`-utvidelsen og feltet `Prosjektadministrasjonsroller` på alle prosjektområder som mangler dem, uansett hvilken versjon det oppgraderes fra, og fjerner den utgåtte `Hjelpeinnhold`-utvidelsen. Områder opprettet med `Overordnet mal` får `Footer` igjen (falt bort i 1.14.0)
 - Rettet en feil hvor `UpgradeAllSitesToLatest.ps1` hoppet over prosjektområdene på engelske installasjoner, også i oppgraderingen til `Interessentgrupper` fra 1.14.0
 - Rettet en feil hvor `UpgradeAllSitesToLatest.ps1` stoppet ved første prosjektområde når det ble kjørt med sertifikat

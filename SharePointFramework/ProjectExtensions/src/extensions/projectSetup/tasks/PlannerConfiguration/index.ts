@@ -55,10 +55,17 @@ export class PlannerConfiguration extends BaseTask {
       this.logInformation(`Creating plan ${plan.title}`)
       plan = await this.ensurePlan(plan, pageContext)
       const existingBuckets = await this._fetchBuckets(plan.id)
+      let previousBucket: IPlannerBucket | undefined
       for (let i = 0; i < Object.keys(this._configuration).length; i++) {
         const bucketName = Object.keys(this._configuration)[i]
         this.logInformation(`Ensuring bucket ${bucketName} for plan ${plan.title}`)
-        const bucket = await this._ensureBucket(bucketName, existingBuckets, plan.id)
+        const bucket = await this._ensureBucket(
+          bucketName,
+          existingBuckets,
+          plan.id,
+          previousBucket
+        )
+        previousBucket = bucket
         onProgress(
           strings.PlannerConfigurationText,
           format(strings.CreatingPlannerTaskText, bucketName),
@@ -149,8 +156,19 @@ export class PlannerConfiguration extends BaseTask {
     }
   }
 
-  /** Reuses a bucket by name or creates it with retry handling. */
-  private async _ensureBucket(name: string, existingBuckets: IPlannerBucket[], planId: string) {
+  /**
+   * Reuses a bucket by name or creates it with retry handling. A new bucket is placed after
+   * `previousBucket`, so the buckets come in the order of the configuration: ` !` on every bucket
+   * names no neighbour, which leaves their order to the service.
+   *
+   * @see https://learn.microsoft.com/graph/api/resources/planner-order-hint-format
+   */
+  private async _ensureBucket(
+    name: string,
+    existingBuckets: IPlannerBucket[],
+    planId: string,
+    previousBucket?: IPlannerBucket
+  ) {
     let [bucket] = existingBuckets.filter((p) => p.name === name)
     if (!bucket) {
       bucket = await retryWithBackoff(
@@ -160,7 +178,7 @@ export class PlannerConfiguration extends BaseTask {
             JSON.stringify({
               name,
               planId,
-              orderHint: ' !'
+              orderHint: `${previousBucket?.orderHint ?? ''} !`
             })
           ),
         {
@@ -383,7 +401,8 @@ export class PlannerConfiguration extends BaseTask {
         MSGraphHelper.Get<IPlannerBucket[]>(`planner/plans/${planId}/buckets`, [
           'id',
           'name',
-          'planId'
+          'planId',
+          'orderHint'
         ]),
       {
         onRetry: (attempt, error, delay) =>
