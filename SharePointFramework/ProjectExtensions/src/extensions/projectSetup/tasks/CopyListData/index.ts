@@ -34,7 +34,7 @@ import {
   format
 } from 'pp365-shared-library'
 import { WebProvisioner } from 'sp-js-provisioning'
-import { sortPlannerTasks } from './sortPlannerTasks'
+import { getPlannerLabels, sortPlannerTasks } from './sortPlannerTasks'
 import { IPlannerTaskSPItem } from './types'
 
 /**
@@ -92,15 +92,7 @@ export class CopyListData extends BaseTask {
                 ])
               )
 
-              const labels = _.uniq(
-                _.flatten(
-                  items.map((item) => {
-                    if (!stringIsNullOrEmpty(item.GtPlannerTags)) {
-                      return item.GtPlannerTags.split(';')
-                    }
-                  })
-                )
-              ).filter((label) => label)
+              const labels = getPlannerLabels(items)
 
               const configuration = this.parsePlannerConfiguration(items)
               await new PlannerConfiguration(
@@ -146,15 +138,7 @@ export class CopyListData extends BaseTask {
       this.logInformation(`No bundled tasks for cloud Planner config ${config.text}`)
       return
     }
-    const labels = _.uniq(
-      _.flatten(
-        items.map((item) => {
-          if (!stringIsNullOrEmpty(item.GtPlannerTags)) {
-            return item.GtPlannerTags.split(';')
-          }
-        })
-      )
-    ).filter((label) => label)
+    const labels = getPlannerLabels(items)
     const configuration = this.parsePlannerConfiguration(items)
     await new PlannerConfiguration(config.plannerTitle, this.data, configuration, labels).execute(
       params,

@@ -26,3 +26,29 @@ export function sortPlannerTasks<T extends Pick<IPlannerTaskSPItem, 'GtCategory'
     return byFirst || bucketA.localeCompare(bucketB)
   })
 }
+
+/**
+ * The labels of the plan, in the order they take Planner's `category1`, `category2`, …: by the
+ * first task that has each, the tasks sorted by bucket name and then by `GtSortOrder`. That is
+ * the order the plans made before `sortPlannerTasks` got their labels in, and it must stay: a new
+ * run of the setup writes the labels to a plan that exists, whose tasks keep the categories they
+ * were given, so another order would show them with other labels.
+ *
+ * @param items Planner task rows from the hub list or the template package
+ */
+export function getPlannerLabels(
+  items: Pick<IPlannerTaskSPItem, 'GtCategory' | 'GtSortOrder' | 'GtPlannerTags'>[]
+): string[] {
+  const labels: string[] = []
+  const byBucketName = [...items].sort((a, b) =>
+    a.GtCategory === b.GtCategory
+      ? a.GtSortOrder - b.GtSortOrder
+      : (a.GtCategory ?? '').localeCompare(b.GtCategory ?? '')
+  )
+  for (const item of byBucketName) {
+    for (const label of (item.GtPlannerTags ?? '').split(';')) {
+      if (label && !labels.includes(label)) labels.push(label)
+    }
+  }
+  return labels
+}

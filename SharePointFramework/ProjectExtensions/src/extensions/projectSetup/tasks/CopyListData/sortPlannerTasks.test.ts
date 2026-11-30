@@ -1,4 +1,4 @@
-import { sortPlannerTasks } from './sortPlannerTasks'
+import { getPlannerLabels, sortPlannerTasks } from './sortPlannerTasks'
 
 function task(GtCategory: string, GtSortOrder: number) {
   return { GtCategory, GtSortOrder }
@@ -44,5 +44,28 @@ describe('sortPlannerTasks', () => {
     const items = [task('Konsept', 2), task('Idé', 1)]
     sortPlannerTasks(items)
     expect(items).toEqual([task('Konsept', 2), task('Idé', 1)])
+  })
+})
+
+describe('getPlannerLabels', () => {
+  const rows = [
+    { GtCategory: 'Tidlig fase', GtSortOrder: 10, GtPlannerTags: 'Forhåndsdefinert' },
+    { GtCategory: 'Konkretisering', GtSortOrder: 20, GtPlannerTags: 'Go/No-go;Forhåndsdefinert' },
+    { GtCategory: 'Gjennomføring', GtSortOrder: 30, GtPlannerTags: 'Kontrakt' },
+    { GtCategory: 'Gjennomføring', GtSortOrder: 40, GtPlannerTags: '' }
+  ]
+
+  it('lists each label once, by the first task that has it with the buckets sorted by name', () => {
+    expect(getPlannerLabels(rows)).toEqual(['Kontrakt', 'Go/No-go', 'Forhåndsdefinert'])
+  })
+
+  it('gives the same labels in the same order for the rows as they are created', () => {
+    expect(getPlannerLabels(sortPlannerTasks(rows))).toEqual(getPlannerLabels(rows))
+  })
+
+  it('gives no labels when no task has one', () => {
+    expect(
+      getPlannerLabels([{ GtCategory: 'Idé', GtSortOrder: 1, GtPlannerTags: null as any }])
+    ).toEqual([])
   })
 })
