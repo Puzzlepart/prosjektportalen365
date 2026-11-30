@@ -1,6 +1,13 @@
-import { TelemetryLevel } from './contract'
+import {
+  TELEMETRY_DIAGNOSTICS_ENABLED,
+  TELEMETRY_DIAGNOSTICS_LEVEL,
+  TelemetryLevel
+} from './contract'
 
-/** The Globale innstillinger key that holds the level: `0`, `1`, `2` or `3`. */
+/**
+ * The Globale innstillinger key that holds the level: `0`, `1`, `2` or `3`, and `4` once level 4
+ * is on (`TELEMETRY_DIAGNOSTICS_ENABLED`).
+ */
 export const USAGE_STATISTICS_LEVEL_KEY = 'UsageStatisticsLevel'
 
 /** The Globale innstillinger key of the catalog's switch. Its value `0` stops all telemetry. */
@@ -38,14 +45,29 @@ export interface ITelemetryGateInput {
    * hub that could not be read gives an empty map.
    */
   settings?: Pick<Map<string, string>, 'has' | 'get'>
+  /**
+   * Whether level 4 is on: the contract's `TELEMETRY_DIAGNOSTICS_ENABLED` unless a test says
+   * otherwise. While it is off, `4` is no level.
+   */
+  diagnosticsEnabled?: boolean
 }
 
 /** The gate's answer for every sender. */
 export interface ITelemetryGate {
   level: TelemetryLevel
-  /** Whether catalog events may be sent: level 2 or 3, and `CatalogTelemetryEnabled` exactly `1`. */
+  /**
+   * Whether catalog events may be sent: level 2 or higher, and `CatalogTelemetryEnabled` exactly
+   * `1`.
+   */
   catalog: boolean
   reason: TelemetryGateReason
+}
+
+/** The level values that open the gate, as text: `0` to `3`, and `4` when level 4 is on. */
+function levelValues(diagnosticsEnabled: boolean): string[] {
+  const values = ['0', '1', '2', '3']
+  if (diagnosticsEnabled) values.push(String(TELEMETRY_DIAGNOSTICS_LEVEL))
+  return values
 }
 
 /** The setting's value without surrounding whitespace, or `undefined` when the map has no such key. */
@@ -71,8 +93,11 @@ function closed(reason: TelemetryGateReason): ITelemetryGate {
  * 4. that portal is not available;
  * 5. `CatalogTelemetryEnabled` is `0`;
  * 6. there is no `UsageStatisticsLevel`;
- * 7. its value is not exactly `0`, `1`, `2` or `3`;
+ * 7. its value is not exactly `0`, `1`, `2` or `3`, or `4` while level 4 is on;
  * 8. otherwise the level is that value.
+ *
+ * Level 4 adds nothing to the rules: the tester flag and the browser's signals close it as they
+ * close the other levels, and so does `CatalogTelemetryEnabled` = `0`.
  *
  * @param input The browser's signals, the anchor and its settings
  */
@@ -87,7 +112,8 @@ export function resolveTelemetryGate(input: ITelemetryGateInput): ITelemetryGate
   if (catalogSetting === '0') return closed('catalog-opt-out')
   const levelSetting = settingOf(input.settings, USAGE_STATISTICS_LEVEL_KEY)
   if (levelSetting === undefined) return closed('no-level')
-  if (['0', '1', '2', '3'].indexOf(levelSetting) === -1) return closed('invalid-level')
+  const diagnosticsEnabled = input.diagnosticsEnabled ?? TELEMETRY_DIAGNOSTICS_ENABLED
+  if (levelValues(diagnosticsEnabled).indexOf(levelSetting) === -1) return closed('invalid-level')
   const level = Number(levelSetting) as TelemetryLevel
   return { level, catalog: level >= 2 && catalogSetting === '1', reason: 'setting' }
 }

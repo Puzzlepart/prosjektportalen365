@@ -824,3 +824,24 @@ Left:
 - Assist's verbatim copy of the contract and both fixtures, in slice 3. Assist deploys first.
 - The e2e spec's own list of field names stays without `pageId` and `reports` until slice 12, so a
   batch below level 4 that carries them still fails it.
+
+### Slice 4: the gate at level 4 (2026-11-30)
+
+Done:
+- `gate.ts`: `4` opens the gate only while level 4 is on. The gate's input takes
+  `diagnosticsEnabled`, which is the contract's constant unless a test passes it. Every rule ahead
+  of the level closes level 4 as it closes the others.
+- `PortfolioExtensions/src/services/TelemetryService.ts`: a catalog event names at most level 3
+  (`CATALOG_MAX_LEVEL`), and carries its error code from level 3 up.
+- Tests: `gate.test.ts` covers level 4 off and on, every rule ahead of it, and values that are no
+  level. `TelemetryService.level4.test.ts` turns level 4 on and shows that the gate opens at 4
+  and that the event is the one level 3 sends.
+- `store.ts` is unchanged: the store's shape, and with it its window name, changes in slice 5.
+
+Verified: shared-library 1,043 Jest tests and `test:runtime` green, PortfolioExtensions 344 green.
+Coverage is over the floors: shared-library 82.12 / 86.43 / 70.84 / 82.12, PortfolioExtensions
+73.35 / 85.17 / 87.25 / 73.35.
+
+Found: a solution's test turns level 4 on by mocking the library's contract module
+(`jest.mock('pp365-shared-library/lib/telemetry/contract', ...)`), and the gate inside the library
+then reads the mocked switch.

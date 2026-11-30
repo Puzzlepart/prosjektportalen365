@@ -166,6 +166,66 @@ describe('resolveTelemetryGate', () => {
     expect(resolveTelemetryGate(everything).reason).toBe('setting')
   })
 
+  describe('level 4', () => {
+    it('is no level in this release: off until the legal checks are signed, as in 1.15', () => {
+      expect(resolveTelemetryGate(input({ settings: settings('4', '1') }))).toEqual({
+        level: 0,
+        catalog: false,
+        reason: 'invalid-level'
+      })
+      expect(
+        resolveTelemetryGate(input({ settings: settings('4', '1'), diagnosticsEnabled: false }))
+          .reason
+      ).toBe('invalid-level')
+    })
+
+    it('gives level 4 when it is on, with catalog events as at the levels below', () => {
+      expect(
+        resolveTelemetryGate(input({ settings: settings('4', '1'), diagnosticsEnabled: true }))
+      ).toEqual({ level: 4, catalog: true, reason: 'setting' })
+      expect(
+        resolveTelemetryGate(input({ settings: settings(' 4 ', '1'), diagnosticsEnabled: true }))
+          .level
+      ).toBe(4)
+      expect(
+        resolveTelemetryGate(input({ settings: settings('4', '2'), diagnosticsEnabled: true }))
+          .catalog
+      ).toBe(false)
+    })
+
+    it('is closed by every rule ahead of the level, as the other levels are', () => {
+      const on = { settings: settings('4', '1'), diagnosticsEnabled: true }
+      expect(resolveTelemetryGate(input({ ...on, testerFlag: '1' })).reason).toBe('tester-flag')
+      expect(resolveTelemetryGate(input({ ...on, globalPrivacyControl: true })).reason).toBe(
+        'privacy-signal'
+      )
+      expect(resolveTelemetryGate(input({ ...on, doNotTrack: '1' })).reason).toBe('privacy-signal')
+      expect(resolveTelemetryGate(input({ ...on, hasAnchor: false })).reason).toBe('no-anchor')
+      expect(resolveTelemetryGate(input({ ...on, settings: settings('4', '0') })).reason).toBe(
+        'catalog-opt-out'
+      )
+    })
+
+    it.each([['5'], ['04'], ['4.0'], ['Diagnostics'], ['4 4']])(
+      'takes no other value when it is on: %j is no level',
+      (value) => {
+        expect(
+          resolveTelemetryGate(input({ settings: settings(value, '1'), diagnosticsEnabled: true }))
+            .reason
+        ).toBe('invalid-level')
+      }
+    )
+
+    it('leaves the levels below as they are when it is on', () => {
+      ;['0', '1', '2', '3'].forEach((value) =>
+        expect(
+          resolveTelemetryGate(input({ settings: settings(value, '1'), diagnosticsEnabled: true }))
+            .level
+        ).toBe(Number(value))
+      )
+    })
+  })
+
   describe('the catalog flag', () => {
     it.each([
       ['0', false],

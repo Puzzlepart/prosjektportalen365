@@ -23,6 +23,12 @@ const DEFAULT_TELEMETRY_URL = 'https://assist.prosjektportalen.no/api/telemetry/
 
 const REQUEST_TIMEOUT_MS = 10000
 
+/**
+ * The highest level the catalog's contract knows. A hub at level 4 sends its catalog events as at
+ * level 3, with nothing more: Assist answers 400 to a catalog event at any other level than 2 or 3.
+ */
+const CATALOG_MAX_LEVEL = 3
+
 /** The kinds of registration `detail.removedType` may name. */
 const REMOVED_TYPES: unknown[] = [PpPkgType.Lokal, PpPkgType.Importert, PpPkgType.Sentral]
 
@@ -53,7 +59,8 @@ export interface ITelemetryEvent {
   ppVersion?: string
   /**
    * The caught error, for `status: 'error'`. Only its code is sent (`errorCodeFrom`), and only at
-   * level 3: an error's message can hold URLs and names, and never leaves the tenant.
+   * level 3 and up: an error's message can hold URLs and names, and a catalog event never carries
+   * it, also at level 4.
    */
   error?: unknown
   /**
@@ -89,14 +96,15 @@ function allowedDetail(detail: unknown): TelemetryEventDetail | undefined {
  * logged without failing their package action.
  *
  * - Sent only when the hub's usage statistics allow it, by the one gate every sender asks
- *   (`getTelemetryGate`): `UsageStatisticsLevel` is `2` or `3` and `CatalogTelemetryEnabled` is
+ *   (`getTelemetryGate`): `UsageStatisticsLevel` is `2` or higher and `CatalogTelemetryEnabled` is
  *   exactly `1` in the hub's Globale innstillinger. A missing or disabled row, a hub that cannot
  *   be read and a decision that is not in yet all send nothing. `CatalogTelemetryEnabled` = `0`
- *   stops all of Prosjektportalen's telemetry, not only the catalog's.
+ *   stops all of Prosjektportalen's telemetry, not only the catalog's. At level 4 an event is the
+ *   one level 3 sends, and says level 3 (`CATALOG_MAX_LEVEL`).
  * - Sent only for the default catalog (`DEFAULT_CATALOG_URL`): a customer's own catalog names its
  *   packages itself, and those names stay in the tenant.
  * - Includes tenant host, hub URL and AAD tenant id (deliberate, documented in the extension
- *   README) and the level. A failure is sent as an error code, at level 3 only; an error's
+ *   README) and the level. A failure is sent as an error code, at level 3 and up; an error's
  *   message is never sent, and neither is a client timestamp.
  * - Sent without cookies (`credentials: 'omit'`) and without the page's address
  *   (`referrerPolicy: 'no-referrer'`).
@@ -128,7 +136,7 @@ export class TelemetryService {
         host: new URL(siteUrl).host,
         siteUrl,
         detail: allowedDetail(event.detail),
-        level: gate.level
+        level: Math.min(gate.level, CATALOG_MAX_LEVEL)
       })
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
@@ -168,14 +176,16 @@ export class TelemetryService {
   }
 
   /**
-   * The code of a failed action's error, at level 3 only. It comes from the error's HTTP status
+   * The code of a failed action's error, at level 3 and up. It comes from the error's HTTP status
    * or type (`errorCodeFrom`), never from its message.
    */
   private static _errorCode(
     event: ITelemetryEvent,
     gate: ITelemetryGate
   ): TelemetryErrorCode | undefined {
-    return event.status === 'error' && gate.level === 3 ? errorCodeFrom(event.error) : undefined
+    return event.status === 'error' && gate.level >= CATALOG_MAX_LEVEL
+      ? errorCodeFrom(event.error)
+      : undefined
   }
 
   /**
