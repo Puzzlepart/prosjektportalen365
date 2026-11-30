@@ -34,6 +34,7 @@ import {
   format
 } from 'pp365-shared-library'
 import { WebProvisioner } from 'sp-js-provisioning'
+import { sortPlannerTasks } from './sortPlannerTasks'
 import { IPlannerTaskSPItem } from './types'
 
 /**
@@ -77,7 +78,8 @@ export class CopyListData extends BaseTask {
         switch (contentConfig.type) {
           case ContentConfigType.Planner:
             {
-              const items = (
+              // Configuration key order drives bucket and task creation order in Planner.
+              const items = sortPlannerTasks(
                 await this._getSourceItems<IPlannerTaskSPItem>(contentConfig, [
                   'Title',
                   'GtDescription',
@@ -89,12 +91,6 @@ export class CopyListData extends BaseTask {
                   'GtPlannerPreviewType'
                 ])
               )
-                // Configuration key order drives bucket and task creation order in Planner.
-                .sort((a, b) =>
-                  a.GtCategory === b.GtCategory
-                    ? a.GtSortOrder - b.GtSortOrder
-                    : (a.GtCategory ?? '').localeCompare(b.GtCategory ?? '')
-                )
 
               const labels = _.uniq(
                 _.flatten(
@@ -144,13 +140,8 @@ export class CopyListData extends BaseTask {
     onProgress: OnProgressCallbackFunction
   ): Promise<void> {
     const dataRows = await config.getCloudDataRows()
-    const items = ((dataRows?.Rows ?? []) as IPlannerTaskSPItem[])
-      // Package rows must produce the same Planner creation order as hub rows.
-      .sort((a, b) =>
-        a.GtCategory === b.GtCategory
-          ? a.GtSortOrder - b.GtSortOrder
-          : (a.GtCategory ?? '').localeCompare(b.GtCategory ?? '')
-      )
+    // Package rows must produce the same Planner creation order as hub rows.
+    const items = sortPlannerTasks((dataRows?.Rows ?? []) as IPlannerTaskSPItem[])
     if (items.length === 0) {
       this.logInformation(`No bundled tasks for cloud Planner config ${config.text}`)
       return
