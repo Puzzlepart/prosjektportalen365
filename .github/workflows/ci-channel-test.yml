@@ -6,7 +6,7 @@ on:
     # as on the release branch. Both share the test hub: the release branch's next push puts its
     # build back.
     branches:
-      - releases/1.15
+      - releases/1.16
       - main
     paths:
       - 'SharePointFramework/**'
