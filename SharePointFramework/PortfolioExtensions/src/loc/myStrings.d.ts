@@ -18,6 +18,9 @@ declare interface IPortfolioExtensionsStrings {
   ConfigurationDescription: string
   ConfigurationLabel: string
   CreateLabel: string
+  DiagnosticsMarkDescription: string
+  DiagnosticsMarkLabel: string
+  DiagnosticsMarkSettingsLinkText: string
   HelpContentAvailableDescription: string
   HelpContentAvailableLabel: string
   HelpContentDialogTitle: string

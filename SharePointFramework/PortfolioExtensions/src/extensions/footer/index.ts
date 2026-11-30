@@ -25,6 +25,7 @@ import {
   trackError,
   trackPageView
 } from 'pp365-shared-library/lib/telemetry'
+import { isDiagnosticsOn } from './diagnosticsOn'
 import SPDataAdapter from '../../data/SPDataAdapter'
 import { createElement } from 'react'
 import {
@@ -165,10 +166,14 @@ export default class FooterApplicationCustomizer extends BaseApplicationCustomiz
     this.context.application.navigatedEvent.remove(this, this._trackNavigation)
   }
 
-  /** Renders the footer with what the customizer knows now. */
+  /**
+   * Renders the footer with what the customizer knows now, the gate's answer included: on a hub
+   * at level 4 its site administrators see that diagnostics are on.
+   */
   private _render(): void {
     if (!this._portalDataService?.isAvailable) return
     this._renderFooter(PlaceholderName.Bottom, {
+      diagnosticsOn: isDiagnosticsOn(),
       installEntries: this._installEntries,
       loadGitHubReleases: () => this._fetchGitHubReleases(),
       loadHelpContent: () => this._fetchHelpContent(),

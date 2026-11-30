@@ -69,4 +69,10 @@ export interface IFooterProps {
    * Loads favorite projects (followed sites) for the current user
    */
   loadFavoriteProjects: () => Promise<{ name: string; url: string }[]>
+
+  /**
+   * Whether the hub sends diagnostic reports (level 4 of usage statistics), as the gate answers
+   * when the footer renders. Site administrators then see «Diagnostikk er på».
+   */
+  diagnosticsOn?: boolean
 }

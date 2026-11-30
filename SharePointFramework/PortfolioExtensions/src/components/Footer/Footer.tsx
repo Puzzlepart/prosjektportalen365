@@ -2,6 +2,7 @@ import { FluentProvider, IdPrefixProvider, mergeClasses, useId } from '@fluentui
 import { customLightTheme } from 'pp365-shared-library'
 import React, { FC } from 'react'
 import { Configuration } from './Configuration'
+import { DiagnosticsMark } from './DiagnosticsMark'
 import { FavoriteProjects } from './FavoriteProjects'
 import styles from './Footer.module.scss'
 import { HelpContent } from './HelpContent'
@@ -35,6 +36,7 @@ export const Footer: FC<IFooterProps> = (props) => {
               <PromotedLinks />
             </section>
             <section className={styles.right}>
+              <DiagnosticsMark />
               {props.useAssistant && props.hasAssistantAccess && <Assistant />}
               <InstallVersion />
               <HelpContent />

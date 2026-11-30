@@ -210,7 +210,9 @@ describe('FooterApplicationCustomizer', () => {
       showFooter: true,
       minimizeFooter: true,
       useAssistant: false,
-      hasAssistantAccess: false
+      hasAssistantAccess: false,
+      // The hub sends no diagnostic reports: its settings name no level 4.
+      diagnosticsOn: false
     })
     expect(rendered.props.installEntries.map((entry) => entry.fullInstallVersion)).toEqual([
       '1.15.0.a1b2c3d'

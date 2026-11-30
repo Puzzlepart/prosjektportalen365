@@ -961,3 +961,31 @@ Choices within the plan:
 - An error caught in a component's own `catch` (some fifty places) shows no reference yet: each can
   pass `trackError`'s answer to its `UserMessage` as it is touched.
 - Assist finds a report by the code as shown, ignoring the dash and the case (slice 9).
+
+### Slice 8: the footer mark (2026-11-30)
+
+Done, in PortfolioExtensions:
+- `components/Footer/DiagnosticsMark/` (new, component folder with hook): «Diagnostikk er på» in
+  the footer's right part, for site administrators only, as the configuration link is, while the
+  footer's `diagnosticsOn` is true. It opens a popover with what is sent and a link to Globale
+  innstillinger, where the level is changed, and keeps the focus until Escape.
+- `extensions/footer`: `diagnosticsOn` is the gate's answer each time the footer renders
+  (`isDiagnosticsOn`): on at level 4 only, off while the gate is pending and while level 4 is off
+  in the release.
+- The strings `DiagnosticsMarkLabel`, `DiagnosticsMarkDescription` and
+  `DiagnosticsMarkSettingsLinkText` in the loc triad, from this plan's drafts; slice 11 settles
+  them.
+
+Tests: `Footer.test.tsx` opens the mark as a site administrator (the text, the focus trap, the link,
+an axe scan) and finds none for other users or below level 4; `diagnosticsOn.level4.test.ts` turns
+level 4 on and answers the levels 4, 3, 0 and 5 and a pending gate; `footer.test.ts` shows the
+customizer passing `diagnosticsOn: false` for a hub without level 4.
+
+Verified: PortfolioExtensions 351 tests green, coverage 73.51 / 85.12 / 87.35 / 73.51 over the
+floors 61 / 80 / 79 / 61; `validate-loc` finds no gap; no new lint warning.
+
+Choices within the plan:
+- The icon is `ErrorCircle`: the icon catalog has none for diagnostics.
+- The mark follows the gate at each render of the footer (as it starts, on a navigation, when the
+  placeholders change): a level changed while a page is open shows at the next navigation.
+- The link is built from the resource's list URL, as the assistant's settings link is.

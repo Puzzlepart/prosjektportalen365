@@ -58,6 +58,7 @@ jest.mock('@fluentui/react-components', () => {
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HelpContentModel, IGitHubRelease, InstallationEntry } from 'extensions/footer/types'
 import strings from 'PortfolioExtensionsStrings'
+import { axeComponent } from 'pp365-jest-config/lib/axe'
 import { formatDate, getContrastRatio } from 'pp365-shared-library'
 import { TelemetryProvider } from 'pp365-shared-library/lib/telemetry'
 import {
@@ -177,6 +178,29 @@ describe('Footer', () => {
     render(<Footer {...footerProps({}, { isSiteAdmin: false })} />)
     expect(screen.queryByText(strings.SiteSettingsLabel)).toBeNull()
     expect(screen.queryByText(strings.ConfigurationLabel)).toBeNull()
+  })
+
+  it('tells site admins that diagnostics are on, what is sent and where the level is changed (WCAG 2.4.3, 4.1.2)', async () => {
+    const { container } = render(<Footer {...footerProps({ diagnosticsOn: true })} />)
+    fireEvent.click(screen.getByText(strings.DiagnosticsMarkLabel))
+    const surface = screen.getByRole('dialog', { name: strings.DiagnosticsMarkLabel })
+    expect(surface).toHaveTextContent(strings.DiagnosticsMarkDescription)
+    // It holds a link: the focus stays in it until Escape.
+    expect(surface).toHaveAttribute('data-trap-focus', 'true')
+    expect(
+      within(surface).getByRole('link', { name: strings.DiagnosticsMarkSettingsLinkText })
+    ).toHaveAttribute('href', `${HUB}/${resource.Lists_Global_Settings_Url}`)
+    expect(await axeComponent(container)).toHaveNoViolations()
+  })
+
+  it('shows no diagnostics mark to other users, nor while the hub is below level 4', () => {
+    const { unmount } = render(
+      <Footer {...footerProps({ diagnosticsOn: true }, { isSiteAdmin: false })} />
+    )
+    expect(screen.queryByText(strings.DiagnosticsMarkLabel)).toBeNull()
+    unmount()
+    render(<Footer {...footerProps()} />)
+    expect(screen.queryByText(strings.DiagnosticsMarkLabel)).toBeNull()
   })
 
   it("links to the hub's site settings, its site contents and the configuration page (WCAG 4.1.2)", () => {
