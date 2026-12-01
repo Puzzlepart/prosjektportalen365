@@ -435,4 +435,14 @@ if ($null -ne $LastInstall) {
             }
         }
     }
+
+    # Usage statistics level 4 (docs/plans/usage-logging-level-4.md, slice 7): the template gives
+    # Globale innstillinger the column Beskrivelse, and a new hub the descriptions of the usage
+    # statistics rows. A hub that had the rows gets them here, where a row has none, and the level
+    # row its current title where it still has the one of 1.15. A text a customer has written is
+    # never replaced. Gated on state, not on the version: after an upgrade with -SkipTemplate the
+    # column is not there yet, and the next upgrade with the template fills the rows.
+    if (-not $SkipTemplate.IsPresent) {
+        Update-UsageStatisticsDescriptions
+    }
 }

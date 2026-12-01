@@ -114,6 +114,14 @@
             "catalogRows": [{ "key": "CatalogTelemetryEnabled", "value": "1", "enabled": true }],
             "previousVersion": "1.14.0",
             "expected": { "value": 3, "reason": "default" }
+        },
+        {
+            "name": "an explicit Diagnostics is refused: no script sets level 4",
+            "explicitLevel": "Diagnostics",
+            "telemetryUrlDisabled": false,
+            "catalogRows": [{ "key": "CatalogTelemetryEnabled", "value": "1", "enabled": true }],
+            "previousVersion": "1.15.0",
+            "expected": { "value": "error", "reason": "refused" }
         }
     ],
     "effective": [
@@ -132,6 +140,19 @@
                 { "key": "UsageStatisticsLevel", "value": " 3 ", "enabled": true }
             ],
             "expected": { "level": 3, "reason": "setting", "catalog": true, "assistant": false }
+        },
+        {
+            "name": "level 4, with the catalog on",
+            "rows": [
+                { "key": "CatalogTelemetryEnabled", "value": "1", "enabled": true },
+                { "key": "UsageStatisticsLevel", "value": "4", "enabled": true }
+            ],
+            "expected": { "level": 4, "reason": "setting", "catalog": true, "assistant": false }
+        },
+        {
+            "name": "5 is no level, and gives 0",
+            "rows": [{ "key": "UsageStatisticsLevel", "value": "5", "enabled": true }],
+            "expected": { "level": 0, "reason": "invalid-level", "catalog": false, "assistant": false }
         },
         {
             "name": "level 1 sends no catalog events",
@@ -233,6 +254,9 @@
         { "name": "a name in another case", "level": "extended", "expected": 3 },
         { "name": "a value as a text", "level": "2", "expected": "Standard" },
         { "name": "a value as a number", "level": 1, "expected": "Basic" },
+        { "name": "Diagnostics, in another case", "level": "diagnostics", "expected": 4 },
+        { "name": "4 as a text", "level": "4", "expected": "Diagnostics" },
+        { "name": "5 is no level", "level": "5", "expected": "error" },
         { "name": "neither", "level": "Maximal", "expected": "error" }
     ],
     "findList": [
@@ -310,6 +334,25 @@
             "excludes": []
         },
         {
+            "name": "Diagnostics tells of the reports, what they can hold, and that only who the user is stays out",
+            "rows": [
+                { "key": "CatalogTelemetryEnabled", "value": "1", "enabled": true },
+                { "key": "UsageStatisticsLevel", "value": "4", "enabled": true }
+            ],
+            "pingbackSent": true,
+            "includes": [
+                "[INFO] Usage statistics (bruksstatistikk): Diagnostics (4)",
+                "as counts per day,",
+                "plus error codes and load times for troubleshooting, and a report of each error",
+                "An error message can hold the names of people, projects and files.",
+                "kept for two years.",
+                "[INFO]   Never sent: who the user is. An error message is sent as it is, and can hold names and addresses.",
+                "2 = standard, 3 = extended, 4 = diagnostics). A change applies within two hours.",
+                "[INFO]   Template catalog events (CatalogTelemetryEnabled): on"
+            ],
+            "excludes": ["Never sent: users, names", "[WARNING]"]
+        },
+        {
             "name": "Basic tells of the heartbeat only",
             "rows": [{ "key": "UsageStatisticsLevel", "value": "1", "enabled": true }],
             "pingbackSent": false,
@@ -343,7 +386,7 @@
             "name": "a level not recognised is quoted",
             "rows": [{ "key": "UsageStatisticsLevel", "value": "Standard", "enabled": true }],
             "pingbackSent": true,
-            "includes": ["(UsageStatisticsLevel is 'Standard', which is not 0, 1, 2 or 3)"],
+            "includes": ["(UsageStatisticsLevel is 'Standard', which is not 0, 1, 2, 3 or 4)"],
             "excludes": []
         },
         {
@@ -363,9 +406,116 @@
             "pingbackSent": true,
             "includes": [
                 "[WARNING] Usage statistics (bruksstatistikk): could not read 'Globale innstillinger' on the hub, so the level is not known here: Access denied",
+                "3 = extended, 4 = diagnostics).",
                 "[INFO] Installation pingback (a separate flow): sent at the end of this run"
             ],
             "excludes": ["Off (0)", "Standard (2)", "Template catalog events"]
         }
+    ],
+    "descriptions": [
+        {
+            "name": "the level row without a description gets it, and its 1.15 title the current one",
+            "rows": [
+                {
+                    "id": 31,
+                    "settingsId": "{b4d62fcd-26ac-4bc3-aeb8-c7d5e4503248}",
+                    "title": "Bruksstatistikk til Prosjektportalen-teamet (0 = av, 1 = grunnleggende, 2 = standard, 3 = utvidet)",
+                    "description": ""
+                }
+            ],
+            "expected": [
+                {
+                    "id": 31,
+                    "fields": ["GtSettingsDescription", "Title"],
+                    "description": "the level description",
+                    "title": "the level title"
+                }
+            ]
+        },
+        {
+            "name": "the English 1.15 title is replaced too, with whitespace around it, and a description is kept",
+            "rows": [
+                {
+                    "id": 31,
+                    "settingsId": "b4d62fcd-26ac-4bc3-aeb8-c7d5e4503248",
+                    "title": " Usage statistics sent to the Prosjektportalen team (0 = off, 1 = basic, 2 = standard, 3 = extended) ",
+                    "description": "<div>Vår egen tekst</div>"
+                }
+            ],
+            "expected": [{ "id": 31, "fields": ["Title"], "description": null, "title": "the level title" }]
+        },
+        {
+            "name": "a description and a title a customer has written are kept",
+            "rows": [
+                {
+                    "id": 31,
+                    "settingsId": "{b4d62fcd-26ac-4bc3-aeb8-c7d5e4503248}",
+                    "title": "Bruksstatistikk (avtalt med juss)",
+                    "description": "<div>Vår egen tekst</div>"
+                }
+            ],
+            "expected": []
+        },
+        {
+            "name": "the current title is not written again, and an emptied rich text counts as empty",
+            "rows": [
+                {
+                    "id": 31,
+                    "settingsId": "{b4d62fcd-26ac-4bc3-aeb8-c7d5e4503248}",
+                    "title": "the level title",
+                    "description": "<div class=\"ExternalClass\"><p>&#8203;</p></div>"
+                }
+            ],
+            "expected": [
+                {
+                    "id": 31,
+                    "fields": ["GtSettingsDescription"],
+                    "description": "the level description",
+                    "title": null
+                }
+            ]
+        },
+        {
+            "name": "the catalog row gets its description, found by its id in another case, and keeps its title",
+            "rows": [
+                {
+                    "id": 7,
+                    "settingsId": "{E332305A-EC83-4EB6-A1AE-7139A3428E3A}",
+                    "title": "Send bruksstatistikk for malpakkekatalogen",
+                    "description": null
+                }
+            ],
+            "expected": [
+                {
+                    "id": 7,
+                    "fields": ["GtSettingsDescription"],
+                    "description": "the catalog description",
+                    "title": null
+                }
+            ]
+        },
+        {
+            "name": "a row the defaults do not name is left alone",
+            "rows": [
+                {
+                    "id": 12,
+                    "settingsId": "{4973a0af-f7fb-483c-81b8-163a2b06b488}",
+                    "title": "Vis/skjul footer i Prosjektportalen",
+                    "description": ""
+                }
+            ],
+            "expected": []
+        }
+    ],
+    "emptyRichText": [
+        { "name": "nothing", "html": null, "expected": true },
+        { "name": "whitespace", "html": "  ", "expected": true },
+        { "name": "an empty div", "html": "<div></div>", "expected": true },
+        { "name": "a line break only", "html": "<div><br></div>", "expected": true },
+        { "name": "a zero-width space, as an entity", "html": "<p>&#8203;</p>", "expected": true },
+        { "name": "a non-breaking space, as an entity", "html": "<div>&nbsp;</div>", "expected": true },
+        { "name": "a zero-width space, as a character", "html": "<p>​</p>", "expected": true },
+        { "name": "text", "html": "<div>Vår tekst</div>", "expected": false },
+        { "name": "a link", "html": "<div><a href=\"https://example.org\">lenke</a></div>", "expected": false }
     ]
 }

@@ -1297,14 +1297,20 @@
   <data name="Lists_Global_Settings_Category_General_ShowChildProjectInfoInProgram_Title" xml:space="preserve">
     <value>Show project information for all projects in programs and parent projects</value>
   </data>
+  <data name="Lists_Global_Settings_Category_General_CatalogTelemetryEnabled_Description" xml:space="preserve">
+    <value>&lt;div&gt;1 = the template package catalog sends an event to the Prosjektportalen team when a template package is installed, updated, removed or published, from level 2 in the usage statistics row. 0 stops all usage statistics, whatever the level.&lt;/div&gt;&lt;div&gt;Read more: &lt;a href="https://github.com/Puzzlepart/prosjektportalen365/wiki/Bruksstatistikk"&gt;Bruksstatistikk&lt;/a&gt;.&lt;/div&gt;</value>
+  </data>
   <data name="Lists_Global_Settings_Category_General_CatalogTelemetryEnabled_Title" xml:space="preserve">
     <value>Send usage statistics for the template package catalog</value>
   </data>
   <data name="Lists_Global_Settings_Category_General_ShowFooter_Title" xml:space="preserve">
     <value>Show/hide footer in Project Portal</value>
   </data>
+  <data name="Lists_Global_Settings_Category_General_UsageStatisticsLevel_Description" xml:space="preserve">
+    <value>&lt;div&gt;Controls what Prosjektportalen sends to the Prosjektportalen team: 0 = off, 1 = basic, 2 = standard, 3 = extended, 4 = diagnostics.&lt;/div&gt;&lt;div&gt;Level 4 is off until you set it yourselves. Then the error messages are also sent as they are when something fails, with the address of the site and the page. They can hold the names of people, projects and files. We use them to find and fix errors.&lt;/div&gt;&lt;div&gt;Read what is sent, and the terms, before you set 4: &lt;a href="https://github.com/Puzzlepart/prosjektportalen365/wiki/Bruksstatistikk"&gt;Bruksstatistikk&lt;/a&gt;.&lt;/div&gt;</value>
+  </data>
   <data name="Lists_Global_Settings_Category_General_UsageStatisticsLevel_Title" xml:space="preserve">
-    <value>Usage statistics sent to the Prosjektportalen team (0 = off, 1 = basic, 2 = standard, 3 = extended)</value>
+    <value>Usage statistics sent to the Prosjektportalen team (0 = off, 1 = basic, 2 = standard, 3 = extended, 4 = diagnostics)</value>
   </data>
   <data name="Lists_Global_Settings_Category_OpportunityMatrix" xml:space="preserve">
     <value>Opportunity Matrix</value>
@@ -3906,6 +3912,12 @@
   </data>
   <data name="SiteFields_GtSettingsCategory_DisplayName" xml:space="preserve">
     <value>Category</value>
+  </data>
+  <data name="SiteFields_GtSettingsDescription_Description" xml:space="preserve">
+    <value>What the setting does. Can hold links.</value>
+  </data>
+  <data name="SiteFields_GtSettingsDescription_DisplayName" xml:space="preserve">
+    <value>Description</value>
   </data>
   <data name="SiteFields_GtSettingsEnabled_DisplayName" xml:space="preserve">
     <value>Enabled</value>

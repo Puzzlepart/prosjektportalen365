@@ -2,10 +2,12 @@
  * Tests for the usage statistics functions of Install/Scripts/SharedFunctions.ps1, which Install.ps1
  * and PreInstallUpgrade.ps1 use: the level a hub without the UsageStatisticsLevel row starts at (P7
  * in docs/plans/usage-logging.md), the level the hub's rows give as the browsers' gate reads them
- * (P3), the template catalog's telemetryUrl opt-out, the summary at the end of a run, and the list
- * lookup before the template (`Find-SiteList`, over a stand-in for `Get-PnPList`). The other
- * functions are pure, so pwsh runs them over fixtures/usage-statistics-level.json without
- * SharePoint. Run with `npm run test:tasks`; skipped with a notice where pwsh is missing.
+ * (P3), the template catalog's telemetryUrl opt-out, the summary at the end of a run, the list
+ * lookup before the template (`Find-SiteList`, over a stand-in for `Get-PnPList`), and what an
+ * upgrade writes on the rows of Globale innstillinger: their descriptions and the level row's title
+ * (level 4, docs/plans/usage-logging-level-4.md). The other functions are pure, so pwsh runs them
+ * over fixtures/usage-statistics-level.json without SharePoint. Run with `npm run test:tasks`;
+ * skipped with a notice where pwsh is missing.
  */
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
@@ -32,8 +34,32 @@ function ConvertTo-Rows($Rows) {
 }
 
 $Resolve = foreach ($S in @($Scenarios.resolve)) {
-    $R = Resolve-InitialUsageStatisticsLevel -ExplicitLevel "$($S.explicitLevel)" -TelemetryUrlDisabled ([bool]$S.telemetryUrlDisabled) -CatalogRows (ConvertTo-Rows $S.catalogRows) -PreviousVersion $S.previousVersion
-    [ordered]@{ name = $S.name; value = $R.Value; reason = $R.Reason }
+    try {
+        $R = Resolve-InitialUsageStatisticsLevel -ExplicitLevel "$($S.explicitLevel)" -TelemetryUrlDisabled ([bool]$S.telemetryUrlDisabled) -CatalogRows (ConvertTo-Rows $S.catalogRows) -PreviousVersion $S.previousVersion
+        [ordered]@{ name = $S.name; value = $R.Value; reason = $R.Reason }
+    }
+    catch { [ordered]@{ name = $S.name; value = 'error'; reason = 'refused' } }
+}
+# The upgrade's descriptions over the script's own ids and earlier titles, with stand-ins for the
+# texts Get-Resource gives in a run.
+$DescriptionDefaults = @(
+    [PSCustomObject]@{ SettingsId = $UsageStatisticsLevelSettingId; Description = 'the level description'; Title = 'the level title'; EarlierTitles = $UsageStatisticsLevelEarlierTitles },
+    [PSCustomObject]@{ SettingsId = $CatalogTelemetrySettingId; Description = 'the catalog description'; Title = $null; EarlierTitles = @() }
+)
+$Descriptions = foreach ($S in @($Scenarios.descriptions)) {
+    $Rows = @(@($S.rows) | Where-Object { $null -ne $_ } | ForEach-Object {
+        [PSCustomObject]@{ Id = $_.id; SettingsId = $_.settingsId; Title = $_.title; Description = $_.description }
+    })
+    $Updates = @(Get-SettingsDescriptionUpdates -Rows $Rows -Defaults $DescriptionDefaults)
+    [ordered]@{
+        name    = $S.name
+        updates = @($Updates | ForEach-Object {
+            [ordered]@{ id = $_.Id; fields = @($_.Values.Keys | Sort-Object); description = $_.Values['GtSettingsDescription']; title = $_.Values['Title'] }
+        })
+    }
+}
+$EmptyRichText = foreach ($S in @($Scenarios.emptyRichText)) {
+    [ordered]@{ name = $S.name; empty = (Test-EmptyRichText -Html $S.html) }
 }
 $Effective = foreach ($S in @($Scenarios.effective)) {
     $E = Get-EffectiveUsageStatisticsLevel -Rows (ConvertTo-Rows $S.rows)
@@ -77,8 +103,10 @@ $Summary = foreach ($S in @($Scenarios.summary)) {
     effective    = @($Effective)
     telemetryUrl = @($TelemetryUrl)
     convert      = @($Convert)
-    findList     = @($FindList)
-    summary      = @($Summary)
+    findList      = @($FindList)
+    summary       = @($Summary)
+    descriptions  = @($Descriptions)
+    emptyRichText = @($EmptyRichText)
 } | ConvertTo-Json -Depth 8 -Compress
 `
 
@@ -151,6 +179,18 @@ for (const scenario of scenarios.convert) {
 for (const scenario of scenarios.findList) {
     test(`list lookup before the template: ${scenario.name}`, { skip }, () => {
         assert.equal(resultOf('findList', scenario.name).result, scenario.expected)
+    })
+}
+
+for (const scenario of scenarios.descriptions) {
+    test(`descriptions on upgrade: ${scenario.name}`, { skip }, () => {
+        assert.deepEqual(resultOf('descriptions', scenario.name).updates, scenario.expected)
+    })
+}
+
+for (const scenario of scenarios.emptyRichText) {
+    test(`empty rich text: ${scenario.name}`, { skip }, () => {
+        assert.equal(resultOf('emptyRichText', scenario.name).empty, scenario.expected)
     })
 }
 

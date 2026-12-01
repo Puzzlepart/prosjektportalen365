@@ -374,6 +374,16 @@ function Get-PPInstallationInfo() {
 # innstillinger.xml). The steps that add or write the row use it, so the template's Skip finds it.
 $UsageStatisticsLevelSettingId = "{b4d62fcd-26ac-4bc3-aeb8-c7d5e4503248}"
 
+# The GtSettingsId of the CatalogTelemetryEnabled row, as the Portfolio template seeds it.
+$CatalogTelemetrySettingId = "{e332305a-ec83-4eb6-a1ae-7139a3428e3a}"
+
+# The titles the level row had in 1.15, which an upgrade replaces with the current one. A title a
+# customer has changed is none of these, and is left alone.
+$UsageStatisticsLevelEarlierTitles = @(
+    'Bruksstatistikk til Prosjektportalen-teamet (0 = av, 1 = grunnleggende, 2 = standard, 3 = utvidet)',
+    'Usage statistics sent to the Prosjektportalen team (0 = off, 1 = basic, 2 = standard, 3 = extended)'
+)
+
 # The Name of the template catalog command set's web custom action (Objects/CustomActions.xml),
 # matched by Name because channel builds swap the component id and leave the Name.
 $TemplatePackageCatalogCustomActionName = "{bacfe2c8-77b4-4629-b84a-6d90f013f627}"
@@ -389,8 +399,10 @@ $UsageStatisticsLevelSinceVersion = [version]"1.15.0"
 Convert a usage statistics level between its name and its value
 
 .DESCRIPTION
-A name (Off, Basic, Standard or Extended, in any case) gives its value (0 to 3), and a value, as a
-number or a text, gives its name. Anything else is an error.
+A name (Off, Basic, Standard, Extended or Diagnostics, in any case) gives its value (0 to 4), and a
+value, as a number or a text, gives its name. Anything else is an error. No script sets
+Diagnostics (4): -UsageStatisticsLevel and Set-UsageStatisticsLevel stop at Extended, and
+Resolve-InitialUsageStatisticsLevel refuses it.
 
 .PARAMETER Level
 The name or the value
@@ -401,13 +413,13 @@ function Convert-UsageStatisticsLevel {
         [AllowEmptyString()]
         [string]$Level
     )
-    $Names = @('Off', 'Basic', 'Standard', 'Extended')
+    $Names = @('Off', 'Basic', 'Standard', 'Extended', 'Diagnostics')
     $Trimmed = $Level.Trim()
     for ($Value = 0; $Value -lt $Names.Count; $Value++) {
         if ($Trimmed -eq $Names[$Value]) { return $Value }
         if ($Trimmed -ceq "$Value") { return $Names[$Value] }
     }
-    throw "'$Level' is not a usage statistics level: use Off, Basic, Standard or Extended, or 0 to 3"
+    throw "'$Level' is not a usage statistics level: use Off, Basic, Standard, Extended or Diagnostics, or 0 to 4"
 }
 
 <#
@@ -483,7 +495,8 @@ The level a hub without a UsageStatisticsLevel row starts at
 .DESCRIPTION
 Pure: carries an earlier opt-out over (P7 in docs/plans/usage-logging.md). The first rule that
 matches gives the value:
-1. an explicit -UsageStatisticsLevel gives that level;
+1. an explicit -UsageStatisticsLevel gives that level, but never Diagnostics (4), which is an error:
+   only a person sets 4, in Globale innstillinger (N9 in docs/plans/usage-logging-level-4.md);
 2. the template catalog's telemetryUrl set to an empty string gives 0;
 3. a CatalogTelemetryEnabled row that is disabled, or whose value is not exactly 1, gives 0;
 4. no CatalogTelemetryEnabled row, on a hub at 1.14.0 or later, gives 0;
@@ -524,7 +537,11 @@ function Resolve-InitialUsageStatisticsLevel {
     $Catalog = @($CatalogRows | Where-Object { $null -ne $_ })
 
     if (-not [string]::IsNullOrWhiteSpace($ExplicitLevel)) {
-        return [PSCustomObject]@{ Value = (Convert-UsageStatisticsLevel -Level $ExplicitLevel); Reason = 'explicit'; Text = "from -UsageStatisticsLevel $ExplicitLevel" }
+        $Explicit = Convert-UsageStatisticsLevel -Level $ExplicitLevel
+        if (@('4', 'Diagnostics') -contains "$Explicit") {
+            throw "No script sets usage statistics to Diagnostics (4): set UsageStatisticsLevel to 4 in Globale innstillinger"
+        }
+        return [PSCustomObject]@{ Value = $Explicit; Reason = 'explicit'; Text = "from -UsageStatisticsLevel $ExplicitLevel" }
     }
     if ($TelemetryUrlDisabled) {
         return [PSCustomObject]@{ Value = 0; Reason = 'telemetry-url-opt-out'; Text = "the template catalog's telemetryUrl is empty" }
@@ -555,7 +572,7 @@ Privacy Control and Do Not Track) are not seen here.
 The hub's rows (Get-UsageStatisticsRows), in the order the list returns them
 
 .OUTPUTS
-Level (0 to 3); Reason (setting, catalog-opt-out, level-missing, level-disabled or invalid-level);
+Level (0 to 4); Reason (setting, catalog-opt-out, level-missing, level-disabled or invalid-level);
 Value, the level row's value as the browsers read it; Catalog, whether template catalog events are
 sent; and Assistant, whether UseAssistant is on
 #>
@@ -582,7 +599,7 @@ function Get-EffectiveUsageStatisticsLevel {
         return [PSCustomObject]@{ Level = 0; Reason = $Reason; Value = $null; Catalog = $false; Assistant = $Assistant }
     }
     $Value = $Settings['UsageStatisticsLevel']
-    if (@('0', '1', '2', '3') -cnotcontains $Value) {
+    if (@('0', '1', '2', '3', '4') -cnotcontains $Value) {
         return [PSCustomObject]@{ Level = 0; Reason = 'invalid-level'; Value = $Value; Catalog = $false; Assistant = $Assistant }
     }
     $Level = [int]$Value
@@ -627,7 +644,7 @@ function Format-UsageStatisticsSummary {
     if ($null -eq $Effective) {
         return @(
             "[WARNING] Usage statistics (bruksstatistikk): could not read '$ListTitle' on the hub, so the level is not known here: $ReadError",
-            "[INFO]   Check UsageStatisticsLevel in '$ListTitle' on the hub (0 = off, 1 = basic, 2 = standard, 3 = extended).",
+            "[INFO]   Check UsageStatisticsLevel in '$ListTitle' on the hub (0 = off, 1 = basic, 2 = standard, 3 = extended, 4 = diagnostics).",
             $Details,
             $Pingback
         )
@@ -638,7 +655,7 @@ function Format-UsageStatisticsSummary {
             'catalog-opt-out' { 'CatalogTelemetryEnabled is 0, which turns all usage statistics off; set it to 1 to use the level' }
             'level-missing' { 'there is no UsageStatisticsLevel row' }
             'level-disabled' { 'the UsageStatisticsLevel row is disabled' }
-            'invalid-level' { "UsageStatisticsLevel is '$($Effective.Value)', which is not 0, 1, 2 or 3" }
+            'invalid-level' { "UsageStatisticsLevel is '$($Effective.Value)', which is not 0, 1, 2, 3 or 4" }
             default { 'UsageStatisticsLevel is set to 0' }
         }
         $Lines += "[INFO] Usage statistics (bruksstatistikk): Off (0): no usage statistics are sent to the Prosjektportalen team ($Why)"
@@ -656,17 +673,30 @@ function Format-UsageStatisticsSummary {
             $Lines += @(
                 "[INFO]   Sent from browsers to the Prosjektportalen team (assist.prosjektportalen.no): version,",
                 "         channel, language, the number of projects and programs, which parts of",
-                "         Prosjektportalen are used and how many different sites, as counts per day$(if ($Effective.Level -eq 3) { ',' } else { '.' })"
+                "         Prosjektportalen are used and how many different sites, as counts per day$(if ($Effective.Level -ge 3) { ',' } else { '.' })"
             )
             if ($Effective.Level -eq 3) {
                 $Lines += "         plus error codes and load times for troubleshooting."
             }
+            if ($Effective.Level -eq 4) {
+                $Lines += @(
+                    "         plus error codes and load times for troubleshooting, and a report of each error",
+                    "         as it is: its message, where it happened, and the address of the site and the page.",
+                    "         An error message can hold the names of people, projects and files. Reports are",
+                    "         kept for two years."
+                )
+            }
         }
-        $Lines += "[INFO]   Never sent: users, names, e-mail addresses, content, or the addresses of project sites."
+        if ($Effective.Level -eq 4) {
+            $Lines += "[INFO]   Never sent: who the user is. An error message is sent as it is, and can hold names and addresses."
+        }
+        else {
+            $Lines += "[INFO]   Never sent: users, names, e-mail addresses, content, or the addresses of project sites."
+        }
     }
     $Lines += @(
         "[INFO]   Change it in '$ListTitle' on the hub: UsageStatisticsLevel (0 = off, 1 = basic,",
-        "         2 = standard, 3 = extended). A change applies within two hours.",
+        "         2 = standard, 3 = extended, 4 = diagnostics). A change applies within two hours.",
         "[INFO]   Template catalog events (CatalogTelemetryEnabled): $(if ($Effective.Catalog) { 'on' } else { 'off' })"
     )
     if ($Effective.Assistant) {
@@ -921,6 +951,146 @@ function Write-UsageStatisticsSummary {
     foreach ($Line in $Lines) {
         $Color = if ($Line.StartsWith('[WARNING]')) { 'Yellow' } else { 'Cyan' }
         Write-Host $Line -ForegroundColor $Color
+    }
+}
+
+<#
+.SYNOPSIS
+Tell whether a rich text holds no text
+
+.DESCRIPTION
+Pure. SharePoint keeps a rich text field that was emptied as markup without text, such as an empty
+div or a zero-width space: that counts as empty, as nothing at all does.
+
+.PARAMETER Html
+The field's value
+#>
+function Test-EmptyRichText {
+    Param(
+        [AllowNull()][AllowEmptyString()][string]$Html
+    )
+    if ([string]::IsNullOrWhiteSpace($Html)) {
+        return $true
+    }
+    $Text = [regex]::Replace($Html, '<[^>]*>', '')
+    $Text = [regex]::Replace($Text, '&nbsp;|&#160;|&#xa0;|&#8203;|&#x200b;|&#65279;|&#xfeff;', '', 'IgnoreCase')
+    $Text = [regex]::Replace($Text, '[ ​﻿]', '')
+    return [string]::IsNullOrWhiteSpace($Text)
+}
+
+<#
+.SYNOPSIS
+What an upgrade writes on rows of Globale innstillinger: a description where a row has none, and a
+title where it is still an earlier default
+
+.DESCRIPTION
+Pure. A row is found in the defaults by its GtSettingsId (Test-SameGuid). Its description is
+written only where it has none (Test-EmptyRichText): a text a customer has written is never
+replaced. Its title is written only where it is one of the row's earlier default titles, exactly.
+A row the defaults do not name, or that has nothing to change, gives nothing.
+
+.PARAMETER Rows
+The list's rows, with Id, SettingsId, Title and Description
+
+.PARAMETER Defaults
+The defaults, each with SettingsId, Description, and optionally Title and EarlierTitles
+
+.OUTPUTS
+One update for each row that changes: Id, and Values, the fields to write (GtSettingsDescription,
+Title)
+#>
+function Get-SettingsDescriptionUpdates {
+    Param(
+        [AllowNull()][object[]]$Rows = @(),
+        [Parameter(Mandatory = $true)][object[]]$Defaults
+    )
+    foreach ($Row in @($Rows | Where-Object { $null -ne $_ })) {
+        $Default = $Defaults | Where-Object { Test-SameGuid $_.SettingsId $Row.SettingsId } | Select-Object -First 1
+        if ($null -eq $Default) {
+            continue
+        }
+        $Values = @{}
+        if ((Test-EmptyRichText $Row.Description) -and -not [string]::IsNullOrWhiteSpace($Default.Description)) {
+            $Values['GtSettingsDescription'] = $Default.Description
+        }
+        $Title = "$($Row.Title)".Trim()
+        if (-not [string]::IsNullOrWhiteSpace($Default.Title) -and $Title -cne $Default.Title -and @($Default.EarlierTitles) -ccontains $Title) {
+            $Values['Title'] = $Default.Title
+        }
+        if ($Values.Count -gt 0) {
+            [PSCustomObject]@{ Id = $Row.Id; Values = $Values }
+        }
+    }
+}
+
+<#
+.SYNOPSIS
+Give the usage statistics rows of Globale innstillinger their descriptions, and the level row its
+current title
+
+.DESCRIPTION
+For a hub that had the rows before the column Beskrivelse (GtSettingsDescription) came: the
+template's Skip never changes an existing row. Runs after the Portfolio template, which adds the
+column; without the column it does nothing, and the next upgrade with the template fills the rows.
+It writes what Get-SettingsDescriptionUpdates gives, in the installation's language, and puts the
+column in the list's default view the first time it fills a description. A failure is printed as a
+warning, and the upgrade goes on.
+#>
+function Update-UsageStatisticsDescriptions {
+    $ListTitle = Get-Resource -Name "Lists_Global_Settings_Title"
+    try {
+        $List = Find-SiteList -Identity (Get-Resource -Name "Lists_Global_Settings_Url")
+        if ($null -eq $List) {
+            Write-Host "[WARNING] '$ListTitle' was not found: the usage statistics rows get no description" -ForegroundColor Yellow
+            return
+        }
+        $Fields = Get-PnPProperty -ClientObject $List -Property Fields
+        $Field = $Fields | Where-Object { $_.InternalName -eq 'GtSettingsDescription' } | Select-Object -First 1
+        if ($null -eq $Field) {
+            Write-Host "[INFO] '$ListTitle' has no column GtSettingsDescription yet: the usage statistics rows get their description with the template"
+            return
+        }
+        $Defaults = @(
+            [PSCustomObject]@{
+                SettingsId    = $UsageStatisticsLevelSettingId
+                Description   = (Get-Resource -Name "Lists_Global_Settings_Category_General_UsageStatisticsLevel_Description")
+                Title         = (Get-Resource -Name "Lists_Global_Settings_Category_General_UsageStatisticsLevel_Title")
+                EarlierTitles = $UsageStatisticsLevelEarlierTitles
+            },
+            [PSCustomObject]@{
+                SettingsId    = $CatalogTelemetrySettingId
+                Description   = (Get-Resource -Name "Lists_Global_Settings_Category_General_CatalogTelemetryEnabled_Description")
+                Title         = $null
+                EarlierTitles = @()
+            }
+        )
+        $Items = Get-PnPListItem -List $List -PageSize 500 -Fields 'GtSettingsId', 'Title', 'GtSettingsDescription' -ErrorAction Stop
+        $Rows = foreach ($Item in @($Items | Where-Object { $null -ne $_ })) {
+            [PSCustomObject]@{
+                Id          = $Item.Id
+                SettingsId  = "$($Item['GtSettingsId'])"
+                Title       = "$($Item['Title'])"
+                Description = "$($Item['GtSettingsDescription'])"
+            }
+        }
+        $Updates = @(Get-SettingsDescriptionUpdates -Rows $Rows -Defaults $Defaults)
+        foreach ($Update in $Updates) {
+            Set-PnPListItem -List $List -Identity $Update.Id -Values $Update.Values -ErrorAction Stop | Out-Null
+            Write-Host "[SUCCESS] Usage statistics: wrote $(@($Update.Values.Keys | Sort-Object) -join ' and ') on row $($Update.Id) of '$ListTitle'" -ForegroundColor Green
+        }
+        if (@($Updates | Where-Object { $_.Values.ContainsKey('GtSettingsDescription') }).Count -gt 0) {
+            $View = Get-PnPView -List $List -ErrorAction Stop | Where-Object { $_.DefaultView } | Select-Object -First 1
+            $ViewFields = if ($null -ne $View) { @(Get-PnPProperty -ClientObject $View -Property ViewFields) } else { @() }
+            if ($null -ne $View -and $ViewFields -notcontains 'GtSettingsDescription') {
+                $View.ViewFields.Add('GtSettingsDescription')
+                $View.Update()
+                Invoke-PnPQuery
+                Write-Host "[SUCCESS] Usage statistics: '$ListTitle' shows the column GtSettingsDescription" -ForegroundColor Green
+            }
+        }
+    }
+    catch {
+        Write-Host "[WARNING] The usage statistics rows of '$ListTitle' got no description: $($_.Exception.Message)" -ForegroundColor Yellow
     }
 }
 #endregion

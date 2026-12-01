@@ -186,6 +186,9 @@ G1 to G6 above.
   - How it is taken out: until the gate is passed, `4` stays the invalid value it is in 1.15. One
     constant in the contract turns level 4 on, and the template texts that name level 4 merge
     last.
+  - Changed on 2026-12-01 (slice 7): the whole branch `feat/level4-logging`, template texts
+    included, merges into `releases/1.16` only once L7 to L13 are signed, together with the
+    constant turned on. The branch is built and tested meanwhile.
 - **L1 to L6.** Approved as proposed, the user says. The controller is SoftwareOne, not Puzzlepart.
   The texts that name Puzzlepart are to be corrected, and the entity's exact name in them is to
   be confirmed.
@@ -700,8 +703,9 @@ L7 to L13 and the terms are the long pole and start first. Slices 2 and 3 (Assis
 - The status that tells the browser its reports were dropped (N16, slice 1).
 - The exact name of the entity in the texts: «SoftwareOne» until legal answers (L7). The published
   texts that named Puzzlepart as the recipient were corrected on 2026-11-27.
-- Where the terms for level 4 are published, and the link the description holds.
-- Whether the description is plain or rich text (N6).
+- Where the terms for level 4 are published. The description links to the wiki page
+  Bruksstatistikk (decided 2026-12-01), which then links to the terms.
+- Decided 2026-12-01: the description is rich text (N6).
 
 ## Slice log
 
@@ -989,3 +993,55 @@ Choices within the plan:
 - The mark follows the gate at each render of the footer (as it starts, on a navigation, when the
   placeholders change): a level changed while a page is open shows at the next navigation.
 - The link is built from the resource's list URL, as the assistant's settings link is.
+
+### Third decisions round (2026-12-01)
+
+Asked one by one before slice 7:
+- Slice 7 is built now, texts that name level 4 included, from this plan's drafts. The branch
+  merges into `releases/1.16` only once L7 to L13 are signed, with the constant turned on (N15
+  amended): a template that names level 4 while the constant is off would close the gate for a hub
+  that sets 4.
+- The description's link goes to the wiki page Bruksstatistikk (N19's canonical text).
+- The column Beskrivelse is rich text, so the link can be clicked (N6).
+
+### Slice 7: settings, the description column, install and upgrade (2026-12-01)
+
+Done:
+- Templates: the site column `GtSettingsDescription` (Note, rich text, `RichTextMode` FullHtml as
+  `GtTextContent` has it, group Prosjektportalen), on Globale innstillinger beside the value and in
+  its default view. The two usage statistics rows carry their descriptions (HTML in the resx, on
+  one line), and the level row's title names `4 = diagnostikk`. The description of
+  `CatalogTelemetryEnabled` says it stops all usage statistics at `0`. Both link to the wiki page.
+- resx: `SiteFields_GtSettingsDescription_DisplayName` and `_Description`, the two
+  `..._Description` keys and the new level title, on the same lines in both languages.
+- `SharedFunctions.ps1`: `Convert-UsageStatisticsLevel` knows `Diagnostics` (4);
+  `Resolve-InitialUsageStatisticsLevel` refuses it; `Get-EffectiveUsageStatisticsLevel` takes `4`
+  as a level; `Format-UsageStatisticsSummary` tells what level 4 sends, that only who the user is
+  stays out, and that reports are kept two years. `-UsageStatisticsLevel` and
+  `Set-UsageStatisticsLevel` still stop at Extended (N9).
+- The upgrade step: `Update-UsageStatisticsDescriptions`, at the end of `PostInstallUpgrade.ps1`.
+  The pure `Get-SettingsDescriptionUpdates` finds the rows by `GtSettingsId` and writes a
+  description only where the row has none (`Test-EmptyRichText` counts an emptied rich text as
+  none), and the level row's title only where it is a 1.15 title in either language. The step
+  puts the column in the default view the first time it fills a description, and a failure is a
+  warning. It is gated on state, not on the version, and skipped under `-SkipTemplate`: an upgrade
+  of the apps first would otherwise leave the rows without descriptions for good.
+- `integration/tests/template.test.ts`: the level row takes `4`, and the list has the rich text
+  column with the level row's description linking to the wiki page (after a full upgrade only).
+- `CHANGELOG.md` (two lines under 1.16.0), the developer guide and the pp365-templates skill.
+
+Verified: `npm run test:tasks` 124 of 124, with the new scenarios (Diagnostics converted and
+refused, level 4 effective, the summary at 4, six description cases and nine empty rich texts);
+`npm run build` and `validate-loc` in Templates with no gap and no missing token; resx parity and
+one-line values; the list's XML parses; the integration tests type-check.
+
+Not verified here: the template and the upgrade step on a tenant. A new hub with the column and
+both descriptions, an upgraded hub that gets them where empty and keeps an existing `4`, and a
+clickable link need a full install and upgrade run of this branch (slice 13, or a test-channel run
+the user starts).
+
+Choices within the plan:
+- The level row's title on existing hubs is replaced from the two 1.15 titles only (the plan said
+  new hubs only): an upgraded hub's list should name level 4 where it is set.
+- The description of the catalog row was not drafted in the plan; it is written from the wiki
+  page's text on `CatalogTelemetryEnabled`.

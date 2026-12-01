@@ -6,6 +6,9 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- **Bruksstatistikk nivå 4, diagnostikk.** Settes `UsageStatisticsLevel` til 4 i `Globale innstillinger`, sender nettleserne i tillegg til nivå 3 en feilrapport til Prosjektportalen-teamet når noe feiler: feilmeldingen slik den er, hvor i koden det skjedde, områdets og sidens adresse og hva SharePoint svarte. En feilmelding kan inneholde navn på personer, prosjekter og filer. Brukeren ser en referansekode med feilen, og administratorer ser «Diagnostikk er på» i bunnteksten. Ingen installasjon eller oppgradering setter nivå 4, og `-UsageStatisticsLevel` stopper på `Extended`. Se [Bruksstatistikk](https://github.com/Puzzlepart/prosjektportalen365/wiki/Bruksstatistikk)
+- `Globale innstillinger` har fått kolonnen `Beskrivelse` (rik tekst), med en forklaring av radene for bruksstatistikk og en lenke til hva som sendes. En oppgradering fyller den inn der den er tom, og bytter tittelen på nivåraden fra 1.15.0. En tekst dere har skrevet, endres ikke
+
 ### Forbedringer
 
 ### Feilrettinger

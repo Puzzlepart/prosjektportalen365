@@ -88,7 +88,7 @@ describe("the upgrade's result", { skip: skipReason('hubUrl', 'projectUrl') }, (
     assert.equal(entry.InstallChannel, 'test')
   })
 
-  it('gives the hub its usage statistics level row, with the template id and a level from 0 to 3', async () => {
+  it('gives the hub its usage statistics level row, with the template id and a level from 0 to 4', async () => {
     // Every upgrade adds a missing row before the template, `-SkipTemplate` included, so this holds
     // after an upgrade of the apps only too. The value is the hub's own: no run writes it.
     const rows = await hub.sp.web.lists
@@ -107,10 +107,40 @@ describe("the upgrade's result", { skip: skipReason('hubUrl', 'projectUrl') }, (
       `no UsageStatisticsLevel row with the id ${USAGE_STATISTICS_LEVEL_SETTING_ID}: ${rows.map((r) => r.GtSettingsId).join(', ') || 'none'}`
     )
     assert.ok(
-      ['0', '1', '2', '3'].includes(row.GtSettingsValue?.trim()),
-      `UsageStatisticsLevel is '${row.GtSettingsValue}', not 0, 1, 2 or 3`
+      ['0', '1', '2', '3', '4'].includes(row.GtSettingsValue?.trim()),
+      `UsageStatisticsLevel is '${row.GtSettingsValue}', not 0, 1, 2, 3 or 4`
     )
   })
+
+  it(
+    'gives Globale innstillinger the rich text column Beskrivelse, and the level row a description that links to what is sent',
+    { skip: templatesSkip },
+    async () => {
+      // A new hub gets the description from the template; a hub that had the row gets it from
+      // `Update-UsageStatisticsDescriptions` in `PostInstallUpgrade.ps1`, where it had none.
+      const list = hub.sp.web.lists.getByTitle(resources.Lists_Global_Settings_Title)
+      const field = await list.fields
+        .getByInternalNameOrTitle('GtSettingsDescription')
+        .select('TypeAsString', 'RichText')<{ TypeAsString: string; RichText: boolean }>()
+      assert.deepEqual(field, { ...field, TypeAsString: 'Note', RichText: true })
+      const rows = await list.items
+        .select('Id', 'GtSettingsId', 'GtSettingsDescription')
+        .filter("GtSettingsKey eq 'UsageStatisticsLevel'")<
+        Array<{ GtSettingsId: string; GtSettingsDescription: string }>
+      >()
+      const row = rows.find(
+        (candidate) =>
+          candidate.GtSettingsId?.replace(/[{}]/g, '').toLowerCase() ===
+          USAGE_STATISTICS_LEVEL_SETTING_ID
+      )
+      assert.ok(row, `no UsageStatisticsLevel row with the id ${USAGE_STATISTICS_LEVEL_SETTING_ID}`)
+      assert.match(
+        row.GtSettingsDescription ?? '',
+        /href=["']?https:\/\/github\.com\/Puzzlepart\/prosjektportalen365\/wiki\/Bruksstatistikk/,
+        'the level row has no description with the link to the wiki page Bruksstatistikk'
+      )
+    }
+  )
 
   it(
     "colours the opportunity status from its own column's configuration",
