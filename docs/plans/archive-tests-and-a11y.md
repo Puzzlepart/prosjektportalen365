@@ -2,7 +2,8 @@
 
 Status: decided with the user, 2026-11-17 to 2026-12-01 (D1, D3 to D6 and F8's handling; D2 waits
 with the dashboard, which the user set aside on 2026-11-18); slice 0 done on `feat/archive` but for
-the dashboard's share (the slice log). `feat/archive` lives on as a branch until after a pilot and
+the dashboard's share, and slice 1 on 2026-12-01 but for its tenant tests in slice 3 and what it
+left of F6 (the slice log). `feat/archive` lives on as a branch until after a pilot and
 test period at a customer in 2027 (D1): rebased on `origin/main` e8397b018 on 2026-11-18 (23
 commits, tip ee999e7f4), and from then on kept current on the open release branch.
 `feat/archive-dashboard` (15 commits on the archive's tip of 2026-11-16, 016ed0941) is untouched
@@ -141,9 +142,12 @@ Read from the code, not yet seen in a browser. Each gets a failing test before i
   Norwegian scope literals, the English dashboard expects `Failed` where the project writes
   `Error`, and the documented external flow triggers on `Til arkiv`.
 - **F4.** `GtLogBatchId`, `GtLogCaseId`, `GtLogCaseResponsibleEmail`, `GtLogFromPhase`,
-  `GtLogToPhase` and `GtLogJournalPostId` are provisioned but never written. Slice 1 writes each
-  or drops it from the template: a field stays only if the code writes it or the pilot's flow
-  needs it, with its cost and benefit shown to the user first.
+  `GtLogToPhase` and `GtLogJournalPostId` are provisioned but never written. Decided 2026-12-01:
+  the fields stay, the project fills those it can, and an archive solution with access to the list
+  fills the rest on the item. Slice 1 writes `GtLogBatchId` (one id per archive run) and, on a
+  phase change, `GtLogFromPhase` and `GtLogToPhase`; `GtLogCaseId`, `GtLogJournalPostId`,
+  `GtLogCaseResponsibleEmail` and `GtLogArchiveUrl` are the archive solution's (the case
+  responsible's email by the agent's reading, for the user to confirm before the pilot).
 - **F5. The dashboard reads everything at once.** All of `Arkiveringslogg` and `Prosjekter`
   (titles hard-coded), on every load, with no cancellation. Projects match by `/sites/<name>`,
   never `/teams/`. No table pages.
@@ -452,3 +456,58 @@ aside, so D2 and its share of slice 0 wait. Found on the way:
   the build writes not counted).
 - **The release line moved:** `releases/1.16` has been open since 2026-11-18 (8359bc7f7), and
   D1's rebases go on it.
+
+### Slice 1 on `feat/archive` (2026-12-01)
+
+In this worktree, on the branch's tip 94be40a79. `rush install` stopped on the pnpm store's path
+(the worktree's install had used the main checkout's store); ProjectWebParts' dependencies were
+unchanged by the rebase, so the tests ran on the installed packages, with shared-library rebuilt
+(`rush build -t pp365-shared-library`). Each fix's test was run against the old code first and
+failed there (the red runs: 5 of the 6 new tests in `useArchiveDialog` and
+`logArchiveOperations`, the sixth being a run the hub takes whole, then the 2 for F8), then passed
+with the fix.
+
+- **D4 (F3).** `src/data/archiveLog.ts` holds the stored values (`ARCHIVE_LOG_STATUS`,
+  `ARCHIVE_LOG_SCOPE`, `ARCHIVE_LOG_OPERATION`), reads the English values of 1.12 to 1.15 as them
+  (`normalizeArchiveLogValue`), and gives the page's text for each (`archiveLogText`). The log's
+  summary and history moved there from the adapter (`summarizeArchiveLog`,
+  `archiveHistoryByKey`), with their inputs passed in, as slice 2 planned. Both writers store the
+  fixed values whatever the page's language, the status and the selection compare stored values,
+  and the operation, status and earlier-archive texts come from the strings. The tests write on an
+  English page (the strings stood in for) and read English rows with Norwegian ones.
+- **F1.** `writeToArchiveLog` takes one entry object, and `logDocumentArchive` and
+  `logListArchive` are gone. The manual archive counts an entry the hub answers with an error as
+  failed, and «Prøv igjen» writes only the failed entries again.
+- **F4.** As decided above: `GtLogBatchId` on every entry of a run (`getGUID`), the phases on a
+  phase change (`archiveLogItem`).
+- **F2.** The documents and the log are read with `getAllItems`; the documents without the
+  `FSObjType` filter (folders are left out after the read), the log newest first by `ID`, both
+  of which a list past 5,000 items allows. `Install/Scripts/PostInstall.ps1` indexes `GtLogWebUrl`
+  on the hub's archive log on every install and upgrade, with or without the template
+  (idempotent; parsed with PowerShell's parser). Its tests are slice 3's (more than 100 documents
+  and log rows on the arkiv hub): a Jest test cannot page PnPjs.
+- **F6.** The documents, the lists and the history throw when they cannot be read, rather than
+  giving none. The manual dialog's error with «Prøv igjen» was there and now shows. The phase
+  change's archive step reads its documents, lists, types and history itself, past the cache,
+  each time it opens (`ChangePhaseDialog/Views/ArchiveView/fetchArchiveData.ts`,
+  `useArchiveView.ts`), and shows a failed read with «Prøv igjen»; the phase selector no longer
+  reads them when it loads, only the archive status for its popover. Found on the way: a new empty
+  list on every render while the step loaded made the selection report its configuration in a
+  loop (fixed with one empty list). That the adapter throws is slice 3's to test against the
+  tenant.
+- **F8.** `archiveMode` (`components/ProjectInformation/archiveMode.ts`): `useArchive` shows all
+  of the archive; a page that never set it and has `hideArchiveStatus: false` shows the status
+  without «Start arkivering»; otherwise none. `useArchive` has no default any more, so such a page
+  can be told apart. The data fetch reads the status in both cases.
+- **Left in F6.** The manual dialog still reads a failed term read (phases, document types) as
+  none. A failed read of the document types then lifts the restriction to archiveable types,
+  where the phase step shows the error. And a failed read of the archive status still hides the
+  status in Prosjektinformasjon and the phases' popover.
+- **Found.** The manual dialog lets every document be chosen when no document type is marked
+  archiveable, while the phase step lets none be. Unchanged, for the user to decide before the
+  pilot.
+- **Results.** ProjectWebParts' `heft test --clean`: 78 suites and 499 tests, none failed, in
+  109 s; coverage 72.80, 74.63, 67.72 and 72.80 % (statements, branches, functions, lines), up
+  from slice 0's 71.77, 73.40, 66.12 and 71.77 against the floors 60, 72, 58 and 60, which slice 2
+  raises. Lint: no errors, 72 warnings (73 before); those in the slice's files are `null` in the
+  adapter's existing signatures and two from before.
