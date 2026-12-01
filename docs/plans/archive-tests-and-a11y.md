@@ -2,8 +2,9 @@
 
 Status: decided with the user, 2026-11-17 to 2026-12-01 (D1, D3 to D6 and F8's handling; D2 waits
 with the dashboard, which the user set aside on 2026-11-18); slice 0 done on `feat/archive` but for
-the dashboard's share, and slice 1 on 2026-12-01 but for its tenant tests in slice 3 and what it
-left of F6 (the slice log). `feat/archive` lives on as a branch until after a pilot and
+the dashboard's share, slice 1 on 2026-12-01 but for its tenant tests in slice 3 and what it
+left of F6, and slice 2 on 2026-12-01 but for the dashboard's share (the slice log).
+`feat/archive` lives on as a branch until after a pilot and
 test period at a customer in 2027 (D1): rebased on `origin/main` e8397b018 on 2026-11-18 (23
 commits, tip ee999e7f4), and from then on kept current on the open release branch.
 `feat/archive-dashboard` (15 commits on the archive's tip of 2026-11-16, 016ed0941) is untouched
@@ -166,8 +167,8 @@ Read from the code, not yet seen in a browser. Each gets a failing test before i
     the failed count);
   - nothing announced for loading, search counts, refresh or the day range, and the status bar
     announced on every page load;
-  - no `useRestoreFocusTarget` on «Start arkivering», and each step of the dialog removes the
-    focused button;
+  - no `useRestoreFocusTarget` on «Start arkivering» (fixed in slice 2), and each step of the
+    dialog removes the focused button;
   - `modalType='alert'` on the archive dialog and its close confirmation, so Escape does nothing;
   - nested `FluentProvider`s inside wrappers that have one;
   - `ArchiveSection` without `headingLevel={3}`, and no headings at all on the dashboard;
@@ -511,3 +512,72 @@ with the fix.
   from slice 0's 71.77, 73.40, 66.12 and 71.77 against the floors 60, 72, 58 and 60, which slice 2
   raises. Lint: no errors, 72 warnings (73 before); those in the slice's files are `null` in the
   adapter's existing signatures and two from before.
+- **The arkiv run.** Run 46629448627 on eeaa14226 (`[apps-only]`) was green: the packages built
+  from 10:43 to 11:03 UTC and were on the arkiv hub by 11:07, every solution at 1.15.0.18, and
+  `PostInstall.ps1` logged `[SUCCESS] Indexed [GtLogWebUrl] on [Arkiveringslogg]`. CI measured
+  ProjectWebParts at 72.81, 74.63, 67.72 and 72.81 %, the local run within 0.01.
+
+### Slice 2 on `feat/archive` (2026-12-01)
+
+On slice 1's tip eeaa14226, in this worktree. The tests hold what the code does now; where one
+found a fault, it failed first and the fix followed (the focus, below). The dashboard's share
+waits with it: `useArchiveData`, `useArchiveOverview`, `ArchiveOverview`, and `useColumnResize`,
+which only the dashboard has (the dialog's tables size their columns with Fluent's
+`useTableColumnSizing_unstable` through `useArchiveTable`, which the selection's tests run).
+
+- **F9.** `shared-library/test/runtime/cache.runtime.test.mjs` runs `DefaultCaching` and
+  `DefaultCachingRefresh` on real PnPjs 4, with a transport that counts what it sends and a local
+  storage the test reads, both with SPFx's relative URLs and with an absolute `spfi(url)`: a
+  refresh reads past an entry that has not expired and stores the fresh answer under the same key,
+  for a plain read and for every page of `getAllItems`. Run against three broken copies of the
+  compiled refresh (its handler after `Caching`'s, its key not lowercased, its handler ahead of
+  SPFx's URL), it failed 4, 4 and 2 of its 5 tests.
+- **The selection** (`ArchiveSelection/useArchiveSelection.test.ts`, 9 tests): the phase's
+  documents and those without a phase; the history found by id, then URL, then title; a choice
+  made and undone, a row that cannot be archived left; the search by title or type, and the
+  filters by type and by whether a document can be archived; a chosen document the search hides
+  still reported; the header choosing the shown rows that can be archived, and undoing them; the
+  types offered; the choice given back when the step mounts again.
+- **The dialog's reads** (`useArchiveDialogData.test.ts`, 6 tests): nothing while closed; the
+  names of the phases and types, the archiveable types and the lists with items; the cache when
+  the dialog opens, past it on «Oppdater» (`clearCache`, then each read with `refreshCache`), and
+  through it when the dialog opens next; a failed read shown as an error and read again; an answer
+  after closing dropped. A failed term read still reads as none (F6, left in slice 1), and no test
+  holds that.
+- **The dialog and the selection** (`ArchiveDialog.test.tsx`, 16 tests in one file, for one Fluent
+  load): the steps from the choice through the confirmation to the result, the choice kept on
+  «Tilbake»; the progress while it writes, with no way out; a failed entry, and «Prøv igjen»
+  writing it alone; a failed read, and a project with nothing to archive; «Oppdater»; the
+  question before a choice is thrown away. The selection on its own: sorted by name and turned
+  from the header (`aria-sort`); the header's check and the count; the search and its empty text;
+  the last archiving's stamp and a change since; the indicators; the type column; the
+  information; the skeleton. `SelectionSummary` and `ArchiveProgress`.
+- **Prosjektinformasjon** (`ArchiveStatus.test.tsx`, 8 more): the real `useArchiveStatus` (counts
+  by status, the intent, when the status hides, F8's page among them, «Oppdater», open and shut)
+  and `ArchiveStatusDetails` (newest first, the order turned, the status filters, a failure by its
+  error or warning, the empty text, the sum and its bar, «Oppdater»).
+- **The phase change** (`ChangePhaseDialog.test.tsx`, 2 more): the confirmation with what goes to
+  the archive, the choice kept on «Tilbake», the entry written on «Ja» with both phases; nothing
+  written when nothing was chosen.
+- **F7, the focus back.** «Start arkivering» opens the dialog from state, so Fluent had nothing to
+  give the focus back to when it closed. Its test failed, then the button got
+  `useRestoreFocusTarget` (`ArchiveSection`), as Prosjektinformasjon's actions have. That the focus
+  lands there is the browser's to show (slice 4's Escape, slice 5).
+- **axe.** Each surface runs `axeComponent`. Clean: the confirmation (the dialog's and the phase
+  change's), the question before closing, `SelectionSummary`. The others list what axe finds
+  today, so that a new violation fails, and slice 5 turns each list into `toHaveNoViolations()`:
+  the selection, in both flows (`label`, its checks have no name; `aria-command-name`, the
+  indicator column's header is an empty sort button); `ArchiveProgress` (`aria-progressbar-name`);
+  `ArchiveStatusDetails` (`aria-command-name`, the counts' headers hold an icon alone;
+  `aria-progressbar-name`, the split bar).
+- **Found.** After «Tilbake» in the question before closing, Fluent's modalizer left `aria-hidden`
+  on the dialog in jsdom on a loaded machine (two full runs; never in the file's own run). The test
+  checks the choice past it (`hidden: true`); slice 5 checks in the browser that the dialog reads
+  again.
+- **Results.** ProjectWebParts' `heft test --clean`: 81 suites and 540 tests, none failed (the
+  test phase 41 s); coverage 74.64, 78.18, 72.94 and 74.64 %, up from 72.80, 74.63, 67.72 and
+  72.80. The floors rise from 60, 72, 58 and 60 to 73, 77, 71 and 73, rounded down and one point
+  under as `config/jest.config.json` says. The dialog, its reads, the selection and its hooks, the
+  summary and the progress have 97.5 to 100 % of their statements covered, the status and its
+  details 97.8 to 100 %. shared-library's `test:runtime`: 20 tests, none failed. Lint: no errors,
+  and no warning from the slice's lines.
