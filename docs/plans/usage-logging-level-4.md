@@ -1045,3 +1045,26 @@ Choices within the plan:
   new hubs only): an upgraded hub's list should name level 4 where it is set.
 - The description of the catalog row was not drafted in the plan; it is written from the wiki
   page's text on `CatalogTelemetryEnabled`.
+
+### Slice 12: end-to-end and integration (2026-12-01)
+
+Done:
+- `e2e/tests/smoke/usage-statistics.spec.ts`:
+  - its own copy of the report's field names, at every depth;
+  - `pageId` and `reports` are allowed at level 4 only: a batch below it that carries them fails;
+  - every report is checked (`checkReport`): its fields, a GUID for its id, the time to the second,
+    a site on the hub's host, the path of a page, and no e-mail address or token;
+  - the never-list is checked on the counts, without the reports, whose text may name sites and
+    people;
+  - `levelOf` takes `4` only when the contract's switch is on in the checkout under test;
+  - a new test, skipped below level 4: the footer's read of the installation log, answered with
+    500, gives one Footer report with `server_error`, HTTP 500 and SharePoint's status. The footer
+    starts usage statistics before that read, so it fails on every page of the hub.
+- `integration/tests/template.test.ts`: the column and the level row's description (slice 7).
+- No test sends a report to Assist: `guardTelemetry` holds every address under `/api/telemetry/`
+  for the other tests, and this spec answers in Assist's place, as before.
+
+Verified: the e2e package type-checks, and the spec loads and lists its four tests.
+
+Not verified: the specs against the test hub. The checks of a level 4 batch and the forced error's
+report need a deployed build with the switch on and the test hub at 4 (slice 13).
