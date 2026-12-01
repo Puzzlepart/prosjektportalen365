@@ -93,4 +93,51 @@ if (typeof window !== 'undefined') {
   if (!document.documentElement.getAttribute('dir')) {
     document.documentElement.setAttribute('dir', 'ltr')
   }
+  unboundSelectorCaches(document)
+}
+
+/**
+ * Gives jsdom's selector engine (nwsapi) caches of compiled selectors without a size limit.
+ *
+ * nwsapi 2.2.27 keeps at most 1000 compiled selectors. Fluent UI v9's styles put more distinct
+ * selectors than that in a test's document (1434 in the template catalog's tests), and jsdom runs
+ * every one of them, in the same order, for each element whose style it computes: `getByRole`,
+ * accessible names, `toBeVisible`. Past the limit each selector was dropped just before it was
+ * needed again and compiled anew each time, as a new function that V8's coverage kept until the
+ * test file ended. The template catalog's test file took 47 s and held 1.8 GB; with these caches,
+ * 7 s and 0.3 GB. A test file's document is short-lived, so its caches need no limit.
+ *
+ * jsdom keeps its engines on the document's implementation object: one for `querySelector` and
+ * `matches`, one that does not throw, for computed styles. Where jsdom or nwsapi has another
+ * shape, nothing is changed, and a warning says so: look here after upgrading either.
+ */
+function unboundSelectorCaches(doc) {
+  // jsdom makes the two engines on first use.
+  doc.querySelector('html')
+  window.getComputedStyle(doc.documentElement)
+  const implSymbol = Object.getOwnPropertySymbols(doc).find(
+    (symbol) => symbol.description === 'impl'
+  )
+  const impl = implSymbol ? doc[implSymbol] : undefined
+  let unbounded = 0
+  for (const engine of [impl?._nwsapi, impl?._nwsapiDontThrow]) {
+    for (const name of ['matchLambdas', 'selectLambdas', 'matchResolvers', 'selectResolvers']) {
+      const cache = engine?.[name]
+      if (typeof cache?.get !== 'function' || typeof cache?.set !== 'function') continue
+      const entries = new Map()
+      Object.assign(cache, {
+        get: (key) => entries.get(key),
+        set: (key, value) => (entries.set(key, value), value),
+        has: (key) => entries.has(key),
+        clear: () => entries.clear(),
+        size: () => entries.size
+      })
+      unbounded++
+    }
+  }
+  if (unbounded === 0) {
+    console.warn(
+      'pp365-jest-config: no selector caches of jsdom were found to unbound (lib/setup.js)'
+    )
+  }
 }
