@@ -36,8 +36,10 @@ concurrency:
 env:
   # Heft's TypeScript and webpack steps need more than V8's default heap (about 2 GB on a small
   # runner): the PortfolioWebParts production build dies at 2 GB and passes at 3 GB. 8 GB matches
-  # the headroom the gulp toolchain used. RUSH_PARALLELISM bounds concurrent solution builds so
-  # the heap ceilings cannot add up past the runner's memory.
+  # the headroom the gulp toolchain used. RUSH_PARALLELISM bounds how many solutions build at once.
+  # The ceiling is per process and does not bound the runner's memory: each solution's tests run in
+  # three Jest workers of their own. Those are kept small by workerIdleMemoryLimit in
+  # pp365-jest-config, and Build-Release.ps1 logs the runner's memory during the rebuild.
   NODE_OPTIONS: --max-old-space-size=8192
   RUSH_PARALLELISM: 2
   CI_CERT_BASE64: ${{ secrets.CI_CERT_BASE64 }}
