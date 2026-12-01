@@ -54,6 +54,17 @@
   // still fails, 30 s on.
   "testTimeout": 30000,
 
+  // A worker that holds more than this when a test file ends is replaced by a new one. A worker
+  // keeps about 120 MB for every test file it has run (jsdom, Fluent UI and V8 coverage; Node's
+  // heap ceiling changes nothing), so memory grew with every test file added. After the 75 files
+  // of ProjectWebParts, the three workers of that solution held 7 to 9 GB together, and CI builds
+  // two solutions at once on a runner with 16 GB: twice on 2026-11-30 the runner was stopped
+  // twelve minutes into the rebuild («The runner has received a shutdown signal», exit 143), and
+  // the memory log of the next build showed 15.4 GB in use and 2 of 3 GB swap at that point.
+  // Replaced at 1 GB, the same workers hold about 4 GB together, and the tests take no longer.
+  // It is checked between test files, so one heavy file can still take a worker past it.
+  "workerIdleMemoryLimit": "1GB",
+
   "transformIgnorePatterns": ["[\\/]lib-commonjs[\\/](?!loc[\\/]).*\\.js$"],
 
   // Jest matches these keys against the native path and, unlike transformIgnorePatterns, does
