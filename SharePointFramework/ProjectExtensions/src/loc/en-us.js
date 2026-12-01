@@ -50,7 +50,7 @@ define([], function () {
     ShieldProjectDataErrorMessage: 'Could not set up the lists for project data on the project site.',
     ShieldingExistingProjectTitle: 'The project has data on the portfolio site, and it is not moved',
     ShieldingExistingProjectIntroText: 'Shielding applies to what is stored from now on. What is already on the portfolio site stays there, and everyone with access to that site can read it:',
-    ShieldingExistingProjectEntryText: '{0}: The entry of the project is no longer updated. It must be removed for the portfolio to show the project correctly. Until then the project is left out of the portfolio overview or shown twice.',
+    ShieldingExistingProjectEntryText: '{0}: The entry of the project is no longer updated. Until it is removed, the project is left out of the portfolio overview or shown twice. Even then the portfolio lacks most values of the project information, since the fields were made before the project was shielded.',
     ShieldingExistingProjectReportsText: '{0} and {1}: Earlier status reports, drafts and snapshots are no longer shown on the status page of the project.',
     ShieldingExistingProjectTimelineText: '{0}: The timeline items of the project stay, and can no longer be changed from the project.',
     ShieldingExistingProjectArchiveLogText: '{0}: The log of what the project has archived stays.',

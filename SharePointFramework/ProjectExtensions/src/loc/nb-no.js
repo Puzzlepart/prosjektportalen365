@@ -142,7 +142,7 @@ define([], function () {
     ShieldProjectDataErrorMessage: 'Kunne ikke sette opp listene for prosjektdata på prosjektområdet.',
     ShieldingExistingProjectTitle: 'Prosjektet har data på porteføljeområdet, og de flyttes ikke',
     ShieldingExistingProjectIntroText: 'Skjermingen gjelder det som lagres fra nå av. Det som allerede ligger på porteføljeområdet, blir liggende der, og alle som har tilgang dit, kan lese det:',
-    ShieldingExistingProjectEntryText: '{0}: Prosjektets oppføring oppdateres ikke lenger. Den må fjernes for at porteføljen skal vise prosjektet riktig. Til det er gjort, faller prosjektet ut av porteføljeoversikten eller vises to ganger.',
+    ShieldingExistingProjectEntryText: '{0}: Prosjektets oppføring oppdateres ikke lenger. Til den er fjernet, faller prosjektet ut av porteføljeoversikten eller vises to ganger. Også etter det mangler porteføljen de fleste verdiene fra prosjektinformasjonen, siden feltene ble laget før prosjektet ble skjermet.',
     ShieldingExistingProjectReportsText: '{0} og {1}: Eldre statusrapporter, utkast og øyeblikksbilder vises ikke lenger på prosjektets statusside.',
     ShieldingExistingProjectTimelineText: '{0}: Prosjektets tidslinjeelementer blir liggende, og kan ikke lenger endres fra prosjektet.',
     ShieldingExistingProjectArchiveLogText: '{0}: Loggen over det prosjektet har arkivert, blir liggende.',
