@@ -22,6 +22,7 @@ import {
 import * as strings from 'ProjectWebPartsStrings'
 import { formatDate } from 'pp365-shared-library'
 import React, { FC } from 'react'
+import { ARCHIVE_LOG_STATUS, archiveLogText } from '../../../../data/archiveLog'
 import { IArchiveOperation } from '../../../../data/SPDataAdapter/types'
 import {
   ARCHIVE_STATUS_COLORS,
@@ -47,7 +48,7 @@ export interface IArchiveStatusDetailsProps {
 /** A status as a tag: its icon in the status's colour, its text in the tag's own (WCAG 1.4.3). */
 const StatusTag: FC<{ status: string }> = ({ status }) => {
   const iconStyle = { color: ARCHIVE_STATUS_COLORS[status] }
-  if (status === strings.ArchiveLogStatusSuccess) {
+  if (status === ARCHIVE_LOG_STATUS.archived) {
     return (
       <Tag
         appearance='outline'
@@ -55,11 +56,11 @@ const StatusTag: FC<{ status: string }> = ({ status }) => {
         icon={<CheckmarkCircle16Filled style={iconStyle} />}
         className={`${styles.statusTag} ${styles.success}`}
       >
-        {status}
+        {archiveLogText(status)}
       </Tag>
     )
   }
-  if (status === strings.ArchiveLogStatusInProgress) {
+  if (status === ARCHIVE_LOG_STATUS.toArchive) {
     return (
       <Tag
         appearance='outline'
@@ -67,11 +68,11 @@ const StatusTag: FC<{ status: string }> = ({ status }) => {
         icon={<HourglassHalf16Regular style={iconStyle} />}
         className={`${styles.statusTag} ${styles.pending}`}
       >
-        {status}
+        {archiveLogText(status)}
       </Tag>
     )
   }
-  if (status === strings.ArchiveLogStatusWarning) {
+  if (status === ARCHIVE_LOG_STATUS.warning) {
     return (
       <Tag
         appearance='outline'
@@ -79,11 +80,11 @@ const StatusTag: FC<{ status: string }> = ({ status }) => {
         icon={<Warning16Filled style={iconStyle} />}
         className={`${styles.statusTag} ${styles.warning}`}
       >
-        {status}
+        {archiveLogText(status)}
       </Tag>
     )
   }
-  if (status === strings.ArchiveLogStatusError) {
+  if (status === ARCHIVE_LOG_STATUS.error) {
     return (
       <Tag
         appearance='outline'
@@ -91,13 +92,13 @@ const StatusTag: FC<{ status: string }> = ({ status }) => {
         icon={<DismissCircle16Filled style={iconStyle} />}
         className={`${styles.statusTag} ${styles.error}`}
       >
-        {status}
+        {archiveLogText(status)}
       </Tag>
     )
   }
   return (
     <Tag appearance='outline' size='small'>
-      {status}
+      {archiveLogText(status)}
     </Tag>
   )
 }
@@ -258,7 +259,7 @@ export const ArchiveStatusDetails: FC<IArchiveStatusDetailsProps> = ({
               {sortedRows.map(({ item }, idx) => (
                 <TableRow key={idx}>
                   <TableCell title={formatDate(item.date, true)}>{formatDate(item.date)}</TableCell>
-                  <TableCell>{item.operation}</TableCell>
+                  <TableCell>{archiveLogText(item.operation)}</TableCell>
                   <TableCell className={styles.statusCell}>
                     <StatusTag status={primaryStatusOf(item)} />
                   </TableCell>

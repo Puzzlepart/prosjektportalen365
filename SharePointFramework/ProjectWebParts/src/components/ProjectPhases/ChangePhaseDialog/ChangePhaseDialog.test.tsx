@@ -1,13 +1,17 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
-// Babel, so mocks are not hoisted. The checklist update, the phase change and the hooks reach
-// SharePoint; all are stand-ins.
+// Babel, so mocks are not hoisted. The checklist update, the phase change, the hooks and the archive
+// step's read reach SharePoint; all are stand-ins.
 const mockUpdateChecklistItem = jest.fn()
 const mockChangePhase = jest.fn()
+const mockFetchArchiveData = jest.fn()
 jest.mock('../../../data', () => ({
   __esModule: true,
   default: {
     project: { updateChecklistItem: (...args: any[]) => mockUpdateChecklistItem(...args) }
   }
+}))
+jest.mock('./Views/ArchiveView/fetchArchiveData', () => ({
+  fetchArchiveData: (...args: any[]) => mockFetchArchiveData(...args)
 }))
 jest.mock('../useChangePhase', () => ({ useChangePhase: () => mockChangePhase }))
 jest.mock('../usePhaseHooks', () => ({ usePhaseHooks: () => jest.fn() }))
@@ -29,8 +33,8 @@ import { announced } from 'pp365-jest-config/lib/announce'
  * The change-phase dialog: the open checkpoints one by one with a comment and a status, the
  * summary of them, the confirmation, and the buttons that move between the steps or cancel. It is
  * rendered under an `AriaLiveAnnouncer`, as every root of ours is (`renderReact`), so what it
- * announces can be read from the announcer's live region. The archive step takes the documents
- * and lists the phases' data fetch read (`data`).
+ * announces can be read from the announcer's live region. The archive step reads its documents and
+ * lists itself when it opens (`mockFetchArchiveData`).
  */
 function renderDialog(
   current: any,
@@ -310,18 +314,15 @@ describe('ChangePhaseDialog', () => {
     expect(await axeComponent(screen.getByRole('dialog'))).toHaveNoViolations()
   })
 
-  it("names each of the archive step's tables by its section, and says which items are chosen (WCAG 4.1.2)", () => {
+  it("names each of the archive step's tables by its section, and says which items are chosen (WCAG 4.1.2)", async () => {
     // The sections no longer fold: each is a table, named by its section, with a check per item.
-    renderDialog(
-      phase('p1', 'Konsept'),
-      planning,
-      { useArchive: true },
-      {
-        archiveDocuments: [{ id: 1, title: 'Plan.docx', type: 'file', selected: false }],
-        archiveLists: [{ id: 2, title: 'Risikoer', type: 'list', selected: false, itemCount: 3 }]
-      }
-    )
-    const documents = screen.getByRole('table', { name: strings.ArchiveDocumentsSection })
+    mockFetchArchiveData.mockReset().mockResolvedValue({
+      documents: [{ id: 1, title: 'Plan.docx', type: 'file', selected: false }],
+      lists: [{ id: 2, title: 'Risikoer', type: 'list', selected: false, itemCount: 3 }],
+      history: new Map()
+    })
+    renderDialog(phase('p1', 'Konsept'), planning, { useArchive: true })
+    const documents = await screen.findByRole('table', { name: strings.ArchiveDocumentsSection })
     expect(within(documents).getByText('Plan.docx')).toBeInTheDocument()
     const lists = screen.getByRole('table', { name: strings.ArchiveListsSection })
     expect(within(lists).getByText('Risikoer')).toBeInTheDocument()
@@ -329,5 +330,25 @@ describe('ChangePhaseDialog', () => {
     expect(risks).not.toBeChecked()
     fireEvent.click(risks)
     expect(risks).toBeChecked()
+  })
+
+  it('reads the archive step fresh when it opens, shows a read that failed, and reads again on «Prøv igjen»', async () => {
+    mockFetchArchiveData
+      .mockReset()
+      .mockRejectedValueOnce(Object.assign(new Error('403 FORBIDDEN'), { status: 403 }))
+      .mockResolvedValueOnce({
+        documents: [{ id: 1, title: 'Plan.docx', type: 'file', selected: false }],
+        lists: [],
+        history: new Map()
+      })
+    renderDialog(phase('p1', 'Konsept'), planning, { useArchive: true })
+    expect(await screen.findByText(strings.ArchiveDataErrorText)).toBeInTheDocument()
+    expect(screen.queryByText('Plan.docx')).toBeNull()
+    fireEvent.click(screen.getByText(strings.ArchiveRetryText))
+    expect(await screen.findByText('Plan.docx')).toBeInTheDocument()
+    expect(mockFetchArchiveData.mock.calls).toEqual([
+      ['/sites/alfa', true],
+      ['/sites/alfa', true]
+    ])
   })
 })

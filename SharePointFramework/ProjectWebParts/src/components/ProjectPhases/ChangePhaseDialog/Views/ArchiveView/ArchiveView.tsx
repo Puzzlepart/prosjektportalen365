@@ -1,28 +1,52 @@
-import React, { FC, useContext } from 'react'
-import { ProjectPhasesContext } from '../../../context'
+import { Button } from '@fluentui/react-components'
+import { ArrowClockwise24Regular } from '@fluentui/react-icons'
+import * as strings from 'ProjectWebPartsStrings'
+import { UserMessage } from 'pp365-shared-library'
+import React, { FC } from 'react'
 import { ArchiveSelection } from '../../../../ArchiveDialog/ArchiveSelection/ArchiveSelection'
-import { ChangePhaseDialogContext } from '../../context'
-import { SET_ARCHIVE_CONFIGURATION } from '../../reducer'
+import { useArchiveView } from './useArchiveView'
 
 /**
- * Change-phase dialog view that lets the user pick which documents and lists to
- * archive as part of the transition. Wraps the shared {@link ArchiveSelection}
- * with phase-filtered data and reports the selection to the dialog reducer.
+ * Change-phase dialog view that lets the user pick which documents and lists to archive as part
+ * of the transition. It reads them fresh when it opens and shows a failed read with «Prøv igjen»
+ * rather than nothing to archive; the shared {@link ArchiveSelection} filters by phase and reports
+ * the selection.
  */
 export const ArchiveView: FC = () => {
-  const context = useContext(ProjectPhasesContext)
-  const dialogContext = useContext(ChangePhaseDialogContext)
-  const data = context.state?.data
+  const {
+    documents,
+    lists,
+    history,
+    currentPhaseId,
+    initialSelection,
+    isLoading,
+    error,
+    retry,
+    onConfigurationChange
+  } = useArchiveView()
+  if (error) {
+    return (
+      <UserMessage intent='error' title={strings.ArchiveDataErrorText}>
+        <Button
+          size='small'
+          appearance='primary'
+          icon={<ArrowClockwise24Regular />}
+          onClick={retry}
+        >
+          {strings.ArchiveRetryText}
+        </Button>
+      </UserMessage>
+    )
+  }
   return (
     <ArchiveSelection
-      documents={data?.archiveDocuments || []}
-      lists={data?.archiveLists || []}
-      history={data?.archiveHistory}
-      currentPhaseId={data?.currentPhase?.id}
-      initialSelection={dialogContext.state?.archiveConfiguration}
-      onConfigurationChange={(archiveConfiguration) =>
-        dialogContext.dispatch(SET_ARCHIVE_CONFIGURATION({ archiveConfiguration }))
-      }
+      documents={documents}
+      lists={lists}
+      history={history}
+      currentPhaseId={currentPhaseId}
+      initialSelection={initialSelection}
+      isLoading={isLoading}
+      onConfigurationChange={onConfigurationChange}
     />
   )
 }

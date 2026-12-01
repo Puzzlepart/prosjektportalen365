@@ -44,14 +44,49 @@ import { getContrastRatio } from 'pp365-shared-library'
 import { ArchiveSection } from '../ArchiveSection'
 import { ProjectInformationContextProvider } from '../context'
 import { OPEN_DIALOG } from '../reducer'
+import { ARCHIVE_LOG_SCOPE, ARCHIVE_LOG_STATUS } from '../../../data/archiveLog'
 import { ARCHIVE_STATUS_COLORS } from './ArchiveStatusDetails/useArchiveStatusDetails'
+
+/** Renders the archive section with the web part's archive switches. */
+function renderSection(props: Record<string, unknown>) {
+  return render(
+    <ProjectInformationContextProvider value={{ props, state: {}, dispatch: jest.fn() } as any}>
+      <ArchiveSection />
+    </ProjectInformationContextProvider>
+  )
+}
 
 /**
  * The archive section of the project information: its heading, the button that starts a manual
  * archive, and the archive status, a message with the last archiving which opens the operations
- * behind it in a popover.
+ * behind it in a popover. A page from before «Bruk arkivfunksjonalitet» that showed the status
+ * with the old switch keeps it, without the button, until an editor sets the new one (F8).
  */
 describe('ArchiveSection', () => {
+  it('keeps the status, without «Start arkivering», on a page that showed it with the old switch', () => {
+    archive.operations = []
+    renderSection({ hideArchiveStatus: false })
+    expect(
+      screen.getByRole('heading', { level: 3, name: strings.ArchiveSectionTitle })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('dialog', { name: strings.ArchiveStatusHeaderText })
+    ).toBeInTheDocument()
+    expect(screen.queryByText(strings.ArchiveStartButtonLabel)).toBeNull()
+  })
+
+  it('shows no archive where the old switch hid the status, or the new one is off', () => {
+    for (const props of [
+      {},
+      { hideArchiveStatus: true },
+      { useArchive: false, hideArchiveStatus: false }
+    ]) {
+      const { container, unmount } = renderSection(props)
+      expect(container).toBeEmptyDOMElement()
+      unmount()
+    }
+  })
+
   it('heads the section at level 3, and opens the operations in a dialog named by them, holding the focus (WCAG 1.3.1, 2.4.3)', () => {
     archive.operations = [
       {
@@ -61,7 +96,9 @@ describe('ArchiveSection', () => {
         documentCount: 2,
         listCount: 0,
         totalItems: 2,
-        scopes: [{ scope: 'Dokumenter', count: 2, status: strings.ArchiveLogStatusWarning }]
+        scopes: [
+          { scope: ARCHIVE_LOG_SCOPE.document, count: 2, status: ARCHIVE_LOG_STATUS.warning }
+        ]
       }
     ]
     const dispatch = jest.fn()
@@ -84,7 +121,7 @@ describe('ArchiveSection', () => {
     const tag = screen.getByText(strings.ArchiveLogStatusWarning).closest('.fui-Tag') as HTMLElement
     expect(tag.style.color).toBe('')
     expect(tag.querySelector('svg')).toHaveStyle({
-      color: ARCHIVE_STATUS_COLORS[strings.ArchiveLogStatusWarning]
+      color: ARCHIVE_STATUS_COLORS[ARCHIVE_LOG_STATUS.warning]
     })
     fireEvent.click(screen.getByText(strings.ArchiveStartButtonLabel).closest('button'))
     expect(dispatch).toHaveBeenCalledWith(OPEN_DIALOG('ArchiveDialog'))

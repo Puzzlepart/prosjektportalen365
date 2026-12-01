@@ -13,6 +13,9 @@ export interface IArchiveLogEntry {
   GtLogWebUrl: string
   GtLogReference?: string
   GtLogItemId?: string
+  GtLogBatchId?: string
+  GtLogFromPhase?: string
+  GtLogToPhase?: string
 }
 
 /**

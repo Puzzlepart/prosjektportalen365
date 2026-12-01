@@ -1,11 +1,9 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
 // Babel, so mocks are not hoisted. The data adapter reads the phase field, the phases, the project
-// and what can be archived, and when each item was archived before; the phase field fails with
-// what `adapter.fail` holds.
+// and the archive status; the phase field fails with what `adapter.fail` holds. What can be
+// archived is read by the archive step itself (`fetchArchiveData`), never here.
 const adapter: { fail: unknown } = { fail: undefined }
-const archiveHistory = new Map([
-  ['doc-1', { date: new Date(2026, 9, 1), status: 'Arkivert', operation: 'Fasebytte' }]
-])
+const archiveReads: string[] = []
 jest.mock('../../data', () => ({
   __esModule: true,
   default: {
@@ -15,29 +13,26 @@ jest.mock('../../data', () => ({
         ? Promise.reject(adapter.fail)
         : Promise.resolve({ fieldName, termSetId: `terms-${fieldName}`, textField: 'TaxText' }),
     checkProjectAdminPermissions: () => Promise.resolve(true),
-    getDocumentsForArchive: () =>
-      Promise.resolve([
-        { id: 1, title: 'Prosjektmandat.docx', documentTypeId: 'mandat' },
-        { id: 2, title: 'Notat.docx', documentTypeId: 'notat' }
-      ]),
-    getListsForArchive: () =>
-      Promise.resolve([
-        { title: 'Usikkerhet', itemCount: 4 },
-        { title: 'Endringsanalyse', itemCount: 0 }
-      ]),
+    getDocumentsForArchive: () => {
+      archiveReads.push('documents')
+      return Promise.resolve([])
+    },
+    getListsForArchive: () => {
+      archiveReads.push('lists')
+      return Promise.resolve([])
+    },
     getArchiveStatus: () => Promise.resolve({ lastArchiveDate: '2026-11-01' }),
-    getArchiveHistoryForItems: () => Promise.resolve(archiveHistory),
+    getArchiveHistoryForItems: () => {
+      archiveReads.push('history')
+      return Promise.resolve(new Map())
+    },
     project: {
       getChecklistData: () => Promise.resolve({}),
       getWelcomePage: () => Promise.resolve('SitePages/Home.aspx'),
       getProjectInformationData: () => Promise.resolve({ fieldValues: {} }),
       getPhases: () => Promise.resolve([{ name: 'Konsept' }, { name: 'Planlegge' }]),
       getCurrentPhaseName: () => Promise.resolve('Planlegge'),
-      getDocumentTypes: () =>
-        Promise.resolve([
-          { id: 'mandat', name: 'Prosjektmandat', isArchiveable: true },
-          { id: 'notat', name: 'Notat', isArchiveable: false }
-        ])
+      getDocumentTypes: () => Promise.resolve([])
     }
   }
 }))
@@ -116,7 +111,8 @@ describe('useProjectPhasesDataFetch', () => {
     expect(countedTelemetry().errors).toEqual({})
   })
 
-  it("reads the phases' pages and what can be archived when the web part uses them", async () => {
+  it("reads the phases' pages and the archive status when the web part uses them", async () => {
+    archiveReads.length = 0
     const { data } = await fetchPhases({
       useDynamicHomepage: true,
       useArchive: true,
@@ -128,22 +124,10 @@ describe('useProjectPhasesDataFetch', () => {
     expect(data.phaseSitePages).toEqual([
       { id: 3, title: 'Planlegge', fileLeafRef: 'Planlegge.aspx' }
     ])
-    // A document can be chosen when its type can be archived, and a list when it has items. Each
-    // document carries its type's name, which the archive step shows and filters on.
-    expect(data.documentTypes).toEqual([
-      { id: 'mandat', name: 'Prosjektmandat', isArchiveable: true }
-    ])
-    expect(data.archiveDocuments).toMatchObject([
-      { id: 1, selected: false, disabled: false, documentTypeName: 'Prosjektmandat' },
-      { id: 2, selected: false, disabled: true, documentTypeName: 'Notat' }
-    ])
-    expect(data.archiveLists).toMatchObject([
-      { title: 'Usikkerhet', selected: false, disabled: false },
-      { title: 'Endringsanalyse', selected: false, disabled: true }
-    ])
+    // The status for the phases' popover. The documents, lists and history wait for the archive
+    // step, which reads them fresh when it opens.
     expect(data.archiveStatus).toEqual({ lastArchiveDate: '2026-11-01' })
-    // What was archived before, for the archive step to say so beside each item.
-    expect(data.archiveHistory).toBe(archiveHistory)
+    expect(archiveReads).toEqual([])
     expect(countedTelemetry().errors).toEqual({})
   })
 

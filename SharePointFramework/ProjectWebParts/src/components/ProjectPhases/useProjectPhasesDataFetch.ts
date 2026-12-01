@@ -6,18 +6,12 @@ import {
   ListLogger,
   ProjectAdminPermission,
   ProjectPhaseModel,
-  DocumentTypeModel,
   errorWithCause
 } from 'pp365-shared-library/lib/'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { useEffect } from 'react'
 import SPDataAdapter from '../../data'
-import {
-  IArchiveDocumentItem,
-  IArchiveItemHistory,
-  IArchiveListItem,
-  IArchiveStatusInfo
-} from '../../data/SPDataAdapter/types'
+import { IArchiveStatusInfo } from '../../data/SPDataAdapter/types'
 import { DataFetchFunction } from '../../types/DataFetchFunction'
 import { ProjectPhases } from './index'
 import { INIT_DATA } from './reducer'
@@ -84,41 +78,12 @@ const fetchData: DataFetchFunction<IProjectPhasesProps, IProjectPhasesData> = as
       ? await getPhaseSitePages({ phases, sp: props.sp, web: props.pageContext?.web })
       : []
 
-    let archiveDocuments: (IArchiveDocumentItem & { selected: boolean; disabled: any })[] = []
-    let archiveLists: (IArchiveListItem & { selected: boolean })[] = []
-    let documentTypes: DocumentTypeModel[] = []
-    let archiveStatus: IArchiveStatusInfo | null = null
-    let archiveHistory: Map<string, IArchiveItemHistory> = new Map()
-    if (props.useArchive) {
-      const [documents, lists, docTypes, archiveStatusData, archiveHistoryData] = await Promise.all(
-        [
-          SPDataAdapter.getDocumentsForArchive(),
-          SPDataAdapter.getListsForArchive(),
-          SPDataAdapter.getTermFieldContext('GtDocumentType').then((docTypeField) =>
-            SPDataAdapter.project.getDocumentTypes(docTypeField.termSetId)
-          ),
-          SPDataAdapter.getArchiveStatus(props.webAbsoluteUrl),
-          SPDataAdapter.getArchiveHistoryForItems(props.webAbsoluteUrl)
-        ]
-      )
-      documentTypes = docTypes.filter((docType) => docType.isArchiveable)
-      const docTypeNameById = new Map<string, string>(
-        docTypes.map((t) => [t.id as string, t.name as string])
-      )
-      archiveDocuments = documents.map((doc) => ({
-        ...doc,
-        documentTypeName: docTypeNameById.get(doc?.documentTypeId),
-        selected: false,
-        disabled: !documentTypes.find((docType) => docType.id === doc?.documentTypeId)
-      }))
-      archiveLists = lists.map((list) => ({
-        ...list,
-        selected: false,
-        disabled: list.itemCount === 0
-      }))
-      archiveStatus = archiveStatusData
-      archiveHistory = archiveHistoryData
-    }
+    // The phases' popover shows the archive status. The archive step reads its documents and
+    // lists itself when it opens (`ChangePhaseDialog/Views/ArchiveView/fetchArchiveData.ts`), so
+    // they are fresh, and a failed read is shown there rather than failing the phase selector.
+    const archiveStatus: IArchiveStatusInfo | null = props.useArchive
+      ? await SPDataAdapter.getArchiveStatus(props.webAbsoluteUrl)
+      : null
 
     const [currentPhase] = phases.filter(({ name }) => name === currentPhaseName)
     return {
@@ -128,13 +93,7 @@ const fetchData: DataFetchFunction<IProjectPhasesProps, IProjectPhasesData> = as
       phaseSitePages,
       welcomePage,
       userHasChangePhasePermission,
-      ...(props.useArchive && {
-        archiveDocuments,
-        archiveLists,
-        documentTypes,
-        archiveStatus,
-        archiveHistory
-      })
+      ...(props.useArchive && { archiveStatus })
     } as IProjectPhasesData
   } catch (error) {
     void ListLogger.log({

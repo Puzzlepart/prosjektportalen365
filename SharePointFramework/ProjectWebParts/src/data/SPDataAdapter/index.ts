@@ -6,7 +6,8 @@ import {
   ProjectInformationChildProject,
   ProjectPhaseModel,
   searchAggregatedItems,
-  format
+  format,
+  getAllItems
 } from 'pp365-shared-library'
 import {
   DefaultCaching,
@@ -25,12 +26,16 @@ import {
   IArchiveDocumentItem,
   IArchiveItemHistory,
   IArchiveListItem,
-  IArchiveLogEntry,
-  IArchiveScopeStatus,
   IArchiveStatusInfo,
-  IArchiveOperation,
   ISPDataAdapterConfiguration
 } from './types'
+import {
+  archiveHistoryByKey,
+  archiveLogItem,
+  IArchiveLogRow,
+  IArchiveLogWrite,
+  summarizeArchiveLog
+} from '../archiveLog'
 import resource from 'SharedResources'
 import { IProgressProps } from 'pp365-shared-library'
 import { getNewEntityProperties } from './newEntityProperties'
@@ -335,29 +340,36 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
   }
 
   /**
-   * Lists document archive candidates, returning no candidates if the library cannot be read.
+   * Lists document archive candidates. Throws when the library cannot be read, so the archive shows
+   * the error rather than nothing to archive.
+   * Reads every page of the library, and leaves out the folders here rather than in a filter, which
+   * a library past 5,000 items refuses on an unindexed column.
    *
    * @param refreshCache Bust the cached response and fetch fresh data (for explicit refresh actions)
    */
   public async getDocumentsForArchive(refreshCache = false): Promise<IArchiveDocumentItem[]> {
     try {
-      const documents = await this.sp.web.lists
-        .getByTitle(resource.Lists_Documents_Title)
-        .items.select(
-          '*',
-          'Id',
-          'UniqueId',
-          'Title',
-          'FileRef',
-          'FileLeafRef',
-          'Created',
-          'Modified',
-          'Author/Title',
-          'Editor/Title'
-        )
-        .expand('Author', 'Editor')
-        .filter('FSObjType eq 0')
-        .using(refreshCache ? DefaultCachingRefresh : DefaultCaching)()
+      const items = await getAllItems<any>(
+        this.sp.web.lists
+          .getByTitle(resource.Lists_Documents_Title)
+          .items.select(
+            '*',
+            'Id',
+            'UniqueId',
+            'Title',
+            'FileRef',
+            'FileLeafRef',
+            'FSObjType',
+            'Created',
+            'Modified',
+            'Author/Title',
+            'Editor/Title'
+          )
+          .expand('Author', 'Editor')
+          .using(refreshCache ? DefaultCachingRefresh : DefaultCaching)
+      )
+      // SharePoint gives FSObjType as text: '1' is a folder.
+      const documents = items.filter((item) => String(item.FSObjType) !== '1')
 
       return documents.map((doc): IArchiveDocumentItem => ({
         id: doc.Id,
@@ -379,12 +391,13 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
         message: `(${this._name}) (getDocumentsForArchive) Error fetching documents: ${error.message}`,
         level: LogLevel.Warning
       })
-      return []
+      throw error
     }
   }
 
   /**
-   * Lists visible archive candidates excluding known system lists; returns none on failure.
+   * Lists visible archive candidates excluding known system lists. Throws when the lists cannot be
+   * read, as `getDocumentsForArchive`.
    *
    * @param refreshCache Bust the cached response and fetch fresh data (for explicit refresh actions)
    */
@@ -426,59 +439,34 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
         message: `(${this._name}) (getListsForArchive) Error fetching lists: ${error.message}`,
         level: LogLevel.Warning
       })
-      return []
+      throw error
     }
   }
 
   /**
-   * Writes an archive operation to the hub log without throwing write failures.
-   *
-   * @param reference URL or identifier of the archived document or list
-   * @param itemId Stable GUID of the archived item (UniqueId for documents, list Id for lists), so
-   * the history matches it after a rename
+   * Writes an entry to the hub's archive log. A failed write is answered, not thrown, so a run can
+   * go on with its other entries.
    *
    * @returns The error when the entry was not written (also when the hub is out of reach), or
    * `null` when it was
    */
-  public async writeToArchiveLog(
-    title: string,
-    status: string = strings.ArchiveLogStatusSuccess,
-    operation: string,
-    message: string,
-    scope: string,
-    webUrl: string,
-    reference?: string,
-    itemId?: string
-  ): Promise<Error | null> {
+  public async writeToArchiveLog(entry: IArchiveLogWrite): Promise<Error | null> {
     // `web` is the site's own web when the hub's URL is unknown: ask whether the hub is in reach.
     if (!this.portalDataService?.isAvailable) {
       Logger.log({
         message: `(${this._name}) (writeToArchiveLog) Skipping archive log entry because portal data service is unavailable.`,
-        data: { title, webUrl, operation },
+        data: { entry },
         level: LogLevel.Warning
       })
       return new Error(strings.HubSyncHubUnavailableReason)
     }
     try {
-      const archiveLogList = this.portalDataService.web.lists.getByTitle(
-        resource.Lists_ArchiveLog_Title
-      )
-
-      const logItem: IArchiveLogEntry = {
-        Title: title,
-        GtLogStatus: status,
-        GtLogOperation: operation,
-        GtLogMessage: message,
-        GtLogScope: scope,
-        GtLogWebUrl: webUrl,
-        GtLogReference: reference || '',
-        GtLogItemId: itemId || ''
-      }
-
-      await archiveLogList.items.add(logItem)
-
+      const logItem = archiveLogItem(entry)
+      await this.portalDataService.web.lists
+        .getByTitle(resource.Lists_ArchiveLog_Title)
+        .items.add(logItem)
       Logger.log({
-        message: `(${this._name}) (writeToArchiveLog) Successfully wrote archive log entry: ${title}`,
+        message: `(${this._name}) (writeToArchiveLog) Successfully wrote archive log entry: ${entry.title}`,
         data: { logItem },
         level: LogLevel.Info
       })
@@ -486,81 +474,11 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
     } catch (error) {
       Logger.log({
         message: `(${this._name}) (writeToArchiveLog) Failed to write archive log entry: ${error.message}`,
-        data: { title, webUrl, message, operation, reference, itemId, status, error },
+        data: { entry, error },
         level: LogLevel.Error
       })
       return error
     }
-  }
-
-  /**
-   * Logs a document archive request, as part of a phase transition unless `operation` says otherwise.
-   *
-   * @param errorMessage Overrides the message when the status is the localized error value
-   * @param itemId Stable GUID (UniqueId) of the document, which survives a rename or move
-   * @param operation Operation type; a phase transition unless given
-   *
-   * @returns As `writeToArchiveLog`
-   */
-  public async logDocumentArchive(
-    documentTitle: string,
-    status: string = strings.ArchiveLogStatusSuccess,
-    message: string,
-    documentUrl: string,
-    projectWebUrl: string,
-    errorMessage?: string,
-    itemId?: string,
-    operation: string = strings.ArchiveLogOperationPhaseTransition
-  ): Promise<Error | null> {
-    const logMessage =
-      status === strings.ArchiveLogStatusError && errorMessage ? errorMessage : message || ''
-
-    return await this.writeToArchiveLog(
-      documentTitle,
-      status,
-      operation,
-      logMessage,
-      strings.ArchiveLogScopeDocument,
-      projectWebUrl,
-      documentUrl,
-      itemId
-    )
-  }
-
-  /**
-   * Logs a list archive request, as part of a phase transition unless `operation` says otherwise.
-   *
-   * @param errorMessage Formats the message when the status is the localized error value
-   * @param itemId Stable GUID (list Id) of the list
-   * @param operation Operation type; a phase transition unless given
-   *
-   * @returns As `writeToArchiveLog`
-   */
-  public async logListArchive(
-    listTitle: string,
-    status: string = strings.ArchiveLogStatusSuccess,
-    message: string,
-    listUrl: string,
-    projectWebUrl: string,
-    errorMessage?: string,
-    itemId?: string,
-    operation: string = strings.ArchiveLogOperationPhaseTransition
-  ): Promise<Error | null> {
-    const logMessage =
-      status === strings.ArchiveLogStatusError && errorMessage
-        ? format(strings.ErrorArchiving, errorMessage)
-        : message || ''
-
-    return await this.writeToArchiveLog(
-      listTitle,
-      status,
-      operation,
-      logMessage,
-      strings.ArchiveLogScopeList,
-      projectWebUrl,
-      listUrl,
-      itemId
-    )
   }
 
   /**
@@ -582,92 +500,24 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
       )
 
       const sanitizedUrl = (projectWebUrl ?? '').replace(/'/g, "''")
-      const items = await archiveLogList.items
-        .filter(`GtLogWebUrl eq '${sanitizedUrl}'`)
-        .orderBy('Created', false)
-        .select(
-          'Id',
-          'Created',
-          'GtLogOperation',
-          'GtLogMessage',
-          'GtLogScope',
-          'GtLogStatus',
-          'GtLogReference',
-          'GtLogItemId'
-        )()
+      const items: IArchiveLogRow[] = await getAllItems<IArchiveLogRow>(
+        archiveLogList.items
+          .filter(`GtLogWebUrl eq '${sanitizedUrl}'`)
+          .orderBy('ID', false)
+          .select(
+            'Id',
+            'Created',
+            'GtLogOperation',
+            'GtLogMessage',
+            'GtLogScope',
+            'GtLogStatus',
+            'GtLogReference',
+            'GtLogItemId'
+          )
+      )
 
-      if (items.length === 0) {
-        return null
-      }
-
-      const operationGroups = new Map<string, any[]>()
-
-      items.forEach((item) => {
-        const createdDate = new Date(item.Created)
-        const dateKey = createdDate.toDateString()
-        const operation = item.GtLogOperation || 'Unknown'
-        const groupKey = `${operation}|${dateKey}`
-
-        if (!operationGroups.has(groupKey)) {
-          operationGroups.set(groupKey, [])
-        }
-        operationGroups.get(groupKey).push(item)
-      })
-
-      const operations: IArchiveOperation[] = Array.from(operationGroups.entries())
-        .filter(([, groupItems]) => groupItems.length > 0)
-        .map(([groupKey, groupItems]) => {
-          const [operation] = groupKey.split('|')
-          const date = new Date(groupItems[0].Created)
-          const mostRecentMessage = groupItems[0].GtLogMessage || ''
-
-          let documentCount = 0
-          let listCount = 0
-          const scopeMap = new Map<string, { count: number; status: string; scope: string }>()
-
-          groupItems.forEach((item) => {
-            const scope = item.GtLogScope || 'N/A'
-            const status = item.GtLogStatus || 'N/A'
-
-            if (scope === strings.ArchiveLogScopeDocument) {
-              documentCount++
-            } else if (scope === strings.ArchiveLogScopeList) {
-              listCount++
-            }
-
-            const scopeStatusKey = `${scope}|${status}`
-            if (scopeMap.has(scopeStatusKey)) {
-              scopeMap.get(scopeStatusKey).count++
-            } else {
-              scopeMap.set(scopeStatusKey, { count: 1, status, scope })
-            }
-          })
-
-          const scopes: IArchiveScopeStatus[] = Array.from(scopeMap.entries()).map(([, data]) => ({
-            scope: data.scope,
-            count: data.count,
-            status: data.status
-          }))
-
-          return {
-            operation,
-            date,
-            message: mostRecentMessage,
-            documentCount,
-            listCount,
-            totalItems: groupItems.length,
-            scopes
-          }
-        })
-
-      operations.sort((a, b) => b.date.getTime() - a.date.getTime())
-
-      if (operations.length === 0) return null
-
-      const result: IArchiveStatusInfo = {
-        lastArchiveDate: operations[0].date,
-        operations
-      }
+      const result = summarizeArchiveLog(items)
+      if (!result) return null
 
       Logger.log({
         message: `(${this._name}) (getArchiveStatus) Retrieved archive status`,
@@ -689,7 +539,8 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
   /**
    * Get the most recent archive log entry per archived item, keyed by stable item id when
    * available, falling back to URL reference and finally title. Used by the archive selector
-   * to inform users about previous archiving without blocking re-archiving.
+   * to inform users about previous archiving without blocking re-archiving. Throws when the log
+   * cannot be read; without a hub to read it gives an empty history.
    *
    * @param projectWebUrl URL of the project web
    * @returns Map of lookup key → most recent archive history for that key
@@ -710,44 +561,30 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
         resource.Lists_ArchiveLog_Title
       )
       const sanitizedUrl = (projectWebUrl ?? '').replace(/'/g, "''")
-      const items = await archiveLogList.items
-        .filter(`GtLogWebUrl eq '${sanitizedUrl}'`)
-        .orderBy('Created', false)
-        .select(
-          'Id',
-          'Title',
-          'Created',
-          'GtLogOperation',
-          'GtLogStatus',
-          'GtLogScope',
-          'GtLogReference',
-          'GtLogItemId'
-        )()
+      const items: IArchiveLogRow[] = await getAllItems<IArchiveLogRow>(
+        archiveLogList.items
+          .filter(`GtLogWebUrl eq '${sanitizedUrl}'`)
+          .orderBy('ID', false)
+          .select(
+            'Id',
+            'Title',
+            'Created',
+            'GtLogOperation',
+            'GtLogStatus',
+            'GtLogScope',
+            'GtLogReference',
+            'GtLogItemId'
+          )
+      )
 
-      const recordIfNewest = (key: string, item: any) => {
-        if (!key || history.has(key)) return
-        history.set(key, {
-          date: new Date(item.Created),
-          status: item.GtLogStatus || '',
-          operation: item.GtLogOperation || '',
-          titleAtTimeOfArchive: item.Title || ''
-        })
-      }
-
-      items.forEach((item) => {
-        recordIfNewest(item.GtLogItemId, item)
-        recordIfNewest(item.GtLogReference, item)
-        recordIfNewest(item.Title, item)
-      })
-
-      return history
+      return archiveHistoryByKey(items)
     } catch (error) {
       Logger.log({
         message: `(${this._name}) (getArchiveHistoryForItems) Failed to load archive history: ${error.message}`,
         data: { projectWebUrl, error },
         level: LogLevel.Error
       })
-      return history
+      throw error
     }
   }
 }

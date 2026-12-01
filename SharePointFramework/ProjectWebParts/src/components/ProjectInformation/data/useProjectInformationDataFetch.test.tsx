@@ -55,14 +55,17 @@ import { useProjectInformationDataFetch } from './useProjectInformationDataFetch
  * keeps as its cause.
  *
  * @param page The page the web part is on (`Frontpage` reads the hub for more)
- * @param useArchive Whether the web part shows the archive, whose status the front page reads
+ * @param archive The web part's archive switches; the front page reads the status when they show it
  */
-async function fetchInformation(page = 'ProjectPage', useArchive = true) {
+async function fetchInformation(
+  page = 'ProjectPage',
+  archive: Record<string, unknown> = { useArchive: true }
+) {
   const dispatch = jest.fn()
   const context = {
     props: {
       page,
-      useArchive,
+      ...archive,
       hideStatusReport: true,
       siteId: 'site-1',
       webAbsoluteUrl: 'https://contoso.sharepoint.com/sites/frisbee',
@@ -124,9 +127,16 @@ describe('useProjectInformationDataFetch', () => {
   })
 
   it('reads no archive status when the web part does not show the archive', async () => {
-    const action = await fetchInformation('Frontpage', false)
+    const action = await fetchInformation('Frontpage', { useArchive: false })
     expect(action.type).toBe(INIT_DATA.type)
     expect(action.payload.state.data.archiveStatus).toBeNull()
+  })
+
+  it('reads the archive status on a page that showed it with the old switch (F8)', async () => {
+    // Pages from before «Bruk arkivfunksjonalitet» hold `hideArchiveStatus: false` where the status
+    // was turned on, and no `useArchive`.
+    const action = await fetchInformation('Frontpage', { hideArchiveStatus: false })
+    expect(action.payload.state.data.archiveStatus).toEqual({ lastArchiveDate: '2026-11-01' })
   })
 
   it("takes the site's own permissions when the hub is out of reach, which is no error", async () => {

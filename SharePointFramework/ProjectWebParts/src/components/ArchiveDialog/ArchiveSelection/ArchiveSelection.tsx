@@ -34,6 +34,7 @@ import { useArchiveSelection } from './useArchiveSelection'
 import { useArchiveTable } from './useArchiveTable'
 import { IArchiveItem, IArchiveSection, IArchiveSelectionProps } from './types'
 import { getFileExtension } from './getFileExtension'
+import { ARCHIVE_LOG_STATUS, archiveLogText } from '../../../data/archiveLog'
 import {
   FileTypeIcon,
   format,
@@ -142,32 +143,32 @@ const documentTypeCellStyle: React.CSSProperties = {
   overflow: 'hidden'
 }
 
-/** Maps an archive-log status to its coloured previous-archive style. */
+/** Maps an archive-log status (its stored value) to its coloured previous-archive style. */
 function getStatusClass(status: string): string {
   switch (status) {
-    case strings.ArchiveLogStatusSuccess:
+    case ARCHIVE_LOG_STATUS.archived:
       return styles.success
-    case strings.ArchiveLogStatusError:
+    case ARCHIVE_LOG_STATUS.error:
       return styles.error
-    case strings.ArchiveLogStatusWarning:
+    case ARCHIVE_LOG_STATUS.warning:
       return styles.warning
-    case strings.ArchiveLogStatusInProgress:
+    case ARCHIVE_LOG_STATUS.toArchive:
       return styles.inProgress
     default:
       return ''
   }
 }
 
-/** Explains what a previous archive status means. */
+/** Explains what a previous archive status (its stored value) means. */
 function getArchiveStatusTooltip(status: string): string {
   switch (status) {
-    case strings.ArchiveLogStatusSuccess:
+    case ARCHIVE_LOG_STATUS.archived:
       return strings.ArchiveLogStatusSuccessTooltip
-    case strings.ArchiveLogStatusError:
+    case ARCHIVE_LOG_STATUS.error:
       return strings.ArchiveLogStatusErrorTooltip
-    case strings.ArchiveLogStatusWarning:
+    case ARCHIVE_LOG_STATUS.warning:
       return strings.ArchiveLogStatusWarningTooltip
-    case strings.ArchiveLogStatusInProgress:
+    case ARCHIVE_LOG_STATUS.toArchive:
       return strings.ArchiveLogStatusInProgressTooltip
     default:
       return strings.ArchiveLogStatusInProgressTooltip
@@ -210,7 +211,11 @@ const PreviousArchiveLabel: FC<{ item: IArchiveItem }> = ({ item }) => {
         size={200}
         className={`${styles.previousArchive} ${getStatusClass(item.previousArchive.status)}`}
       >
-        {format(strings.ArchiveItemPreviouslyArchived, dateLabel, item.previousArchive.status)}
+        {format(
+          strings.ArchiveItemPreviouslyArchived,
+          dateLabel,
+          archiveLogText(item.previousArchive.status)
+        )}
         {renamedLabel}
       </Text>
     </Tooltip>

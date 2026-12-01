@@ -38,7 +38,7 @@ export const PROJECT_INFORMATION_DEFAULT_PROPS: Partial<IProjectInformationProps
   showFieldExternal: {},
   fallbackVisibleFields: [],
   hideStatusReport: false,
-  useArchive: false,
+  // No default for `useArchive`: a page that never set it may keep its status (`archiveMode`).
   showSustainabilityGoalsAsIcons: false,
   sustainabilityGoalIconSize: 48,
   // Icons by default, as in 1.14: each is named by its section and status, and its mark tells

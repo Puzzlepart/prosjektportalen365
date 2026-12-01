@@ -1,26 +1,30 @@
 import { useState } from 'react'
 import { useId } from '@fluentui/react-components'
+import { getGUID } from '@pnp/core'
 import * as strings from 'ProjectWebPartsStrings'
 import SPDataAdapter from '../../data'
+import { ARCHIVE_LOG_OPERATION, ARCHIVE_LOG_SCOPE, ARCHIVE_LOG_STATUS } from '../../data/archiveLog'
 import { useArchiveDialogData } from './useArchiveDialogData'
-import { IArchiveConfiguration } from './ArchiveSelection/types'
+import { IArchiveConfiguration, IArchiveItem } from './ArchiveSelection/types'
 import { ArchiveDialogView, IArchiveDialogProps, IArchiveProgressState } from './types'
 
 /**
- * Writes archive-log entries for every selected document and list, reporting
- * incremental progress (per scope) via `onProgress`. A failed item is counted
- * (per scope) rather than aborting the run; the resolved state's `status` is
- * `error` when anything failed, otherwise `success`.
+ * Writes an archive-log entry for every selected document and list, reporting progress per scope
+ * through `onProgress`. The hub answers an entry it does not take with its error rather than
+ * throwing, and either way the item is counted as failed and the run goes on. The entries of one
+ * run share a batch id.
+ *
+ * @returns The final progress (`error` when anything failed) and the items that failed
  */
 async function writeArchiveLogEntries(
   config: IArchiveConfiguration,
   webUrl: string,
   onProgress: (next: IArchiveProgressState) => void
-): Promise<IArchiveProgressState> {
-  const message = strings.ArchiveManualMessage
-  const operation = strings.ArchiveLogOperationManual
+): Promise<{ progress: IArchiveProgressState; failed: IArchiveConfiguration }> {
+  const batchId = getGUID()
   const docs = config.documents || []
   const lists = config.lists || []
+  const failed: IArchiveConfiguration = { documents: [], lists: [] }
   const state: IArchiveProgressState = {
     documents: { current: 0, total: docs.length, failed: 0 },
     lists: { current: 0, total: lists.length, failed: 0 },
@@ -32,46 +36,44 @@ async function writeArchiveLogEntries(
       lists: { ...state.lists },
       status: state.status
     })
+  const isWritten = async (item: IArchiveItem, scope: string) => {
+    try {
+      const error = await SPDataAdapter.writeToArchiveLog({
+        title: item.title,
+        status: ARCHIVE_LOG_STATUS.toArchive,
+        operation: ARCHIVE_LOG_OPERATION.manual,
+        scope,
+        webUrl,
+        message: strings.ArchiveManualMessage,
+        reference: item.url || '',
+        itemId: item.spItemId,
+        batchId
+      })
+      return !error
+    } catch {
+      return false
+    }
+  }
   emit()
   for (const doc of docs) {
-    try {
-      await SPDataAdapter.logDocumentArchive(
-        doc.title,
-        strings.ArchiveLogStatusInProgress,
-        message,
-        doc.url || '',
-        webUrl,
-        undefined,
-        doc.spItemId,
-        operation
-      )
-    } catch {
+    if (!(await isWritten(doc, ARCHIVE_LOG_SCOPE.document))) {
       state.documents.failed++
+      failed.documents.push(doc)
     }
     state.documents.current++
     emit()
   }
   for (const list of lists) {
-    try {
-      await SPDataAdapter.logListArchive(
-        list.title,
-        strings.ArchiveLogStatusInProgress,
-        message,
-        list.url || '',
-        webUrl,
-        undefined,
-        list.spItemId,
-        operation
-      )
-    } catch {
+    if (!(await isWritten(list, ARCHIVE_LOG_SCOPE.list))) {
       state.lists.failed++
+      failed.lists.push(list)
     }
     state.lists.current++
     emit()
   }
   state.status = state.documents.failed + state.lists.failed > 0 ? 'error' : 'success'
   emit()
-  return state
+  return { progress: state, failed }
 }
 
 /**
@@ -92,6 +94,8 @@ export function useArchiveDialog({ open, webUrl, onDismiss, onArchived }: IArchi
     status: 'running'
   }
   const [progress, setProgress] = useState<IArchiveProgressState>(emptyProgress)
+  // What the last run did not write, which «Prøv igjen» writes again.
+  const [failed, setFailed] = useState<IArchiveConfiguration | null>(null)
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
 
   const selectedCount = (config.documents?.length || 0) + (config.lists?.length || 0)
@@ -101,6 +105,7 @@ export function useArchiveDialog({ open, webUrl, onDismiss, onArchived }: IArchi
     setView('selection')
     setConfig({ documents: [], lists: [] })
     setProgress(emptyProgress)
+    setFailed(null)
     setShowCloseConfirm(false)
     onDismiss()
   }
@@ -113,10 +118,13 @@ export function useArchiveDialog({ open, webUrl, onDismiss, onArchived }: IArchi
     resetAndClose()
   }
 
+  /** Runs the archive for the selection, or, after a run that failed, for what it did not write. */
   const handleConfirm = async () => {
+    const pending = view === 'completed' && failed ? failed : config
     setView('archiving')
     try {
-      await writeArchiveLogEntries(config, webUrl, setProgress)
+      const result = await writeArchiveLogEntries(pending, webUrl, setProgress)
+      setFailed(result.progress.status === 'error' ? result.failed : null)
       // Refresh status regardless — a partial run still wrote some rows.
       onArchived?.()
     } catch {

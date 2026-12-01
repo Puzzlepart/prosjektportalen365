@@ -64,9 +64,16 @@ export interface IProjectInformationProps extends IBaseWebPartComponentProps {
 
   /**
    * Enable archive functionality (manual archiving + status display).
-   * Replaces the legacy `hideArchiveStatus` flag with an enable-style toggle.
+   * Replaces the legacy `hideArchiveStatus` flag with an enable-style toggle. Left unset (no
+   * default), so a page that never set it can be told apart (`archiveMode`).
    */
   useArchive?: boolean
+
+  /**
+   * The switch before `useArchive`, which no longer shows in the property pane. Read only on a
+   * page that never set `useArchive`: `false` there keeps the archive status (`archiveMode`).
+   */
+  hideArchiveStatus?: boolean
 
   showSustainabilityGoalsAsIcons?: boolean
 

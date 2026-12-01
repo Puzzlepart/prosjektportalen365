@@ -14,6 +14,7 @@ import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { useEffect } from 'react'
 import SPDataAdapter from '../../../data'
 import { DataFetchFunction } from '../../../types/DataFetchFunction'
+import { archiveMode } from '../archiveMode'
 import { IProjectInformationContext } from '../context'
 import { ProjectInformation } from '../index'
 import { FETCH_DATA_ERROR, INIT_DATA } from '../reducer'
@@ -38,7 +39,7 @@ const fetchData: DataFetchFunction<
 > = async (context) => {
   try {
     const isFrontpage = context.props.page === 'Frontpage'
-    const shouldFetchArchiveStatus = isFrontpage && context.props.useArchive
+    const shouldFetchArchiveStatus = isFrontpage && archiveMode(context.props) !== 'off'
     // Empty fallback for users without read access to the project site (e.g. the
     // Portfolio Insight panel opened from a portfolio overview) instead of a hard error.
     const projectInformationData = await safeCall(

@@ -5,16 +5,19 @@ import { WebPartTitle, getFluentIcon } from 'pp365-shared-library'
 import { useProjectInformationContext } from '../context'
 import { OPEN_DIALOG } from '../reducer'
 import { ArchiveStatus } from '../ArchiveStatus'
+import { archiveMode } from '../archiveMode'
 
 /**
  * Archive section in `ProjectInformation`. Renders a header, a "Start arkivering"-button
  * that opens the manual archive dialog, and the `ArchiveStatus` history component.
  *
- * Only rendered when `useArchive` is enabled on the webpart.
+ * Rendered as `archiveMode` says: all of it with `useArchive`, the header and the status alone on
+ * a page that showed the status with the old switch, and nothing otherwise.
  */
 export const ArchiveSection: FC = () => {
   const context = useProjectInformationContext()
-  if (!context.props.useArchive) return null
+  const mode = archiveMode(context.props)
+  if (mode === 'off') return null
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -23,16 +26,18 @@ export const ArchiveSection: FC = () => {
         description={strings.ArchiveSectionDescription}
         headingLevel={3}
       />
-      <Button
-        appearance='subtle'
-        icon={getFluentIcon('Archive')}
-        iconPosition='before'
-        onClick={() => context.dispatch(OPEN_DIALOG('ArchiveDialog'))}
-        style={{ alignSelf: 'flex-start', justifyContent: 'flex-start' }}
-        aria-haspopup='dialog'
-      >
-        {strings.ArchiveStartButtonLabel}
-      </Button>
+      {mode === 'full' && (
+        <Button
+          appearance='subtle'
+          icon={getFluentIcon('Archive')}
+          iconPosition='before'
+          onClick={() => context.dispatch(OPEN_DIALOG('ArchiveDialog'))}
+          style={{ alignSelf: 'flex-start', justifyContent: 'flex-start' }}
+          aria-haspopup='dialog'
+        >
+          {strings.ArchiveStartButtonLabel}
+        </Button>
+      )}
       <ArchiveStatus />
     </div>
   )

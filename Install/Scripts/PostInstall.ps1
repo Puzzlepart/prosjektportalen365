@@ -304,3 +304,35 @@ try {
 catch {
     Write-Host "[WARNING] Failed to set the item-level permissions of the log list: $($_.Exception.Message)" -ForegroundColor Yellow
 }
+
+
+Write-Host "[INFO] Post-install action: Indexing the archive log by project"
+# Each project reads its rows of the archive log with a filter on GtLogWebUrl. Without an index the
+# read fails once the log passes 5,000 rows, SharePoint's list view threshold. Runs on every install
+# and upgrade, with or without the template. Idempotent.
+try {
+    $ArchiveLogTitle = Get-Resource -Name "Lists_ArchiveLog_Title"
+    $ArchiveLog = Get-PnPList -Identity $ArchiveLogTitle -ErrorAction SilentlyContinue
+    if ($null -eq $ArchiveLog) {
+        Write-Host "[WARNING] List [$ArchiveLogTitle] not found - skipping its index" -ForegroundColor Yellow
+    }
+    else {
+        $WebUrlField = Get-PnPField -List $ArchiveLog -Identity "GtLogWebUrl" -ErrorAction SilentlyContinue
+        if ($null -eq $WebUrlField) {
+            Write-Host "[WARNING] Field [GtLogWebUrl] not found on [$ArchiveLogTitle] - skipping its index" -ForegroundColor Yellow
+        }
+        else {
+            $null = Get-PnPProperty -ClientObject $WebUrlField -Property "Indexed"
+            if ($WebUrlField.Indexed) {
+                Write-Host "[INFO] [GtLogWebUrl] on [$ArchiveLogTitle] is already indexed"
+            }
+            else {
+                Set-PnPField -List $ArchiveLog -Identity "GtLogWebUrl" -Values @{ Indexed = $true } | Out-Null
+                Write-Host "[SUCCESS] Indexed [GtLogWebUrl] on [$ArchiveLogTitle]" -ForegroundColor Green
+            }
+        }
+    }
+}
+catch {
+    Write-Host "[WARNING] Failed to index [GtLogWebUrl] on the archive log: $($_.Exception.Message)" -ForegroundColor Yellow
+}

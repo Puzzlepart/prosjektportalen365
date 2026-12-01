@@ -1,5 +1,6 @@
-import * as strings from 'ProjectWebPartsStrings'
 import { useState } from 'react'
+import { ARCHIVE_LOG_STATUS } from '../../../data/archiveLog'
+import { archiveMode } from '../archiveMode'
 import { useProjectInformationContext } from '../context'
 import { PROPERTIES_UPDATED } from '../reducer'
 import { useId } from '@fluentui/react-components'
@@ -25,10 +26,10 @@ export function useArchiveStatus() {
   const aggregateCounts = operations.reduce(
     (acc, op) => {
       op.scopes.forEach((s) => {
-        if (s.status === strings.ArchiveLogStatusSuccess) acc.success += s.count
-        else if (s.status === strings.ArchiveLogStatusError) acc.error += s.count
-        else if (s.status === strings.ArchiveLogStatusWarning) acc.warning += s.count
-        else if (s.status === strings.ArchiveLogStatusInProgress) acc.pending += s.count
+        if (s.status === ARCHIVE_LOG_STATUS.archived) acc.success += s.count
+        else if (s.status === ARCHIVE_LOG_STATUS.error) acc.error += s.count
+        else if (s.status === ARCHIVE_LOG_STATUS.warning) acc.warning += s.count
+        else if (s.status === ARCHIVE_LOG_STATUS.toArchive) acc.pending += s.count
       })
       return acc
     },
@@ -53,6 +54,6 @@ export function useArchiveStatus() {
     fluentProviderId,
     handleOpenChange,
     refresh,
-    shouldHide: !context.props.useArchive || isLoading || !archiveInfo
+    shouldHide: archiveMode(context.props) === 'off' || isLoading || !archiveInfo
   }
 }

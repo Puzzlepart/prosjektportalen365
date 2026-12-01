@@ -1,15 +1,10 @@
-import {
-  ProjectPhaseChecklistData,
-  ProjectPhaseModel,
-  DocumentTypeModel
-} from 'pp365-shared-library/lib/models'
+import { ProjectPhaseChecklistData, ProjectPhaseModel } from 'pp365-shared-library/lib/models'
 import {
   IBaseWebPartComponentProps,
   IBaseWebPartComponentState
 } from 'pp365-shared-library/lib/components/BaseWebPartComponent'
 import { IProjectPhasePopoverProps } from './ProjectPhase/ProjectPhasePopover'
-import { IArchiveItem } from '../ArchiveDialog/ArchiveSelection/types'
-import { IArchiveItemHistory, IArchiveStatusInfo } from '../../data/SPDataAdapter/types'
+import { IArchiveStatusInfo } from '../../data/SPDataAdapter/types'
 
 /** Configures phase visibility, checkpoints, archiving and phase-change hooks. */
 export interface IProjectPhasesProps extends IBaseWebPartComponentProps {
@@ -123,24 +118,10 @@ export interface IProjectPhasesData {
    */
   userHasChangePhasePermission?: boolean
 
-  archiveDocuments?: IArchiveItem[]
-
-  archiveLists?: IArchiveItem[]
-
-  /**
-   * Document types available for archiving
-   */
-  documentTypes?: DocumentTypeModel[]
-
   /**
    * Archive status information for the project
    */
   archiveStatus?: IArchiveStatusInfo
-
-  /**
-   * Per-item archive history used to inform users about previous archiving in the selector
-   */
-  archiveHistory?: Map<string, IArchiveItemHistory>
 }
 
 /** Project page that can become the homepage for a matching phase. */
