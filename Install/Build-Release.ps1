@@ -103,6 +103,60 @@ function Invoke-NpmGenerator($ScriptName) {
 }
 
 <#
+Starts a log of the machine's memory in CI: one line every half minute, written straight to the job
+log from a thread of its own, with what is in use and the four largest processes. Returns the job
+to stop, or nothing outside CI and where /proc/meminfo is missing (Windows, macOS).
+
+The rebuild's own output goes to a file, so the job log is silent for a quarter of an hour, and a
+runner that is stopped from outside leaves no trace of why: on 2026-11-30 two builds ended with
+«The runner has received a shutdown signal» twelve minutes into the rebuild. These lines are in
+the log whatever happens to the process, and they show what a change to the tests or the build
+costs in memory.
+#>
+function Start-MemoryLog() {
+    if (-not $CI.IsPresent -or -not (Test-Path '/proc/meminfo')) { return $null }
+    return Start-ThreadJob -ScriptBlock {
+        while ($true) {
+            try {
+                $Kb = @{}
+                foreach ($Line in [System.IO.File]::ReadAllLines('/proc/meminfo')) {
+                    if ($Line -match '^(\w+):\s+(\d+) kB') { $Kb[$Matches[1]] = [long]$Matches[2] }
+                }
+                $Largest = Get-Process |
+                    Sort-Object WorkingSet64 -Descending |
+                    Select-Object -First 4 |
+                    ForEach-Object {
+                        # A Jest worker and Heft's own process are both `node`: the command line tells.
+                        $Name = $_.ProcessName
+                        if ("$($_.CommandLine)" -match 'processChild') { $Name = 'jest' }
+                        elseif ("$($_.CommandLine)" -match '[\\/]heft[\\/]') { $Name = 'heft' }
+                        "$Name $([math]::Round($_.WorkingSet64 / 1MB))"
+                    }
+                $InUse = [math]::Round(($Kb.MemTotal - $Kb.MemAvailable) / 1024)
+                $Total = [math]::Round($Kb.MemTotal / 1024)
+                $SwapInUse = [math]::Round(($Kb.SwapTotal - $Kb.SwapFree) / 1024)
+                $SwapTotal = [math]::Round($Kb.SwapTotal / 1024)
+                $Time = [DateTime]::UtcNow.ToString('HH:mm:ss')
+                # Written to the process's own output: a job's output stream is not shown until it is received.
+                [Console]::Out.WriteLine(
+                    "[memory] $Time UTC: $InUse of $Total MB in use, swap $SwapInUse of $SwapTotal MB; largest: $($Largest -join ', ')")
+            }
+            catch { [Console]::Out.WriteLine("[memory] could not be read: $($_.Exception.Message)") }
+            Start-Sleep -Seconds 30
+        }
+    }
+}
+
+<#
+Stops the memory log, if one was started.
+#>
+function Stop-MemoryLog($MemoryLog) {
+    if ($null -eq $MemoryLog) { return }
+    Stop-Job $MemoryLog
+    Remove-Job $MemoryLog -Force
+}
+
+<#
 Checks if parameter $CHANNEL_CONFIG_PATH is set and if so, loads the channel config,
 stores it as JSON in the root of the project and sets the $CHANNEL_CONFIG variable
 #>
@@ -427,9 +481,12 @@ if (-not $SkipBuildSharePointFramework.IsPresent) {
     $RUSH_REBUILD_STARTED = (Get-Date).ToUniversalTime()
     $RUSH_REBUILD_ARGS = @("rebuild")
     if ($RushTimeline.IsPresent) { $RUSH_REBUILD_ARGS += "--timeline" }
+    $MEMORY_LOG = Start-MemoryLog
     node "$ROOT_PATH/common/scripts/install-run-rush.js" @RUSH_REBUILD_ARGS 2>&1 | Out-File -FilePath $RUSH_REBUILD_LOG -Encoding utf8
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "[ERROR] rush rebuild failed with exit code $LASTEXITCODE. Last 200 lines of $($RUSH_REBUILD_LOG):" -ForegroundColor Red
+    $RUSH_REBUILD_EXIT_CODE = $LASTEXITCODE
+    Stop-MemoryLog $MEMORY_LOG
+    if ($RUSH_REBUILD_EXIT_CODE -ne 0) {
+        Write-Host "[ERROR] rush rebuild failed with exit code $RUSH_REBUILD_EXIT_CODE. Last 200 lines of $($RUSH_REBUILD_LOG):" -ForegroundColor Red
         Get-Content $RUSH_REBUILD_LOG -Tail 200 | Write-Host
         # Rush's summary omits the middle of a long failing log, which is where Jest names the
         # test that failed and prints its assertion; the tail above then only says how many failed.
