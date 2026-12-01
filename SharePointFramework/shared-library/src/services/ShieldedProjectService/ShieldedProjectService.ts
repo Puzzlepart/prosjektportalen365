@@ -82,7 +82,8 @@ export class ShieldedProjectService {
 
   /**
    * Ensures the list on the project site, with the hub content type and its fields, and read
-   * access for the given groups.
+   * access for the given groups. A list without items is given the content type as a new one is:
+   * the setup makes the list for status reports empty, ahead of the rest.
    *
    * @param params Parameters
    */
@@ -103,7 +104,8 @@ export class ShieldedProjectService {
     let listContentTypeId: string
     if (params.contentTypeId) {
       await this.ensureContentType(params.contentTypeId)
-      listContentTypeId = await this._bindContentType(list, params.contentTypeId, created)
+      const isNew = created || (await this._hasNoItems(list))
+      listContentTypeId = await this._bindContentType(list, params.contentTypeId, isNew)
       await this._ensureFields(
         params.listName,
         params.contentTypeId,
@@ -238,7 +240,8 @@ export class ShieldedProjectService {
 
   /**
    * Adds the content type to the list, and returns the ID of the list's own copy of it. A new
-   * list loses the default content type of its template, so the items get this one.
+   * list, or one without items, loses the default content type of its template, so the items get
+   * this one.
    *
    * @param list List
    * @param contentTypeId Content type ID on the site
@@ -275,6 +278,16 @@ export class ShieldedProjectService {
       }
     }
     return listContentTypeId
+  }
+
+  /**
+   * Whether the list has no items, folders included.
+   *
+   * @param list List
+   */
+  private async _hasNoItems(list: IList): Promise<boolean> {
+    const { ItemCount } = await list.select('ItemCount')<{ ItemCount: number }>()
+    return ItemCount === 0
   }
 
   /**

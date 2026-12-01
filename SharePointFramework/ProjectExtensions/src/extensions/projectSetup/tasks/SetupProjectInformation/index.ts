@@ -9,10 +9,13 @@ import { ITemplateRecord, recordTemplate } from '../../templateRecord'
 import resource from 'SharedResources'
 import { SPDataAdapter } from '../../../../data'
 import { BaseTask, BaseTaskError, IBaseTaskParams } from '../@BaseTask'
+import { startShielding } from '../ShieldProjectData'
 import { OnProgressCallbackFunction } from '../types'
 
 /**
- * Synchronizes local project properties and registers the project on the hub when permitted.
+ * Synchronizes local project properties and registers the project on the hub when permitted. A
+ * shielded setup first makes the project's list for status reports (`startShielding`), which
+ * makes the project shielded before its properties are stored.
  */
 export class SetupProjectInformation extends BaseTask {
   private _templateParameters: Record<string, any>
@@ -34,6 +37,12 @@ export class SetupProjectInformation extends BaseTask {
     super.initExecute(params, onProgress)
     try {
       this._templateParameters = params.templateSchema.Parameters
+      if (this.data.isShieldedProject) {
+        // Before anything of the project is stored: a setup that stops later writes nothing to
+        // the hub, and «Kjør oppsettveiviser» completes the shielding.
+        await startShielding(params)
+        this.logInformation('Made the list for status reports: the project is shielded from here')
+      }
       await this._syncPropertiesList()
       if (this.data.isShieldedProject) {
         // Not a warning: a shielded project is kept out of the hub on purpose.

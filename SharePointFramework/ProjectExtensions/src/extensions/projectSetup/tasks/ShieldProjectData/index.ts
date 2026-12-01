@@ -17,6 +17,34 @@ const ARCHIVE_LOG_CONTENT_TYPE_ID = '0x0100D9254F0E5237494285C0BB7BEA0A754A'
 const LOG_PREFIX = '(ShieldedProjectService)'
 
 /**
+ * The project's list for status reports. It is visible: the portfolio finds the reports by
+ * search, which leaves hidden lists out.
+ */
+const STATUS_REPORT_LIST = {
+  listName: resource.Lists_ProjectStatus_Title,
+  template: 100,
+  hidden: false
+} as const
+
+/**
+ * Starts a shielded setup: makes the project's list for status reports, empty, before anything of
+ * the project is stored. The project counts as shielded once the list exists
+ * (`PortalDataService.shieldedProjectState`), so a setup that stops after this leaves a project
+ * whose data is read and written on its own site, never on the hub, until the setup is run again
+ * and `ShieldProjectData` completes the list with its content type, fields and access.
+ *
+ * @param params Task parameters
+ */
+export async function startShielding(params: IBaseTaskParams): Promise<void> {
+  const service = new ShieldedProjectService(
+    SPDataAdapter.portalDataService.web,
+    params.web,
+    params.webAbsoluteUrl
+  )
+  await service.ensureList(STATUS_REPORT_LIST)
+}
+
+/**
  * Sets up a shielded project: the lists it keeps its project data in on its own site, instead of
  * on the hub. Runs only when a selected extension shields project data (`GtShieldsProjectData`)
  * or the project is shielded already.
@@ -26,8 +54,9 @@ const LOG_PREFIX = '(ShieldedProjectService)'
  * lists with the hub's titles and content types. The groups for insight into shielded projects
  * (`SitePermissions`) get read access to these lists, not to the site.
  *
- * The status report list is created last: the project counts as shielded once it exists
- * (`PortalDataService.shieldedProjectState`).
+ * The project counts as shielded once its list for status reports exists
+ * (`PortalDataService.shieldedProjectState`). `SetupProjectInformation` makes that list empty
+ * before the project's properties are stored (`startShielding`), and this task completes it last.
  */
 export class ShieldProjectData extends BaseTask {
   constructor(data: IProjectSetupData) {
@@ -136,10 +165,8 @@ export class ShieldProjectData extends BaseTask {
       readerGroupNames
     })
     await service.ensureList({
-      listName: resource.Lists_ProjectStatus_Title,
-      template: 100,
+      ...STATUS_REPORT_LIST,
       contentTypeId: parameters.ProjectStatusContentTypeId || STATUS_REPORT_CONTENT_TYPE_ID,
-      hidden: false,
       // The hub's list has columns outside the content type, which PP-assistenten writes its
       // analysis of a report to.
       includeHubListFields: true,

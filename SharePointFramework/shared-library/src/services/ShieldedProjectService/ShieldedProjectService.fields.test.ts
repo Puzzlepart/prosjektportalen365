@@ -23,9 +23,13 @@ const sp = {
   refusedLinks: new Set<string>(),
   /** Whether SharePoint refuses a change to what a link says of its field. */
   refusesLinkSettings: false,
+  /** The list's content types, and how many items it has. */
+  listContentTypes: [] as string[],
+  itemCount: 0,
   pending: [] as Array<() => void>
 }
 const did = {
+  removedContentTypes: [] as string[],
   siteColumns: [] as string[],
   fromSiteColumn: [] as string[],
   onList: [] as string[],
@@ -183,8 +187,9 @@ const hubSiteColumn = (InternalName: string) => ({
  * The service between a hub and the project site in `sp`. The hub's content type has
  * `contentTypeFields`, and says of them what `hubLinks` does; the hub has the site columns of
  * `hubSiteColumns`, or they cannot be read (`null`); its list has the content types and fields of
- * `hubList`, or cannot be read. The project site has the content type, and its list a copy of it
- * already.
+ * `hubList`, or cannot be read. The project site has the content type, and its list, which was
+ * there before, the content types of `sp.listContentTypes`: a copy of it unless a test says
+ * otherwise.
  */
 function service({
   contentTypeFields = ['Title', 'GtStatusTime', 'GtSiteId'] as Array<
@@ -243,7 +248,21 @@ function service({
   const names = (set: Set<string>) => [...set].map((InternalName) => ({ InternalName }))
   const list = {
     update: () => Promise.resolve(),
-    contentTypes: { select: () => () => Promise.resolve([{ StringId: LIST_COPY }]) }
+    select: () => () => Promise.resolve({ ItemCount: sp.itemCount }),
+    contentTypes: {
+      select: () => () => Promise.resolve(sp.listContentTypes.map((StringId) => ({ StringId }))),
+      addAvailableContentType: () => {
+        sp.listContentTypes.push(LIST_COPY)
+        return Promise.resolve()
+      },
+      getById: (id: string) => ({
+        delete: () => {
+          sp.listContentTypes = sp.listContentTypes.filter((ct) => ct !== id)
+          did.removedContentTypes.push(id)
+          return Promise.resolve()
+        }
+      })
+    }
   }
   const projectWeb = {
     contentTypes: { select: () => () => Promise.resolve([{ StringId: STATUS }]) },
@@ -290,7 +309,10 @@ beforeEach(() => {
   sp.refusedByList = new Set()
   sp.refusedLinks = new Set()
   sp.refusesLinkSettings = false
+  sp.listContentTypes = [LIST_COPY]
+  sp.itemCount = 0
   sp.pending = []
+  did.removedContentTypes = []
   did.siteColumns = []
   did.fromSiteColumn = []
   did.onList = []
@@ -552,5 +574,27 @@ describe("ShieldedProjectService: what the list's content type says of its field
     expect(did.warnings[0]).toContain(`[${LIST}]`)
     expect(did.warnings[0]).toContain('[Title, GtStatusTime]')
     expect(did.warnings[0]).toContain('Innstillingen kan ikke endres')
+  })
+})
+
+describe('ShieldedProjectService: a list without items', () => {
+  /** The list's copy of «Element», the default content type of the list template. */
+  const ITEM_COPY = '0x010009C4E5F6A7B8C9D0E1F2A3B4C5D6E7F8'
+
+  it("takes the template's content type off a list without items, as off a list made now: the setup makes the list for status reports empty, ahead of the rest", async () => {
+    sp.listContentTypes = [ITEM_COPY]
+    const result = await ensure(service())
+    expect(did.removedContentTypes).toEqual([ITEM_COPY])
+    expect(sp.listContentTypes).toEqual([LIST_COPY])
+    expect(result.listContentTypeId).toBe(LIST_COPY)
+  })
+
+  it('keeps the content types of a list that has items when the setup runs again', async () => {
+    sp.listContentTypes = [ITEM_COPY, LIST_COPY]
+    sp.itemCount = 3
+    const result = await ensure(service())
+    expect(did.removedContentTypes).toEqual([])
+    expect(sp.listContentTypes).toEqual([ITEM_COPY, LIST_COPY])
+    expect(result.listContentTypeId).toBe(LIST_COPY)
   })
 })

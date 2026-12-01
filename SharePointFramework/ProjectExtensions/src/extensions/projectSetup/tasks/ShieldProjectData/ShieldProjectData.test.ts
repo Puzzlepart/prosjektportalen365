@@ -44,7 +44,7 @@ jest.mock('data/SPDataAdapter', () => ({
 
 import strings from 'ProjectExtensionsStrings'
 import resource from 'SharedResources'
-import { ShieldProjectData } from '.'
+import { ShieldProjectData, startShielding } from '.'
 
 const PROJECT = 'https://contoso.sharepoint.com/sites/skjermet'
 const STATUS = '0x010022252E35737A413FB56A1BA53862F6D5'
@@ -104,7 +104,7 @@ describe('ShieldProjectData', () => {
     expect(onProgress).not.toHaveBeenCalled()
   })
 
-  it("sets up the four lists under the hub lists' titles, from the hub to the project site, the status report list last, since that list is what makes the project shielded", async () => {
+  it("sets up the four lists under the hub lists' titles, from the hub to the project site, and completes the status report list last", async () => {
     const { params, web } = taskParams({
       ProjectContentTypeId: TEMPLATE_PROJECT,
       ProjectStatusContentTypeId: `${STATUS}00B1B2C3D4E5F60718293A4B5C6D7E8F91`
@@ -127,6 +127,23 @@ describe('ShieldProjectData', () => {
       undefined,
       `${STATUS}00B1B2C3D4E5F60718293A4B5C6D7E8F91`
     ])
+  })
+
+  it('makes the list for status reports, empty and visible, when a shielded setup starts: the project is shielded from there', async () => {
+    const { params, web } = taskParams()
+    await startShielding(params)
+    expect(service.made).toEqual([[HUB_WEB, web, PROJECT]])
+    expect(service.lists).toEqual([
+      { listName: resource.Lists_ProjectStatus_Title, template: 100, hidden: false }
+    ])
+  })
+
+  it('makes the list for status reports as the task completes it, with the same title, template and visibility', async () => {
+    const { params } = taskParams()
+    await startShielding(params)
+    await new ShieldProjectData(shielded()).execute(params, jest.fn())
+    const [started, , , , completed] = service.lists
+    expect(completed).toMatchObject(started)
   })
 
   it('gives the groups for insight read access to every one of the lists', async () => {
@@ -183,7 +200,7 @@ describe('ShieldProjectData', () => {
     expect(again.updates).toEqual([])
   })
 
-  it('stops with the task error when a list cannot be set up, before the status report list is made: the project is not shielded by half a setup', async () => {
+  it('stops with the task error when a list cannot be set up, before it completes the status report list and marks the template parameters: the list, made when the setup started, keeps the project shielded until the setup runs again', async () => {
     service.failOn = resource.Lists_ArchiveLog_Title
     const { params, updates } = taskParams()
     const error = await new ShieldProjectData(shielded())
