@@ -10,6 +10,16 @@ and an AMD to CommonJS transform for those string bundles. `lib/setup.js` also d
 `DEBUG` global as `false` when a test has not set it: SPFx replaces it at build time, and every
 bundle passes it to `startTelemetry`.
 
+`lib/setup.js` also lifts the size limit of jsdom's caches of compiled selectors
+(`unboundSelectorCaches`). nwsapi, jsdom's selector engine, keeps 1000; Fluent UI v9 puts more
+distinct CSS selectors than that in a test's document, and jsdom runs them all, in the same order,
+for each element whose style it computes (role queries, accessible names, `toBeVisible`). Past the
+limit every selector was compiled anew each time, and V8's coverage kept each compiled function
+until the test file ended: the template catalog's test file took 47 s and held 1.8 GB, and 7 s and
+0.3 GB with the caches unbounded (2026-12-01). The function reaches into jsdom's document
+internals and changes nothing where they have another shape; it then warns once per test file, so
+a jsdom or nwsapi upgrade that breaks it shows in the test output.
+
 See `.development-guide/spfx/testing.md` for the testing regime and how to write tests.
 
 `lib/tagPickerStandIn.js` is for tests that type into Fluent UI v9's `TagPicker`, which loops the
