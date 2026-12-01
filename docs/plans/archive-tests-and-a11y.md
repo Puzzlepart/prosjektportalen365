@@ -1,25 +1,28 @@
 # The archive: tests, end to end and universal design, as the rest of PP365
 
-Status: proposed 2026-11-16, for the user's decisions (D1 to D6; D3 taken 2026-11-17); slice 0
-done on `feat/archive` but for the dashboard's share (the slice log). Branches: `feat/archive` (18 commits on `origin/main` 9ca538a0c,
-tip 2fbf493c3) and `feat/archive-dashboard` (15 commits on top of it, tip 016ed0941), rebased and
-pushed 2026-11-16 (`--force-with-lease` over the old tips bec84468b and 3f0485c97). Target: 1.16
-(D1). The plan belongs on `feat/archive`; slices branch off it, or are committed on it, as the
+Status: decided with the user, 2026-11-17 to 2026-12-01 (D1, D3 to D6 and F8's handling; D2 waits
+with the dashboard, which the user set aside on 2026-11-18); slice 0 done on `feat/archive` but for
+the dashboard's share (the slice log). `feat/archive` lives on as a branch until after a pilot and
+test period at a customer in 2027 (D1): rebased on `origin/main` e8397b018 on 2026-11-18 (23
+commits, tip ee999e7f4), and from then on kept current on the open release branch.
+`feat/archive-dashboard` (15 commits on the archive's tip of 2026-11-16, 016ed0941) is untouched
+since. The plan belongs on `feat/archive`; slices branch off it, or are committed on it, as the
 user prefers.
 
 ## Goal and non-goals
 
-Goal: the archive work gets the layers the rest of the portal has before it is merged. That is
-manual archiving and the phase change's archive step (ProjectWebParts), the archive status in
-Prosjektinformasjon, the hub's archive log, and the hub dashboard Arkivoversikt (PortfolioWebParts).
-The layers: Jest unit and component tests with jest-axe in every build; integration tests of the
-data layer against the test tenant; Playwright smoke, flows and axe scans after the test channel's
-upgrade; the pp365-a11y audit with a hand round; its rows in `.development-guide/spfx/testoversikt.md`
-and `tilgjengelighet.md`; and the coverage floors held.
+Goal: the archive work gets the layers the rest of the portal has before the pilot and the merge
+(D1). That is manual archiving and the phase change's archive step (ProjectWebParts), the archive
+status in Prosjektinformasjon, the hub's archive log, and the hub dashboard Arkivoversikt
+(PortfolioWebParts; it waits on its branch, set aside on 2026-11-18). The layers: Jest unit and
+component tests with jest-axe in every build; integration tests of the data layer, and Playwright
+smoke, flows and axe scans, on the arkiv hub after its upgrade (D5); the pp365-a11y audit with a
+hand round; its rows in `.development-guide/spfx/testoversikt.md` and `tilgjengelighet.md`; and
+the coverage floors held.
 
 Non-goals: the external flows that do the archiving from the log (Power Automate or Logic Apps,
 the customer's); SharePoint's own views of `Arkiveringslogg`; new archive features. Usage
-statistics for the archive are a decision (D6), not this plan's scope by default.
+statistics for the archive come before the pilot (D6, slice 7).
 
 ## Where the branches stand (2026-11-16)
 
@@ -138,7 +141,9 @@ Read from the code, not yet seen in a browser. Each gets a failing test before i
   Norwegian scope literals, the English dashboard expects `Failed` where the project writes
   `Error`, and the documented external flow triggers on `Til arkiv`.
 - **F4.** `GtLogBatchId`, `GtLogCaseId`, `GtLogCaseResponsibleEmail`, `GtLogFromPhase`,
-  `GtLogToPhase` and `GtLogJournalPostId` are provisioned but never written.
+  `GtLogToPhase` and `GtLogJournalPostId` are provisioned but never written. Slice 1 writes each
+  or drops it from the template: a field stays only if the code writes it or the pilot's flow
+  needs it, with its cost and benefit shown to the user first.
 - **F5. The dashboard reads everything at once.** All of `Arkiveringslogg` and `Prosjekter`
   (titles hard-coded), on every load, with no cancellation. Projects match by `/sites/<name>`,
   never `/teams/`. No table pages.
@@ -168,22 +173,40 @@ Read from the code, not yet seen in a browser. Each gets a failing test before i
 - **F8. The archive status's switch changed meaning.** `useArchive` replaced Prosjektinformasjon's
   `hideArchiveStatus`, with no upgrade step: a page where the status was turned on
   (`hideArchiveStatus: false`) shows none after the upgrade until `useArchive` is turned on. Release
-  notes (slice 6), or an upgrade step that carries the setting over (pp365-templates).
+  notes (slice 6), or an upgrade step that carries the setting over (pp365-templates). Decided
+  2026-12-01: the code reads the old setting (Decisions, «F8's handling»).
 - **F9. `DefaultCachingRefresh`** (shared-library `data/cache.ts`) puts an `on.pre` of its own
   before PnPjs' `Caching` and deletes the cached entry under `LocalCaching`'s key. That it runs
   first, and that the key is the one `Caching` stores under, only real PnPjs shows: a runtime
   contract test in `shared-library/test/runtime` (pp365-testing), slice 2.
 
-## Decisions (proposed)
+## Decisions
 
-- **D1. Order and target.** `feat/archive` is merged first, by pull request into the release
-  branch then open (1.16), squash; the dashboard is rebased on that squash and follows in its own
-  pull request. Both green on the test channel (Jest, integration, e2e) before their merge.
-- **D2. The dashboard's charts** use Fluent v9 (`@fluentui/react-charts`), or bars of our own with
-  their numbers in text, not `@fluentui/react-charting` (Fluent v8). Either way each chart has its
+Taken with the user one at a time, 2026-11-17 to 2026-12-01; D2 waits with the dashboard.
+
+- **D1. The branch and its merge (decided 2026-11-18).** `feat/archive` lives on as a branch
+  until after a pilot and test period at a customer in 2027; when and how it is merged is decided
+  after the pilot. Until then:
+  - It is kept current by rebasing on the open release branch (`releases/1.16` since 2026-11-18:
+    work starts from it, and `main` holds the releases,
+    `.development-guide/git/branching-og-arbeidsflyt.md`), at least after each release and
+    whenever the release branch changes the archive's files. Each rebase is checked with
+    `git range-diff` and the arkiv run (D3).
+  - #1806 (shielded projects, `feat/skjermede-prosjekter`, 1.16.0) goes first. The rebase that
+    brings it routes the archive log's three lookups in `SPDataAdapter` (`writeToArchiveLog`,
+    `getArchiveStatus` and the archive's own `getArchiveHistoryForItems`) through
+    `getProjectDataWeb()`, as #1806 does for the first two. The templates need nothing more: the
+    shielded setup copies `Arkiveringsloggelement` with its fields, which hold the archive's
+    `GtLog*` fields already.
+  - Which channel and package the pilot gets is decided before the pilot.
+  - The dashboard's branch and its order wait with D2.
+- **D2. The dashboard's charts** (open: the dashboard is set aside, 2026-11-18) use Fluent v9
+  (`@fluentui/react-charts`), or bars of our own with their numbers in text, not
+  `@fluentui/react-charting` (Fluent v8). Either way each chart has its
   numbers beside it in text or a table (1.1.1, 1.3.1), and the three unused dependencies go. Then
   `npm run rush:update`, and the lockfile in the same commit as `package.json`.
-- **D3. CI for the archive branches (decided 2026-11-17: keep the arkiv workflow, modernized).**
+- **D3. CI for the archive branches (decided 2026-11-17: keep the arkiv workflow, modernized;
+  widened by D5 on 2026-11-18).**
   `ci-channel-arkiv.yml` builds the arkiv channel and upgrades a hub of its own,
   `sites/pp365-arkiv`, so the archive can be tried on the tenant while 1.15's release holds the
   shared test hub until 19.11. It is rewritten from `ci-channel-test.yml`'s build and upgrade jobs
@@ -191,46 +214,72 @@ Read from the code, not yet seen in a browser. Each gets a failing test before i
   with `[apps-only:<names>]`, the run number stamped into the versions, the package uploaded with
   its `.current-channel-config.json`, the secrets as `$env:` references, `permissions`, a
   `concurrency` group, a timeout on every job (the full upgrade 90 minutes, 36 to 62 measured on
-  macOS), the Rush logs on a failure, and `workflow_dispatch`. It runs no e2e or integration
-  tests: they need a hub's project and program sites and their variables, so they run on the test
-  channel by dispatch after 19.11 (`gh workflow run ci-channel-test.yml --ref feat/archive`: no
-  commit, the full path; the branch's build stays on the shared test hub until the next run
-  there). The dashboard branch's copy differs only by its trigger (`feat/archive-dashboard`); it
-  stays red until that branch is rebased on this, and keeps that one line then. The file belongs
+  macOS), the Rush logs on a failure, and `workflow_dispatch`. Once slices 3 and 4 have added
+  them, it runs the archive's integration and e2e tests on the arkiv hub after the upgrade (D5).
+  The full suites run on the test channel by dispatch before the merge (`gh workflow run
+  ci-channel-test.yml --ref feat/archive`: no commit, the full path; the branch's build stays on
+  the shared test hub until the next run there). The dashboard branch's copy differs only by its
+  trigger (`feat/archive-dashboard`); it stays red until that branch is rebased on this, and keeps
+  that one line then. The file belongs
   to the branches: the pull request's last commit deletes it, and whether `channels/arkiv.json`
   and its footer id in `EnsureFooterExtension.ps1` go with it is decided then.
-- **D4. One stored vocabulary** for status, operation and scope, independent of the user's UI
-  language: fixed values written by the project, read by the dashboard and named in the external
-  flows' contract, with the UI's text from the strings. Rows written so far are Norwegian, so the
-  fixed values are the Norwegian ones unless the user decides otherwise.
-- **D5. Test data on the tenant.**
-  - A page `Arkiv.aspx` on the e2e project with Prosjektinformasjon and Fasevelger, both with
-    `useArchive` on, added by `npm run add-archive-page -- <project url>` in `integration/`, as
-    `add-matrix-page`; the specs skip with the reason until it exists.
-  - The hub's `Arkivoversikt` page comes with the upgrade.
-  - Integration writes only rows it creates in the hub's log and files in
-    `INTEGRATION_PROJECT_URL`; the e2e flows write rows and files on the e2e project. Both delete
-    what they wrote in `finally`, finding the rows by `GtLogItemId`, since the add discards its
-    result.
-  - Before the first write: confirm no flow on the test tenant acts on `Til arkiv`.
-- **D6. Usage statistics** for the archive (manual archive started, done or failed; the
-  dashboard opened) change the contract (`contract.ts`, Assist's copy, the fixture, the wiki page;
-  Assist first). Proposed: not now; after the feature has shipped.
+- **D4. One stored vocabulary (decided 2026-11-18: fixed Norwegian values).** Status, operation
+  and scope are written as fixed values, the same in every UI language: status `Til arkiv`,
+  `Arkivert`, `Feil` and `Advarsel`; scope `Dokument` and `Liste`; operation `Faseovergang` and
+  `Manuell arkivering`. The UI shows each value's text from the strings. Reads also accept the
+  English values written so far (`To archive`, `Archived`, `Error`, `Warning`, `Document`, `List`,
+  `Phase Transition`, `Manual archive`), which 1.12 to 1.15 wrote on English sites. The values are
+  the contract with the pilot's flow, which picks up `Til arkiv` and writes back the result, so
+  slice 1 settles them before the pilot: a change after it means migrating the customer's rows and
+  flow.
+- **D5. Test data on the tenant (decided 2026-11-18: on the arkiv hub).**
+  - Project sites on `sites/pp365-arkiv` with a page `Arkiv.aspx` holding Prosjektinformasjon and
+    Fasevelger, both with `useArchive` on, added by `npm run add-archive-page -- <project url>` in
+    `integration/`, as `add-matrix-page`; the specs skip with the reason until it exists. The e2e
+    user is a member. The sites' addresses go in repository variables, shown to the user before
+    they are set (a write to GitHub).
+  - `ci-channel-arkiv.yml` gets two jobs after the upgrade that run only the archive's integration
+    tests and specs, against `SP_URL_ARKIV` with `E2E_CHANNEL=arkiv`, and its header says so. The
+    shared test hub is left alone.
+  - Integration writes only rows it creates in the hub's log and files in its own project, never
+    on the e2e project; the e2e flows write rows and files on theirs. Both delete what they wrote
+    in `finally`, finding the rows by `GtLogItemId`, since the add discards its result.
+  - Before the first write: confirm no flow on the arkiv hub acts on `Til arkiv`. A flow set up
+    there to stand in for the pilot's archive system is one the specs then account for.
+  - The hub's `Arkivoversikt` page waits with the dashboard.
+- **D6. Usage statistics (decided 2026-11-18: before the pilot).** The archive gets events of its
+  own before the pilot, chosen when the work starts from what the pilot's evaluation needs; a first
+  proposal is `archive.completed` and `archive.failed` with the variants `manual` and `phase`, as
+  `setup.completed` and `setup.failed`. The contract changes on the open release branch and in
+  Assist together (both copies, the golden fixture, the e2e spec's field list, the wiki page
+  Bruksstatistikk), and Assist deploys first, since it drops what it does not know and answers 400
+  to an unknown field. The branch then sends them through `getTelemetryGate`: counted once, never
+  for a failed action, an error by its code only (`.development-guide/spfx/bruksstatistikk.md`).
+  Slice 7.
+- **F8's handling (decided 2026-12-01: the code reads the old setting).** A Prosjektinformasjon
+  whose properties hold `hideArchiveStatus: false` and no `useArchive` shows the archive status,
+  without «Start arkivering», until an editor sets «Bruk arkivfunksjonalitet»; from then that
+  setting alone decides. What a page shows today it shows after the upgrade, and no page gets a
+  button nobody asked for. No upgrade step; a line in the release notes. Slice 1, in
+  `ArchiveSection` and in `useProjectInformationDataFetch` (which reads the status only with
+  `useArchive` today), each behind a failing test.
 
 ## Slices and order
 
 | # | Slice | Scope | Exit |
 |---|---|---|---|
 | 0 | Build on 1.15 | The compile errors and `main`'s tests above; `FileTypeIcon`'s callers pass the extension; `npm run lint` in the three solutions; `npm run validate-loc` (read its report); D2's dependencies and `rush:update`; `channels/arkiv.json` against `main`'s components (`npm run generate-channel-config arkiv /update`, then `npm run check-channel-ids`); D3 (`ci-channel-arkiv.yml` modernized) | `rush rebuild` green; both branches pushed (`--force-with-lease`); `ci-channel-arkiv.yml` green on `feat/archive`, and the test channel's dispatch after 19.11; coverage read, floors probably missed until slice 2 |
-| 1 | Correctness | F1, F2 (`getAllItems`; an index on `GtLogWebUrl` in the template, with its upgrade step), F3 per D4, F5's fetch (paged, cancelled, `/teams/`), F6's surfaced errors and the archive step's refresh, F4 written or dropped from the template | Each fix behind a failing Jest or integration test |
+| 1 | Correctness | F1, F2 (`getAllItems`; an index on `GtLogWebUrl` in the template, with its upgrade step), F3 per D4 (the fixed values written, both languages read), F8's handling, F6's surfaced errors and the archive step's refresh, F4 per its finding; F5's fetch (paged, cancelled, `/teams/`) with the dashboard | Each fix behind a failing Jest or integration test |
 | 2 | Jest | Unit: the log's grouping and the history's keys (`GtLogItemId`, then `GtLogReference`, then `Title`), moved to modules of their own with their inputs passed in (as `ProgramWebParts/src/data/childProjectRemoval.ts`); `useArchiveDialog`'s runner (progress, failures counted, retry of the failed only); `useArchiveSelection` and `useArchiveTable` (search, filters, select all, disabled rows); `useArchiveStatus` (counts, intent); `useArchiveData` and `useArchiveOverview` (status mapping, day range, filters); `useColumnResize`. Components with RTL and `axeComponent`: `ArchiveSelection`, `SelectionSummary`, `ArchiveProgress`, `ArchiveDialog`'s steps, `ArchiveSection` (h3, the button, focus back), `ArchiveStatus` with `ArchiveStatusDetails` (popover stand-in), the archive step and confirmation in `ChangePhaseDialog`, and `ArchiveOverview` (charts stubbed, D2). Runtime: `DefaultCachingRefresh` against real PnPjs (F9) | Floors held and raised where the new tests lift them |
-| 3 | Integration | `integration/tests/archive-log.test.ts` through `projectWebPartsAdapter()`: a document's and a list's rows written with every field, read back by `getArchiveStatus` and `getArchiveHistoryForItems`; the history still matched after a rename (a file in `INTEGRATION_PROJECT_URL`); more than 100 documents and log rows (F2); `getListsForArchive` without system lists; a denied write returns its error. `template.test.ts`: the new fields, the index and the Arkivoversikt page after the full upgrade | Green in CI's integration job; `[apps-only]` runs skip the template part as today |
-| 4 | E2E | `npm run add-archive-page` (D5). `tests/smoke/archive.spec.ts`, reading only: the section (h3, button), the dialog (search, filter, select all, back, refresh, close confirmation; Escape and the focus back on «Start arkivering»), the status popover, the phase change through Skip to the archive step and the confirmation, never «Ja»; the hub's Arkivoversikt (nav, day range, tables, export download). `tests/flows/archive.spec.ts`, writing: one uploaded document and one list archived by hand, their rows in the log, the stamps on reopening, then deleted. Each surface scanned with `scanAccessibility` under its own name: `ArchiveSection`, `ArchiveDialog`, `ArchiveStatusDetails`, `ChangePhaseDialog-archive`, `ArchiveOverviewWebPart` | Green on the test channel; the scans in report mode |
+| 3 | Integration | On the arkiv hub (D5), with its job in `ci-channel-arkiv.yml`: `integration/tests/archive-log.test.ts` through `projectWebPartsAdapter()`: a document's and a list's rows written with every field, read back by `getArchiveStatus` and `getArchiveHistoryForItems`; the history still matched after a rename (a file in `INTEGRATION_PROJECT_URL`); more than 100 documents and log rows (F2); `getListsForArchive` without system lists; a denied write returns its error. `template.test.ts`: the new fields and the index after the full upgrade (the Arkivoversikt page with the dashboard) | Green in the arkiv workflow's integration job; `[apps-only]` runs skip the template part as today |
+| 4 | E2E | On the arkiv hub (D5): `npm run add-archive-page`, and the e2e job in `ci-channel-arkiv.yml`. `tests/smoke/archive.spec.ts`, reading only: the section (h3, button), the dialog (search, filter, select all, back, refresh, close confirmation; Escape and the focus back on «Start arkivering»), the status popover, the phase change through Skip to the archive step and the confirmation, never «Ja»; the hub's Arkivoversikt (nav, day range, tables, export download) with the dashboard. `tests/flows/archive.spec.ts`, writing: one uploaded document and one list archived by hand, their rows in the log, the stamps on reopening, then deleted. Each surface scanned with `scanAccessibility` under its own name: `ArchiveSection`, `ArchiveDialog`, `ArchiveStatusDetails`, `ChangePhaseDialog-archive`; `ArchiveOverviewWebPart` with the dashboard | Green in the arkiv workflow's e2e job; the scans in report mode |
 | 5 | Universal design | F7 fixed per surface by pp365-a11y's audit: axe, jest-axe, keyboard, NVDA with Edge or Chrome and VoiceOver with Safari on the Norwegian test hub, 200 % zoom and reflow at 320 px, contrast and forced colours, forms. `main`'s lost fixes (rebase item 5) carried to the new components | Each surface's row in `tilgjengelighet.md`, its box in #1788, its scan in `A11Y_BLOCKING` |
-| 6 | Docs and release | `testoversikt.md` rows (Prosjektinformasjon's archive, Fasevelger's archive step, the archive log, Arkivoversikt); `docs/fasebytte-og-arkivering.md` brought up to date (the `Views/ArchiveView` path, `main`'s error handling, D4's values, the fields written); `CHANGELOG.md` (Ny funksjonalitet; Fjernet: the webhook); release notes (with F8); `tilgjengelighet-wcag.md` if a criterion's state changes; the manual smoke test lists only what CI does not cover, each with its reason (the external flow, a real phase change with archive, the hand round) | The pull requests per D1 |
+| 6 | Docs and release | Before the pilot: `testoversikt.md` rows (Prosjektinformasjon's archive, Fasevelger's archive step, the archive log; Arkivoversikt with the dashboard); `docs/fasebytte-og-arkivering.md` brought up to date (the `Views/ArchiveView` path, `main`'s error handling, D4's values, the fields written); notes for the pilot (the switch and F8's handling, D4's values for the customer's flow). At the merge: `CHANGELOG.md` (Ny funksjonalitet; Fjernet: the webhook); release notes (with F8); `tilgjengelighet-wcag.md` if a criterion's state changes; the manual smoke test lists only what CI does not cover, each with its reason (the external flow, a real phase change with archive, the hand round) | The pilot's part before the pilot; the rest with the merge (D1) |
+| 7 | Usage statistics | D6: the events chosen with the user from what the pilot's evaluation needs; the contract on the open release branch and in Assist first; the branch sends them through `getTelemetryGate`, each counted once and nothing for a failed action, asserted in Jest | Before the pilot, Assist deployed first |
 
-Slices 0 and 1 go on `feat/archive` first, then the dashboard's share on `feat/archive-dashboard`
-after a rebase on it. Slices 2 to 5 go surface by surface, each a commit with its tests and its row,
+Slices 1 to 5 and 7, and slice 6's part for the pilot, go on `feat/archive` before the pilot (D1);
+the dashboard's share waits on `feat/archive-dashboard`, set aside on 2026-11-18. Slices 2 to 5 go
+surface by surface, each a commit with its tests and its row,
 as the universal design plan did. A finding that needs a product decision (a chart alternative,
 the dashboard's pagination) is split out with an issue rather than holding a surface.
 
@@ -257,25 +306,36 @@ the dashboard's pagination) is split out with an issue rather than holding a sur
 
 ## Risks
 
-- **The shared test hub.** Dispatched runs leave the branch's build on `pp365-test` until the next
-  run there, and writes leave rows in its log if a clean-up fails; the flows delete by
-  `GtLogItemId`, and the spec lists what it left.
-- **A flow on `Til arkiv`.** One listening on the test hub would archive the test's files (D5).
+- **A long-lived branch.** A year beside the release line means conflicts where both change the
+  same files (ProjectWebParts' loc triad, `SPDataAdapter`, the change-phase dialog, the log's
+  templates). Rebase often (D1), and check each with `git range-diff` and the arkiv run.
+- **#1806's routing must survive the rebase that brings it.** Resolving `SPDataAdapter` by the
+  archive's side would send a shielded project's archive rows to the hub, which shielding exists
+  to prevent (D1).
+- **The shared test hub.** The dispatch before the merge leaves the branch's build on `pp365-test`
+  until the next run there. The archive's own tests write on the arkiv hub (D5); the flows delete
+  by `GtLogItemId`, and the spec lists what it left.
+- **A flow on `Til arkiv`.** One listening on the arkiv hub would archive the tests' files (D5).
 - **The blocking scans.** An archive surface scanned under a blocking name before it is clean turns
   CI red for work not begun (the rule above).
 - **Coverage.** The floors fail only in `Build-Release.ps1`; read Jest's summary on every slice.
 - **The charts.** Fluent's charts are SVG with their own semantics; the text or table beside them
   carries the information either way (D2).
-- **D4 touches stored data.** A customer's existing rows and flows read the old values; the release
-  notes say what changes.
+- **D4 touches stored data.** Norwegian rows and flows go on as before; rows written in English
+  are read, and new rows are Norwegian whatever the language. The release notes say so.
 - **The webhook's removal** breaks a customer whose flow listens on it.
 
 ## Definition of done
 
-Both branches merged per D1 with every slice's exit met: `rush rebuild` and the release build green
-with the floors held; integration and e2e green on the test channel; every archive surface audited,
-recorded in `tilgjengelighet.md` and blocking in the browser suite; `testoversikt.md`,
-`docs/fasebytte-og-arkivering.md`, the changelog and the release notes updated.
+**Ready for the pilot:** slices 1 to 5 and 7 met on `feat/archive`, and slice 6's part for the
+pilot: `rush rebuild` and the release build green with the floors held; the archive's integration
+and e2e tests green on the arkiv hub; every archive surface audited, recorded in
+`tilgjengelighet.md` and blocking in the browser suite; D6's events in the contract, with Assist
+deployed; the pilot's channel and package decided (D1).
+
+**Done:** merged as decided after the pilot, with the full suites green on the test channel by
+dispatch first, and the rest of slice 6: the changelog, the release notes and the manual smoke
+test. The dashboard's share as D2 and its branch decide.
 
 ## Slice log
 
@@ -356,3 +416,39 @@ Both branches pushed first, each with `--force-with-lease` against its old tip. 
 - **Found.** F8 and F9. On `main`, `Templates/Portfolio/Objects/Lists/@.xml` includes
   `FasesjekklisteV6.xml` and `PlanneroppgaverV6.xml`, where the files are `Fasesjekklistev6.xml`
   and `Planneroppgaverv6.xml`; `main`'s Linux builds pass with them. Left for `main`.
+
+### Rebase on `main` (2026-11-18)
+
+At the user's word, `feat/archive` from 0e38ca78e to ee999e7f4 on `origin/main` e8397b018 (24 new
+commits there). No conflicts, and `git range-diff` shows the 23 commits unchanged. The only file
+both sides changed was ProjectWebParts' loc triad (`main`'s `SelectNamedRow`, kept; no `,,`), and
+the shared-library changes the archive's code meets are additive (`DataGridList`'s and
+`ItemColumn`'s optional props, `formatDayMonth`). `main`'s lockfile brings sp-js-provisioning
+1.6.1, so a local build needs `rush install` first. Pushed with `--force-with-lease`; run
+44315687106 green: the build 19 min (every solution 1.15.0.16), the full upgrade of
+`sites/pp365-arkiv` 31 min. The rebase brought `main`'s fix of `usage-statistics.spec.ts:263`
+(8062fd5a2, 13a0e3125).
+
+### The decisions (2026-11-18 to 2026-12-01)
+
+D1, D4, D5, D6 and F8's handling were taken with the user one at a time; the dashboard was set
+aside, so D2 and its share of slice 0 wait. Found on the way:
+
+- **#1806** (`feat/skjermede-prosjekter`, tip 0d4632689 of 2026-11-30 with `releases/1.16` merged
+  in: 29 commits of its own) shares 8 files with the archive: `SPDataAdapter` (a shielded
+  project's log on its own site), ProjectWebParts' loc triad, `ProjectDataService.ts`,
+  `SiteFields/@.xml` and both resx files. The shielded setup (`ShieldProjectData`,
+  `ShieldedProjectService`) makes the project's log from `Arkiveringsloggelement` with its fields.
+  The warning when the log is not written (`ArchiveLogNotWrittenText`), counted as #1806's on
+  2026-11-18, reached `main` with 1.15.0 and is on this branch. D1 says what the rebase onto #1806
+  does.
+- **`main`'s findings:** the usage spec is fixed (above). The case mismatch in
+  `Templates/Portfolio/Objects/Lists/@.xml` is still on `main` and `releases/1.16` (2026-12-01);
+  it passes because `Convert-PnPFolderToSiteTemplate` packs the folder as an OPC package, whose
+  part names compare without regard to case. At the user's word it is fixed on this branch only
+  for now, not on `releases/1.16` (2026-12-01). A check of every `xi:include` and `pnp:File`
+  reference in the seven folders the release build packs, by the names in each folder, found these
+  two and no others (445 on this branch, 438 on `releases/1.16`; the six to the project templates
+  the build writes not counted).
+- **The release line moved:** `releases/1.16` has been open since 2026-11-18 (8359bc7f7), and
+  D1's rebases go on it.
