@@ -4,10 +4,12 @@
 const mockUpdateChecklistItem = jest.fn()
 const mockChangePhase = jest.fn()
 const mockFetchArchiveData = jest.fn()
+const mockWriteToArchiveLog = jest.fn()
 jest.mock('../../../data', () => ({
   __esModule: true,
   default: {
-    project: { updateChecklistItem: (...args: any[]) => mockUpdateChecklistItem(...args) }
+    project: { updateChecklistItem: (...args: any[]) => mockUpdateChecklistItem(...args) },
+    writeToArchiveLog: (...args: any[]) => mockWriteToArchiveLog(...args)
   }
 }))
 jest.mock('./Views/ArchiveView/fetchArchiveData', () => ({
@@ -25,6 +27,7 @@ import { format } from 'pp365-shared-library'
 import resource from 'SharedResources'
 import * as React from 'react'
 import { ProjectPhasesContext } from '../context'
+import { ARCHIVE_LOG_OPERATION, ARCHIVE_LOG_SCOPE } from '../../../data/archiveLog'
 import { checklistItem, phase } from '../testFixtures'
 import { ChangePhaseDialog } from './ChangePhaseDialog'
 import { announced } from 'pp365-jest-config/lib/announce'
@@ -72,6 +75,13 @@ function renderDialog(
 }
 
 const planning = phase('p2', 'Planlegge')
+
+/**
+ * What axe finds in the archive step's selection today (F7, slice 5 of
+ * `docs/plans/archive-tests-and-a11y.md`): its checks have no name, and the header of the
+ * indicator column is a sort button with nothing in it. `ArchiveDialog.test.tsx` holds the same.
+ */
+const SELECTION_FINDINGS = ['aria-command-name', 'label']
 
 /**
  * A button that cannot be used yet, but stays focusable so the keyboard and a screen reader reach
@@ -350,5 +360,70 @@ describe('ChangePhaseDialog', () => {
       ['/sites/alfa', true],
       ['/sites/alfa', true]
     ])
+  })
+
+  it('confirms what goes to the archive with the phase, keeps the choice on «Tilbake», and writes it to the log on «Ja»', async () => {
+    mockFetchArchiveData.mockReset().mockResolvedValue({
+      documents: [
+        {
+          id: 1,
+          spItemId: 'guid-1',
+          title: 'Plan.docx',
+          url: '/sites/alfa/Dokumenter/Plan.docx',
+          type: 'file',
+          selected: false
+        }
+      ],
+      lists: [{ id: 'l1', title: 'Risikoer', type: 'list', selected: false, itemCount: 3 }],
+      history: new Map()
+    })
+    mockWriteToArchiveLog.mockReset().mockResolvedValue(null)
+    renderDialog(phase('p1', 'Konsept'), planning, { useArchive: true })
+    const documents = await screen.findByRole('table', { name: strings.ArchiveDocumentsSection })
+    const { violations } = await axeComponent(screen.getByRole('dialog'))
+    expect([...new Set(violations.map(({ id }) => id))].sort()).toEqual(SELECTION_FINDINGS)
+    fireEvent.click(within(documents).getAllByRole('checkbox')[1])
+    fireEvent.click(screen.getByText(strings.ArchiveContinueText))
+
+    expect(screen.getByText(format(strings.ConfirmChangePhase, 'Planlegge'))).toBeInTheDocument()
+    expect(screen.getByText(format(strings.ArchiveSummaryDocumentCount, 1))).toBeInTheDocument()
+    expect(screen.getByText(format(strings.ArchiveSummaryListCount, 0))).toBeInTheDocument()
+    expect(screen.getByTitle('Plan.docx')).toBeInTheDocument()
+    expect(await axeComponent(screen.getByRole('dialog'))).toHaveNoViolations()
+
+    fireEvent.click(screen.getByText(strings.ArchiveBackButton))
+    const again = await screen.findByRole('table', { name: strings.ArchiveDocumentsSection })
+    expect(within(again).getAllByRole('checkbox')[1]).toBeChecked()
+    fireEvent.click(screen.getByText(strings.ArchiveContinueText))
+    fireEvent.click(screen.getByText(strings.Yes))
+
+    await waitFor(() => expect(mockChangePhase).toHaveBeenCalledWith(null))
+    expect(mockWriteToArchiveLog).toHaveBeenCalledTimes(1)
+    expect(mockWriteToArchiveLog.mock.calls[0][0]).toMatchObject({
+      title: 'Plan.docx',
+      operation: ARCHIVE_LOG_OPERATION.phaseTransition,
+      scope: ARCHIVE_LOG_SCOPE.document,
+      webUrl: '/sites/alfa',
+      reference: '/sites/alfa/Dokumenter/Plan.docx',
+      itemId: 'guid-1',
+      fromPhase: 'Konsept',
+      toPhase: 'Planlegge'
+    })
+  })
+
+  it('changes the phase without writing to the log when nothing was chosen to archive', async () => {
+    mockFetchArchiveData.mockReset().mockResolvedValue({
+      documents: [{ id: 1, title: 'Plan.docx', type: 'file', selected: false }],
+      lists: [],
+      history: new Map()
+    })
+    mockWriteToArchiveLog.mockReset().mockResolvedValue(null)
+    renderDialog(phase('p1', 'Konsept'), planning, { useArchive: true })
+    await screen.findByRole('table', { name: strings.ArchiveDocumentsSection })
+    fireEvent.click(screen.getByText(strings.ArchiveContinueText))
+    expect(screen.queryByText(strings.ArchiveSummarySelectedItemsHeader)).toBeNull()
+    fireEvent.click(screen.getByText(strings.Yes))
+    await waitFor(() => expect(mockChangePhase).toHaveBeenCalledWith(null))
+    expect(mockWriteToArchiveLog).not.toHaveBeenCalled()
   })
 })

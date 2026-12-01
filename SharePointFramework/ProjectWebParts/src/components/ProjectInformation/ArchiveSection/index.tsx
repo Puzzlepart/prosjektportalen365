@@ -1,6 +1,6 @@
 import strings from 'ProjectWebPartsStrings'
 import React, { FC } from 'react'
-import { Button } from '@fluentui/react-components'
+import { Button, useRestoreFocusTarget } from '@fluentui/react-components'
 import { WebPartTitle, getFluentIcon } from 'pp365-shared-library'
 import { useProjectInformationContext } from '../context'
 import { OPEN_DIALOG } from '../reducer'
@@ -16,6 +16,9 @@ import { archiveMode } from '../archiveMode'
  */
 export const ArchiveSection: FC = () => {
   const context = useProjectInformationContext()
+  // The dialog opens from state after the click, so the button is marked as where Fluent gives
+  // the focus back when it closes (WCAG 2.4.3).
+  const restoreFocusTarget = useRestoreFocusTarget()
   const mode = archiveMode(context.props)
   if (mode === 'off') return null
 
@@ -34,6 +37,7 @@ export const ArchiveSection: FC = () => {
           onClick={() => context.dispatch(OPEN_DIALOG('ArchiveDialog'))}
           style={{ alignSelf: 'flex-start', justifyContent: 'flex-start' }}
           aria-haspopup='dialog'
+          {...restoreFocusTarget}
         >
           {strings.ArchiveStartButtonLabel}
         </Button>
