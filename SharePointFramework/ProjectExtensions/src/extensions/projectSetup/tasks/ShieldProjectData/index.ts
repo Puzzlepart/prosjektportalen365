@@ -3,6 +3,7 @@ import * as strings from 'ProjectExtensionsStrings'
 import resource from 'SharedResources'
 import SPDataAdapter from 'data/SPDataAdapter'
 import { IProjectSetupData } from 'extensions/projectSetup'
+import { NO_TEMPLATE_ID } from '../../constants'
 import { BaseTask, BaseTaskError, IBaseTaskParams, captureEngineLog } from '../@BaseTask'
 import { ILogEntry, OnProgressCallbackFunction } from '../types'
 
@@ -25,6 +26,12 @@ const STATUS_REPORT_LIST = {
   template: 100,
   hidden: false
 } as const
+
+/** The fields of the project's properties item that this task reads. */
+interface IPropertiesItem {
+  Id: number
+  TemplateParameters: string
+}
 
 /**
  * Starts a shielded setup: makes the project's list for status reports, empty, before anything of
@@ -50,9 +57,11 @@ export async function startShielding(params: IBaseTaskParams): Promise<void> {
  * or the project is shielded already.
  *
  * The project's properties item gets the template's project content type and the site's ID, URL
- * and group, which the hub's entry has for other projects, so the portfolio finds it. Status reports, their attachments and the archive log get
- * lists with the hub's titles and content types. The groups for insight into shielded projects
- * (`SitePermissions`) get read access to these lists, not to the site.
+ * and group, which the hub's entry has for other projects, so the portfolio finds it. Status
+ * reports, their attachments and the archive log get lists with the hub's titles and content
+ * types. The groups for insight into shielded projects (`SitePermissions`) get read access to
+ * these lists, not to the site. Without a template the content types are those of the template
+ * the project was set up with, from the template parameters stored on its properties item.
  *
  * The project counts as shielded once its list for status reports exists
  * (`PortalDataService.shieldedProjectState`). `SetupProjectInformation` makes that list empty
@@ -76,7 +85,15 @@ export class ShieldProjectData extends BaseTask {
     if (!this.data.isShieldedProject) return params
     super.initExecute(params, onProgress)
     try {
-      const parameters: Record<string, string> = params.templateSchema?.Parameters ?? {}
+      const item = await this._getPropertiesItem(params)
+      const storedParameters: Record<string, any> = tryParseJson(item?.TemplateParameters, {})
+      // Without a template (the wizard's «Ikke legg på mal på området», which it proposes for a
+      // project that is set up already) the template schema has no parameters. The project keeps
+      // the template it was set up with, and the parameters the setup stored for it.
+      const isNoTemplate = this.data.selectedTemplate?.id === NO_TEMPLATE_ID
+      const parameters: Record<string, string> = isNoTemplate
+        ? storedParameters
+        : (params.templateSchema?.Parameters ?? {})
       const readerGroupNames = this.data.shieldedListGroupNames ?? []
       const service = new ShieldedProjectService(
         SPDataAdapter.portalDataService.web,
@@ -98,7 +115,10 @@ export class ShieldProjectData extends BaseTask {
       }
       this.onProgress(...progress)
       this.logInformation('Setting up the lists for project data on the project site', {
-        readerGroupNames
+        readerGroupNames,
+        projectContentTypeId: parameters.ProjectContentTypeId,
+        projectStatusContentTypeId: parameters.ProjectStatusContentTypeId,
+        fromStoredTemplateParameters: isNoTemplate
       })
 
       // The service goes on without a field or a group it cannot add, and logs a warning: the
@@ -108,7 +128,7 @@ export class ShieldProjectData extends BaseTask {
         (entry: ILogEntry) => this.onProgress(...progress, entry),
         LOG_PREFIX
       )
-      await this._markTemplateParameters(params)
+      await this._markTemplateParameters(params, item, storedParameters)
       return params
     } catch (error) {
       throw new BaseTaskError(this.taskName, strings.ShieldProjectDataErrorMessage, error)
@@ -176,23 +196,37 @@ export class ShieldProjectData extends BaseTask {
   }
 
   /**
-   * Records `ShieldedProject` in the template parameters of the project's properties item. Done
-   * here, not in `SetupProjectInformation`, because a rerun of the setup leaves the template
-   * parameters as they are (`skipUpdateTemplateParameters`). It is for information only: whether
-   * a project is shielded is decided by its list for status reports.
+   * Reads the project's properties item, which `SetupProjectInformation` has made.
    *
    * @param params Task parameters
    */
-  private async _markTemplateParameters(params: IBaseTaskParams): Promise<void> {
+  private async _getPropertiesItem(params: IBaseTaskParams): Promise<IPropertiesItem | undefined> {
     const list = params.web.lists.getByTitle(resource.Lists_ProjectProperties_Title)
-    const [item] = await list.items.select('Id', 'TemplateParameters').top(1)<
-      { Id: number; TemplateParameters: string }[]
-    >()
-    if (!item) return
-    const templateParameters: Record<string, any> = tryParseJson(item.TemplateParameters, {})
-    if (templateParameters.ShieldedProject === true) return
-    await list.items.getById(item.Id).update({
-      TemplateParameters: JSON.stringify({ ...templateParameters, ShieldedProject: true })
-    })
+    const [item] = await list.items.select('Id', 'TemplateParameters').top(1)<IPropertiesItem[]>()
+    return item
+  }
+
+  /**
+   * Records `ShieldedProject` in the template parameters of the project's properties item. Done
+   * here, not in `SetupProjectInformation`, because a rerun of the setup leaves the template
+   * parameters as they are (without a template, or with `skipUpdateTemplateParameters`). It is
+   * for information only: whether a project is shielded is decided by its list for status reports.
+   *
+   * @param params Task parameters
+   * @param item The properties item, as read before the lists were set up
+   * @param templateParameters The template parameters stored on the item
+   */
+  private async _markTemplateParameters(
+    params: IBaseTaskParams,
+    item: IPropertiesItem | undefined,
+    templateParameters: Record<string, any>
+  ): Promise<void> {
+    if (!item || templateParameters.ShieldedProject === true) return
+    await params.web.lists
+      .getByTitle(resource.Lists_ProjectProperties_Title)
+      .items.getById(item.Id)
+      .update({
+        TemplateParameters: JSON.stringify({ ...templateParameters, ShieldedProject: true })
+      })
   }
 }
