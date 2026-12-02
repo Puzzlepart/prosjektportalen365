@@ -75,7 +75,13 @@
 }
 
 .tooltipHost {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
   cursor: pointer;
+  font: inherit;
+  padding: 0;
 }
 
 // Bundled Fluent icons (bundleIcon) render both the regular and the filled SVG and
