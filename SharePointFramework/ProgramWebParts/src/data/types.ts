@@ -26,10 +26,12 @@ export interface IFetchDataForViewItemResult extends ISearchResult {
 
 /**
  * Project-list items and group memberships combined into program project models.
+ * Includes accessibleSiteIds to allow non-group members to see projects they have access to.
  */
 export interface IProjectsData {
   items: SPProjectItem[]
   memberOfGroups: IGraphGroup[]
+  accessibleSiteIds?: Set<string>
 }
 
 /** Configured hub URL with optionally resolved SharePoint id and display title. */

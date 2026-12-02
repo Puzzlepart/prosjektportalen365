@@ -140,22 +140,30 @@ const fetchData = async (props: IProjectTimelineProps): Promise<Partial<IProject
         )
       ])
 
-    const filteredProjects: any[] = projects.filter((project) => {
-      return project.startDate !== null && project.endDate !== null
-    })
+    const hasDates = (element: { startDate?: string; endDate?: string }) =>
+      !!element.startDate && !!element.endDate
+    const belongsToProject = (project: ProjectListModel, item: TimelineContentModel) =>
+      project.title.indexOf(item.title) !== -1
 
-    const filteredTimelineItems = [...timelineContentItems, ...timelineAggregatedContent].filter(
-      (item) =>
-        filteredProjects.some((project) => {
-          return project.title.indexOf(item.title) !== -1
-        })
+    const allContentItems = [...timelineContentItems, ...timelineAggregatedContent]
+
+    // A project gets a row when it has dates itself or any of its items has, so that
+    // a project without dates does not hide the items it does have.
+    const filteredProjects: any[] = projects.filter(
+      (project) =>
+        hasDates(project) ||
+        allContentItems.some((item) => hasDates(item) && belongsToProject(project, item))
+    )
+
+    const filteredTimelineItems = allContentItems.filter((item) =>
+      filteredProjects.some((project) => belongsToProject(project, item))
     )
 
     const config = projectData.configElement
     let timelineItems = []
 
     if (config) {
-      timelineItems = filteredProjects.map<TimelineContentModel>((project) => {
+      timelineItems = filteredProjects.filter(hasDates).map<TimelineContentModel>((project) => {
         const statusReport = projectData?.reports?.find((statusReport: any) => {
           return statusReport.siteId === project.siteId
         })

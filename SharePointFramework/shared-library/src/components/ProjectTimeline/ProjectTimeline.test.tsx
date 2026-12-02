@@ -183,6 +183,40 @@ describe('ProjectTimeline', () => {
     ])
   })
 
+  it('draws a group without a bar for a project without dates when one of its elements has dates', async () => {
+    const adapter = dataAdapter()
+    const items = await adapter.fetchTimelineContentItems()
+    renderTimeline(
+      dataAdapter({
+        fetchTimelineContentItems: jest.fn(() =>
+          Promise.resolve([
+            ...items,
+            new TimelineContentModel(
+              's3',
+              'Uten datoer',
+              'Oppstart',
+              'Milepæl',
+              '2026-06-01',
+              '2026-06-01'
+            ).usingConfig(CONFIG[1])
+          ])
+        )
+      })
+    )
+    await waitFor(() => expect(shown.props).toBeDefined())
+    expect(shown.props.groups.map(({ title }) => title)).toEqual([
+      'Frisbeegolfbane',
+      'Svømmehall',
+      'Uten datoer'
+    ])
+    expect(shown.props.items.map(({ title }) => title)).toContain('Oppstart')
+    expect(
+      shown.props.items.some(
+        ({ data }) => data.project === 'Uten datoer' && data.type === 'Prosjekt'
+      )
+    ).toBe(false)
+  })
+
   it("puts the group of the page's own project first", async () => {
     renderTimeline(dataAdapter(), POOL)
     await waitFor(() => expect(shown.props).toBeDefined())

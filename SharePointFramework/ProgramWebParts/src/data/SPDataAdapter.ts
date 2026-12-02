@@ -1,5 +1,5 @@
 import { WebPartContext } from '@microsoft/sp-webpart-base'
-import { PnPClientStorage, dateAdd } from '@pnp/core'
+import { PnPClientStorage, dateAdd, getHashCode } from '@pnp/core'
 import {
   ISearchResult,
   QueryPropertyValueType,
@@ -444,7 +444,6 @@ export class SPDataAdapter
       configuration,
       this.spfxContext.pageContext.legacyPageContext.hubSiteId
     )
-
     const data = items
       // Timeline rows are project-level facts — skip the extra rows a project
       // gets per scoped report series.
@@ -461,7 +460,6 @@ export class SPDataAdapter
           },
           []
         )
-
         return {
           siteId: item?.GtSiteIdOWSTEXT,
           properties
@@ -525,12 +523,10 @@ export class SPDataAdapter
           .expand('GtSiteIdLookup', 'GtTimelineTypeLookup')
       )
     }
-
     return timelineItems
       .map((item) => {
         const type = item.GtTimelineTypeLookup && item.GtTimelineTypeLookup.Title
         const config = timelineConfig.find((col) => col.title === type)
-
         if (
           item?.GtSiteIdLookup?.GtSiteId &&
           this.childProjects.find(
@@ -669,14 +665,20 @@ export class SPDataAdapter
   }
 
   /**
-   * Builds program-scoped project models and marks the current user's Microsoft 365 group membership.
+   * Builds program-scoped project models and marks the current user's Microsoft 365 group
+   * membership and access to the project site.
    */
-  private _combineResultData({ items, memberOfGroups }: IProjectsData): ProjectListModel[] {
+  private _combineResultData({
+    items,
+    memberOfGroups,
+    accessibleSiteIds
+  }: IProjectsData): ProjectListModel[] {
     let projects = items
       .map((item) => {
         const group = memberOfGroups.find((grp) => grp.id === item.GtGroupId)
         const model = new ProjectListModel(group?.displayName ?? item.Title, item)
         model.isUserMember = !!group
+        if (accessibleSiteIds) model.hasUserAccess = accessibleSiteIds.has(item.GtSiteId)
         return model
       })
       .filter((p) => p)
@@ -724,27 +726,57 @@ export class SPDataAdapter
     )
   }
 
-  /** Loads program-scoped project models enriched with the current user's group memberships. */
+  /**
+   * Finds which of the program's own and child project sites the current user can access. Search
+   * is security-trimmed, so a site the user cannot open is not returned. Runs in the same
+   * batched, parallel requests as other aggregated searches and is cached per set of child
+   * projects. Resolves `undefined` when the search fails, so callers do not hide projects on an error.
+   */
+  private async _fetchAccessibleSiteIds(siteId: string): Promise<Set<string> | undefined> {
+    const childSiteIds = (this.childProjects ?? []).map((child) => child.siteId).sort()
+    const key = `${siteId}_${getHashCode(childSiteIds.join(','))}`
+    try {
+      const sites = await getOrFetchProjectsCache('sites', key, () =>
+        this._fetchItems('contentclass:STS_Site', ['SiteId'], true)
+      )
+      return new Set(sites.map((site) => site.SiteId))
+    } catch (error) {
+      console.warn('(SPDataAdapter) (_fetchAccessibleSiteIds) Failed to check site access:', error)
+      return undefined
+    }
+  }
+
+  /**
+   * Loads program-scoped project models enriched with the current user's group memberships and
+   * site access.
+   */
   public async fetchEnrichedProjects(): Promise<ProjectListModel[]> {
     await MSGraph.Init(this.spfxContext.msGraphClientFactory)
     const siteId = this.spfxContext.pageContext.site.id.toString()
-    const [items, memberOfGroups] = await Promise.all([
+    const [items, memberOfGroups, accessibleSiteIds] = await Promise.all([
       this._fetchProjectItems(siteId),
-      this._fetchMemberOfGroups(siteId)
+      this._fetchMemberOfGroups(siteId),
+      this._fetchAccessibleSiteIds(siteId)
     ])
-    const result: IProjectsData = { items, memberOfGroups }
+    const result: IProjectsData = { items, memberOfGroups, accessibleSiteIds }
     return this._combineResultData(result)
   }
 
   /**
    * Lightweight projects fetch for callers that only need Projects list data
-   * (ProjectTimeline). Shares the items cache with {@link fetchEnrichedProjects}.
+   * (ProjectTimeline). Shares the items cache with {@link fetchEnrichedProjects}. Leaves out
+   * projects the user cannot access, unless the access check failed.
    */
   public async fetchProjects(): Promise<ProjectListModel[]> {
     const siteId = this.spfxContext.pageContext.site.id.toString()
-    const items = await this._fetchProjectItems(siteId)
-    const result: IProjectsData = { items, memberOfGroups: [] }
-    return this._combineResultData(result)
+    const [items, accessibleSiteIds] = await Promise.all([
+      this._fetchProjectItems(siteId),
+      this._fetchAccessibleSiteIds(siteId)
+    ])
+    const result: IProjectsData = { items, memberOfGroups: [], accessibleSiteIds }
+    return this._combineResultData(result).filter(
+      (project) => !accessibleSiteIds || project.hasUserAccess
+    )
   }
 
   /**
