@@ -44,12 +44,16 @@ jest.mock('data/SPDataAdapter', () => ({
 
 import strings from 'ProjectExtensionsStrings'
 import resource from 'SharedResources'
+import { NO_TEMPLATE_ID } from '../../constants'
 import { ShieldProjectData, startShielding } from '.'
 
 const PROJECT = 'https://contoso.sharepoint.com/sites/skjermet'
 const STATUS = '0x010022252E35737A413FB56A1BA53862F6D5'
 const ARCHIVE_LOG = '0x0100D9254F0E5237494285C0BB7BEA0A754A'
 const TEMPLATE_PROJECT = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C00A1B2C3D4E5F60718293A4B5C6D7E8F90'
+const TEMPLATE_STATUS = `${STATUS}00B1B2C3D4E5F60718293A4B5C6D7E8F91`
+const OTHER_PROJECT = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C00F1E2D3C4B5A6978869504A3B2C1D0E9F'
+const OTHER_STATUS = `${STATUS}00F1E2D3C4B5A6978869504A3B2C1D0E9E`
 
 /**
  * Task parameters for the project site. Its properties list holds one item, with the template
@@ -188,6 +192,77 @@ describe('ShieldProjectData', () => {
       ]
     ])
   })
+
+  it('without a template, gives the lists the content types of the template the project was set up with, from the template parameters stored on its properties item, and keeps those parameters', async () => {
+    const stored = {
+      ProjectContentTypeId: TEMPLATE_PROJECT,
+      ProjectStatusContentTypeId: TEMPLATE_STATUS,
+      ProvisionSiteFields: 'Kolonner for Prosjektportalen (Prosjekt)'
+    }
+    // A setup stopped before this task, run again with the wizard's «Ikke legg på mal på
+    // området»: the template schema has no parameters.
+    const { params, updates } = taskParams({}, JSON.stringify(stored))
+    await new ShieldProjectData(shielded({ selectedTemplate: { id: NO_TEMPLATE_ID } })).execute(
+      params,
+      jest.fn()
+    )
+    expect(service.lists.map(({ contentTypeId }) => contentTypeId)).toEqual([
+      TEMPLATE_PROJECT,
+      ARCHIVE_LOG,
+      undefined,
+      TEMPLATE_STATUS
+    ])
+    expect(service.itemsContentType).toEqual([
+      [
+        resource.Lists_ProjectProperties_Title,
+        `${TEMPLATE_PROJECT}00LISTCOPY`,
+        { GtSiteId: 'site-2', GtSiteUrl: PROJECT, GtGroupId: 'group-1' }
+      ]
+    ])
+    expect(updates.map(({ TemplateParameters }) => JSON.parse(TemplateParameters))).toEqual([
+      { ...stored, ShieldedProject: true }
+    ])
+  })
+
+  it("with a template, gives the lists that template's content types, not those stored on the properties item", async () => {
+    // «Kjør oppsettveiviser» leaves the stored parameters as they were
+    // (`skipUpdateTemplateParameters`), also when another template is chosen.
+    const { params } = taskParams(
+      { ProjectContentTypeId: TEMPLATE_PROJECT },
+      JSON.stringify({
+        ProjectContentTypeId: OTHER_PROJECT,
+        ProjectStatusContentTypeId: OTHER_STATUS
+      })
+    )
+    await new ShieldProjectData(shielded({ selectedTemplate: { id: 1 } })).execute(
+      params,
+      jest.fn()
+    )
+    const [properties, , , status] = service.lists
+    expect(properties.contentTypeId).toBe(TEMPLATE_PROJECT)
+    expect(status.contentTypeId).toBe(STATUS)
+  })
+
+  it.each([
+    ['none stored', ''],
+    ['not readable', '{"ProjectContentTypeId":']
+  ])(
+    'without a template and without stored template parameters it can read (%s), sets up the lists as for a template that names no content types',
+    async (_, stored) => {
+      const { params } = taskParams({}, stored)
+      await new ShieldProjectData(shielded({ selectedTemplate: { id: NO_TEMPLATE_ID } })).execute(
+        params,
+        jest.fn()
+      )
+      expect(service.lists.map(({ contentTypeId }) => contentTypeId)).toEqual([
+        undefined,
+        ARCHIVE_LOG,
+        undefined,
+        STATUS
+      ])
+      expect(service.itemsContentType).toEqual([])
+    }
+  )
 
   it('records in the template parameters that the project is shielded, keeping what they hold, and only once', async () => {
     const first = taskParams({}, '{"ProjectContentTypeId":"0x0100abc"}')
