@@ -168,9 +168,11 @@ try {
 
     Write-Host "The following sites were found to be part of the Project Portal hub:"
     $ProjectsInHub | ForEach-Object { Write-Host "`t$_" }
-    $LockedSites | ForEach-Object {
-        Write-Host "[WARNING] Skipping site $($_.Url): LockState is $($_.LockState). The site is left as it is." -ForegroundColor Yellow
-        SkipSite -Url $_.Url -Reason "LockState $($_.LockState)"
+    if ($LockedSites.Count -gt 0) {
+        # Én linje per låsetilstand her; hvert område står med URL i oppsummeringen til slutt
+        $LockedSummary = ($LockedSites | Group-Object -Property LockState | ForEach-Object { "$($_.Count) site(s) due to LockState $($_.Name)" }) -join ", "
+        Write-Host "[WARNING] Skipping $LockedSummary. These sites are left as they are and are listed in the summary at the end." -ForegroundColor Yellow
+        $LockedSites | ForEach-Object { SkipSite -Url $_.Url -Reason "LockState $($_.LockState)" }
     }
 
     # Signed in as an app with a certificate (as CI is), the app reaches every site through its
