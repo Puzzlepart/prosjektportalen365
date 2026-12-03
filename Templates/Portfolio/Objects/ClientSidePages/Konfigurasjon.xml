@@ -13,12 +13,26 @@
         &quot;items&quot;: [
             {
                 &quot;sourceItem&quot;: {
-                    &quot;itemType&quot;: 2,
+                    &quot;itemType&quot;: 4,
                     &quot;fileExtension&quot;: &quot;&quot;,
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 1,
+                &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;productcatalog&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;pageheaderedit&quot;
                 },
@@ -32,7 +46,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 9,
+                &quot;id&quot;: 3,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;filecode&quot;
                 },
@@ -46,7 +60,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 10,
+                &quot;id&quot;: 4,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;appicondefaultadd&quot;
                 },
@@ -60,7 +74,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 11,
+                &quot;id&quot;: 5,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;folderlist&quot;
                 },
@@ -75,7 +89,7 @@
             &quot;showDescription&quot;: true,
             &quot;buttonTreatment&quot;: 1,
             &quot;iconPositionType&quot;: 2,
-            &quot;textAlignmentVertical&quot;: 1,
+            &quot;textAlignmentVertical&quot;: 2,
             &quot;textAlignmentHorizontal&quot;: 2,
             &quot;linesOfText&quot;: 2
         },
@@ -92,29 +106,31 @@
         &quot;webId&quot;: &quot;{siteid}&quot;,
         &quot;siteId&quot;: &quot;{sitecollectionid}&quot;,
         &quot;pane_link_button&quot;: 0,
-        &quot;imageWidth&quot;: 100,
-        &quot;iconPicker&quot;: &quot;filetemplate&quot;
+        &quot;imageWidth&quot;: 100
     },
     &quot;serverProcessedContent&quot;: {
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
             &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_Title}&quot;,
-            &quot;items[0].description&quot;: &quot;{resource:Lists_TemplateOptions_Description}&quot;,
-            &quot;items[1].description&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectTemplates_Description}&quot;,
-            &quot;items[2].description&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectExtensions_Description}&quot;,
-            &quot;items[3].description&quot;: &quot;{resource:Lists_ListContent_Description}&quot;,
-            &quot;items[0].title&quot;: &quot;{resource:Lists_TemplateOptions_Title}&quot;,
-            &quot;items[1].title&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectTemplates_Title}&quot;,
-            &quot;items[2].title&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectExtensions_Title}&quot;,
-            &quot;items[3].title&quot;: &quot;{resource:Lists_ListContent_Title}&quot;
+            &quot;items[0].description&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_TemplatePackageCatalog_Description}&quot;,
+            &quot;items[1].description&quot;: &quot;{resource:Lists_TemplateOptions_Description}&quot;,
+            &quot;items[2].description&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectTemplates_Description}&quot;,
+            &quot;items[3].description&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectExtensions_Description}&quot;,
+            &quot;items[4].description&quot;: &quot;{resource:Lists_ListContent_Description}&quot;,
+            &quot;items[0].title&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_TemplatePackageCatalog_Title}&quot;,
+            &quot;items[1].title&quot;: &quot;{resource:Lists_TemplateOptions_Title}&quot;,
+            &quot;items[2].title&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectTemplates_Title}&quot;,
+            &quot;items[3].title&quot;: &quot;{resource:WebParts_QuickLinks_ProjectTemplatesSetup_ProjectExtensions_Title}&quot;,
+            &quot;items[4].title&quot;: &quot;{resource:Lists_ListContent_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
             &quot;baseUrl&quot;: &quot;{site}&quot;,
-            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TemplateOptions_Url}&quot;,
-            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectTemplates_Url}&quot;,
-            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectExtensions_Url}&quot;,
-            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ListContent_Url}&quot;
+            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TemplateOptions_Url}/AllItems.aspx?openCatalog=1&quot;,
+            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TemplateOptions_Url}&quot;,
+            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectTemplates_Url}&quot;,
+            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectExtensions_Url}&quot;,
+            &quot;items[4].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ListContent_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -138,7 +154,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 13,
+                &quot;id&quot;: 1,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;receiptcheck&quot;
                 },
@@ -152,7 +168,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 15,
+                &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;plannerlogo&quot;
                 },
@@ -166,7 +182,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 14,
+                &quot;id&quot;: 3,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;accountmanagement&quot;
                 },
@@ -180,9 +196,9 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 19,
+                &quot;id&quot;: 4,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;filetemplate&quot;
+                    &quot;iconName&quot;: &quot;TimelineDelivery&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -194,9 +210,9 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 20,
+                &quot;id&quot;: 5,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;TimelineDelivery&quot;
+                    &quot;iconName&quot;: &quot;filetemplate&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -209,7 +225,7 @@
             &quot;showDescription&quot;: true,
             &quot;buttonTreatment&quot;: 1,
             &quot;iconPositionType&quot;: 2,
-            &quot;textAlignmentVertical&quot;: 1,
+            &quot;textAlignmentVertical&quot;: 2,
             &quot;textAlignmentHorizontal&quot;: 2,
             &quot;linesOfText&quot;: 2
         },
@@ -226,23 +242,22 @@
         &quot;webId&quot;: &quot;{siteid}&quot;,
         &quot;siteId&quot;: &quot;{sitecollectionid}&quot;,
         &quot;pane_link_button&quot;: 0,
-        &quot;imageWidth&quot;: 100,
-        &quot;iconPicker&quot;: &quot;permissions&quot;
+        &quot;imageWidth&quot;: 100
     },
     &quot;serverProcessedContent&quot;: {
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
-            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_ListsLibaries_Title}&quot;,
+            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_StandardContent_Title}&quot;,
             &quot;items[0].description&quot;: &quot;{resource:Lists_PhaseChecklistV6_Description}&quot;,
             &quot;items[1].description&quot;: &quot;{resource:Lists_PlannerTasksV6_Description}&quot;,
             &quot;items[2].description&quot;: &quot;{resource:Lists_Stakeholders_Description}&quot;,
-            &quot;items[3].description&quot;: &quot;{resource:Lists_TemplateLibrary_Description}&quot;,
-            &quot;items[4].description&quot;: &quot;{resource:Lists_TimelineElements_Description}&quot;,
+            &quot;items[3].description&quot;: &quot;{resource:Lists_TimelineElements_Description}&quot;,
+            &quot;items[4].description&quot;: &quot;{resource:Lists_TemplateLibrary_Description}&quot;,
             &quot;items[0].title&quot;: &quot;{resource:Lists_PhaseChecklistV6_Title}&quot;,
             &quot;items[1].title&quot;: &quot;{resource:Lists_PlannerTasksV6_Title}&quot;,
             &quot;items[2].title&quot;: &quot;{resource:Lists_Stakeholders_Title}&quot;,
-            &quot;items[3].title&quot;: &quot;{resource:Lists_TemplateLibrary_Title}&quot;,
-            &quot;items[4].title&quot;: &quot;{resource:Lists_TimelineElements_Title}&quot;
+            &quot;items[3].title&quot;: &quot;{resource:Lists_TimelineElements_Title}&quot;,
+            &quot;items[4].title&quot;: &quot;{resource:Lists_TemplateLibrary_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
@@ -250,8 +265,8 @@
             &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_PhaseChecklistV6_Url}&quot;,
             &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_PlannerTasksV6_Url}&quot;,
             &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Stakeholders_Url}&quot;,
-            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TemplateLibrary_Url}&quot;,
-            &quot;items[4].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TimelineElements_Url}&quot;
+            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TimelineElements_Url}&quot;,
+            &quot;items[4].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TemplateLibrary_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -275,7 +290,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 5,
+                &quot;id&quot;: 1,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;database&quot;
                 },
@@ -289,7 +304,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 8,
+                &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;quadColumn&quot;
                 },
@@ -317,7 +332,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 1,
+                &quot;id&quot;: 4,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;triplecolumn&quot;
                 },
@@ -331,7 +346,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 2,
+                &quot;id&quot;: 5,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;color&quot;
                 },
@@ -345,9 +360,37 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 4,
+                &quot;id&quot;: 6,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;stackindicator&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 7,
+                &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;TimelineProgress&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 8,
+                &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;Tag&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -389,12 +432,16 @@
             &quot;items[3].description&quot;: &quot;{resource:Lists_ProjectColumns_Description}&quot;,
             &quot;items[4].description&quot;: &quot;{resource:Lists_ProjectColumnConfiguration_Description}&quot;,
             &quot;items[5].description&quot;: &quot;{resource:Lists_StatusSections_Description}&quot;,
+            &quot;items[6].description&quot;: &quot;{resource:Lists_TimelineConfiguration_Description}&quot;,
+            &quot;items[7].description&quot;: &quot;{resource:WebParts_QuickLinks_ColumnsViews_TermStore_Description}&quot;,
             &quot;items[0].title&quot;: &quot;{resource:Lists_DataSources_Title}&quot;,
             &quot;items[1].title&quot;: &quot;{resource:Lists_ProjectContentColumns_Title}&quot;,
             &quot;items[2].title&quot;: &quot;{resource:Lists_PortfolioViews_Title}&quot;,
             &quot;items[3].title&quot;: &quot;{resource:Lists_ProjectColumns_Title}&quot;,
             &quot;items[4].title&quot;: &quot;{resource:Lists_ProjectColumnConfiguration_Title}&quot;,
-            &quot;items[5].title&quot;: &quot;{resource:Lists_StatusSections_Title}&quot;
+            &quot;items[5].title&quot;: &quot;{resource:Lists_StatusSections_Title}&quot;,
+            &quot;items[6].title&quot;: &quot;{resource:Lists_TimelineConfiguration_Title}&quot;,
+            &quot;items[7].title&quot;: &quot;{resource:WebParts_QuickLinks_ColumnsViews_TermStore_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
@@ -404,7 +451,9 @@
             &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_PortfolioViews_Url}&quot;,
             &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectColumns_Url}&quot;,
             &quot;items[4].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectColumnConfiguration_Url}&quot;,
-            &quot;items[5].sourceItem.url&quot;: &quot;{site}/{resource:Lists_StatusSections_Url}&quot;
+            &quot;items[5].sourceItem.url&quot;: &quot;{site}/{resource:Lists_StatusSections_Url}&quot;,
+            &quot;items[6].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TimelineConfiguration_Url}&quot;,
+            &quot;items[7].sourceItem.url&quot;: &quot;{site}/_layouts/15/SiteAdmin.aspx#/termStoreAdminCenter&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -428,35 +477,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 18,
-                &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;TimelineProgress&quot;
-                },
-                &quot;altText&quot;: &quot;&quot;,
-                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
-            },
-            {
-                &quot;sourceItem&quot;: {
-                    &quot;itemType&quot;: 4,
-                    &quot;fileExtension&quot;: &quot;&quot;,
-                    &quot;progId&quot;: &quot;&quot;
-                },
-                &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 6,
-                &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;Lightbulb&quot;
-                },
-                &quot;altText&quot;: &quot;&quot;,
-                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
-            },
-            {
-                &quot;sourceItem&quot;: {
-                    &quot;itemType&quot;: 4,
-                    &quot;fileExtension&quot;: &quot;&quot;,
-                    &quot;progId&quot;: &quot;&quot;
-                },
-                &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 7,
+                &quot;id&quot;: 1,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;Help&quot;
                 },
@@ -470,7 +491,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 1,
+                &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;link12&quot;
                 },
@@ -507,23 +528,17 @@
     &quot;serverProcessedContent&quot;: {
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
-            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_Configuration_Title}&quot;,
-            &quot;items[0].description&quot;: &quot;{resource:Lists_TimelineConfiguration_Description}&quot;,
-            &quot;items[1].description&quot;: &quot;{resource:Lists_Idea_Configuration_Description}&quot;,
-            &quot;items[2].description&quot;: &quot;{resource:Lists_HelpContent_Description}&quot;,
-            &quot;items[3].description&quot;: &quot;{resource:Lists_Links_Description}&quot;,
-            &quot;items[0].title&quot;: &quot;{resource:Lists_TimelineConfiguration_Title}&quot;,
-            &quot;items[1].title&quot;: &quot;{resource:Lists_Idea_Configuration_Title}&quot;,
-            &quot;items[2].title&quot;: &quot;{resource:Lists_HelpContent_Title}&quot;,
-            &quot;items[3].title&quot;: &quot;{resource:Lists_Links_Title}&quot;
+            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_HelpAndLinks_Title}&quot;,
+            &quot;items[0].description&quot;: &quot;{resource:Lists_HelpContent_Description}&quot;,
+            &quot;items[1].description&quot;: &quot;{resource:Lists_Links_Description}&quot;,
+            &quot;items[0].title&quot;: &quot;{resource:Lists_HelpContent_Title}&quot;,
+            &quot;items[1].title&quot;: &quot;{resource:Lists_Links_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
             &quot;baseUrl&quot;: &quot;{site}&quot;,
-            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TimelineConfiguration_Url}&quot;,
-            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Idea_Configuration_Url}&quot;,
-            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_HelpContent_Url}&quot;,
-            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Links_Url}&quot;
+            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_HelpContent_Url}&quot;,
+            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Links_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -542,14 +557,14 @@
         &quot;items&quot;: [
             {
                 &quot;sourceItem&quot;: {
-                    &quot;itemType&quot;: 2,
+                    &quot;itemType&quot;: 4,
                     &quot;fileExtension&quot;: &quot;&quot;,
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 1,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;permissions&quot;
+                    &quot;iconName&quot;: &quot;Group&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -561,21 +576,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 3,
-                &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;profilesearch&quot;
-                },
-                &quot;altText&quot;: &quot;&quot;,
-                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
-            },
-            {
-                &quot;sourceItem&quot;: {
-                    &quot;itemType&quot;: 4,
-                    &quot;fileExtension&quot;: &quot;&quot;,
-                    &quot;progId&quot;: &quot;&quot;
-                },
-                &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 4,
+                &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;admin&quot;
                 },
@@ -613,19 +614,16 @@
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
             &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_AccessAndRoles_Title}&quot;,
-            &quot;items[0].description&quot;: &quot;{resource:Lists_Permission_Configuration_Description}&quot;,
-            &quot;items[1].description&quot;: &quot;{resource:WebParts_QuickLinks_AccessAndRoles_PortfolioInsight_Description}&quot;,
-            &quot;items[2].description&quot;: &quot;{resource:Lists_ProjectAdminRoles_Description}&quot;,
-            &quot;items[0].title&quot;: &quot;{resource:Lists_Permission_Configuration_Title}&quot;,
-            &quot;items[1].title&quot;: &quot;{resource:WebParts_QuickLinks_AccessAndRoles_PortfolioInsight_Title}&quot;,
-            &quot;items[2].title&quot;: &quot;{resource:Lists_ProjectAdminRoles_Title}&quot;
+            &quot;items[0].description&quot;: &quot;{resource:WebParts_QuickLinks_AccessAndRoles_SiteGroups_Description}&quot;,
+            &quot;items[1].description&quot;: &quot;{resource:Lists_ProjectAdminRoles_Description}&quot;,
+            &quot;items[0].title&quot;: &quot;{resource:WebParts_QuickLinks_AccessAndRoles_SiteGroups_Title}&quot;,
+            &quot;items[1].title&quot;: &quot;{resource:Lists_ProjectAdminRoles_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
             &quot;baseUrl&quot;: &quot;{site}&quot;,
-            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Permission_Configuration_Url}&quot;,
-            &quot;items[1].sourceItem.url&quot;: &quot;{site}/_layouts/15/groups.aspx&quot;,
-            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectAdminRoles_Url}&quot;
+            &quot;items[0].sourceItem.url&quot;: &quot;{site}/_layouts/15/groups.aspx&quot;,
+            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectAdminRoles_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -651,7 +649,7 @@
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 1,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;installtodrive&quot;
+                    &quot;iconName&quot;: &quot;datamanagementsettings&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -665,7 +663,7 @@
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;configurationsolid&quot;
+                    &quot;iconName&quot;: &quot;permissions&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -678,6 +676,34 @@
                 },
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 3,
+                &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;configurationsolid&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 4,
+                &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;installtodrive&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 5,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;microsoftlistslogo48&quot;
                 },
@@ -691,9 +717,9 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 3,
+                &quot;id&quot;: 6,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;datamanagementsettings&quot;
+                    &quot;iconName&quot;: &quot;Archive&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -728,23 +754,29 @@
     &quot;serverProcessedContent&quot;: {
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
-            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_Advanced_Title}&quot;,
-            &quot;items[0].description&quot;: &quot;{resource:Lists_InstallationLog_Description}&quot;,
-            &quot;items[1].description&quot;: &quot;{resource:Lists_ConfigurationFiles_Description}&quot;,
-            &quot;items[2].description&quot;: &quot;{resource:Lists_Log_Description}&quot;,
-            &quot;items[3].description&quot;: &quot;{resource:Lists_Global_Settings_Description}&quot;,
-            &quot;items[0].title&quot;: &quot;{resource:Lists_InstallationLog_Title}&quot;,
-            &quot;items[1].title&quot;: &quot;{resource:Lists_ConfigurationFiles_Title}&quot;,
-            &quot;items[2].title&quot;: &quot;{resource:Lists_Log_Title}&quot;,
-            &quot;items[3].title&quot;: &quot;{resource:Lists_Global_Settings_Title}&quot;
+            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_SettingsOperations_Title}&quot;,
+            &quot;items[0].description&quot;: &quot;{resource:Lists_Global_Settings_Description}&quot;,
+            &quot;items[1].description&quot;: &quot;{resource:Lists_Permission_Configuration_Description}&quot;,
+            &quot;items[2].description&quot;: &quot;{resource:Lists_ConfigurationFiles_Description}&quot;,
+            &quot;items[3].description&quot;: &quot;{resource:Lists_InstallationLog_Description}&quot;,
+            &quot;items[4].description&quot;: &quot;{resource:Lists_Log_Description}&quot;,
+            &quot;items[5].description&quot;: &quot;{resource:Lists_ArchiveLog_Description}&quot;,
+            &quot;items[0].title&quot;: &quot;{resource:Lists_Global_Settings_Title}&quot;,
+            &quot;items[1].title&quot;: &quot;{resource:Lists_Permission_Configuration_Title}&quot;,
+            &quot;items[2].title&quot;: &quot;{resource:Lists_ConfigurationFiles_Title}&quot;,
+            &quot;items[3].title&quot;: &quot;{resource:Lists_InstallationLog_Title}&quot;,
+            &quot;items[4].title&quot;: &quot;{resource:Lists_Log_Title}&quot;,
+            &quot;items[5].title&quot;: &quot;{resource:Lists_ArchiveLog_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
             &quot;baseUrl&quot;: &quot;{site}&quot;,
-            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_InstallationLog_Url}&quot;,
-            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ConfigurationFiles_Url}&quot;,
-            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Log_Url}&quot;,
-            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Global_Settings_Url}&quot;
+            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Global_Settings_Url}&quot;,
+            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Permission_Configuration_Url}&quot;,
+            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ConfigurationFiles_Url}&quot;,
+            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_InstallationLog_Url}&quot;,
+            &quot;items[4].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Log_Url}&quot;,
+            &quot;items[5].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ArchiveLog_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -768,7 +800,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 6,
+                &quot;id&quot;: 1,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;projectcollection&quot;
                 },
@@ -782,7 +814,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 7,
+                &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;awaystatus&quot;
                 },
@@ -796,9 +828,23 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 8,
+                &quot;id&quot;: 3,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;timeline&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 4,
+                &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;People&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -833,20 +879,23 @@
     &quot;serverProcessedContent&quot;: {
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
-            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_ProjectData_Title}&quot;,
+            &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_PortfolioData_Title}&quot;,
             &quot;items[0].description&quot;: &quot;{resource:Lists_Projects_Description}&quot;,
             &quot;items[1].description&quot;: &quot;{resource:Lists_ProjectStatus_Description}&quot;,
             &quot;items[2].description&quot;: &quot;{resource:Lists_TimelineContent_Description}&quot;,
+            &quot;items[3].description&quot;: &quot;{resource:WebParts_QuickLinks_PortfolioData_ResourceAllocation_Description}&quot;,
             &quot;items[0].title&quot;: &quot;{resource:Lists_Projects_Title}&quot;,
             &quot;items[1].title&quot;: &quot;{resource:Lists_ProjectStatus_Title}&quot;,
-            &quot;items[2].title&quot;: &quot;{resource:Lists_TimelineContent_Title}&quot;
+            &quot;items[2].title&quot;: &quot;{resource:Lists_TimelineContent_Title}&quot;,
+            &quot;items[3].title&quot;: &quot;{resource:Lists_ResourceAllocation_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
             &quot;baseUrl&quot;: &quot;{site}&quot;,
             &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Projects_Url}&quot;,
             &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectStatus_Url}&quot;,
-            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TimelineContent_Url}&quot;
+            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TimelineContent_Url}&quot;,
+            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ResourceAllocation_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -860,7 +909,7 @@
     &quot;instanceId&quot;: &quot;704620c7-8f5c-4584-acf7-bae9f0cd5077&quot;,
     &quot;title&quot;: &quot;Quick links&quot;,
     &quot;description&quot;: &quot;Quick links&quot;,
-    &quot;dataVersion&quot;: &quot;2.3&quot;,
+    &quot;dataVersion&quot;: &quot;2.2&quot;,
     &quot;properties&quot;: {
         &quot;items&quot;: [
             {
@@ -870,7 +919,21 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 7,
+                &quot;id&quot;: 1,
+                &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;Settings&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;lightbulb&quot;
                 },
@@ -884,7 +947,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 6,
+                &quot;id&quot;: 3,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;diamonduser&quot;
                 },
@@ -898,7 +961,7 @@
                     &quot;progId&quot;: &quot;&quot;
                 },
                 &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 8,
+                &quot;id&quot;: 4,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;productlist&quot;
                 },
@@ -936,19 +999,22 @@
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
             &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_IdeaModule_Title}&quot;,
-            &quot;items[0].description&quot;: &quot;{resource:Lists_IdeaRegistration_Description}&quot;,
-            &quot;items[1].description&quot;: &quot;{resource:Lists_IdeaProcessing_Description}&quot;,
-            &quot;items[2].description&quot;: &quot;{resource:Lists_ProjectData_Description}&quot;,
-            &quot;items[0].title&quot;: &quot;{resource:Lists_IdeaRegistration_Title}&quot;,
-            &quot;items[1].title&quot;: &quot;{resource:Lists_IdeaProcessing_Title}&quot;,
-            &quot;items[2].title&quot;: &quot;{resource:Lists_ProjectData_Title}&quot;
+            &quot;items[0].description&quot;: &quot;{resource:Lists_Idea_Configuration_Description}&quot;,
+            &quot;items[1].description&quot;: &quot;{resource:Lists_IdeaRegistration_Description}&quot;,
+            &quot;items[2].description&quot;: &quot;{resource:Lists_IdeaProcessing_Description}&quot;,
+            &quot;items[3].description&quot;: &quot;{resource:Lists_ProjectData_Description}&quot;,
+            &quot;items[0].title&quot;: &quot;{resource:Lists_Idea_Configuration_Title}&quot;,
+            &quot;items[1].title&quot;: &quot;{resource:Lists_IdeaRegistration_Title}&quot;,
+            &quot;items[2].title&quot;: &quot;{resource:Lists_IdeaProcessing_Title}&quot;,
+            &quot;items[3].title&quot;: &quot;{resource:Lists_ProjectData_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
             &quot;baseUrl&quot;: &quot;{site}&quot;,
-            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_IdeaRegistration_Url}&quot;,
-            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_IdeaProcessing_Url}&quot;,
-            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectData_Url}&quot;
+            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Idea_Configuration_Url}&quot;,
+            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_IdeaRegistration_Url}&quot;,
+            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_IdeaProcessing_Url}&quot;,
+            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectData_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
