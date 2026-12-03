@@ -2,6 +2,12 @@
 
 Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer detaljert endringslogg for siste hovedversjon.
 
+## 1.15.1 - TBA
+
+### Feilrettinger
+
+- Rettet en feil hvor `UpgradeAllSitesToLatest.ps1` hoppet over oppgraderingen til `Interessentgrupper` på prosjektområdene når huben allerede hadde 1.14.0 eller nyere installert, for eksempel når skriptet ikke ble kjørt ved oppgraderingen til 1.14.0. Steget kjører nå på alle områder som mangler feltet `GtStakeholderGroups` i `Interessentregister`, og hopper over områder som har det
+
 ## 1.15.0 - 19.11.2026
 
 ### Ny funksjonalitet
