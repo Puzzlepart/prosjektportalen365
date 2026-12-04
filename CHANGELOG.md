@@ -6,6 +6,8 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- **Kartlegging av kundetilpasninger før en oppgradering.** Utgivelsespakken har nå `Kartlegging/`, som leser en hub, sammenligner den med kundens repo og standarden i versjonen huben står på, og skriver en rapport om hva oppgraderingen påvirker: det som må gjøres før og etter, det som er til opplysning, og tilpasninger som ikke står i kundens repo. Verktøyet bare leser. Se [planen](docs/plans/kartlegging-av-kundetilpasninger.md).
+
 ### Forbedringer
 
 ### Feilrettinger
