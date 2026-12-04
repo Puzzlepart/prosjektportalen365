@@ -1,0 +1,29 @@
+{
+  "description": "Stegene i PostInstallUpgrade.ps1 med portene 1.14.1 og 1.15.0.",
+  "rules": [
+    {
+      "id": "1.14.1/project-list-pages-published",
+      "introducedIn": "1.14.1",
+      "type": "PagesWithWebPart",
+      "params": { "componentId": "54fbeb7d-e463-4dcc-8873-50a3ab2f0f68" },
+      "phase": "before",
+      "severity": "low",
+      "title": "Sider med Prosjektutlisting blir publisert",
+      "consequence": "Oppgraderingen retter innstillingen for primært og sekundært felt i webdelen og publiserer siden, også en kladd som ligger der: {items}.",
+      "fix": "Publiser eller forkast kladdene på disse sidene før oppgraderingen.",
+      "source": ["Install/Scripts/PostInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.15.0/stale-opportunity-colours",
+      "introducedIn": "1.15.0",
+      "type": "RowValue",
+      "params": { "list": "ProjectColumnConfiguration", "key": "Status muligheter (*", "column": "GtPortfolioColumn", "match": "^(?!ProjectColumns/GtStatusOpportunities$)" },
+      "phase": "info",
+      "severity": "low",
+      "title": "Fargerader for Status muligheter som peker på feil kolonne",
+      "consequence": "Oppgraderingen legger disse radene i papirkurven når den riktige raden for samme verdi finnes: {items}.",
+      "fix": "Ingen. Rader med egne titler eller verdier blir stående.",
+      "source": ["Install/Scripts/PostInstallUpgrade.ps1"]
+    }
+  ]
+}

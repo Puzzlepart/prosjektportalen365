@@ -1,0 +1,30 @@
+{
+  "description": "Konfigurasjonslistene på huben som leses rad for rad. stem er navnet i ressursfilene (Lists_<stem>_Url). identityKey er kolonnene en rad kjennes igjen på mellom huber. files betyr at filene i biblioteket også leses, som tekst.",
+  "lists": [
+    { "stem": "TemplateOptions", "identityKey": ["Title"] },
+    { "stem": "ListContent", "identityKey": ["Title"] },
+    { "stem": "ProjectExtensions", "identityKey": ["FileLeafRef"], "library": true, "files": true },
+    { "stem": "ProjectTemplates", "identityKey": ["FileLeafRef"], "library": true, "files": true },
+    { "stem": "StatusSections", "identityKey": ["Title"] },
+    { "stem": "PortfolioViews", "identityKey": ["Title"] },
+    { "stem": "ProjectColumns", "identityKey": ["GtInternalName"] },
+    { "stem": "ProjectColumnConfiguration", "identityKey": ["Title"] },
+    { "stem": "ProjectContentColumns", "identityKey": ["GtInternalName", "GtDataSourceCategory"] },
+    { "stem": "DataSources", "identityKey": ["Title", "GtDataSourceCategory"] },
+    { "stem": "Global_Settings", "identityKey": ["GtSettingsKey"] },
+    { "stem": "TimelineConfiguration", "identityKey": ["Title"] },
+    { "stem": "Idea_Configuration", "identityKey": ["Title"] },
+    { "stem": "Permission_Configuration", "identityKey": ["GtSPGroupName"] },
+    { "stem": "ProjectAdminRoles", "identityKey": ["Title"] },
+    { "stem": "ProjectAdminPermissions", "identityKey": ["GtProjectAdminPermission"] }
+  ],
+  "idListColumns": [
+    { "column": "GtPortfolioColumnOrder", "sameTargetAs": "GtPortfolioColumns" }
+  ],
+  "installLog": {
+    "stem": "InstallationLog",
+    "fields": ["Title", "InstallVersion", "InstallChannel", "InstallStartTime", "InstallEndTime", "Created"]
+  },
+  "fileExtensions": [".txt", ".json", ".xml"],
+  "maxFileBytes": 5242880
+}

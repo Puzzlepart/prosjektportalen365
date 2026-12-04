@@ -8,6 +8,7 @@ Alle sjekkpunktene under må være sjekket av og godkjent for at vi skal kunne m
 
 - [ ] Legg ved beskrivelse i [CHANGELOG](https://github.com/Puzzlepart/prosjektportalen365/blob/dev/CHANGELOG.md), markert med **ID av issue** (dersom relevant) knyttet til PR-en
 - [ ] Angi korrekt `Milestone` på PR-en og issuet, samt tilegn deg selv PR-en og legg til `labels`
+- [ ] Får oppgraderingsskriptene et nytt versjonssteg, eller sletter, endrer navn på eller skriver over et steg noe på huben, har det en regel i `Install/Kartlegging/Rules/` (se [planen](https://github.com/Puzzlepart/prosjektportalen365/blob/main/docs/plans/kartlegging-av-kundetilpasninger.md))
 
 ### Beskrivelse
 
