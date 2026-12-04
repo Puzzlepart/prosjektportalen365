@@ -1,0 +1,181 @@
+{
+  "description": "Regler som gjelder hver oppgradering. De leses ut av forskjellen mellom standarden i fra- og tilversjonen, holdt opp mot tenanten, og trenger ikke endres når malen endres.",
+  "rules": [
+    {
+      "id": "generic/rows-missing-upgrade-key",
+      "when": "everyUpgrade",
+      "type": "RowsMissingUpgradeKey",
+      "phase": "before",
+      "severity": "high",
+      "title": "Rader uten nøkkelverdien malen finner dem på",
+      "consequence": "Malen finner {count} rader på en annen kolonne enn den raden kjennes igjen på, og raden på huben mangler verdien. Oppgraderingen legger dem inn på nytt, så de blir doble: {items}.",
+      "fix": "Gi radene standardverdien i nøkkelkolonnen før oppgraderingen, med Set-PnPListItem -UpdateType SystemUpdate.",
+      "source": ["Templates/Portfolio/Objects/Lists"]
+    },
+    {
+      "id": "generic/rows-return-by-key",
+      "when": "everyUpgrade",
+      "type": "RowsReturnByKey",
+      "phase": "after",
+      "severity": "medium",
+      "title": "Standardrader som er slettet eller har fått ny tittel, kommer tilbake",
+      "consequence": "Malen legger inn rader som mangler på nøkkelen. {count} standardrader finnes ikke på huben med standardnøkkelen og blir lagt inn igjen: {items}.",
+      "fix": "Slett radene etter oppgraderingen, eller gi den omdøpte raden standardnøkkelen før.",
+      "source": ["Templates/Portfolio/Objects/Lists"]
+    },
+    {
+      "id": "generic/standard-rows-overwritten",
+      "when": "everyUpgrade",
+      "type": "StandardRowsOverwritten",
+      "phase": "before",
+      "severity": "medium",
+      "title": "Endringer i standardrader som malen skriver over",
+      "consequence": "Listene har UpdateBehavior=\"Overwrite\" i malen, så oppgraderingen gir {count} rader standardverdiene tilbake: {items}.",
+      "fix": "Noter verdiene før oppgraderingen og sett dem tilbake etterpå, eller la standarden stå.",
+      "source": ["Templates/Portfolio/Objects/Lists"]
+    },
+    {
+      "id": "generic/fixed-lookup-mismatch",
+      "when": "everyUpgrade",
+      "type": "FixedLookupMismatch",
+      "phase": "after",
+      "severity": "medium",
+      "title": "Nye rader med oppslag på faste ID-er som er andre rader på denne huben",
+      "consequence": "Malen legger inn rader med oppslag på rad-ID-er, som stemmer på en ny hub. På denne huben peker {count} av dem på en annen rad: {items}.",
+      "fix": "Rett oppslagene eller slett radene etter oppgraderingen. Sjekk om etterarbeidet legger inn riktige rader med samme tittel først.",
+      "source": ["Templates/Portfolio/Objects/Lists/Prosjektkolonnekonfigurasjon.xml", "Install/Scripts/PostInstall.ps1"]
+    },
+    {
+      "id": "generic/custom-links-to-missing-targets",
+      "when": "everyUpgrade",
+      "type": "CustomLinksToMissingTargets",
+      "phase": "before",
+      "severity": "high",
+      "title": "Egne tillegg og maler lenker til sider og lister nye prosjekter ikke får",
+      "consequence": "Et nytt prosjekt i den nye versjonen får ikke sidene og listene {count} lenker peker på. Oppsettet av nye prosjekter stopper når SharePoint avviser et menypunkt: {items}.",
+      "fix": "Rett lenkene i filene før oppgraderingen, og last dem opp rett etter at Install.ps1 er kjørt, før noen oppretter prosjekter.",
+      "source": ["Templates/JsonTemplates"]
+    },
+    {
+      "id": "generic/custom-template-overwrites-rows",
+      "when": "everyUpgrade",
+      "type": "CustomTemplateOverwritesRows",
+      "phase": "before",
+      "severity": "high",
+      "title": "Kundens maler skriver over rader på huben",
+      "consequence": "Datarader med UpdateBehavior=\"Overwrite\" skriver over det som står på huben hver gang malen kjøres, også uten Lists-handleren: {items}.",
+      "fix": "Bruk UpdateBehavior=\"Skip\" i kundens maler, eller ta ut kolonnene som ikke skal skrives over, før malene legges på igjen etter oppgraderingen."
+    },
+    {
+      "id": "generic/custom-types-use-removed-fields",
+      "when": "everyUpgrade",
+      "type": "CustomTypesUseRemovedFields",
+      "phase": "info",
+      "severity": "low",
+      "title": "Kundens innholdstyper bruker kolonner standarden har tatt ut",
+      "consequence": "Huben beholder kolonnene ved oppgraderingen, men en ny hub har dem ikke, så kundens maler feiler der: {items}.",
+      "fix": "Legg kolonnene inn i kundens mal før den brukes på en ny hub."
+    },
+    {
+      "id": "generic/standard-value-renamed",
+      "when": "everyUpgrade",
+      "type": "StandardValueRenamed",
+      "phase": "info",
+      "severity": "low",
+      "title": "Standardtekster som får nye navn bare på nye områder",
+      "consequence": "Den nye versjonen endrer {renamedKeys} standardtekster. Huben og eksempelområdene har {count} av de gamle tekstene, som blir stående: {items}.",
+      "fix": "Vurder en regelpakke som gir eksisterende områder de nye tekstene, der teksten fortsatt er standardteksten."
+    },
+    {
+      "id": "generic/term-set-id-conflict",
+      "when": "everyUpgrade",
+      "type": "TermSetIdConflict",
+      "phase": "before",
+      "severity": "high",
+      "title": "Termsett med standard-ID i en annen termgruppe",
+      "consequence": "Oppgraderingen oppretter termsettene i sin termgruppe og stopper når ID-en finnes et annet sted: {items}.",
+      "fix": "Flytt eller gi nytt navn til termsettet i termlageret før oppgraderingen.",
+      "source": ["Templates/Taxonomy/Taxonomy.xml"]
+    },
+    {
+      "id": "generic/rows-removed-from-standard",
+      "when": "everyUpgrade",
+      "type": "RowsRemovedFromStandard",
+      "phase": "after",
+      "severity": "low",
+      "title": "Standardrader som har fått ny tittel i den nye versjonen",
+      "consequence": "Huben beholder den gamle raden, og oppgraderingen legger den nye inn ved siden av, så begge vises: {items}.",
+      "fix": "Slett den gamle raden etter oppgraderingen når den nye har tatt over.",
+      "source": ["Templates/Portfolio/Objects/Lists"]
+    },
+    {
+      "id": "generic/standard-changes-not-applied",
+      "when": "everyUpgrade",
+      "type": "StandardChangesNotApplied",
+      "phase": "info",
+      "severity": "low",
+      "title": "Rettinger i standardrader som ikke kommer fram",
+      "consequence": "Listene har UpdateBehavior=\"Skip\" i malen, så rader som finnes, beholder verdien fra den gamle versjonen. {count} rader har en verdi den nye versjonen har endret: {items}.",
+      "fix": "Vurder å sette de nye standardverdiene for hånd etter oppgraderingen.",
+      "source": ["Templates/Portfolio/Objects/Lists"]
+    },
+    {
+      "id": "generic/standard-files-overwritten",
+      "when": "everyUpgrade",
+      "type": "StandardFilesChanged",
+      "phase": "before",
+      "severity": "medium",
+      "title": "Endringer i standardmalene som innholdsmalen skriver over",
+      "consequence": "Install.ps1 legger standardmalene i Prosjektmaler på nytt med Overwrite=\"true\" hver gang. {count} av dem er endret på huben: {items}.",
+      "fix": "Kopier de endrede malene til egne filnavn før oppgraderingen, og la kundens rader i Maloppsett peke på dem.",
+      "source": ["Templates/Content/Portfolio_content.no-NB/Portfolio_content.no-NB.xml", "Install/Install.ps1"]
+    },
+    {
+      "id": "generic/install-log",
+      "when": "everyUpgrade",
+      "type": "InstallLogCheck",
+      "phase": "before",
+      "severity": "high",
+      "title": "Installasjonsloggen oppgraderingen leser startversjonen fra",
+      "consequence": "Oppgraderingsskriptene tar versjonen fra nyeste rad i installasjonsloggen, uansett tittel, og hopper over stegene under den: {items}.",
+      "fix": "Kontroller at nyeste rad er versjonen huben faktisk står på før Install.ps1 -Upgrade kjøres.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1", "Install/Scripts/PostInstallUpgrade.ps1"]
+    },
+    {
+      "id": "generic/run-sites-before-rerun",
+      "when": "everyUpgrade",
+      "type": "Notice",
+      "params": { "item": "UpgradeAllSitesToLatest.ps1 tar stegene for områdene fra de to nyeste radene i installasjonsloggen. Kjøres Install.ps1 to ganger før det, hoppes versjonsstegene for områdene over" },
+      "phase": "after",
+      "severity": "medium",
+      "title": "Kjør UpgradeAllSitesToLatest.ps1 før Install.ps1 kjøres på nytt",
+      "consequence": "{items}.",
+      "fix": "Kjør UpgradeAllSitesToLatest.ps1 rett etter oppgraderingen av huben, før noen kjører Install.ps1 igjen.",
+      "source": ["Install/Scripts/UpgradeAllSitesToLatest.ps1"]
+    },
+    {
+      "id": "generic/usage-statistics-level",
+      "when": "everyUpgrade",
+      "since": "1.15.0",
+      "type": "MissingRow",
+      "params": { "list": "Global_Settings", "key": "UsageStatisticsLevel" },
+      "phase": "before",
+      "severity": "medium",
+      "title": "Nivået for bruksstatistikk er ikke valgt",
+      "consequence": "Huben har ikke raden for bruksstatistikk, så oppgraderingen legger den inn med nivå 3 (Extended) hvis ikke -UsageStatisticsLevel gis: {items}.",
+      "fix": "Avtal nivået med kunden og gi det med -UsageStatisticsLevel til Install.ps1.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1", "Install/Scripts/SharedFunctions.ps1"]
+    },
+    {
+      "id": "generic/hub-navigation-reset",
+      "when": "everyUpgrade",
+      "type": "HubNavigationReset",
+      "phase": "before",
+      "severity": "medium",
+      "title": "Hurtigstartmenyen og velkomstsiden settes tilbake",
+      "consequence": "Install.ps1 tømmer hubens hurtigstartmeny, og malen setter velkomstsiden: {items}.",
+      "fix": "Noter menyen og velkomstsiden før oppgraderingen, og legg dem tilbake etterpå.",
+      "source": ["Install/Install.ps1", "Templates/Portfolio/Objects/WebSettings.xml"]
+    }
+  ]
+}

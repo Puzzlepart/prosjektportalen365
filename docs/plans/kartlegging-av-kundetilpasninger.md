@@ -90,14 +90,16 @@ Install/Kartlegging/
   Kartlegging.psd1             modulmanifest
   Kartlegging.psm1             laster Private/ og eksporterer kommandoene
   Private/                     én fil per del: Common, Resources, Manifest, Rows, Export (fase 1),
-                               Normalize, Baseline, Compare, Rules, Report (senere faser)
+                               TemplateXml, Model (fase 2), Baseline, Compare (fase 3),
+                               Rules, Report, Kartlegging (fase 4)
   Data/
     config-lists.json          konfigurasjonslistene: ressursnøkkel, identitetsnøkkel, oppslag
     manifest.schema.json       JSON-skjema for manifestet
     model.schema.json          JSON-skjema for modellen (fase 2)
   Rules/
     generic.json               regler som gjelder hver oppgradering
-    1.14.0.json, 1.15.0.json   regler for det en versjon gjør, én fil per versjon
+    1.13.0.json, 1.14.0.json   regler for det en versjon gjør; små versjoner deler fil
+                               (1.11.1-1.12.1.json). Filnavnet styrer ingenting, introducedIn gjør det
   Tests/
     Run-Tests.ps1              kjører alle testene
     TestHarness.ps1            Assert-funksjonene
@@ -286,25 +288,25 @@ Sikkerhetsreglene fra eksportskriptene blir krav som testene håndhever:
 
 ## Standarden per versjon (fase 3)
 
-`New-PP365Baseline -Version 1.13.1 -Language nb-NO` lager modellen av standarden fra den utgitte
-pakken for versjonen, ikke fra kildekoden ved taggen:
+`New-PP365Baseline -Version 1.10.0 -Language nb-NO` lager modellen av standarden fra kildene ved
+git-taggen for versjonen (besluttet 4.12.2026, i stedet for å laste ned utgivelsespakken):
 
-1. Henter utgivelsespakken fra GitHub (eller tar en lokal fil med `-ReleaseZip`). GitHub har
-   pakken for hver utgivelse, 63 i dag, også 1.0.0.
-2. Leser `Templates/Portfolio.pnp` og innholdsmalen for språket med `Read-PnPSiteTemplate`. Det går
-   uten pålogging.
-3. Erstatter `{resource:…}` med verdiene for språket fra ressursfilene i pakken, og beholder
-   nøkkelen ved siden av verdien.
-4. Normaliserer med samme kode som eksporten fra tenanten.
-5. Legger resultatet i en buffer i brukerprofilen, ikke i et repo.
+1. Henter `Templates/Portfolio`, `Templates/JsonTemplates` og `Templates/Taxonomy` ved taggen med
+   `git archive`. Det krever en klone av repoet med taggene (`-Repo`, standard er repoet verktøyet
+   ligger i).
+2. Leser `Portfolio.xml` med `xi:include` løst opp, slik `Convert-PnPFolderToSiteTemplate` gjør når
+   `Build-Release.ps1` bygger `Portfolio.pnp` for main-kanalen. Det trenger verken PnP eller nett.
+3. Erstatter `{resource:…}` i hubmalen og `{{…}}` i prosjektmalene med verdiene for språket fra
+   ressursfilene ved taggen, og beholder nøkkelen ved siden av verdien.
+4. Normaliserer med samme kode som eksporten fra tenanten og kundens maler.
+5. Legger resultatet i en buffer i brukerprofilen (`~/.pp365/kartlegging/`), ikke i et repo.
 
-Pakken er det som faktisk ble lagt på hubene, så vi slipper å bygge gamle versjoner på nytt med
-gammel verktøykjede. Hvordan pakken var bygd opp, har endret seg mellom versjoner. Det håndteres
-med en liten tabell per versjonsområde i `Private/Baseline.ps1`, og fase 3 starter med å
-kontrollere en pakke fra hver større versjon.
+For main-kanalen er malene i pakken de samme som kildene (kontrollert 14.10.2026, se kommentaren i
+`ci-releases.yml`), så dette er det som ble installert. Andre kanaler skiller seg bare i
+komponent-ID-ene.
 
-Fra 1.16.0 kan CI legge modellen av standarden ved utgivelsen, som `baseline-<versjon>-<språk>.json`.
-Da trenger bare eldre versjoner pakken.
+Til «eldre standard» leser verktøyet ressursfilene ved alle taggene fra 1.0.0 til tilversjonen. Da
+kjennes også tekster fra versjoner før fraversjonen igjen, for områder som ble opprettet tidligere.
 
 ## Sammenligningen (fase 3)
 
@@ -340,6 +342,12 @@ verktøyet kom med, eller `-TargetVersion`.
 - `"introducedIn": "1.14.0"`: når fraversjonen er eldre enn 1.14.0 og tilversjonen er 1.14.0 eller
   nyere. Det er samme test som `$PreviousVersion -lt [version]"1.14.0"` i `PostInstallUpgrade.ps1`.
 - `"fixedIn": "1.16.0"`: gjelder ikke når tilversjonen er 1.16.0 eller nyere.
+- `"since": "1.15.0"` med `everyUpgrade`: et steg som kjøres hver gang, men kom med 1.15.0 (som
+  raden for bruksstatistikk).
+
+En regel av typen `Transform` gir ingen funn. Den beskriver rader oppgraderingsskriptene endrer før
+malen legges på (gevinst blir nytte i 1.14.0), og de generelle reglene, som leser hva malen gjør,
+ser huben slik den er etter de stegene. Versjonsreglene ser huben slik den er nå.
 
 ### Format
 
@@ -390,10 +398,17 @@ utenom malen, må stå som egne regler.
 | `standardValueRenamed` | F7 | Standarden | Ressursverdier som er endret mellom versjonene, og som eksempelområdene fortsatt har. Til opplysning, og grunnlag for en regelpakke (fase 6) |
 | `termSetIdConflict` | | Regel | Termsett-ID-er tilversjonen oppretter, som finnes i en annen termgruppe. Oppgraderingen stopper på dem |
 
-Katalogen begynner med regler for alt i kapittelet om hva 1.14.0 og 1.15.0 gjør med hubene, fra
-oppgraderingsskriptene: hurtigstartmenyen, velkomstsiden, `Porteføljeadministratorer` i
-`Permission_Configuration`, standardradene i `TemplateOptions`, termsettet for interessentgrupper,
-delingen av fasesjekklisten og Planner-oppgavene, og gevinst til nytte.
+I tillegg leser de generelle reglene standardrader som har fått ny tittel (den gamle blir stående
+ved siden av den nye), rettinger i standardrader som ikke kommer fram fordi listen har
+`UpdateBehavior="Skip"`, standardmalene innholdsmalen skriver over, installasjonsloggen
+oppgraderingen tar startversjonen fra, og om nivået for bruksstatistikk er valgt.
+
+Versjonsreglene dekker hvert versjonsstyrte steg en hub på 1.10.0 møter på vei til 1.15.0
+(gjennomgått 4.12.2026, 94 steg i `Install.ps1`, malen, `PreInstallUpgrade.ps1`, `PostInstall.ps1`,
+`PostInstallUpgrade.ps1` og `UpgradeAllSitesToLatest.ps1`). Regeltypene med parametere er
+`ListHasContent`, `PageExists`, `NavigationLink`, `RowValue`, `DuplicateRows`, `MissingRow`,
+`TermSetConflict`, `ListTitle`, `FileLinks`, `FieldChoices`, `PagesWithWebPart`, `HubNavigationReset`,
+`InstallLogCheck`, `Notice` og `Transform`.
 
 ### Når produktet endres
 
@@ -482,10 +497,10 @@ listeadresse.
 
 | Fase | Innhold | Ferdig når |
 |---|---|---|
-| 1 | Manifestet, leserne, harnessen, sikkerhetstestene og parameterkontrollen | Testene er grønne, og en lesing av testhuben gir en komplett eksport |
-| 2 | Modellen og normaliseringen: eksporten og kundens repo til modellen | En eksport og et kunderepo blir modeller som validerer mot skjemaet |
-| 3 | Standarden per versjon og sammenligningen i tre ledd | Standarden for 1.13.1 og 1.15.0 på begge språk, og sammenligningen av testhuben |
-| 4 | Regelkatalogen, rapporten og `Start-PP365Kartlegging`. Med i `Build-Release.ps1` | Rapporten for testhuben viser F1–F7 med en tenant satt opp slik |
+| 1 | Manifestet, leserne, harnessen, sikkerhetstestene og parameterkontrollen | Ferdig 4.12.2026 (CI-jobben gjenstår) |
+| 2 | Modellen og normaliseringen: eksporten og kundens repo til modellen | Ferdig 4.12.2026 |
+| 3 | Standarden per versjon og sammenligningen i tre ledd | Ferdig 4.12.2026 |
+| 4 | Regelkatalogen, rapporten og `Start-PP365Kartlegging`. Med i `Build-Release.ps1` | Ferdig 4.12.2026: rapporten mot testhuben og mot en hub formet som 1.10.0 |
 | 5 | Kontrollen før og etter | Uventede endringer på testhuben fanges |
 | 6 | Regelpakker på områdene | Egen plan |
 
@@ -534,3 +549,48 @@ og `-Part Structure`, uten feil:
   Device-pålogging i riktig nettleserprofil virket.
 
 Gjenstår i fase 1: CI-jobben.
+
+**4. desember 2026: fase 1 committet (`3ab175919`), fase 2–4 bygd.** Første reelle mål er en kunde på
+1.10.0 som skal til 1.15.0.
+
+- Fase 2: `ConvertTo-PP365Model` leser eksporter (også to fra samme hub), kundens repo og PnP-maler.
+  Malene leses med `xi:include` løst opp og `{resource:…}` og `{{…}}` erstattet, uten PnP.
+- Fase 3: `New-PP365Baseline` bygger standarden fra git-taggen (2–3 sekunder per versjon, deretter
+  fra bufferen). Ressurshistorikken leser alle taggene, også 1.0.3–1.2.2 (`no-NB.resx`) og 1.0.0–1.0.2
+  (tekstene i malene), og gir de samme versjonsområdene som kartleggingen for hånd hadde funnet.
+  `Compare-PP365Model` gir utfallene i planen. Oppslag på rad-ID i standardradene sammenlignes ikke,
+  fordi ID-ene følger historien til huben.
+- Fase 4: 40 regler. `Start-PP365Kartlegging` kjører kjeden og skriver rapporten. `Build-Release.ps1`
+  tar verktøyet med i pakken, uten testene. `pp365-templates`-skillen og PR-malen sier at et nytt
+  versjonssteg får en regel i samme PR.
+- Klart: rapporten kjører mot testhuben (1 funn: påminnelsen om UpgradeAllSitesToLatest) og mot en
+  hub formet som 1.10.0, laget fra standarden ved taggen med tilpasninger lagt på
+  (`Upgrade110.Tests.ps1`). Der viser den F1–F7 og stegene for 1.11–1.15: slettingen av
+  grafkonfigurasjonen og de egne diagrammene, siden og menypunktet for Porteføljeinnsikt, dobbel
+  rolle og doble `AvailableProgramHubs`, termsett, v6-titler, gevinstdatakilder og hubens meny.
+- 63 tester i åtte filer, grønne på 26 sekunder.
+
+Funn i produktet underveis, som bør meldes eller sjekkes:
+
+- På en ny 1.15.0-hub peker oppslagene i `Datakilder` til `Prosjektinnholdskolonner` på feil rader,
+  fordi tre rader er satt inn tidlig i `Prosjektinnholdskolonner.xml` etter at ID-ene ble skrevet. På
+  huber installert med en eldre versjon stemmer de. Må prøves på en ny hub.
+- På en hub installert med 1.10.0 er rad 43 og 45 i `Prosjektkolonner` `GtBAProjectSupport` og
+  `GtBAProjectSHA`, så fargeradene for omfang og bærekraft peker dit (F2). Bare radene for muligheter
+  ryddes av `PostInstallUpgrade.ps1`.
+- 1.13.0 sletter `Portefoljeinnsikt.aspx` uten ø, men 1.10.0 kalte siden `Porteføljeinnsikt.aspx`.
+- `Lists/@.xml` inkluderer `FasesjekklisteV6.xml` og `PlanneroppgaverV6.xml`, mens filene heter
+  `…v6.xml`. Verktøyet tåler det (Linux skiller på store og små bokstaver).
+- `Prosjektkolonner` og `Prosjektinnholdskolonner` gikk fra Overwrite til Skip i 1.13.0, så rettinger
+  i eksisterende rader kommer ikke fram på oppgraderte huber (regelen
+  `generic/standard-changes-not-applied`).
+
+Gjenstår:
+
+- CI-jobben, og fase 5 (før og etter) og 6 (regelpakker).
+- Det eksporten ikke leser i dag, og som noen steg trenger: rolletildelingene på listene (malen
+  endrer arv på listene som får `MinimumReadSecurity`), radene i `Hjelpeinnhold`, `Lenker` og
+  `Grafkonfigurasjon`, termene (bare termsettene), filene i `SiteAssets`, regionale innstillinger,
+  NoScript og gruppene.
+- F2 melder bare når målet ikke finnes på huben ennå, eller ID-en ikke er en rad. Der begge radene
+  finnes, kan ikke verktøyet vite hva malen mente.

@@ -318,6 +318,10 @@ Copy-Item -Path "$PSScriptRoot/../Templates/Portfolio/*.resx" -Filter *.resx -De
 Copy-Item -Path "$PSScriptRoot/Install.ps1" -Destination $RELEASE_PATH -Force
 Copy-Item -Path "$PSScriptRoot/Scripts/*" -Recurse -Destination $RELEASE_PATH_SCRIPTS -Force
 Copy-Item -Path "$PSScriptRoot/SearchConfiguration.xml" -Destination $RELEASE_PATH -Force
+# The read-only mapping of a customer's customisations before an upgrade, without its tests. It finds
+# the resource files next to Install.ps1 (docs/plans/kartlegging-av-kundetilpasninger.md).
+$RELEASE_PATH_KARTLEGGING = (New-Item -Path "$RELEASE_PATH/Kartlegging" -ItemType Directory -Force).FullName
+Copy-Item -Path "$PSScriptRoot/Kartlegging/*" -Exclude 'Tests' -Recurse -Destination $RELEASE_PATH_KARTLEGGING -Force
 Copy-Item -Path "$PSScriptRoot/../.current-channel-config.json" -Destination $RELEASE_PATH -Force -ErrorAction SilentlyContinue
 EndAction
 

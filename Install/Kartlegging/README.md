@@ -4,8 +4,21 @@ Verktøyet kartlegger en kundes tilpasninger av Prosjektportalen 365 før en opp
 leser, og endrer ingenting i tenanten. Designet og fasene står i
 [docs/plans/kartlegging-av-kundetilpasninger.md](../../docs/plans/kartlegging-av-kundetilpasninger.md).
 
-**Status: fase 1.** Manifestet og leserne er ferdige og prøvd mot testhuben 4.12.2026.
-Normaliseringen, standarden per versjon, sammenligningen, reglene og rapporten kommer i fase 2–5.
+**Status: fase 1–4.** Manifestet, leserne, modellen, standarden per versjon, sammenligningen,
+regelkatalogen og rapporten er ferdige. Leserne og kjeden er prøvd mot testhuben 4.12.2026, og
+katalogen mot en hub formet som 1.10.0. Kontrollen før og etter (fase 5) og regelpakkene for
+områdene (fase 6) gjenstår.
+
+## Kort fortalt
+
+```powershell
+Import-Module ./Install/Kartlegging/Kartlegging.psd1
+Start-PP365Kartlegging -Manifest ../kunde/pp365-kartlegging.json -Hub prod -ToVersion 1.15.0
+```
+
+Det leser huben, lager standarden i versjonen huben står på og i tilversjonen, og skriver
+`rapport.md` i eksportmappen. Rapporten har det som må gjøres før og etter oppgraderingen, det som
+er til opplysning, tilpasningene som ikke står i kundens repo, og avvik mellom repoet og huben.
 
 ## Krav
 
@@ -109,6 +122,45 @@ oppslag blir nøkkelen til raden det peker på (`{ "list": "ProjectColumns", "ke
 og en ID som ikke finnes, blir merket `unresolved`. Områdets adresse blir `{site}` og hub-ID-en
 `{hubsiteid}`.
 
+## Kartleggingen
+
+`Start-PP365Kartlegging` setter delene sammen. Hver del kan også kjøres for seg:
+
+| Kommando | Gjør |
+|---|---|
+| `Export-PP365Tenant` | Leser huben, se over |
+| `ConvertTo-PP365Model` | Gjør eksporter, kundens repo (`-Manifest -Hub`) eller en PnP-mal om til modellen |
+| `New-PP365Baseline` | Lager standarden i en versjon og et språk fra git-taggen |
+| `Compare-PP365Model` | Sammenligner tenanten med repoet og standarden |
+| `Invoke-PP365UpgradeRules` | Kjører regelkatalogen for fra- og tilversjonen |
+| `Write-PP365Report` | Skriver `rapport.md` og `funn.json` |
+
+- `-ExportFolder` bruker eksporter som finnes, for eksempel én med `-Part Rows` og én med
+  `-Part Structure`, i stedet for å lese huben på nytt.
+- `-FromVersion` overstyrer versjonen i installasjonsloggen. `-ToVersion` er standard versjonen i
+  repoet eller utgivelsespakken.
+- Standarden leses fra git-taggene, så den som kjører, trenger en klone av prosjektportalen365 med
+  taggene (`git fetch --tags`), og `-Repo <sti>` når verktøyet kjøres fra utgivelsespakken.
+  Standarden og ressurshistorikken legges i `~/.pp365/kartlegging/` og brukes igjen.
+
+Eksportmappen får også `model.json` (tenanten) og `comparison.json` (sammenligningen).
+
+## Regelkatalogen
+
+Reglene står i [Rules/](Rules/), som JSON:
+
+- `generic.json` gjelder hver oppgradering. Reglene leser forskjellen mellom standarden i fra- og
+  tilversjonen og holder den opp mot huben: rader uten nøkkelverdien malen finner dem på, nye rader
+  med oppslag på faste ID-er, lenker til sider nye prosjekter ikke får, maler som skriver over
+  rader, tekster som får nye navn, termsett i feil gruppe, og hubens meny og velkomstside.
+- `<versjon>.json` har det oppgraderingsskriptene gjør ved den versjonen, med `introducedIn` som
+  porten i skriptet (`$PreviousVersion -lt [version]"x.y.z"`).
+
+Endrer en PR malen, fanger de generelle reglene det. Får skriptene et nytt versjonssteg, eller
+sletter, endrer navn på eller skriver over et steg noe på huben, får steget en regel i samme PR, med
+`source` som peker på skriptet. Et steg som gir rader nye navn før malen legges på, er en
+`Transform`-regel. Testene kontrollerer katalogen.
+
 ## Testene
 
 ```powershell
@@ -116,8 +168,11 @@ pwsh -NoProfile -File Install/Kartlegging/Tests/Run-Tests.ps1
 ```
 
 Testene kjører mot falske PnP-cmdleter og en oppdiktet hub i minnet ([Tests/MockPnP.ps1](Tests/MockPnP.ps1)),
-på norsk og engelsk. De kontrollerer også at koden bare kaller PnP-cmdleter som leser, og at hvert
-kall finnes med de parameterne i PnP.PowerShell-versjonen som følger med pakken. Testene sier
+på norsk og engelsk. De kontrollerer også at koden bare kaller PnP-cmdleter og git-kommandoer som
+leser, og at hvert PnP-kall finnes med de parameterne i PnP.PowerShell-versjonen som følger med
+pakken. `Upgrade110.Tests.ps1` lager standarden i 1.10.0 og 1.15.0 fra taggene, legger kjente
+tilpasninger på en hub formet som 1.10.0, og kjører hele katalogen og rapporten. Uten taggene hopper
+den over det og kontrollerer bare katalogen. Testene sier
 ingenting om hvordan SharePoint faktisk svarer, så prøv en ny versjon av leserne mot testhuben før
 den brukes hos en kunde.
 
