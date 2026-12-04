@@ -97,8 +97,10 @@ Hver hub får en mappe `<hub>-<tidspunkt>/` i eksportmappen:
 
 En del som feiler, stopper ikke resten. Les `errors` og `warnings` i `export.json`. Feiler PnP-malen i
 ett kall, hentes den én handler om gangen, til `hub-<Handler>.xml`, og `templateHandlers` i
-`export.json` sier hvilke som ble lest. Regler som trenger en del som mangler, står under «Ikke
-kontrollert» i rapporten.
+`export.json` sier hvilke som ble lest. Feiler `Fields`, leses kolonnene med `Get-PnPField`, og et
+oppslag til en liste som ikke finnes, meldes med kolonnens navn. Feiler `Lists`, hentes listene én og
+én. Regler som trenger en del som mangler, står under «Ikke kontrollert» i rapporten, og advarslene
+fra eksporten står i et vedlegg.
 
 ### Det som ikke leses
 

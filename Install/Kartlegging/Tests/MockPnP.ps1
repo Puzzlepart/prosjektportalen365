@@ -15,6 +15,7 @@ function global:Reset-MockTenant {
         # A template call with every handler fails as a whole, and one handler fails on its own.
         FailWholeTemplate = $false
         FailHandler    = $null
+        FailListUrl    = $null
     }
 }
 
@@ -45,6 +46,7 @@ function New-MockSite {
         Id                = $Id
         IsHubSite         = $IsHubSite
         Lists             = [System.Collections.Generic.List[object]]::new()
+        WebFields         = [System.Collections.Generic.List[object]]::new()
         Files             = @{}
     }
     $global:MockPnP.Sites[$site.Url.ToLowerInvariant()] = $site
@@ -294,6 +296,11 @@ function New-MockHub {
     [void](New-MockList -Site $site -Title 'Oppbevaringsbibliotek' -Url 'PreservationHoldLibrary' -BaseTemplate 101)
     [void](New-MockList -Site $site -Title 'Master Page Gallery' -Url '_catalogs/masterpage' -BaseTemplate 116 -IsSystemList $true)
 
+    $site.WebFields.Add((New-MockField 'GtProjectPhase' 'TaxonomyFieldType'))
+    $site.WebFields.Add([pscustomobject]@{ InternalName = 'Title'; TypeAsString = 'Text'; Title = 'Tittel'; SchemaXml = '<Field ID="{fa564e0f-0c70-4ab9-b863-0177e6ddd247}" Type="Text" Name="Title" DisplayName="Tittel" SourceID="http://schemas.microsoft.com/sharepoint/v3" />' })
+    $broken = New-MockField 'GtBrokenLookup' 'Lookup' -LookupList '{00000000-0000-0000-0000-000000000000}'
+    $broken | Add-Member -NotePropertyName Title -NotePropertyValue 'Ødelagt oppslag'
+    $site.WebFields.Add($broken)
     Add-MockTermGroup -Name 'Prosjektportalen' -TermSets @('Fase', 'Interessentgrupper')
     $site
 }
@@ -357,6 +364,7 @@ function global:Get-PnPList {
 function global:Get-PnPField {
     param($List, $Identity, [string[]]$Includes)
     Add-MockCall 'Get-PnPField' @{ List = $List }
+    if (-not $List) { return @((Get-MockCurrentSite).WebFields) }
     @((Get-MockList $List).Fields)
 }
 
@@ -408,6 +416,10 @@ function global:Get-PnPSiteTemplate {
     Add-MockCall 'Get-PnPSiteTemplate' @{ Out = $Out; Handlers = $Handlers; IncludeHiddenLists = [bool]$IncludeHiddenLists; IncludeAllPages = [bool]$IncludeAllPages; ListsToExtract = $ListsToExtract; Force = [bool]$Force }
     if ($global:MockPnP.FailWholeTemplate -and @($Handlers).Count -gt 1) { throw 'Sequence contains no matching element' }
     if ($global:MockPnP.FailHandler -and @($Handlers) -contains $global:MockPnP.FailHandler) { throw "The $($global:MockPnP.FailHandler) handler failed." }
+    if ($global:MockPnP.FailListUrl -and @($Handlers) -contains 'Lists') {
+        $failing = ($site.Lists | Where-Object Url -eq $global:MockPnP.FailListUrl).Id
+        if (@($ListsToExtract) -contains $failing) { throw "Ugyldig feltnavn. {00000000-0000-0000-0000-000000000000} $($site.ServerRelativeUrl)/$($global:MockPnP.FailListUrl)" }
+    }
     # As the real export: a list with unique permissions names groups and users, and page text can
     # have an address. A file name with @ is not an address.
     Set-Content -LiteralPath $Out -Encoding utf8NoBOM -Value @"

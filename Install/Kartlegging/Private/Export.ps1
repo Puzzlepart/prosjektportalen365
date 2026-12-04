@@ -312,9 +312,12 @@ function Save-PP365SiteTemplate {
     param([string]$WebServerRelativeUrl, [string]$Path)
     $directory = Split-Path -Parent $Path
     if (-not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory -Force | Out-Null }
-    $lists = @(Read-PP365Lists -WebServerRelativeUrl $WebServerRelativeUrl | Where-Object { -not $_.system -and $_.url -notmatch $script:TemplateSkippedUrls } | ForEach-Object { $_.id })
+    $inventory = @(Read-PP365Lists -WebServerRelativeUrl $WebServerRelativeUrl)
+    $listObjects = @($inventory | Where-Object { -not $_.system -and $_.url -notmatch $script:TemplateSkippedUrls })
+    $lists = @($listObjects | ForEach-Object { $_.id })
     $before = $script:Redactions
     $failed = [ordered]@{}
+    $warnings = [System.Collections.Generic.List[string]]::new()
     try {
         Get-PnPSiteTemplate -Out $Path -Handlers $script:TemplateHandlers -IncludeHiddenLists -IncludeAllPages -ListsToExtract $lists -Force | Out-Null
         Protect-PP365TemplateFile -Path $Path
@@ -330,7 +333,22 @@ function Save-PP365SiteTemplate {
                 Protect-PP365TemplateFile -Path $handlerPath
                 $handler
             }
-            catch { $failed[$handler] = $_.Exception.Message }
+            catch {
+                # PnP stops on one broken column or list (a customer hub: Fields «Sequence contains no
+                # matching element», Lists «Ugyldig feltnavn» on one list). Read those another way.
+                $message = $_.Exception.Message
+                $saved = switch ($handler) {
+                    'Fields' { Save-PP365FieldsDirectly -Path $handlerPath -Inventory $inventory }
+                    'Lists' { Save-PP365ListsOneByOne -Path $handlerPath -Lists $listObjects }
+                    default { $null }
+                }
+                if ($saved) {
+                    $warnings.Add("PnP-malen feilet for $($handler): $message $($saved.Note)")
+                    foreach ($warning in $saved.Warnings) { $warnings.Add($warning) }
+                    $handler
+                }
+                else { $failed[$handler] = $message }
+            }
         }
         $handlers = @($handlers)
         if ($handlers.Count -eq 0) { throw "Alle handlerne feilet. Med alle i ett kall: $whole" }
@@ -338,8 +356,71 @@ function Save-PP365SiteTemplate {
     [pscustomobject]@{
         Handlers = $handlers
         Failed   = $failed
-        Note     = "$($lists.Count) lister, $($script:Redactions - $before) personer byttet ut$(if ($failed.Count) { ", feilet: $($failed.Keys -join ', ')" })"
+        Warnings = @($warnings)
+        Note     = "$($lists.Count) lister, $($script:Redactions - $before) personer byttet ut$(if ($failed.Count) { ", feilet: $($failed.Keys -join ', ')" })$(if ($warnings.Count) { ", $($warnings.Count) advarsler" })"
     }
+}
+
+# The site columns read with Get-PnPField when the Fields handler fails, as a template with only
+# SiteFields. Only the web's own columns (not SharePoint's, whose SourceID is the SharePoint
+# namespace). A lookup to a list the web does not have is the likely cause, and is named.
+function Save-PP365FieldsDirectly {
+    param([string]$Path, [object[]]$Inventory)
+    try { $fields = @(Get-PnPField) } catch { return $null }
+    $warnings = [System.Collections.Generic.List[string]]::new()
+    $listIds = @($Inventory | ForEach-Object { "$($_.id)".ToLowerInvariant() })
+    $listUrls = @($Inventory | ForEach-Object { ConvertTo-PP365AsciiUrlKey $_.url })
+    $schemas = foreach ($field in $fields) {
+        $schema = "$($field.SchemaXml)"
+        if (-not $schema -or $schema -match 'SourceID="http://schemas\.microsoft\.com') { continue }
+        try { [void]([xml]$schema) } catch { $warnings.Add("Kolonnen $($field.InternalName) har et skjema som ikke er gyldig XML, og er ikke med."); continue }
+        if ("$($field.TypeAsString)" -match '^Lookup') {
+            $target = [regex]::Match($schema, '\sList="([^"]*)"').Groups[1].Value
+            $id = [guid]::Empty
+            $missing = if (-not $target) { $true }
+            elseif ($target -eq 'Self') { $false }
+            elseif ([guid]::TryParse($target.Trim('{', '}'), [ref]$id)) { $id -eq [guid]::Empty -or "$id" -notin $listIds }
+            else { (ConvertTo-PP365AsciiUrlKey ($target -replace '^\{site\}/', '')) -notin $listUrls }
+            if ($missing) { $warnings.Add("Kolonnen $($field.InternalName) («$($field.Title)») er et oppslag til en liste som ikke finnes (List=«$target»).") }
+        }
+        $schema
+    }
+    $text = "<?xml version=`"1.0`"?>`n<pnp:Provisioning xmlns:pnp=`"http://schemas.dev.office.com/PnP/2022/09/ProvisioningSchema`"><pnp:Templates ID=`"KARTLEGGING`"><pnp:ProvisioningTemplate ID=`"FIELDS`" Version=`"1`"><pnp:SiteFields>`n$(@($schemas) -join "`n")`n</pnp:SiteFields></pnp:ProvisioningTemplate></pnp:Templates></pnp:Provisioning>"
+    Set-Content -LiteralPath $Path -Value (Protect-PP365Identities $text) -Encoding utf8NoBOM -NoNewline
+    [pscustomobject]@{ Note = "Kolonnene er lest med Get-PnPField ($(@($schemas).Count))."; Warnings = @($warnings) }
+}
+
+# The lists taken one at a time when the Lists handler fails, merged into one template, so only the
+# list with the error is left out.
+function Save-PP365ListsOneByOne {
+    param([string]$Path, [object[]]$Lists)
+    $warnings = [System.Collections.Generic.List[string]]::new()
+    $merged = $null
+    $parent = $null
+    $read = 0
+    $part = "$Path.part"
+    foreach ($list in $Lists) {
+        try {
+            Get-PnPSiteTemplate -Out $part -Handlers 'Lists' -IncludeHiddenLists -ListsToExtract @($list.id) -Force | Out-Null
+            $document = [System.Xml.XmlDocument]::new()
+            $document.Load($part)
+            $instances = @($document.SelectNodes("//*[local-name()='ListInstance']"))
+            if (-not $merged) {
+                $merged = $document
+                $parent = if ($instances.Count) { $instances[0].ParentNode } else { $document.DocumentElement }
+            }
+            else {
+                foreach ($instance in $instances) { [void]$parent.AppendChild($merged.ImportNode($instance, $true)) }
+            }
+            $read++
+        }
+        catch { $warnings.Add("Listen $($list.url) kunne ikke leses av PnP: $($_.Exception.Message)") }
+        finally { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue }
+    }
+    if (-not $merged) { return $null }
+    $merged.Save($Path)
+    Protect-PP365TemplateFile -Path $Path
+    [pscustomobject]@{ Note = "Listene er lest én og én ($read av $($Lists.Count))."; Warnings = @($warnings) }
 }
 
 function Protect-PP365TemplateFile {
@@ -354,5 +435,6 @@ function Add-PP365TemplateResult {
     foreach ($handler in $Result.Failed.Keys) {
         $State.errors.Add([ordered]@{ part = "$($Key):$handler"; message = $Result.Failed[$handler] })
     }
+    foreach ($warning in @($Result.Warnings)) { if ($warning) { Add-PP365Warning -State $State -Text "$($Key): $warning" } }
     $Result.Note
 }

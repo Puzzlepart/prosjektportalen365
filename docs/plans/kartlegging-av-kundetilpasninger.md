@@ -579,6 +579,7 @@ Funn i produktet underveis, som bør meldes eller sjekkes:
   `GtBAProjectSHA`, så fargeradene for omfang og bærekraft peker dit (F2). Bare radene for muligheter
   ryddes av `PostInstallUpgrade.ps1`.
 - 1.13.0 sletter `Portefoljeinnsikt.aspx` uten ø, men 1.10.0 kalte siden `Porteføljeinnsikt.aspx`.
+  Bekreftet på en 1.10.0-hub: siden og menypunktet blir stående.
 - `Lists/@.xml` inkluderer `FasesjekklisteV6.xml` og `PlanneroppgaverV6.xml`, mens filene heter
   `…v6.xml`. Verktøyet tåler det (Linux skiller på store og små bokstaver).
 - `Prosjektkolonner` og `Prosjektinnholdskolonner` gikk fra Overwrite til Skip i 1.13.0, så rettinger
@@ -618,4 +619,13 @@ gamle. Elleve feil er rettet (verktøyversjon 0.2.0, som også bygger standarden
   `UpgradeAllSitesToLatest.ps1` regner fra rader uansett tittel.
 
 Mot testhuben ga rettingene 217 rader som standard (fra 164), 77 som eldre standard (fra 2) og 101
-ukjente (fra 229). Hvilken handler som feilet hos kunden, er ikke funnet ennå.
+ukjente (fra 229).
+
+Senere samme dag: én handler om gangen hos kunden ga fem av sju. Bare `Fields` («Sequence contains no
+matching element») og `Lists` («Ugyldig feltnavn. {00000000-…} …/Lists/Prosjekter») feilet, trolig på
+én kolonne med et oppslag til en liste som ikke finnes. Når de feiler, leses nå kolonnene med
+`Get-PnPField` (bare hubens egne, ikke SharePoints), og et oppslag til en liste som ikke finnes,
+meldes med kolonnens navn. Listene hentes én og én, så bare listen med feilen faller bort. Advarslene
+står i et vedlegg til rapporten. At siden og menypunktet for Porteføljeinnsikt heter
+`Porteføljeinnsikt.aspx` med ø på en 1.10.0-hub, og blir stående etter 1.13.0, er bekreftet hos
+kunden.

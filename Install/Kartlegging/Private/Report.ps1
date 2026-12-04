@@ -158,6 +158,13 @@ function Write-PP365Report {
         $lines.Add("- ``$($rule.id)``: $($rule.title)$(if ($rule.outcome -eq 'error') { " – **kunne ikke kontrolleres:** $(ConvertTo-PP365MarkdownText $rule.message)" })")
     }
     $lines.Add('')
+    $exportWarnings = @($source.exportWarnings | Where-Object { $_ })
+    if ($exportWarnings.Count -gt 0) {
+        $lines.Add('## Vedlegg: advarsler fra eksporten')
+        $lines.Add('')
+        foreach ($warning in $exportWarnings) { $lines.Add("- $(ConvertTo-PP365MarkdownText $warning)") }
+        $lines.Add('')
+    }
     $lines.Add('## Vedlegg: sammenligningen')
     $lines.Add('')
     $lines.Add('| Type | standard | eldre standard | kjent | ukjent | avvik | mangler |')

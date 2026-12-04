@@ -147,6 +147,7 @@ function ConvertFrom-PP365Export {
     foreach ($handler in $hubHandlers) { $available.Add("structure:$handler") }
     $model.source.available = @($available)
     $model.source.exportErrors = @($export.errors)
+    $model.source.exportWarnings = @($export.warnings)
 
     foreach ($file in @(Get-PP365TemplateFiles -Folder $Folder -Name 'hub')) {
         Merge-PP365Structure -Model $model -Structure (ConvertFrom-PP365TemplateDocument -Document (Read-PP365TemplateXml -Path $file) -Resx $null)
@@ -209,6 +210,7 @@ function Merge-PP365ExportModel {
     $Model.source.folders = @($Model.source.folders) + @($Other.source.folders)
     $Model.source.available = @(@($Model.source.available) + @($Other.source.available) | Where-Object { $_ } | Select-Object -Unique)
     $Model.source.exportErrors = @($Model.source.exportErrors) + @($Other.source.exportErrors) | Where-Object { $_ }
+    $Model.source.exportWarnings = @(@($Model.source.exportWarnings) + @($Other.source.exportWarnings) | Where-Object { $_ } | Select-Object -Unique)
 }
 
 # The top file of a template folder: Portfolio.xml, or the one XML file at the root that is a

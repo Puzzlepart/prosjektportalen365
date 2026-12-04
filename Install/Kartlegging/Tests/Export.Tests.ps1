@@ -288,6 +288,25 @@ Test-Case 'Når malen feiler i ett kall, hentes den én handler om gangen, og re
     Assert-True (-not $quiet.Contains('generic/hub-navigation-reset')) 'ikke under «kontrollert uten funn»'
 }
 
+Test-Case 'Når Fields og Lists feiler i PnP, leses kolonnene direkte og listene én og én, og det ødelagte oppslaget får navn' {
+    $fallback = Invoke-TestExport -Arrange { $global:MockPnP.FailWholeTemplate = $true; $global:MockPnP.FailHandler = 'Fields'; $global:MockPnP.FailListUrl = 'Lists/Prosjekter' }
+    Assert-Equal 7 @($fallback.Export.templateHandlers.structure).Count 'Alle sju delene av malen finnes'
+    Assert-Equal 'ok' $fallback.Export.parts.structure 'Malen regnes som lest'
+    $warnings = @($fallback.Export.warnings) -join "`n"
+    Assert-True ($warnings.Contains('Kolonnen GtBrokenLookup («Ødelagt oppslag») er et oppslag til en liste som ikke finnes (List=«{00000000-0000-0000-0000-000000000000}»)')) "Det ødelagte oppslaget: $warnings"
+    Assert-True ($warnings.Contains('Listen Lists/Prosjekter kunne ikke leses av PnP: Ugyldig feltnavn')) "Listen som feilet: $warnings"
+    $fields = Get-Content -Raw -LiteralPath (Join-Path $fallback.Folder 'hub-Fields.xml')
+    Assert-True ($fields.Contains('Name="GtProjectPhase"') -and -not $fields.Contains('SourceID="http://schemas.microsoft.com')) 'Hubens egne kolonner, ikke SharePoints'
+    Assert-True (Test-Path -LiteralPath (Join-Path $fallback.Folder 'hub-Lists.xml')) 'Listene i én fil'
+    $model = ConvertTo-PP365Model -ExportFolder $fallback.Folder
+    Assert-True ($model.siteFields.Contains('GtProjectPhase') -and $model.siteFields.Contains('GtBrokenLookup')) 'Kolonnene er i modellen'
+    Assert-True ($model.source.available -contains 'structure:Fields' -and $model.source.available -contains 'structure:Lists') 'og regnes som lest'
+    $empty = & (Get-Module Kartlegging) { New-PP365EmptyModel -Kind 'standard' }
+    $result = Invoke-PP365UpgradeRules -Context @{ Tenant = $model; From = $empty; To = $empty; FromVersion = '1.13.1'; ToVersion = '1.15.0' }
+    $report = Get-Content -Raw -LiteralPath (Write-PP365Report -Findings $result -Comparison (Compare-PP365Model -Tenant $model -Standard $empty) -Tenant $model -Folder (New-TestFolder))
+    Assert-True ($report.Contains('## Vedlegg: advarsler fra eksporten') -and $report.Contains('GtBrokenLookup')) 'Advarselen står i rapporten'
+}
+
 Test-Case 'En eksportmappe git ikke ignorerer, stopper før pålogging' {
     if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue)) { return }
     Reset-MockTenant
