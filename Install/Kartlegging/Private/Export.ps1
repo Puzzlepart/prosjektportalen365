@@ -1,0 +1,309 @@
+# Export-PP365Tenant: reads the hubs and sample sites in a manifest to an export folder. Only
+# Connect-PnPOnline and Get-/Read- cmdlets are used; Tests/Safety.Tests.ps1 checks that.
+
+$script:TemplateHandlers = @('Fields', 'ContentTypes', 'Lists', 'Navigation', 'PageContents', 'CustomActions', 'WebSettings')
+
+# Libraries the PnP template export stops on, and SharePoint's own catalogs.
+$script:TemplateSkippedUrls = '^(PreservationHoldLibrary|FormServerTemplates|Style Library|_catalogs/.*)$'
+
+<#
+.SYNOPSIS
+    Leser hubene og eksempelområdene i et manifest til en eksportmappe. Endrer ingenting.
+
+.DESCRIPTION
+    Skriver en mappe per hub under exportFolder i manifestet, <hub>-<tidspunkt>/, med
+    export.json, installLog.json, lists.json, rows/, files/, termSets.json, hub.xml og sites/.
+    Personer, kommandolinjen i installasjonsloggen og innholdet i prosjektlistene leses ikke.
+    En del som feiler, stopper ikke resten, og står i export.json.
+
+.PARAMETER Manifest
+    Manifestfilen i kundens repo.
+
+.PARAMETER Hub
+    Hubene som leses, med id fra manifestet. Uten parameteren leses alle.
+
+.PARAMETER Part
+    All (standard), Rows (installasjonslogg, lister, rader, filer og termsett, tar under et
+    minutt) eller Structure (PnP-malen for huben og eksempelområdene).
+
+.PARAMETER ConnectParameters
+    Andre parametere til Connect-PnPOnline enn -Interactive, for eksempel @{ DeviceLogin = $true }.
+
+.EXAMPLE
+    Import-Module ./Kartlegging/Kartlegging.psd1
+    Export-PP365Tenant -Manifest ../kunde/pp365-kartlegging.json -Hub prod -Part Rows
+#>
+function Export-PP365Tenant {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$Manifest,
+        [string[]]$Hub,
+        [ValidateSet('All', 'Rows', 'Structure')][string]$Part = 'All',
+        [hashtable]$ConnectParameters
+    )
+
+    $definition = Read-PP365Manifest -Path $Manifest
+    $exportRoot = Assert-PP365ExportFolder -Path $definition.ExportFolder
+
+    $selected = @($definition.Hubs)
+    if ($Hub) {
+        $unknown = @($Hub | Where-Object { $definition.Hubs.Id -notcontains $_.ToLowerInvariant() })
+        if ($unknown.Count -gt 0) { throw "Manifestet har ikke hubene $($unknown -join ', '). Det har $($definition.Hubs.Id -join ', ')." }
+        $selected = @($definition.Hubs | Where-Object { $Hub.ToLowerInvariant() -contains $_.Id })
+    }
+
+    $connect = if ($ConnectParameters) { $ConnectParameters.Clone() } else { @{ Interactive = $true } }
+    if (-not $connect.ContainsKey('ClientId')) { $connect['ClientId'] = $definition.ClientId }
+
+    foreach ($hubDefinition in $selected) {
+        Export-PP365Hub -Definition $definition -HubDefinition $hubDefinition -ExportRoot $exportRoot -Part $Part -Connect $connect
+    }
+}
+
+function Export-PP365Hub {
+    param($Definition, $HubDefinition, [string]$ExportRoot, [string]$Part, [hashtable]$Connect)
+
+    $folder = Join-Path $ExportRoot "$($HubDefinition.Id)-$(Get-Date -Format 'yyyy-MM-dd-HHmmss')"
+    New-Item -ItemType Directory -Path $folder -Force | Out-Null
+    $script:Redactions = 0
+    $pnpVersion = "$((Get-Command Connect-PnPOnline -ErrorAction SilentlyContinue).Version)"
+    $state = [ordered]@{
+        schema           = 'pp365-kartlegging/export@1'
+        customer         = $Definition.Customer
+        hub              = [ordered]@{ id = $HubDefinition.Id; url = $HubDefinition.Url; role = $HubDefinition.Role; channel = $HubDefinition.Channel; language = $HubDefinition.Language }
+        installedVersion = $null
+        installedChannel = $null
+        readAt           = (Get-Date).ToUniversalTime().ToString('o')
+        part             = $Part
+        tool             = [ordered]@{ module = (Get-PP365ToolVersion); pnp = $pnpVersion; powershell = "$($PSVersionTable.PSVersion)" }
+        parts            = [ordered]@{}
+        sites            = [System.Collections.Generic.List[object]]::new()
+        redactions       = 0
+        errors           = [System.Collections.Generic.List[object]]::new()
+        warnings         = [System.Collections.Generic.List[string]]::new()
+    }
+    # Shared with the parts, which run in a child scope and can only change what they share.
+    $context = @{
+        SiteUrl               = $HubDefinition.Url
+        SiteServerRelativeUrl = $null
+        HubSiteId             = $null
+        StemByListId          = @{}
+        UrlByListId           = @{}
+        KeysById              = @{}
+        Inventory             = @()
+        RowSets               = @()
+    }
+
+    Write-Host ''
+    Write-Host "$($HubDefinition.Id): $($HubDefinition.Url) -> $folder" -ForegroundColor Cyan
+
+    $connected = Invoke-PP365Part -PartKey 'connect' -PartLabel 'Pålogging og huben' -PartState $state -PartAction {
+        Connect-PnPOnline -Url $HubDefinition.Url @Connect
+        $web = Get-PnPWeb -Includes Language, ServerRelativeUrl, Url, Title
+        $site = Get-PnPSite -Includes Id, IsHubSite
+        $context.SiteServerRelativeUrl = "$($web.ServerRelativeUrl)".TrimEnd('/')
+        # On a hub the hub ID is the site's ID.
+        $context.HubSiteId = "$($site.Id)".ToLowerInvariant()
+        $webLanguage = $script:WebLanguages[[int]$web.Language]
+        $state.hub.webLanguage = if ($webLanguage) { $webLanguage } else { "$($web.Language)" }
+        $state.hub.hubSiteId = $context.HubSiteId
+        $state.hub.isHubSite = [bool]$site.IsHubSite
+        if ($webLanguage -ne $HubDefinition.Language) { Add-PP365Warning -State $state -Text "Huben har språket $($state.hub.webLanguage), men manifestet sier $($HubDefinition.Language)." }
+        if (-not $site.IsHubSite) { Add-PP365Warning -State $state -Text 'Området er ikke en hub.' }
+        $state.hub.webLanguage
+    }
+
+    if ($connected -and $Part -in 'All', 'Rows') {
+        Invoke-PP365Part -PartKey 'lists' -PartLabel 'Listene' -PartState $state -PartAction {
+            $lists = @(Read-PP365Lists -WebServerRelativeUrl $context.SiteServerRelativeUrl)
+            foreach ($entry in $lists) {
+                if ($entry.stem) { $context.StemByListId[$entry.id] = $entry.stem }
+                $context.UrlByListId[$entry.id] = $entry.url
+            }
+            $context.Inventory = $lists
+            Write-PP365Json -InputObject $lists -Path (Join-Path $folder 'lists.json')
+            if (-not ($lists | Where-Object { $_.stem -ceq (Get-PP365ConfigLists).installLog.stem })) {
+                Add-PP365Warning -State $state -Text 'Fant ikke installasjonsloggen. Er området en hub for Prosjektportalen?'
+            }
+            "$($lists.Count) lister, $(@($lists | Where-Object stem).Count) standard"
+        } | Out-Null
+
+        Invoke-PP365Part -PartKey 'installLog' -PartLabel 'Installasjonsloggen' -PartState $state -PartAction {
+            $log = @(Read-PP365InstallLog -Inventory $context.Inventory)
+            Write-PP365Json -InputObject @($log) -Path (Join-Path $folder 'installLog.json')
+            if ($log.Count -gt 0) {
+                $state.installedVersion = $log[0].version
+                $state.installedChannel = $log[0].channel
+                "nyeste: $($log[0].version), kanal $($log[0].channel)"
+            }
+        } | Out-Null
+
+        Invoke-PP365Part -PartKey 'rows' -PartLabel 'Radene i konfigurasjonslistene' -PartState $state -PartAction {
+            $errorsBefore = $state.errors.Count
+            $rowSets = @(Read-PP365ConfigRows -Inventory $context.Inventory -Context $context -State $state)
+            $context.RowSets = $rowSets
+            foreach ($rowSet in $rowSets) { Write-PP365Json -InputObject $rowSet -Path (Join-Path $folder "rows/$($rowSet.list).json") }
+            $count = [int]($rowSets | ForEach-Object { $_.items.Count } | Measure-Object -Sum).Sum
+            if ($state.errors.Count -gt $errorsBefore) { throw "$($state.errors.Count - $errorsBefore) lister feilet, se errors i export.json" }
+            "$($rowSets.Count) lister, $count rader"
+        } | Out-Null
+
+        Invoke-PP365Part -PartKey 'files' -PartLabel 'Prosjektmalene og tilleggene' -PartState $state -PartAction {
+            $errorsBefore = $state.errors.Count
+            $saved = Save-PP365LibraryFiles -RowSets $context.RowSets -Folder $folder -State $state
+            if ($state.errors.Count -gt $errorsBefore) { throw "$($state.errors.Count - $errorsBefore) filer feilet, se errors i export.json" }
+            "$saved filer"
+        } | Out-Null
+
+        Invoke-PP365Part -PartKey 'termSets' -PartLabel 'Termgrupper og termsett' -PartState $state -PartAction {
+            $sets = @(Read-PP365TermSets)
+            Write-PP365Json -InputObject $sets -Path (Join-Path $folder 'termSets.json')
+            "$($sets.Count) termsett"
+        } | Out-Null
+    }
+
+    if ($connected -and $Part -in 'All', 'Structure') {
+        Invoke-PP365Part -PartKey 'structure' -PartLabel 'PnP-malen for huben (tar noen minutter)' -PartState $state -PartAction {
+            Save-PP365SiteTemplate -WebServerRelativeUrl $context.SiteServerRelativeUrl -Path (Join-Path $folder 'hub.xml')
+        } | Out-Null
+
+        foreach ($siteUrl in $HubDefinition.SampleSites) {
+            $siteName = ([System.Uri]$siteUrl).AbsolutePath.TrimEnd('/').Split('/')[-1]
+            Invoke-PP365Part -PartKey "site:$siteName" -PartLabel "PnP-malen for $siteName" -PartState $state -PartAction {
+                Connect-PnPOnline -Url $siteUrl @Connect
+                $siteWeb = Get-PnPWeb -Includes Language, ServerRelativeUrl, Url, Title
+                $relative = "$($siteWeb.ServerRelativeUrl)".TrimEnd('/')
+                Save-PP365SiteTemplate -WebServerRelativeUrl $relative -Path (Join-Path $folder "sites/$siteName.xml")
+                $state.sites.Add([ordered]@{ name = $siteName; url = $siteUrl; webLanguage = $script:WebLanguages[[int]$siteWeb.Language] })
+            } | Out-Null
+        }
+    }
+
+    # How many people were replaced by {user} or {email} in what was written.
+    $state.redactions = $script:Redactions
+    Write-PP365Json -InputObject $state -Path (Join-Path $folder 'export.json')
+    $failed = $state.errors.Count
+    if ($failed -gt 0) { Write-Host "  $failed deler feilet, se errors i export.json." -ForegroundColor Yellow }
+    Write-Host "  Ferdig: $folder" -ForegroundColor Green
+
+    [pscustomobject]@{
+        Hub              = $HubDefinition.Id
+        Folder           = $folder
+        InstalledVersion = $state.installedVersion
+        Errors           = $failed
+        Warnings         = $state.warnings.Count
+    }
+}
+
+# Every list on the connected web, with its resource stem when it is a PP365 standard list.
+function Read-PP365Lists {
+    param([string]$WebServerRelativeUrl)
+    $prefix = "$WebServerRelativeUrl".TrimEnd('/')
+    @(Get-PnPList -Includes RootFolder, IsSystemList | ForEach-Object {
+            $serverRelative = "$($_.RootFolder.ServerRelativeUrl)"
+            $relative = if ($prefix -and $serverRelative.StartsWith("$prefix/", [System.StringComparison]::OrdinalIgnoreCase)) { $serverRelative.Substring($prefix.Length + 1) } else { $serverRelative.TrimStart('/') }
+            [pscustomobject][ordered]@{
+                id           = "$($_.Id)".ToLowerInvariant()
+                url          = $relative
+                stem         = Resolve-PP365ListStem -WebRelativeUrl $relative
+                title        = "$($_.Title)"
+                templateType = [int]$_.BaseTemplate
+                hidden       = [bool]$_.Hidden
+                system       = [bool]$_.IsSystemList
+                itemCount    = [int]$_.ItemCount
+            }
+        } | Sort-Object url)
+}
+
+# The rows of the install log, newest first. Only the columns in config-lists.json are asked for,
+# so the command line and the user who ran it are never fetched.
+function Read-PP365InstallLog {
+    param([object[]]$Inventory)
+    $definition = (Get-PP365ConfigLists).installLog
+    $list = $Inventory | Where-Object { $_.stem -ceq $definition.stem } | Select-Object -First 1
+    if (-not $list) { throw 'fant ikke installasjonsloggen. Er området en hub for Prosjektportalen?' }
+    $rows = foreach ($item in @(Get-PnPListItem -List $list.id -PageSize 500 -Fields @($definition.fields))) {
+        $created = Get-PP365FieldValue $item 'Created'
+        [pscustomobject][ordered]@{
+            title   = Protect-PP365Identities "$(Get-PP365FieldValue $item 'Title')"
+            version = "$(Get-PP365FieldValue $item 'InstallVersion')"
+            channel = "$(Get-PP365FieldValue $item 'InstallChannel')"
+            start   = ConvertTo-PP365DateText (Get-PP365FieldValue $item 'InstallStartTime')
+            end     = ConvertTo-PP365DateText (Get-PP365FieldValue $item 'InstallEndTime')
+            created = ConvertTo-PP365DateText $created
+            sortKey = if ($created -is [datetime]) { $created } else { [datetime]::MinValue }
+        }
+    }
+    @($rows | Sort-Object sortKey -Descending | Select-Object title, version, channel, start, end, created)
+}
+
+function ConvertTo-PP365DateText {
+    param($Value)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [datetime]) { return $Value.ToString('o') }
+    "$Value"
+}
+
+# The text files in the libraries marked with files in config-lists.json, written as they are.
+function Save-PP365LibraryFiles {
+    param([object[]]$RowSets, [string]$Folder, [System.Collections.IDictionary]$State)
+    $config = Get-PP365ConfigLists
+    $saved = 0
+    foreach ($definition in @($config.lists | Where-Object files)) {
+        $rowSet = $RowSets | Where-Object { $_.list -ceq $definition.stem } | Select-Object -First 1
+        if (-not $rowSet) { continue }
+        foreach ($row in $rowSet.items) {
+            $name = "$($row.key)"
+            $extension = [System.IO.Path]::GetExtension($name).ToLowerInvariant()
+            if ($config.fileExtensions -notcontains $extension) { continue }
+            try {
+                $content = Protect-PP365Identities "$(Get-PnPFile -Url (Get-PP365ServerRelativeFileUrl -Row $row -State $State) -AsString)"
+                if ([System.Text.Encoding]::UTF8.GetByteCount("$content") -gt $config.maxFileBytes) {
+                    Add-PP365Warning -State $State -Text "$($definition.stem)/$($name) er større enn $($config.maxFileBytes) byte og er ikke lagret."
+                    continue
+                }
+                $path = Join-Path $Folder "files/$($definition.stem)/$name"
+                $directory = Split-Path -Parent $path
+                if (-not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory -Force | Out-Null }
+                Set-Content -LiteralPath $path -Value $content -Encoding utf8NoBOM -NoNewline
+                $saved++
+            }
+            catch {
+                $State.errors.Add([ordered]@{ part = "files:$($definition.stem)/$name"; message = $_.Exception.Message })
+            }
+        }
+    }
+    $saved
+}
+
+# The row's fileRef has the site address as {site}; the cmdlet needs the server-relative address.
+function Get-PP365ServerRelativeFileUrl {
+    param($Row, [System.Collections.IDictionary]$State)
+    $siteRelative = ([System.Uri]$State.hub.url).AbsolutePath.TrimEnd('/')
+    "$($Row.fileRef)" -replace '^\{site\}', $siteRelative
+}
+
+# Term group and term set names and IDs, not the terms.
+function Read-PP365TermSets {
+    foreach ($group in @(Get-PnPTermGroup)) {
+        foreach ($set in @(Get-PnPTermSet -TermGroup $group.Id)) {
+            [pscustomobject][ordered]@{ group = "$($group.Name)"; groupId = "$($group.Id)".ToLowerInvariant(); name = "$($set.Name)"; id = "$($set.Id)".ToLowerInvariant() }
+        }
+    }
+}
+
+# The PnP template of the connected web: columns, content types, lists (also hidden, without
+# items), pages, navigation, custom actions and settings. Groups and members are not included, but
+# the role assignments of lists with unique permissions name users, so people in the file are
+# replaced before anything else reads it.
+function Save-PP365SiteTemplate {
+    param([string]$WebServerRelativeUrl, [string]$Path)
+    $directory = Split-Path -Parent $Path
+    if (-not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory -Force | Out-Null }
+    $lists = @(Read-PP365Lists -WebServerRelativeUrl $WebServerRelativeUrl | Where-Object { -not $_.system -and $_.url -notmatch $script:TemplateSkippedUrls } | ForEach-Object { $_.id })
+    Get-PnPSiteTemplate -Out $Path -Handlers $script:TemplateHandlers -IncludeHiddenLists -IncludeAllPages -ListsToExtract $lists -Force | Out-Null
+    $before = $script:Redactions
+    $text = Protect-PP365Identities (Get-Content -Raw -LiteralPath $Path)
+    Set-Content -LiteralPath $Path -Value $text -Encoding utf8NoBOM -NoNewline
+    "$($lists.Count) lister, $($script:Redactions - $before) personer byttet ut"
+}

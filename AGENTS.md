@@ -20,6 +20,7 @@ Every Rush project is listed in `rush.json`.
 - `e2e/` (`pp365-e2e`) — Playwright end-to-end tests against the test tenant
 - `integration/` (`pp365-integration`) — integration tests: the shared library's data layer run in Node against the test tenant
 - `channels/` — the solution and component ids of each release channel (`main`, `test`, `i18n`, `kurs`)
+- `Install/Kartlegging/` — a read-only PowerShell tool that maps a customer's customisations before an upgrade (plan: `docs/plans/kartlegging-av-kundetilpasninger.md`); its tests run against fake PnP cmdlets with `pwsh -NoProfile -File Install/Kartlegging/Tests/Run-Tests.ps1`. Customer manifests and exports never go in this repo
 - `.claude/skills/` — the agent skills; `docs/plans/` — migration and feature plans
 - `.tasks/` (repo scripts such as channel config, PnP templates, site scripts, SBOM and `check-skills`), `SiteScripts/`, `Install/` (install and upgrade scripts, `Build-Release.ps1`), `common/` (Rush), `.development-guide/` (the guide)
 
