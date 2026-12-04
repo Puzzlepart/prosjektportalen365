@@ -8,4 +8,4 @@ foreach ($file in @(Get-ChildItem -Path (Join-Path $PSScriptRoot 'Private') -Fil
     . $file.FullName
 }
 
-Export-ModuleMember -Function 'Read-PP365Manifest', 'Export-PP365Tenant', 'ConvertTo-PP365Model'
+Export-ModuleMember -Function 'Read-PP365Manifest', 'Export-PP365Tenant', 'ConvertTo-PP365Model', 'New-PP365Baseline', 'Compare-PP365Model'

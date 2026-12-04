@@ -36,6 +36,28 @@ Test-Case 'Bare Connect-, Get- og Read-cmdleter fra PnP' {
     Assert-Equal 0 $other.Count "Cmdleter som kan endre noe: $(($other | ForEach-Object { "$($_.Name) ($($_.File):$($_.Line))" }) -join ', ')"
 }
 
+Test-Case 'Bare git-kommandoer som leser, og tar bare for å pakke ut' {
+    $allowed = @('rev-parse', 'check-ignore', 'tag', 'cat-file', 'archive', 'show')
+    $seen = 0
+    foreach ($source in $sources) {
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($source.FullName, [ref]$null, [ref]$null)
+        foreach ($call in $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+            $name = $call.GetCommandName()
+            $arguments = @($call.CommandElements | Select-Object -Skip 1 | ForEach-Object { "$($_.Extent.Text)" })
+            if ($name -eq 'git') {
+                $seen++
+                # The subcommand is the first argument after -C <folder>.
+                $index = 0
+                if ($arguments[0] -eq '-C') { $index = 2 }
+                Assert-True ($arguments[$index] -in $allowed) "git $($arguments[$index]) i $($source.Name):$($call.Extent.StartLineNumber) kan endre noe"
+                if ($arguments[$index] -eq 'tag') { Assert-True ($arguments -contains '--list') "git tag uten --list i $($source.Name):$($call.Extent.StartLineNumber)" }
+            }
+            if ($name -eq 'tar') { Assert-True ($arguments[0] -eq '-xf') "tar $($arguments[0]) i $($source.Name):$($call.Extent.StartLineNumber)" }
+        }
+    }
+    Assert-True ($seen -ge 5) "Fant bare $seen git-kall"
+}
+
 Test-Case 'Hvert PnP-kall finnes med de parameterne i PnP.PowerShell som følger med pakken' {
     $module = Join-Path $toolRoot '../PnP.PowerShell/3.2.0/PnP.PowerShell.psd1'
     if (-not (Test-Path -LiteralPath $module)) {

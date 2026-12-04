@@ -7,7 +7,7 @@
     Copyright         = 'MIT'
     Description       = 'Kartlegger en kundes tilpasninger av Prosjektportalen 365 før en oppgradering. Leser bare, og endrer ingenting i tenanten.'
     PowerShellVersion = '7.4'
-    FunctionsToExport = @('Read-PP365Manifest', 'Export-PP365Tenant', 'ConvertTo-PP365Model')
+    FunctionsToExport = @('Read-PP365Manifest', 'Export-PP365Tenant', 'ConvertTo-PP365Model', 'New-PP365Baseline', 'Compare-PP365Model')
     CmdletsToExport   = @()
     VariablesToExport = @()
     AliasesToExport   = @()
