@@ -37,9 +37,9 @@ function New-ValidManifest {
     }
 }
 
-Test-Case 'Modulen eksporterer bare de to kommandoene i fase 1' {
+Test-Case 'Modulen eksporterer kommandoene i fase 1–2, og bare dem' {
     $commands = @((Get-Module Kartlegging).ExportedCommands.Keys | Sort-Object)
-    Assert-Equal @('Export-PP365Tenant', 'Read-PP365Manifest') $commands 'Eksporterte kommandoer'
+    Assert-Equal @('ConvertTo-PP365Model', 'Export-PP365Tenant', 'Read-PP365Manifest') $commands 'Eksporterte kommandoer'
 }
 
 Test-Case 'Et gyldig manifest får fulle stier og standardverdier' {

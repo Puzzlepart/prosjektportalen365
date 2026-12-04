@@ -63,7 +63,7 @@ Test-Case 'Eksporten av en norsk hub har alle delene' {
     foreach ($file in 'lists.json', 'installLog.json', 'termSets.json', 'hub.xml', 'sites/prosjekt1.xml', 'rows/TemplateOptions.json') {
         Assert-True (Test-Path -LiteralPath (Join-Path $norsk.Folder $file)) "$file finnes"
     }
-    Assert-True ((Split-Path -Leaf $norsk.Folder) -match '^prod-\d{4}-\d{2}-\d{2}-\d{6}$') "Mappenavnet $(Split-Path -Leaf $norsk.Folder)"
+    Assert-True ((Split-Path -Leaf $norsk.Folder) -match '^prod-\d{4}-\d{2}-\d{2}-\d{6}(-\d+)?$') "Mappenavnet $(Split-Path -Leaf $norsk.Folder)"
 }
 
 Test-Case 'Konfigurasjonslister som mangler, gir en advarsel' {

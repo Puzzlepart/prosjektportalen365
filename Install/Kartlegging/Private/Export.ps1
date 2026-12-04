@@ -64,6 +64,10 @@ function Export-PP365Hub {
     param($Definition, $HubDefinition, [string]$ExportRoot, [string]$Part, [hashtable]$Connect)
 
     $folder = Join-Path $ExportRoot "$($HubDefinition.Id)-$(Get-Date -Format 'yyyy-MM-dd-HHmmss')"
+    # Two exports in the same second (Rows, then Structure, from a script) get their own folders.
+    $suffix = 1
+    $base = $folder
+    while (Test-Path -LiteralPath $folder) { $folder = "$base-$((++$suffix))" }
     New-Item -ItemType Directory -Path $folder -Force | Out-Null
     $script:Redactions = 0
     $pnpVersion = "$((Get-Command Connect-PnPOnline -ErrorAction SilentlyContinue).Version)"

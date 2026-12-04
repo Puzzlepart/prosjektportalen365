@@ -23,15 +23,37 @@ function Read-PP365Resx {
     param([Parameter(Mandatory)][ValidateSet('nb-NO', 'en-US')][string]$Language)
     if (-not $script:ResxCache) { $script:ResxCache = @{} }
     if (-not $script:ResxCache.ContainsKey($Language)) {
-        $xml = [xml](Get-Content -Raw -LiteralPath (Get-PP365ResxPath -Language $Language))
-        $table = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
-        foreach ($data in $xml.SelectNodes('/root/data')) {
-            $value = $data.SelectSingleNode('value')
-            $table[$data.GetAttribute('name')] = if ($value) { $value.InnerText } else { '' }
-        }
-        $script:ResxCache[$Language] = $table
+        $script:ResxCache[$Language] = ConvertFrom-PP365ResxText (Get-Content -Raw -LiteralPath (Get-PP365ResxPath -Language $Language))
     }
     $script:ResxCache[$Language]
+}
+
+# A resource file's text as a table from name to value.
+function ConvertFrom-PP365ResxText {
+    param([string]$Text)
+    $xml = [System.Xml.XmlDocument]::new()
+    $xml.LoadXml($Text.TrimStart([char]0xFEFF))
+    $table = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    foreach ($data in $xml.SelectNodes('/root/data')) {
+        $value = $data.SelectSingleNode('value')
+        $table[$data.GetAttribute('name')] = if ($value) { $value.InnerText } else { '' }
+    }
+    , $table
+}
+
+# Adds the list addresses of another version's resource file to the address table, so a list whose
+# address has changed since that version still gets its stem. Existing entries are kept.
+function Add-PP365ListUrlAliases {
+    param($Resx)
+    $table = Get-PP365ListUrlTable
+    foreach ($name in $Resx.Keys) {
+        if ($name -notmatch '^Lists_(.+)_Url$' -or -not $Resx[$name]) { continue }
+        $stem = $Matches[1]
+        $key = ConvertTo-PP365UrlKey $Resx[$name]
+        if (-not $table.Exact.ContainsKey($key)) { $table.Exact[$key] = $stem }
+        $asciiKey = ConvertTo-PP365AsciiUrlKey $Resx[$name]
+        if (-not $table.Ascii.ContainsKey($asciiKey)) { $table.Ascii[$asciiKey] = $stem }
+    }
 }
 
 function ConvertTo-PP365UrlKey {
