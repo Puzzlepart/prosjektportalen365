@@ -27,12 +27,13 @@ function Format-PP365Finding {
     $lines.Add('')
     $lines.Add("*Alvorlighet: $($script:SeverityLabels[$Finding.severity]). Regel: ``$($Finding.id)``.*")
     $lines.Add('')
-    # The consequence repeats the first items; the list below has them all.
-    $lines.Add(($Finding.consequence -replace ':\s[^:]*$', '.'))
+    $lines.Add($(if ($Finding.summary) { $Finding.summary } else { $Finding.consequence }))
     $lines.Add('')
-    foreach ($item in @($Finding.items | Select-Object -First $MaxItems)) { $lines.Add("- $(ConvertTo-PP365MarkdownText $item)") }
-    if (@($Finding.items).Count -gt $MaxItems) { $lines.Add("- … og $(@($Finding.items).Count - $MaxItems) til, se funn.json") }
-    $lines.Add('')
+    if (-not $Finding.notice) {
+        foreach ($item in @($Finding.items | Select-Object -First $MaxItems)) { $lines.Add("- $(ConvertTo-PP365MarkdownText $item)") }
+        if (@($Finding.items).Count -gt $MaxItems) { $lines.Add("- … og $(@($Finding.items).Count - $MaxItems) til, se funn.json") }
+        $lines.Add('')
+    }
     if ($Finding.fix) { $lines.Add("**Tiltak:** $($Finding.fix)"); $lines.Add('') }
     $lines
 }
@@ -108,6 +109,16 @@ function Write-PP365Report {
     }
     $lines.Add("$($sorted.Count) funn$(if ($counts.Count) { ": $($counts -join ', ')" }). Reglene som ble kontrollert uten funn, står i vedlegget.")
     $lines.Add('')
+    # A part of the export that failed means some rules could not be checked: say so first.
+    $exportErrors = @($source.exportErrors | Where-Object { $_ })
+    $notChecked = @($Findings.checked | Where-Object { $_.outcome -eq 'notChecked' })
+    if ($exportErrors.Count -gt 0 -or $notChecked.Count -gt 0) {
+        $lines.Add("**Eksporten er ikke komplett.** $(if ($notChecked.Count) { "$($notChecked.Count) regler kunne ikke kontrolleres, se «Ikke kontrollert» nederst. " })Feil i eksporten:")
+        $lines.Add('')
+        foreach ($exportError in $exportErrors) { $lines.Add("- $($exportError.part): $(ConvertTo-PP365MarkdownText $exportError.message)") }
+        if ($exportErrors.Count -eq 0) { $lines.Add('- Ingen feil er registrert, men delene under ble ikke lest.') }
+        $lines.Add('')
+    }
 
     foreach ($section in @(@('before', 'Må gjøres før oppgraderingen'), @('after', 'Må gjøres etter oppgraderingen'), @('info', 'Til opplysning'))) {
         $lines.Add("## $($section[1])")
@@ -128,9 +139,20 @@ function Write-PP365Report {
     $lines.Add('')
     foreach ($line in (Format-PP365CompareSection -Entries @($entries | Where-Object { $_.outcome -eq 'olderStandard' }) -Intro 'Standardtekster og -kolonner fra en eldre versjon. Oppgraderingen endrer dem ikke.' -MaxPerKind 10)) { $lines.Add($line) }
 
+    if ($notChecked.Count -gt 0) {
+        $lines.Add('## Ikke kontrollert')
+        $lines.Add('')
+        $lines.Add('Reglene trenger deler av eksporten som mangler. Les huben på nytt, eller kontroller for hånd.')
+        $lines.Add('')
+        foreach ($rule in $notChecked) {
+            $parts = @($rule.missing | ForEach-Object { if ($script:PartLabels.ContainsKey($_)) { $script:PartLabels[$_] } else { $_ } })
+            $lines.Add("- ``$($rule.id)``: $($rule.title) – mangler $($parts -join ' og ')")
+        }
+        $lines.Add('')
+    }
     $lines.Add('## Vedlegg: kontrollert uten funn')
     $lines.Add('')
-    $quiet = @($Findings.checked | Where-Object { $_.outcome -ne 'finding' })
+    $quiet = @($Findings.checked | Where-Object { $_.outcome -in 'none', 'error' })
     if ($quiet.Count -eq 0) { $lines.Add('Ingen.') }
     foreach ($rule in $quiet) {
         $lines.Add("- ``$($rule.id)``: $($rule.title)$(if ($rule.outcome -eq 'error') { " – **kunne ikke kontrolleres:** $(ConvertTo-PP365MarkdownText $rule.message)" })")

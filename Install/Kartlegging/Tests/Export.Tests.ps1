@@ -261,6 +261,33 @@ Test-Case 'En hub som ikke står i manifestet, stopper før pålogging' {
     Assert-Equal 0 (Get-MockCalls 'Connect-PnPOnline').Count 'Ingen pålogging'
 }
 
+Test-Case 'Når malen feiler i ett kall, hentes den én handler om gangen, og reglene som mangler en del, kontrolleres ikke' {
+    $split = Invoke-TestExport -Arrange { $global:MockPnP.FailWholeTemplate = $true; $global:MockPnP.FailHandler = 'Navigation' }
+    Assert-Equal 'partial' $split.Export.parts.structure 'Malen er delvis lest'
+    Assert-Equal @('Fields', 'ContentTypes', 'Lists', 'PageContents', 'CustomActions', 'WebSettings') @($split.Export.templateHandlers.structure) 'Handlerne som ble lest'
+    Assert-True (@($split.Export.errors.part) -contains 'structure:Navigation') 'Handleren som feilet, står i feilene'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $split.Folder 'hub.xml'))) 'Ingen hub.xml'
+    Assert-True ((Test-Path -LiteralPath (Join-Path $split.Folder 'hub-Fields.xml')) -and -not (Test-Path -LiteralPath (Join-Path $split.Folder 'hub-Navigation.xml'))) 'En fil per handler som virket'
+    Assert-True (Test-Path -LiteralPath (Join-Path $split.Folder 'sites/prosjekt1-Lists.xml')) 'Eksempelområdet på samme måte'
+
+    $model = ConvertTo-PP365Model -ExportFolder $split.Folder
+    Assert-True ($model.source.available -contains 'structure:Lists' -and $model.source.available -notcontains 'structure:Navigation') 'Modellen vet hvilke deler som finnes'
+    Assert-True $model.lists.Contains('TemplateOptions') 'Listene fra hub-Lists.xml er med'
+    Assert-True $model.sites.Contains('prosjekt1') 'Eksempelområdet er satt sammen av filene sine'
+
+    $empty = & (Get-Module Kartlegging) { New-PP365EmptyModel -Kind 'standard' }
+    $result = Invoke-PP365UpgradeRules -Context @{ Tenant = $model; From = $empty; To = $empty; FromVersion = '1.13.1'; ToVersion = '1.15.0' }
+    $navigation = $result.checked | Where-Object { $_.id -eq 'generic/hub-navigation-reset' }
+    Assert-Equal 'notChecked' $navigation.outcome 'Regelen om menyen er ikke kontrollert'
+    Assert-Equal @('structure:Navigation') @($navigation.missing) 'og sier hva som mangler'
+    $comparison = Compare-PP365Model -Tenant $model -Standard $empty
+    $report = Get-Content -Raw -LiteralPath (Write-PP365Report -Findings $result -Comparison $comparison -Tenant $model -Folder (New-TestFolder))
+    Assert-True ($report.Contains('**Eksporten er ikke komplett.**') -and $report.Contains('structure:Navigation')) 'Feilen står øverst i rapporten'
+    Assert-True ($report.Contains('## Ikke kontrollert') -and $report.Contains('mangler menyen i PnP-malen')) 'og regelen under «Ikke kontrollert»'
+    $quiet = $report.Substring($report.IndexOf('## Vedlegg: kontrollert uten funn'))
+    Assert-True (-not $quiet.Contains('generic/hub-navigation-reset')) 'ikke under «kontrollert uten funn»'
+}
+
 Test-Case 'En eksportmappe git ikke ignorerer, stopper før pålogging' {
     if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue)) { return }
     Reset-MockTenant

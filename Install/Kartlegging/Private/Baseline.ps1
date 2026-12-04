@@ -98,9 +98,10 @@ function New-PP365Baseline {
     if ($LASTEXITCODE -ne 0) { throw "Taggen $tag finnes ikke i $root. Hent taggene med git fetch --tags." }
     $commit = "$(& git -C $root rev-parse "$tag^{commit}" 2>$null)".Trim()
 
-    $folder = Export-PP365TagFiles -Repo $root -Tag $tag -Paths @('Templates/Portfolio', 'Templates/JsonTemplates', 'Templates/Taxonomy')
+    $fileLanguage = $script:ResxFileLanguages[$Language]
+    $contentFolder = "Templates/Content/Portfolio_content.$fileLanguage"
+    $folder = Export-PP365TagFiles -Repo $root -Tag $tag -Paths @('Templates/Portfolio', 'Templates/JsonTemplates', 'Templates/Taxonomy', $contentFolder)
     try {
-        $fileLanguage = $script:ResxFileLanguages[$Language]
         $resxPath = Join-Path $folder "Templates/Portfolio/Resources.$fileLanguage.resx"
         if (-not (Test-Path -LiteralPath $resxPath)) { throw "Taggen $tag har ikke Resources.$fileLanguage.resx." }
         $resx = ConvertFrom-PP365ResxText (Get-Content -Raw -LiteralPath $resxPath)
@@ -116,6 +117,21 @@ function New-PP365Baseline {
             $info = Read-PP365JsonTemplateInfo -Text (Get-Content -Raw -LiteralPath $path) -Resx $resx
             $info.type = $type
             $model.files["ProjectTemplates/$($script:ProjectTemplateNames[$Language][$type]).txt"] = $info
+        }
+
+        # The files the content template puts in the project templates and extensions libraries,
+        # such as Prosjekttillegg/Fasesider.txt in 1.10.0. The generated project templates are above.
+        $contentXml = Join-Path $folder "$contentFolder/Portfolio_content.$fileLanguage.xml"
+        if (Test-Path -LiteralPath $contentXml) {
+            foreach ($file in @(Select-PP365Nodes ([xml](Get-Content -Raw -LiteralPath $contentXml)) "//*[local-name()='File']")) {
+                $stem = Resolve-PP365ListStem -WebRelativeUrl (($file.GetAttribute('Folder') -split '/')[0])
+                if ($stem -notin 'ProjectTemplates', 'ProjectExtensions') { continue }
+                $source = $file.GetAttribute('Src')
+                $key = "$stem/$(Split-Path -Leaf $source)"
+                $path = Join-Path $folder "$contentFolder/$source"
+                if (Test-Path -LiteralPath $path) { $model.files[$key] = Read-PP365JsonTemplateInfo -Text (Get-Content -Raw -LiteralPath $path) -Resx $resx }
+                elseif (-not $model.files.Contains($key)) { $model.files[$key] = [ordered]@{ pages = @(); lists = @(); links = @(); texts = @(); nameOnly = $true } }
+            }
         }
 
         $taxonomy = Join-Path $folder 'Templates/Taxonomy/Taxonomy.xml'
@@ -180,6 +196,76 @@ function Get-PP365ResxHistory {
     finally { [Console]::OutputEncoding = $encoding }
     Write-PP365Json -InputObject $history -Path $cacheFile
     Get-Content -Raw -LiteralPath $cacheFile | ConvertFrom-Json -AsHashtable -Depth 16
+}
+
+<#
+    The rows of the configuration lists in the templates of older versions: the last patch of each
+    minor version up to -UpTo, or the -Versions given. A row on a hub that is not the standard in the
+    hub's version can be the standard of an older one, such as the data sources in the category
+    Risikooversikt from 1.0–1.7. Gives @{ lists = @{ <stem> = @{ <key> = @( @{ from; to; values } ) } } }.
+#>
+function Get-PP365RowHistory {
+    param(
+        [string]$Repo,
+        [Parameter(Mandatory)][string]$UpTo,
+        [ValidateSet('nb-NO', 'en-US')][string]$Language = 'nb-NO',
+        [string]$CacheFolder = (Get-PP365DefaultCacheFolder),
+        [string[]]$Versions
+    )
+    $upTo = [version](ConvertTo-PP365Version $UpTo)
+    $cacheFile = Join-Path $CacheFolder "rows-history-$upTo-$Language-$(Get-PP365ToolVersion).json"
+    if (-not $Versions -and (Test-Path -LiteralPath $cacheFile)) { return (Get-Content -Raw -LiteralPath $cacheFile | ConvertFrom-Json -AsHashtable -Depth 32) }
+    $root = Get-PP365SourceRepo -Repo $Repo
+    $tags = @(Get-PP365VersionTags -Repo $root | Where-Object { $_.Version -le $upTo })
+    if ($Versions) {
+        $wanted = @($Versions | ForEach-Object { [version](ConvertTo-PP365Version $_) })
+        $tags = @($tags | Where-Object { $_.Version -in $wanted })
+    }
+    else {
+        $tags = @($tags | Group-Object { "$($_.Version.Major).$($_.Version.Minor)" } | ForEach-Object { $_.Group | Sort-Object Version | Select-Object -Last 1 } | Sort-Object Version)
+    }
+    $fileLanguage = $script:ResxFileLanguages[$Language]
+    $lists = @{}
+    foreach ($tag in $tags) {
+        $folder = $null
+        try {
+            $folder = Export-PP365TagFiles -Repo $root -Tag $tag.Tag -Paths @('Templates/Portfolio')
+            $candidates = @("Templates/Portfolio/Resources.$fileLanguage.resx") + $(if ($Language -eq 'nb-NO') { @('Templates/Portfolio/no-NB.resx') } else { @() })
+            $resxPath = $candidates | ForEach-Object { Join-Path $folder $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+            # An English hub came with 1.12.0; a tag without English texts has no English rows.
+            if (-not $resxPath -and $Language -ne 'nb-NO') { continue }
+            $resx = if ($resxPath) { ConvertFrom-PP365ResxText (Get-Content -Raw -LiteralPath $resxPath) } else { $null }
+            if ($resx) { Add-PP365ListUrlAliases -Resx $resx }
+            $structure = ConvertFrom-PP365TemplateDocument -Document (Read-PP365TemplateXml -Path (Join-Path $folder 'Templates/Portfolio/Portfolio.xml') -Lenient) -Resx $resx
+        }
+        catch { continue }
+        finally { if ($folder) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue } }
+        foreach ($stem in $structure.rows.Keys) {
+            if ($stem -like 'url:*') { continue }
+            if (-not $lists.ContainsKey($stem)) { $lists[$stem] = @{} }
+            foreach ($row in @($structure.rows[$stem].items)) {
+                $values = [ordered]@{}
+                foreach ($column in $row.values.Keys) { if (-not (Test-PP365IdLookup $row.values[$column])) { $values[$column] = "$($row.values[$column])" } }
+                $key = "$($row.key)"
+                if (-not $lists[$stem].ContainsKey($key)) { $lists[$stem][$key] = [System.Collections.Generic.List[object]]::new() }
+                $entries = $lists[$stem][$key]
+                $json = ConvertTo-Json -InputObject $values -Compress
+                $last = if ($entries.Count) { $entries[$entries.Count - 1] } else { $null }
+                if ($last -and $last.json -eq $json) { $last.to = "$($tag.Version)" }
+                else { $entries.Add([ordered]@{ from = "$($tag.Version)"; to = "$($tag.Version)"; values = $values; json = $json }) }
+            }
+        }
+    }
+    $history = [ordered]@{ upTo = "$upTo"; language = $Language; versions = @($tags | ForEach-Object { "$($_.Version)" }); lists = [ordered]@{} }
+    foreach ($stem in ($lists.Keys | Sort-Object)) {
+        $history.lists[$stem] = [ordered]@{}
+        foreach ($key in ($lists[$stem].Keys | Sort-Object)) {
+            $history.lists[$stem][$key] = @($lists[$stem][$key] | ForEach-Object { [ordered]@{ from = $_.from; to = $_.to; values = $_.values } })
+        }
+    }
+    if ($Versions) { return $history }
+    Write-PP365Json -InputObject $history -Path $cacheFile
+    Get-Content -Raw -LiteralPath $cacheFile | ConvertFrom-Json -AsHashtable -Depth 32
 }
 
 # The texts of a tag from before the resource files: a column's DisplayName and Description under the

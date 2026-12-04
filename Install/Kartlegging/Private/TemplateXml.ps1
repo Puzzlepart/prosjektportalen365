@@ -9,17 +9,19 @@ $script:XIncludeNamespace = 'http://www.w3.org/2001/XInclude'
     href relative to the template folder (Objects/Lists/Idea/... also inside Objects/Lists/@.xml), so
     the template folder is tried first and the including file's folder second.
 #>
+# -Lenient leaves out an include whose file is missing: some old tags (1.7.3) include a file that is
+# not in the tag. The standard for the versions of an upgrade is read strictly.
 function Read-PP365TemplateXml {
-    param([Parameter(Mandatory)][string]$Path)
+    param([Parameter(Mandatory)][string]$Path, [switch]$Lenient)
     $full = (Resolve-Path -LiteralPath $Path).Path
     $document = [System.Xml.XmlDocument]::new()
     $document.Load($full)
-    Resolve-PP365XInclude -Document $document -Root (Split-Path -Parent $full) -Current (Split-Path -Parent $full) -Depth 0
+    Resolve-PP365XInclude -Document $document -Root (Split-Path -Parent $full) -Current (Split-Path -Parent $full) -Depth 0 -Lenient:$Lenient
     $document
 }
 
 function Resolve-PP365XInclude {
-    param([System.Xml.XmlDocument]$Document, [string]$Root, [string]$Current, [int]$Depth)
+    param([System.Xml.XmlDocument]$Document, [string]$Root, [string]$Current, [int]$Depth, [switch]$Lenient)
     if ($Depth -gt 20) { throw 'xi:include går i ring eller er dypere enn 20 nivåer.' }
     $includes = @($Document.SelectNodes("//*[local-name()='include' and namespace-uri()='$script:XIncludeNamespace']"))
     foreach ($include in $includes) {
@@ -28,10 +30,11 @@ function Resolve-PP365XInclude {
         $file = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
         # 1.15.0 includes FasesjekklisteV6.xml for the file Fasesjekklistev6.xml; Linux tells them apart.
         if (-not $file) { $file = $candidates | ForEach-Object { Find-PP365FileIgnoringCase -Path $_ } | Where-Object { $_ } | Select-Object -First 1 }
+        if (-not $file -and $Lenient) { [void]$include.ParentNode.RemoveChild($include); continue }
         if (-not $file) { throw "xi:include finner ikke $href (fra $Root)." }
         $included = [System.Xml.XmlDocument]::new()
         $included.Load((Resolve-Path -LiteralPath $file).Path)
-        Resolve-PP365XInclude -Document $included -Root $Root -Current (Split-Path -Parent $file) -Depth ($Depth + 1)
+        Resolve-PP365XInclude -Document $included -Root $Root -Current (Split-Path -Parent $file) -Depth ($Depth + 1) -Lenient:$Lenient
         $imported = $Document.ImportNode($included.DocumentElement, $true)
         [void]$include.ParentNode.ReplaceChild($imported, $include)
     }

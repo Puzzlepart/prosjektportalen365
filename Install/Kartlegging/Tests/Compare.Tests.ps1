@@ -90,6 +90,45 @@ Test-Case 'Rader: tokens og ja/nei sammenlignes likt, egne rader og eide rader s
 }
 #endregion
 
+Test-Case 'Fra første kundekjøring: lister på adressen, innholdstype, kolonner som ikke leses, flervalg, standardfiler og eldre rader' {
+    $std = New-Model 'standard' @{ version = '1.10.0' }
+    $std.lists.ChartConfiguration = [ordered]@{ url = 'Lists/Grafkonfigurasjon'; title = 'Grafkonfigurasjon' }
+    $std.files['ProjectExtensions/Fasesider.txt'] = [ordered]@{ pages = @(); lists = @(); links = @() }
+    $std.rows.TemplateOptions = [ordered]@{ identityKey = @('Title'); keyColumn = 'Title'; updateBehavior = 'Overwrite'; items = @((New-Row 'Standardmal' @{ Title = 'Standardmal'; Order = '1'; ContentTypeId = '0x0100AB' } -Position 1)) }
+    $std.rows.DataSources = [ordered]@{ identityKey = @('Title', 'GtDataSourceCategory'); keyColumn = 'Title'; updateBehavior = 'Skip'; items = @((New-Row 'Alle|Kat' @{ Title = 'Alle'; GtDataSourceCategory = 'Kat'; GtDataSourceLevel = 'Portefølje;#Overordnet/Program' } -Position 1)) }
+    $std.rows.TimelineConfiguration = [ordered]@{ identityKey = @('Title'); keyColumn = 'Title'; updateBehavior = 'Skip'; items = @((New-Row 'Fase' @{ Title = 'Fase'; GtSortOrder = '10' } -Position 1)) }
+
+    $hub = New-Model 'tenant' @{ version = '1.10.0'; url = 'https://contoso.sharepoint.com/sites/pp' }
+    $hub.listInventory['url:Lists/Grafkonfigurasjon'] = [ordered]@{ url = 'Lists/Grafkonfigurasjon'; title = 'Grafkonfigurasjon'; system = $false; itemCount = 3 }
+    $hub.listInventory['url:Delte dokumenter'] = [ordered]@{ url = 'Delte dokumenter'; title = 'Dokumenter'; templateType = 101; system = $false; itemCount = 0 }
+    $templateRow = New-Row 'Standardmal' @{ Title = 'Standardmal' } -Id 4
+    $templateRow.contentType = [ordered]@{ id = '0x0100AB00CD'; name = 'Kundens maloppsett' }
+    $hub.rows.TemplateOptions = [ordered]@{ identityKey = @('Title'); columns = [ordered]@{ Title = 'Text' }; items = @($templateRow) }
+    $hub.rows.DataSources = [ordered]@{ identityKey = @('Title', 'GtDataSourceCategory'); columns = [ordered]@{ Title = 'Text'; GtDataSourceCategory = 'Choice'; GtDataSourceLevel = 'MultiChoice' }; items = @(
+            (New-Row 'Alle|Kat' @{ Title = 'Alle'; GtDataSourceCategory = 'Kat'; GtDataSourceLevel = [string[]]@('Portefølje', 'Overordnet/Program') } -Id 1)
+            (New-Row 'Alle risikoelementer|Risikooversikt' @{ Title = 'Alle risikoelementer'; GtDataSourceCategory = 'Risikooversikt' } -Id 2)
+        )
+    }
+    $hub.rows.TimelineConfiguration = [ordered]@{ identityKey = @('Title'); columns = [ordered]@{ Title = 'Text'; GtSortOrder = 'Number' }; items = @((New-Row 'Fase' @{ Title = 'Fase'; GtSortOrder = 20 } -Id 1)) }
+    $hub.rows.ProjectExtensions = [ordered]@{ identityKey = @('FileLeafRef'); columns = [ordered]@{ FileLeafRef = 'File' }; items = @((New-Row 'Fasesider.txt' @{ FileLeafRef = 'Fasesider.txt' } -Id 1)) }
+    $rowHistory = @{ lists = @{
+            DataSources           = @{ 'Alle risikoelementer|Risikooversikt' = @(@{ from = '1.0.0'; to = '1.7.3'; values = @{ Title = 'Alle risikoelementer'; GtDataSourceCategory = 'Risikooversikt' } }) }
+            TimelineConfiguration = @{ 'Fase' = @(@{ from = '1.0.0'; to = '1.8.4'; values = @{ Title = 'Fase'; GtSortOrder = '20' } }) }
+        }
+    }
+
+    $result = Compare-PP365Model -Tenant $hub -Standard $std -RowHistory $rowHistory
+    $outcome = { param($kind, $key) "$(($result.entries | Where-Object { $_.kind -eq $kind -and $_.key -eq $key } | Select-Object -First 1).outcome)" }
+    Assert-Equal 1 $result.summary.list.standard 'En liste fra en eldre versjon er standard på adressen'
+    Assert-Equal '' (& $outcome 'list' 'ChartConfiguration') 'og står ikke som manglende'
+    Assert-Equal '' (& $outcome 'list' 'url:Delte dokumenter') 'SharePoints eget bibliotek er ikke en tilpasning'
+    Assert-Equal '' (& $outcome 'row' 'Standardmal') 'Order leses ikke, og en undertype av standardtypen er standard'
+    Assert-Equal '' (& $outcome 'row' 'Alle|Kat') 'Flervalg med ;# er det samme som en liste'
+    Assert-Equal '' (& $outcome 'row' 'Fasesider.txt') 'Standardtillegget er standard'
+    Assert-Equal 'olderStandard' (& $outcome 'row' 'Alle risikoelementer|Risikooversikt') 'En standardrad fra 1.0–1.7'
+    Assert-Equal 'olderStandard' (& $outcome 'row' 'Fase') 'En verdi fra en eldre mal'
+}
+
 #region The standard from the git tags
 $repoRoot = (& git -C $PSScriptRoot rev-parse --show-toplevel 2>$null)
 if (-not ($repoRoot -and (& git -C $repoRoot tag --list v1.10.0 v1.15.0).Count -eq 2)) {
@@ -112,6 +151,15 @@ Test-Case 'Standarden i 1.10.0 og 1.15.0 fra taggene' {
     $description = @($tagHistory.languages.'nb-NO'.SiteFields_GtGainsResponsible_Description)
     Assert-Equal 'Ansvarlig for realisering av gevinst' $description[0].value 'Historikken har teksten fra 1.0 (resx uten Resources-prefiks)'
     Assert-Equal '1.13.1' (@($tagHistory.languages.'nb-NO'.SiteFields_GtGainsResponsible_DisplayName) | Where-Object { $_.value -eq 'Gevinstansvarlig' } | Select-Object -Last 1).to 'Gevinstansvarlig var standard til 1.13.1'
+    Assert-True $from.files.Contains('ProjectExtensions/Fasesider.txt') 'Standardtillegget fra innholdsmalen i 1.10.0'
+    Assert-True ($from.files['ProjectTemplates/Standardmal.txt'].texts -contains 'Gevinstarbeid') 'Menypunktet som står rett i JSON-malen i 1.10.0'
+}
+
+Test-Case 'Radene i en eldre mal (1.7.3) fra taggen' {
+    $rows = Invoke-InModule { param($c) Get-PP365RowHistory -UpTo '1.10.0' -Versions '1.7.3' -CacheFolder $c } @($cache)
+    Assert-Equal @('1.7.3') @($rows.versions) 'Versjonen'
+    Assert-True ($rows.lists.DataSources.Contains('Alle risikoelementer|Risikooversikt')) 'Datakilden i kategorien Risikooversikt'
+    Assert-Equal 'Risikooversikt' @($rows.lists.DataSources['Alle risikoelementer|Risikooversikt'])[0].values.GtDataSourceCategory 'med verdiene'
 }
 #endregion
 

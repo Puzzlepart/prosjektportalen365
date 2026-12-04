@@ -74,6 +74,12 @@ function Invoke-PP365UpgradeRules {
         $command = Get-Command "Invoke-PP365RuleType$($rule.type)" -CommandType Function -ErrorAction SilentlyContinue
         if (-not $command) { throw "Regelen $($rule.id) bruker regeltypen $($rule.type), som ikke finnes." }
         $params = if ($rule.params) { $rule.params } else { @{} }
+        # A rule that needs a part the export lacks is not checked, and says so, rather than passing.
+        $missing = @(Get-PP365RuleRequirements -Rule $rule | Where-Object { -not (Test-PP365Available -Model $Context.Tenant -Part $_) })
+        if ($missing.Count -gt 0) {
+            $checked.Add([ordered]@{ id = $rule.id; title = $rule.title; outcome = 'notChecked'; missing = $missing })
+            continue
+        }
         $ruleContext = if ("$($rule.id)" -like 'generic/*') { $templateContext } else { $Context }
         try {
             $result = & $command -Context $ruleContext -Params $params
@@ -87,11 +93,17 @@ function Invoke-PP365UpgradeRules {
         if ($items.Count -eq 0) { continue }
         $values = [ordered]@{ count = $items.Count; items = (($items | Select-Object -First 8) -join '; ') + $(if ($items.Count -gt 8) { "; og $($items.Count - 8) til" }) }
         if ($result.values) { foreach ($key in $result.values.Keys) { $values[$key] = $result.values[$key] } }
+        # The report shows the items as a list, so its summary leaves them out of the text; a notice
+        # has its one item as the text.
+        $isNotice = $rule.type -eq 'Notice'
+        $summary = if ($isNotice) { Format-PP365RuleText $rule.consequence $values } else { Format-PP365RuleText ($rule.consequence -replace '[:\s]*\{items\}\.?', '.') $values }
         $findings.Add([ordered]@{
                 id          = $rule.id
                 title       = Format-PP365RuleText $rule.title $values
                 phase       = $rule.phase
                 severity    = $rule.severity
+                notice      = $isNotice
+                summary     = $summary
                 consequence = Format-PP365RuleText $rule.consequence $values
                 fix         = Format-PP365RuleText $rule.fix $values
                 items       = $items
@@ -105,6 +117,70 @@ function Invoke-PP365UpgradeRules {
         findings    = @($findings)
         checked     = @($checked)
     }
+}
+
+# The parts of an export each rule type reads: lists, rows, files, termSets, installLog, and
+# structure:<Handler> for the hub's PnP template.
+$script:RuleTypeRequirements = @{
+    RowsMissingUpgradeKey       = @('rows')
+    RowsReturnByKey             = @('rows')
+    StandardRowsOverwritten     = @('rows')
+    FixedLookupMismatch         = @('rows')
+    RowsRemovedFromStandard     = @('rows')
+    StandardChangesNotApplied   = @('rows')
+    RowValue                    = @('rows')
+    DuplicateRows               = @('rows')
+    MissingRow                  = @('rows')
+    CustomLinksToMissingTargets = @('files')
+    FileLinks                   = @('files')
+    StandardFilesChanged        = @('files')
+    CustomTypesUseRemovedFields = @('structure:ContentTypes')
+    StandardValueRenamed        = @('structure:Fields')
+    FieldChoices                = @('structure:Fields')
+    TermSetIdConflict           = @('termSets')
+    TermSetConflict             = @('termSets')
+    HubNavigationReset          = @('structure:Navigation', 'structure:WebSettings')
+    NavigationLink              = @('structure:Navigation')
+    PageExists                  = @('structure:PageContents')
+    PagesWithWebPart            = @('structure:PageContents')
+    ListHasContent              = @('lists')
+    ListTitle                   = @('lists')
+    InstallLogCheck             = @('installLog')
+}
+
+function Get-PP365RuleRequirements {
+    param([System.Collections.IDictionary]$Rule)
+    if ($Rule.type -eq 'Notice' -and $Rule.params -and $Rule.params.requires) {
+        switch ($Rule.params.requires.kind) {
+            'list' { return @('lists') }
+            'page' { return @('structure:PageContents') }
+            'field' { return @('structure:Fields') }
+        }
+    }
+    @($script:RuleTypeRequirements[$Rule.type] | Where-Object { $_ })
+}
+
+# A model without source.available (made by hand, or from an export before the tool recorded it)
+# counts as having every part.
+function Test-PP365Available {
+    param([System.Collections.IDictionary]$Model, [string]$Part)
+    if (-not $Model.source -or -not $Model.source.Contains('available') -or $null -eq $Model.source.available) { return $true }
+    $Part -in @($Model.source.available)
+}
+
+$script:PartLabels = @{
+    lists                    = 'listene'
+    rows                     = 'radene i konfigurasjonslistene'
+    files                    = 'prosjektmalene og tilleggene'
+    termSets                 = 'termsettene'
+    installLog               = 'installasjonsloggen'
+    'structure:Fields'       = 'kolonnene i PnP-malen'
+    'structure:ContentTypes' = 'innholdstypene i PnP-malen'
+    'structure:Lists'        = 'listene i PnP-malen'
+    'structure:Navigation'   = 'menyen i PnP-malen'
+    'structure:PageContents' = 'sidene i PnP-malen'
+    'structure:CustomActions' = 'de egendefinerte handlingene i PnP-malen'
+    'structure:WebSettings'  = 'innstillingene i PnP-malen'
 }
 
 function Copy-PP365Model {
@@ -321,8 +397,12 @@ function Invoke-PP365RuleTypeFixedLookupMismatch {
         $keyColumn = if ($toSet.keyColumn) { "$($toSet.keyColumn)" } else { 'Title' }
         $tenantRows = Get-PP365RowSet $Context.Tenant $stem
         $tenantKeys = @($tenantRows | ForEach-Object { Get-PP365RowValueText $_ $keyColumn })
+        $fromKeys = @(Get-PP365RowSet $Context.From $stem | ForEach-Object { "$($_.key)" })
         foreach ($toRow in @($toSet.items)) {
             if ((Get-PP365RowValueText $toRow $keyColumn) -in $tenantKeys) { continue }
+            # A row the earlier standard had too was written for the order rows had then; a row new in
+            # this version was written for a new hub in it.
+            $rowIsNew = "$($toRow.key)" -notin $fromKeys
             foreach ($column in $toRow.values.Keys) {
                 $value = $toRow.values[$column]
                 if (-not (Test-PP365IdLookup $value)) { continue }
@@ -332,14 +412,27 @@ function Invoke-PP365RuleTypeFixedLookupMismatch {
                     $targetRows = Get-PP365RowSet $Context.Tenant $target
                     $here = $targetRows | Where-Object { [int]$_.id -eq [int]$lookup.id } | Select-Object -First 1
                     $fresh = Get-PP365RowSet $Context.To $target | Where-Object { [int]$_.position -eq [int]$lookup.id } | Select-Object -First 1
+                    $earlier = Get-PP365RowSet $Context.From $target | Where-Object { [int]$_.position -eq [int]$lookup.id } | Select-Object -First 1
                     $hereKey = if ($here) { "$($here.key)" } else { $null }
                     $freshKey = if ($fresh) { "$($fresh.key)" } else { $null }
-                    # Certain only when the row a new hub has there is not on this hub yet (it gets
-                    # another ID when the upgrade adds it), or the ID is no row at all. Where both rows
-                    # exist, the IDs follow this hub's history, which the template may have been written for.
-                    $missingHere = $freshKey -and -not ($targetRows | Where-Object { "$($_.key)" -eq $freshKey })
-                    if ($hereKey -ne $freshKey -and ($missingHere -or -not $here)) {
-                        "$($stem): «$($toRow.key)», $column ID $($lookup.id) er $(if ($hereKey) { "«$hereKey»" } else { 'en rad som ikke finnes' }) her, men «$freshKey» på en ny hub"
+                    $earlierKey = if ($earlier) { "$($earlier.key)" } else { $null }
+                    $label = "$($stem): «$($toRow.key -replace '\|', ' / ')», $column ID $($lookup.id)"
+                    if (-not $here) {
+                        "$label peker på en rad som ikke finnes på huben (på en ny hub er det «$($freshKey -replace '\|', ' / ')»)"
+                        continue
+                    }
+                    $fromTargetKeys = @(Get-PP365RowSet $Context.From $target | ForEach-Object { "$($_.key)" })
+                    $freshIsNew = $freshKey -and $freshKey -notin $fromTargetKeys -and -not ($targetRows | Where-Object { "$($_.key)" -eq $freshKey })
+                    if ($rowIsNew -and $freshIsNew) {
+                        "$label er «$($hereKey -replace '\|', ' / ')» her. Malen mener «$($freshKey -replace '\|', ' / ')», som kommer med oppgraderingen og får en annen ID"
+                        continue
+                    }
+                    # Otherwise only a row that is neither the one a new hub has there nor the one the
+                    # earlier template had there. The part before | is compared, since an upgrade step
+                    # can move a row to another category.
+                    $first = { param($k) "$k".Split('|')[0] }
+                    if ((& $first $hereKey) -ne (& $first $freshKey) -and (& $first $hereKey) -ne (& $first $earlierKey)) {
+                        "$label er «$($hereKey -replace '\|', ' / ')» her, men «$($freshKey -replace '\|', ' / ')» på en ny hub og «$($earlierKey -replace '\|', ' / ')» i $($Context.FromVersion)"
                     }
                 }
             }
@@ -422,10 +515,21 @@ function Invoke-PP365RuleTypeStandardValueRenamed {
         $new = Get-PP365ResourceValueAt $Context.History $language $key $to
         if ($old -and $new -and $old -cne $new -and -not $renamed.ContainsKey($old.Trim())) { $renamed[$old.Trim()] = [pscustomobject]@{ Key = $key; New = $new } }
     }
+    # Texts the earlier version's project templates wrote straight into the JSON (the menu item
+    # «Gevinstarbeid» in 1.10.0), which the new version's templates do not have.
+    $newTexts = @($Context.To.files.Keys | ForEach-Object { @($Context.To.files[$_].texts) } | Where-Object { $_ })
+    foreach ($name in @($Context.From.files.Keys | Where-Object { $_ -like 'ProjectTemplates/*' -or $_ -like 'ProjectExtensions/*' })) {
+        foreach ($text in @($Context.From.files[$name].texts | Where-Object { $_ })) {
+            if ($text -notin $newTexts -and -not $renamed.ContainsKey($text)) { $renamed[$text] = [pscustomobject]@{ Key = $name; New = $null } }
+        }
+    }
     $texts = @(Get-PP365DisplayTexts -Model $Context.Tenant -Prefix 'huben: ')
     foreach ($site in $Context.Tenant.sites.Keys) { $texts += @(Get-PP365DisplayTexts -Model $Context.Tenant.sites[$site] -Prefix "$($site): ") }
     $items = foreach ($text in $texts) {
-        if ($renamed.ContainsKey($text.Text)) { "«$($text.Text)» blir «$($renamed[$text.Text].New)» ($($text.Where))" }
+        if ($renamed.ContainsKey($text.Text)) {
+            $new = $renamed[$text.Text].New
+            if ($new) { "«$($text.Text)» blir «$new» ($($text.Where))" } else { "«$($text.Text)» er ikke en standardtekst i $($Context.ToVersion) lenger ($($text.Where))" }
+        }
     }
     @{ items = @($items | Select-Object -Unique); values = @{ renamedKeys = $renamed.Count } }
 }
@@ -624,6 +728,12 @@ function Invoke-PP365RuleTypeInstallLogCheck {
     $items = @()
     if (-not (ConvertTo-PP365Version "$($newest.version)")) { $items += "Nyeste rad, «$($newest.title)», har versjonen «$($newest.version)», som ikke kan leses" }
     elseif ("$($newest.title)" -match 'UpgradeAllSitesToLatest') { $items += "Nyeste rad er fra UpgradeAllSitesToLatest ($($newest.version)), ikke fra Install.ps1" }
+    # Get-PPInstallationInfo counts only rows titled «PP365 x.y.z.<build>»; with fewer than two it
+    # takes the two newest rows of any title, which UpgradeAllSitesToLatest.ps1 then works from.
+    $native = @($log | Where-Object { "$($_.title)" -match 'PP365\s+\d+\.\d+\.\d+\.[A-Za-z0-9]+' })
+    if ($native.Count -lt 2 -and $log.Count -ge 2) {
+        $items += "Bare $($native.Count) av $($log.Count) rader har tittelen Install.ps1 skriver («PP365 x.y.z.…»). UpgradeAllSitesToLatest.ps1 regner da fra de to nyeste radene uansett tittel, så stegene for områdene i tidligere oppgraderinger har trolig ikke kjørt"
+    }
     @{ items = $items }
 }
 

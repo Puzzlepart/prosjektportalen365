@@ -1,6 +1,9 @@
 # The three-way compare: tenant (T), customer repo (R) and the standard in the tenant's version (S).
 # Outcomes: standard, olderStandard, known, unknown, drift, missing (see the plan).
 
+# Libraries every SharePoint site has, which are not customisations.
+$script:SharePointLibraries = @('shared documents', 'delte dokumenter', 'documents', 'dokumenter', 'siteassets', 'sitepages', 'style library', 'formservertemplates')
+
 # PnP tokens in a template and the tool's tokens in an export mean the same on a hub, where the site
 # collection ID is the hub ID.
 function ConvertTo-PP365NeutralTokens {
@@ -16,6 +19,8 @@ function ConvertTo-PP365CompareText {
     if ($Value -is [datetime]) { return $Value.ToUniversalTime().ToString('o') }
     if ($Value -is [string]) {
         $text = ConvertTo-PP365NeutralTokens $Value.Trim()
+        # A multi-choice value in a template is A;#B, in the export A;B.
+        if ($text.Contains(';#')) { $text = (@($text -split ';#') | Where-Object { $_ -ne '' }) -join ';' }
         if ($text -match '^(true|false)$') { return $text.ToLowerInvariant() }
         return $text
     }
@@ -127,7 +132,8 @@ function Compare-PP365Model {
         [Parameter(Mandatory)][System.Collections.IDictionary]$Tenant,
         [Parameter(Mandatory)][System.Collections.IDictionary]$Standard,
         [System.Collections.IDictionary]$Repo,
-        $History
+        $History,
+        $RowHistory
     )
     if (-not $Repo) { $Repo = New-PP365EmptyModel -Kind 'repo' }
     $index = if ($History) { Get-PP365StandardValueIndex -History $History } else { $null }
@@ -209,16 +215,26 @@ function Compare-PP365Model {
     #endregion
 
     #region Lists
+    # A list from an older version has no stem in the export (its key is gone from today's resource
+    # files) but has one in the older standard, so lists also match on their address.
     $tenantLists = if ($Tenant.Contains('listInventory') -and $Tenant.listInventory.Count -gt 0) { $Tenant.listInventory } else { $Tenant.lists }
+    $standardByUrl = @{}
+    foreach ($key in $Standard.lists.Keys) { $standardByUrl[(ConvertTo-PP365AsciiUrlKey "$($Standard.lists[$key].url)")] = $key }
+    $repoByUrl = @{}
+    foreach ($key in $Repo.lists.Keys) { $repoByUrl[(ConvertTo-PP365AsciiUrlKey "$($Repo.lists[$key].url)")] = $key }
+    $matchedStandard = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($key in $tenantLists.Keys) {
         $list = $tenantLists[$key]
-        if ($list.system) { continue }
-        if ($Standard.lists.Contains($key)) { & $add (New-PP365CompareEntry 'list' $key 'standard'); continue }
-        $outcome = if ($Repo.lists.Contains($key)) { 'known' } else { 'unknown' }
+        $urlKey = ConvertTo-PP365AsciiUrlKey "$($list.url)"
+        $standardKey = if ($Standard.lists.Contains($key)) { $key } else { $standardByUrl[$urlKey] }
+        # SharePoint marks many of PP365's hidden lists as system lists, so match before skipping them.
+        if ($standardKey) { [void]$matchedStandard.Add($standardKey); & $add (New-PP365CompareEntry 'list' $key 'standard'); continue }
+        if ($list.system -or $urlKey -in $script:SharePointLibraries) { continue }
+        $outcome = if ($Repo.lists.Contains($key) -or $repoByUrl.ContainsKey($urlKey)) { 'known' } else { 'unknown' }
         & $add (New-PP365CompareEntry 'list' $key $outcome ([ordered]@{ url = $list.url; title = $list.title; itemCount = $list.itemCount }))
     }
-    if ($tenantLists.Count -gt 0) {
-        foreach ($key in $Standard.lists.Keys) { if ($key -notlike 'url:*' -and -not $tenantLists.Contains($key)) { & $add (New-PP365CompareEntry 'list' $key 'missing') } }
+    if ($tenantLists.Count -gt 0 -and (Test-PP365Available -Model $Tenant -Part 'lists')) {
+        foreach ($key in $Standard.lists.Keys) { if ($key -notlike 'url:*' -and -not $matchedStandard.Contains($key)) { & $add (New-PP365CompareEntry 'list' $key 'missing') } }
     }
     #endregion
 
@@ -228,6 +244,7 @@ function Compare-PP365Model {
         $standardRows = if ($Standard.rows.Contains($stem)) { @($Standard.rows[$stem].items) } else { @() }
         $repoRows = if ($Repo.rows.Contains($stem)) { @($Repo.rows[$stem].items) } else { @() }
         $owned = @($Repo.ownedRows | Where-Object { $_.list -ceq $stem } | ForEach-Object { $_.keys })
+        $olderRows = if ($RowHistory -and $RowHistory.lists.Contains($stem)) { $RowHistory.lists[$stem] } else { @{} }
         foreach ($row in $tenantRows) {
             $key = "$($row.key)"
             $standardRow = $standardRows | Where-Object { "$($_.key)" -eq $key } | Select-Object -First 1
@@ -235,9 +252,16 @@ function Compare-PP365Model {
             if ($standardRow) {
                 $differs = [ordered]@{}
                 foreach ($column in $standardRow.values.Keys) {
+                    if ($column -eq 'ContentTypeId') {
+                        # The export has the content type beside the values; a child of the standard type is the standard.
+                        $expectedType = ConvertTo-PP365ContentTypeId "$($standardRow.values[$column])"
+                        $actualType = "$($row.contentType.id)"
+                        if ($actualType -and $expectedType -and -not $actualType.StartsWith($expectedType, [StringComparison]::OrdinalIgnoreCase)) { $differs[$column] = [ordered]@{ tenant = $actualType; standard = $expectedType } }
+                        continue
+                    }
                     # A lookup in the template is a row ID, which depends on the order rows came to
                     # this hub. The rule fixedLookupMismatch handles the rows an upgrade adds.
-                    if (Test-PP365IdLookup $standardRow.values[$column] -or -not (Test-PP365ColumnRead $Tenant $stem $column)) { continue }
+                    if ((Test-PP365IdLookup $standardRow.values[$column]) -or -not (Test-PP365ColumnRead $Tenant $stem $column)) { continue }
                     $expected = ConvertTo-PP365CompareText $standardRow.values[$column]
                     $actual = ConvertTo-PP365CompareText $row.values[$column]
                     # The template writes yes/no as 1/0 or TRUE/FALSE; the export has a boolean.
@@ -248,7 +272,14 @@ function Compare-PP365Model {
                     if ($expected -cne $actual) { $differs[$column] = [ordered]@{ tenant = $actual; standard = $expected } }
                 }
                 if ($differs.Count -eq 0) { & $add (New-PP365CompareEntry 'row' $key 'standard' $null $stem); continue }
-                $older = @($differs.Keys | ForEach-Object { Find-PP365OlderStandard $differs[$_].tenant $index } | Where-Object { $_ })
+                # Older standard when each changed value is a standard text from an older version, or
+                # the value the row had in an older version's template.
+                $olderEntries = @($olderRows[$key] | Where-Object { $_ })
+                $older = @($differs.Keys | Where-Object {
+                        $column = $_
+                        (Find-PP365OlderStandard $differs[$column].tenant $index) -or
+                        @($olderEntries | Where-Object { $_.values.Contains($column) -and (ConvertTo-PP365CompareText $_.values[$column]) -ceq $differs[$column].tenant }).Count -gt 0
+                    })
                 $outcome = if ($older.Count -eq $differs.Count) { 'olderStandard' }
                 elseif ($repoRow) { 'known' }
                 elseif (Test-PP365KeyMatch $key $owned) { 'known' }
@@ -257,6 +288,13 @@ function Compare-PP365Model {
                 continue
             }
             if ($repoRow -or (Test-PP365KeyMatch $key $owned)) { & $add (New-PP365CompareEntry 'row' $key 'known' ([ordered]@{ id = $row.id }) $stem); continue }
+            # A file the standard puts in the library (a project template or extension) is the standard.
+            if ($Standard.files.Contains("$stem/$key")) { & $add (New-PP365CompareEntry 'row' $key 'standard' $null $stem); continue }
+            $olderEntry = @($olderRows[$key]) | Select-Object -Last 1
+            if ($olderEntry) {
+                & $add (New-PP365CompareEntry 'row' $key 'olderStandard' ([ordered]@{ id = $row.id; removedFromStandard = $true; olderStandard = @([ordered]@{ key = $key; from = $olderEntry.from; to = $olderEntry.to }) }) $stem)
+                continue
+            }
             & $add (New-PP365CompareEntry 'row' $key 'unknown' ([ordered]@{ id = $row.id; customRow = $true }) $stem)
         }
         foreach ($standardRow in $standardRows) {

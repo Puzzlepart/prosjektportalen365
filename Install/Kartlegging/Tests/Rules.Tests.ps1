@@ -84,7 +84,7 @@ Test-Case 'F1: rader uten nøkkelverdien malen finner dem på' {
 
 Test-Case 'F2: en ny rad peker på en annen kolonne enn på en ny hub' {
     $finding = Get-Finding 'generic/fixed-lookup-mismatch'
-    Assert-True ("$($finding.items)" -match 'ID 3 er «GtKunde» her, men «GtStatusScope» på en ny hub') "Raden: $($finding.items)"
+    Assert-True ("$($finding.items)" -match 'ID 3 er «GtKunde» her. Malen mener «GtStatusScope», som kommer med oppgraderingen') "Raden: $($finding.items)"
 }
 
 Test-Case 'F3: lenker til sider og lister nye prosjekter ikke får' {
@@ -116,6 +116,47 @@ Test-Case 'Rapporten har funnene i riktig del og reglene uten funn i vedlegget' 
     Assert-True ($text.Contains('## Ukjente tilpasninger') -and $text.Contains('ProjectColumns: GtKunde')) 'De ukjente tilpasningene'
     Assert-True ($text.Contains('## Vedlegg: kontrollert uten funn') -and $text.Contains('generic/rows-return-by-key')) 'Regelen uten funn står i vedlegget'
     Assert-True (Test-Path -LiteralPath (Join-Path $folder 'funn.json')) 'funn.json'
+}
+
+Test-Case 'Fra første kundekjøring: F2 følger rekkefølgen raden ble skrevet for, og en ID som ikke finnes, står tydelig' {
+    # The earlier standard has the data source with IDs in its own order; a new hub in the new version
+    # has a row inserted before them.
+    $earlier = New-Model 'standard' @{ version = '1.10.0' }
+    $later = New-Model 'standard' @{ version = '1.15.0' }
+    $earlier.rows.ProjectContentColumns = [ordered]@{ identityKey = @('GtInternalName', 'GtDataSourceCategory'); keyColumn = 'GtInternalName'; updateBehavior = 'Skip'; items = @((New-Row 'Title|' @{ GtInternalName = 'Title' } -Position 1), (New-Row 'GtRiskActionOWSMTXT|Risiko' @{ GtInternalName = 'GtRiskActionOWSMTXT' } -Position 2)) }
+    $later.rows.ProjectContentColumns = [ordered]@{ identityKey = @('GtInternalName', 'GtDataSourceCategory'); keyColumn = 'GtInternalName'; updateBehavior = 'Skip'; items = @((New-Row 'Title|' @{ GtInternalName = 'Title' } -Position 1), (New-Row 'GtRiskAction|Risiko' @{ GtInternalName = 'GtRiskAction' } -Position 2), (New-Row 'GtRiskActionOWSMTXT|Risiko' @{ GtInternalName = 'GtRiskActionOWSMTXT' } -Position 3)) }
+    $source = @{ Title = 'Alle risikoelementer'; GtDataSourceCategory = 'Risiko'; GtDataSourceId = 'r1'; GtProjectContentColumns = @([ordered]@{ list = 'ProjectContentColumns'; id = 2 }) }
+    $earlier.rows.DataSources = [ordered]@{ identityKey = @('Title', 'GtDataSourceCategory'); keyColumn = 'Title'; updateBehavior = 'Skip'; items = @((New-Row 'Alle risikoelementer|Risiko' $source -Position 1)) }
+    $later.rows.DataSources = [ordered]@{ identityKey = @('Title', 'GtDataSourceCategory'); keyColumn = 'GtDataSourceId'; updateBehavior = 'Skip'; items = @(
+            (New-Row 'Alle risikoelementer|Risiko' $source -Position 1)
+            (New-Row 'Ny kilde|Risiko' @{ Title = 'Ny kilde'; GtDataSourceCategory = 'Risiko'; GtDataSourceId = 'r2'; GtProjectContentColumns = @([ordered]@{ list = 'ProjectContentColumns'; id = 9 }) } -Position 2)
+        )
+    }
+    $site = New-Model 'tenant' @{ version = '1.10.0'; language = 'nb-NO' }
+    $site.rows.ProjectContentColumns = [ordered]@{ identityKey = @('GtInternalName', 'GtDataSourceCategory'); items = @((New-Row 'Title|' @{ GtInternalName = 'Title' } -Id 1), (New-Row 'GtRiskActionOWSMTXT|Risiko' @{ GtInternalName = 'GtRiskActionOWSMTXT' } -Id 2)) }
+    # The data source is there without its ID, so the upgrade adds it again (F1), with the IDs from 1.10.0.
+    $site.rows.DataSources = [ordered]@{ identityKey = @('Title', 'GtDataSourceCategory'); items = @((New-Row 'Alle risikoelementer|Risiko' @{ Title = 'Alle risikoelementer'; GtDataSourceCategory = 'Risiko' } -Id 1)) }
+    $site.installLog = @([ordered]@{ title = 'PP365 1.10.0.abc'; version = '1.10.0' }, [ordered]@{ title = ''; version = '1.9.1' }, [ordered]@{ title = ''; version = '1.8.4' })
+    $site.source.kind = 'tenant'
+    $site.sites.prosjekt = Invoke-InModule { New-PP365EmptyModel -Kind 'site' }
+    $site.sites.prosjekt.navigation.quickLaunch = @([ordered]@{ title = 'Gevinstarbeid'; url = 'SitePages/Gevinstoversikt.aspx'; children = @() })
+    $earlier.files['ProjectTemplates/Standardmal.txt'] = [ordered]@{ pages = @(); lists = @(); links = @(); texts = @('Gevinstarbeid', 'Hjem') }
+    $later.files['ProjectTemplates/Standardmal.txt'] = [ordered]@{ pages = @(); lists = @(); links = @(); texts = @('Nyttearbeid', 'Hjem') }
+
+    $run = Invoke-PP365UpgradeRules -Context @{ Tenant = $site; From = $earlier; To = $later; FromVersion = '1.10.0'; ToVersion = '1.15.0'; History = $history }
+    $lookups = @(($run.findings | Where-Object { $_.id -eq 'generic/fixed-lookup-mismatch' }).items)
+    Assert-True (-not ($lookups -match 'Alle risikoelementer')) "En rad skrevet for rekkefølgen i 1.10.0 er riktig på huben: $($lookups -join ' | ')"
+    Assert-True ([bool]($lookups -match 'Ny kilde.*ID 9 peker på en rad som ikke finnes på huben')) "En ID som ikke finnes: $($lookups -join ' | ')"
+    $renamed = @(($run.findings | Where-Object { $_.id -eq 'generic/standard-value-renamed' }).items)
+    Assert-True ([bool]($renamed -match '«Gevinstarbeid» er ikke en standardtekst i 1.15.0 lenger \(prosjekt: menypunktet Gevinstarbeid\)')) "Teksten fra JSON-malen: $($renamed -join ' | ')"
+    $log = @(($run.findings | Where-Object { $_.id -eq 'generic/install-log' }).items)
+    Assert-True ([bool]($log -match 'Bare 1 av 3 rader har tittelen Install.ps1 skriver')) "Installasjonsloggen: $($log -join ' | ')"
+
+    $report = Get-Content -Raw -LiteralPath (Write-PP365Report -Findings $run -Comparison (Compare-PP365Model -Tenant $site -Standard $earlier) -Tenant $site -Folder (New-TestFolder))
+    Assert-True (-not ($report -match ';\s*[A-Za-z_]+\.\s*$' -or $report.Contains('; ProjectColumnConfiguration.'))) 'Ingen avkuttet rest etter oppsummeringen'
+    $notice = $report.Substring($report.IndexOf('### Kjør UpgradeAllSitesToLatest.ps1'))
+    $notice = $notice.Substring(0, $notice.IndexOf('**Tiltak:**'))
+    Assert-True ($notice.Contains('UpgradeAllSitesToLatest.ps1 tar stegene') -and -not ($notice -match '(?m)^- ')) 'En melding står som tekst, ikke som eneste punkt'
 }
 #endregion
 

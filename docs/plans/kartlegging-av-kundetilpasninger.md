@@ -594,3 +594,28 @@ Gjenstår:
   NoScript og gruppene.
 - F2 melder bare når målet ikke finnes på huben ennå, eller ID-en ikke er en rad. Der begge radene
   finnes, kan ikke verktøyet vite hva malen mente.
+
+**4. desember 2026: første kjøring hos en kunde (1.10.0 → 1.15.0, PnP.PowerShell 3.3.0).** Rapporten
+ble kontrollert for hånd mot eksporten. Seks funn stemte: datakilder uten ID, grafkonfigurasjonen,
+valgene for interessentgruppe, bruksstatistikken, fargene for muligheter og nye rader ved siden av
+gamle. Elleve feil er rettet (verktøyversjon 0.2.0, som også bygger standarden på nytt):
+
+- PnP-malen for huben feilet i ett kall med «Sequence contains no matching element». Nå hentes den én
+  handler om gangen når det skjer (`hub-<Handler>.xml`), og `export.json` sier hvilke som feilet.
+- En regel som trenger en del eksporten mangler, står under «Ikke kontrollert», ikke «kontrollert uten
+  funn», og feilene fra eksporten står øverst i rapporten.
+- Sammenligningen: lister fra en eldre versjon matcher på adressen, og SharePoints egne biblioteker
+  telles ikke. `ContentTypeId` sammenlignes med radens innholdstype, og en undertype godtas. `Order`
+  og andre kolonner eksporten ikke leser, sammenlignes ikke (en manglende parentes gjorde at
+  kontrollen aldri kjørte). Flervalg med `;#` er likt en liste. Filene innholdsmalen legger i
+  bibliotekene (som `Fasesider.txt`), er standard. Rader og verdier fra eldre maler er eldre standard:
+  historikken leser malen ved siste patch i hver mindre versjon (`Get-PP365RowHistory`).
+- F2 bruker plassen i fraversjonens mal når raden fantes der før, og tilversjonens når både raden og
+  målet er nye. En ID som ikke finnes, står som «peker på en rad som ikke finnes».
+- Oppsummeringen i et funn gjentar ikke punktene, og en melding står som tekst.
+- F7 finner tekster som står rett i JSON-malene («Gevinstarbeid» i 1.10.0).
+- Installasjonsloggen: færre enn to rader med tittelen fra `Install.ps1` betyr at
+  `UpgradeAllSitesToLatest.ps1` regner fra rader uansett tittel.
+
+Mot testhuben ga rettingene 217 rader som standard (fra 164), 77 som eldre standard (fra 2) og 101
+ukjente (fra 229). Hvilken handler som feilet hos kunden, er ikke funnet ennå.

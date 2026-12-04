@@ -82,6 +82,7 @@ function Export-PP365Hub {
         tool             = [ordered]@{ module = (Get-PP365ToolVersion); pnp = $pnpVersion; powershell = "$($PSVersionTable.PSVersion)" }
         parts            = [ordered]@{}
         sites            = [System.Collections.Generic.List[object]]::new()
+        templateHandlers = [ordered]@{}
         redactions       = 0
         errors           = [System.Collections.Generic.List[object]]::new()
         warnings         = [System.Collections.Generic.List[string]]::new()
@@ -167,19 +168,21 @@ function Export-PP365Hub {
     }
 
     if ($connected -and $Part -in 'All', 'Structure') {
-        Invoke-PP365Part -PartKey 'structure' -PartLabel 'PnP-malen for huben (tar noen minutter)' -PartState $state -PartAction {
-            Save-PP365SiteTemplate -WebServerRelativeUrl $context.SiteServerRelativeUrl -Path (Join-Path $folder 'hub.xml')
-        } | Out-Null
+        $read = Invoke-PP365Part -PartKey 'structure' -PartLabel 'PnP-malen for huben (tar noen minutter)' -PartState $state -PartAction {
+            Add-PP365TemplateResult -State $state -Key 'structure' -Result (Save-PP365SiteTemplate -WebServerRelativeUrl $context.SiteServerRelativeUrl -Path (Join-Path $folder 'hub.xml'))
+        }
+        if ($read -and $state.templateHandlers.structure.Count -lt $script:TemplateHandlers.Count) { $state.parts.structure = 'partial' }
 
         foreach ($siteUrl in $HubDefinition.SampleSites) {
             $siteName = ([System.Uri]$siteUrl).AbsolutePath.TrimEnd('/').Split('/')[-1]
-            Invoke-PP365Part -PartKey "site:$siteName" -PartLabel "PnP-malen for $siteName" -PartState $state -PartAction {
+            $read = Invoke-PP365Part -PartKey "site:$siteName" -PartLabel "PnP-malen for $siteName" -PartState $state -PartAction {
                 Connect-PnPOnline -Url $siteUrl @Connect
                 $siteWeb = Get-PnPWeb -Includes Language, ServerRelativeUrl, Url, Title
                 $relative = "$($siteWeb.ServerRelativeUrl)".TrimEnd('/')
-                Save-PP365SiteTemplate -WebServerRelativeUrl $relative -Path (Join-Path $folder "sites/$siteName.xml")
                 $state.sites.Add([ordered]@{ name = $siteName; url = $siteUrl; webLanguage = $script:WebLanguages[[int]$siteWeb.Language] })
-            } | Out-Null
+                Add-PP365TemplateResult -State $state -Key "site:$siteName" -Result (Save-PP365SiteTemplate -WebServerRelativeUrl $relative -Path (Join-Path $folder "sites/$siteName.xml"))
+            }
+            if ($read -and $state.templateHandlers["site:$siteName"].Count -lt $script:TemplateHandlers.Count) { $state.parts["site:$siteName"] = 'partial' }
         }
     }
 
@@ -300,14 +303,56 @@ function Read-PP365TermSets {
 # items), pages, navigation, custom actions and settings. Groups and members are not included, but
 # the role assignments of lists with unique permissions name users, so people in the file are
 # replaced before anything else reads it.
+#
+# One call with every handler can fail as a whole (a customer hub gave «Sequence contains no matching
+# element» with PnP.PowerShell 3.3.0). The template is then taken one handler at a time, to
+# <name>-<Handler>.xml, so one handler that fails does not take the rest. Gives back the handlers
+# read and the ones that failed, with the error.
 function Save-PP365SiteTemplate {
     param([string]$WebServerRelativeUrl, [string]$Path)
     $directory = Split-Path -Parent $Path
     if (-not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory -Force | Out-Null }
     $lists = @(Read-PP365Lists -WebServerRelativeUrl $WebServerRelativeUrl | Where-Object { -not $_.system -and $_.url -notmatch $script:TemplateSkippedUrls } | ForEach-Object { $_.id })
-    Get-PnPSiteTemplate -Out $Path -Handlers $script:TemplateHandlers -IncludeHiddenLists -IncludeAllPages -ListsToExtract $lists -Force | Out-Null
     $before = $script:Redactions
-    $text = Protect-PP365Identities (Get-Content -Raw -LiteralPath $Path)
-    Set-Content -LiteralPath $Path -Value $text -Encoding utf8NoBOM -NoNewline
-    "$($lists.Count) lister, $($script:Redactions - $before) personer byttet ut"
+    $failed = [ordered]@{}
+    try {
+        Get-PnPSiteTemplate -Out $Path -Handlers $script:TemplateHandlers -IncludeHiddenLists -IncludeAllPages -ListsToExtract $lists -Force | Out-Null
+        Protect-PP365TemplateFile -Path $Path
+        $handlers = @($script:TemplateHandlers)
+    }
+    catch {
+        $whole = $_.Exception.Message
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        $handlers = foreach ($handler in $script:TemplateHandlers) {
+            $handlerPath = Join-Path $directory "$([System.IO.Path]::GetFileNameWithoutExtension($Path))-$handler.xml"
+            try {
+                Get-PnPSiteTemplate -Out $handlerPath -Handlers $handler -IncludeHiddenLists -IncludeAllPages -ListsToExtract $lists -Force | Out-Null
+                Protect-PP365TemplateFile -Path $handlerPath
+                $handler
+            }
+            catch { $failed[$handler] = $_.Exception.Message }
+        }
+        $handlers = @($handlers)
+        if ($handlers.Count -eq 0) { throw "Alle handlerne feilet. Med alle i ett kall: $whole" }
+    }
+    [pscustomobject]@{
+        Handlers = $handlers
+        Failed   = $failed
+        Note     = "$($lists.Count) lister, $($script:Redactions - $before) personer byttet ut$(if ($failed.Count) { ", feilet: $($failed.Keys -join ', ')" })"
+    }
+}
+
+function Protect-PP365TemplateFile {
+    param([string]$Path)
+    Set-Content -LiteralPath $Path -Value (Protect-PP365Identities (Get-Content -Raw -LiteralPath $Path)) -Encoding utf8NoBOM -NoNewline
+}
+
+# Records the handlers a template export read and the ones that failed, in export.json.
+function Add-PP365TemplateResult {
+    param([System.Collections.IDictionary]$State, [string]$Key, $Result)
+    $State.templateHandlers[$Key] = @($Result.Handlers)
+    foreach ($handler in $Result.Failed.Keys) {
+        $State.errors.Add([ordered]@{ part = "$($Key):$handler"; message = $Result.Failed[$handler] })
+    }
+    $Result.Note
 }

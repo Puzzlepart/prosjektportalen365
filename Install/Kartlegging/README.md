@@ -95,7 +95,10 @@ Hver hub får en mappe `<hub>-<tidspunkt>/` i eksportmappen:
 | `termSets.json` | Termgrupper og termsett med navn og ID |
 | `hub.xml`, `sites/<område>.xml` | PnP-malen for huben og eksempelområdene |
 
-En del som feiler, stopper ikke resten. Les `errors` og `warnings` i `export.json`.
+En del som feiler, stopper ikke resten. Les `errors` og `warnings` i `export.json`. Feiler PnP-malen i
+ett kall, hentes den én handler om gangen, til `hub-<Handler>.xml`, og `templateHandlers` i
+`export.json` sier hvilke som ble lest. Regler som trenger en del som mangler, står under «Ikke
+kontrollert» i rapporten.
 
 ### Det som ikke leses
 

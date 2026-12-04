@@ -90,9 +90,12 @@ function Start-PP365Kartlegging {
     $toStandard = New-PP365Baseline -Version $to -Language $language -Repo $Repo -CacheFolder $CacheFolder
     $history = Get-PP365ResxHistory -Repo $Repo -UpTo $to -CacheFolder $CacheFolder
     Write-Host 'ok' -ForegroundColor Green
+    Write-Host "Radene i eldre maler, til $from (første gang et minutt) ... " -NoNewline
+    $rowHistory = Get-PP365RowHistory -Repo $Repo -UpTo $from -Language $language -CacheFolder $CacheFolder
+    Write-Host 'ok' -ForegroundColor Green
 
     Write-Host 'Sammenligning og regler ... ' -NoNewline
-    $comparison = Compare-PP365Model -Tenant $tenant -Standard $fromStandard -Repo $repoModel -History $history
+    $comparison = Compare-PP365Model -Tenant $tenant -Standard $fromStandard -Repo $repoModel -History $history -RowHistory $rowHistory
     $findings = Invoke-PP365UpgradeRules -Context @{
         Tenant = $tenant; Repo = $repoModel; From = $fromStandard; To = $toStandard
         FromVersion = $from; ToVersion = $to; History = $history; Comparison = $comparison

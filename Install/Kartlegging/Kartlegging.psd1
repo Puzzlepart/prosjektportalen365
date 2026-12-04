@@ -1,6 +1,6 @@
 @{
     RootModule        = 'Kartlegging.psm1'
-    ModuleVersion     = '0.1.0'
+    ModuleVersion     = '0.2.0'
     GUID              = 'b7c0f1da-6695-45a7-a2ee-9f8d2c23e484'
     Author            = 'Prosjektportalen-teamet'
     CompanyName       = 'Puzzlepart'

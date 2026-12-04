@@ -12,6 +12,9 @@ function global:Reset-MockTenant {
         Current        = $null
         Calls          = [System.Collections.Generic.List[object]]::new()
         FailTermStore  = $false
+        # A template call with every handler fails as a whole, and one handler fails on its own.
+        FailWholeTemplate = $false
+        FailHandler    = $null
     }
 }
 
@@ -403,6 +406,8 @@ function global:Get-PnPSiteTemplate {
     param([string]$Out, [string[]]$Handlers, [switch]$IncludeHiddenLists, [switch]$IncludeAllPages, [string[]]$ListsToExtract, [switch]$Force)
     $site = Get-MockCurrentSite
     Add-MockCall 'Get-PnPSiteTemplate' @{ Out = $Out; Handlers = $Handlers; IncludeHiddenLists = [bool]$IncludeHiddenLists; IncludeAllPages = [bool]$IncludeAllPages; ListsToExtract = $ListsToExtract; Force = [bool]$Force }
+    if ($global:MockPnP.FailWholeTemplate -and @($Handlers).Count -gt 1) { throw 'Sequence contains no matching element' }
+    if ($global:MockPnP.FailHandler -and @($Handlers) -contains $global:MockPnP.FailHandler) { throw "The $($global:MockPnP.FailHandler) handler failed." }
     # As the real export: a list with unique permissions names groups and users, and page text can
     # have an address. A file name with @ is not an address.
     Set-Content -LiteralPath $Out -Encoding utf8NoBOM -Value @"
