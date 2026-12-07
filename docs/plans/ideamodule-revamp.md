@@ -1,9 +1,11 @@
 # Idea module revamp: one idea list, the whole flow in the module, a start page and scoring
 
-Status: proposed and decided 2026-12-07. The user stated the requirements R1 to R6 and confirmed
-the decisions D1 to D21 that day, D14 to D21 in a round on the open points. P1 to P17 are the
+Status: proposed and decided 2026-12-07. The user stated the requirements R1 to R7 and confirmed
+the decisions D1 to D21 that day, D14 to D21 in a round on the open points. R7 (one list
+foundation for every list) came last and changes D14 for the dynamic list. P1 to P22 are the
 design proposed on top of them and are not confirmed, except P2 and P9, which became D17 and D16.
-One point is open (O9), and one has to be tried on the test tenant (V1). Nothing is built yet.
+Two points are open (O9, O10), and one has to be tried on the test tenant (V1). Nothing is built
+yet.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow is removed in the version after 1.16 (D8).
 
@@ -18,8 +20,10 @@ This plan does five things:
 - moves registration, recommendation, decision, project data and scoring into the module (R3, R5);
 - gives the module a start page with the choices that fit the user (R4), an overview that reads
   the list directly, an idea page with a scoring section, and a settings view (R1);
-- moves the generic parts of the dynamic list web part to the shared library, so both build on
-  them (R6);
+- gives every list in the solutions one foundation in the shared library: one table, one list
+  shell, one set of search, filter, sort, group and export helpers, and one form for creating and
+  editing (R6, R7). The dynamic list, the portfolio overview, the aggregated overview and the idea
+  module build on it;
 - gives existing installations a script that moves their ideas when the customer is ready (D2).
 
 No new SharePoint field is added. The work adds one content type and one list.
@@ -37,7 +41,6 @@ Non-goals:
 - editing the priority limits or names in the settings (D11, D13);
 - recording who scored and when, beyond SharePoint's version history;
 - creating a further idea list from the module or by script (D6);
-- merging the dynamic list's own table with another table (a separate task, see D14);
 - moving ideas automatically during an upgrade (D2);
 - new SharePoint fields.
 
@@ -159,6 +162,70 @@ importing the dynamic list as it is would be possible. It does not fit: it knows
 its own toolbar, locks a row click to its own item view, and expects the project base web part to
 have configured its data adapter.
 
+### List components across the solutions (review 2026-12-07)
+
+Three tables, twelve call sites:
+
+| Table | Where | Lines (no tests) | Has | Used by |
+|---|---|---|---|---|
+| `ListGrid` | PortfolioWebParts `components/List/ListGrid` | 890 | Groups with collapse, multiselect, column resize and fit, header menu, pinned header, compact, loading, one tab stop with arrow keys; sorting is the consumer's | The portfolio `List` (below) and the program administration's project list |
+| `DataGridList` | shared-library | 396, and `createDataGridColumns` 71 | Its own sorting, single and multi selection by row id, locked rows, row double click, sizes, empty content, fit to container | Nine: the project list's list mode, the two screens of the document template dialog, two sections of the project setup dialog, two sections of the status report, the timeline list, `DialogColumn` |
+| `ListView` | ProjectWebParts `DynamicList/views/ListView` | 350, and `useColumns` 85 | Multiselect by index, sorting, column resize with a keyboard menu, a link in the first column, announcements | The dynamic list |
+
+The list shell (title, search box, toolbar, filter panel, the grid and its states):
+
+- PortfolioWebParts `components/List` (`List.tsx`, `useList.ts`, `ListHeader`): used by
+  `PortfolioOverview` and `PortfolioAggregation`, and through them by the web parts
+  portfolioOverview, portfolioAggregation, ideaModule, programAggregation and
+  programProjectOverview.
+- The dynamic list builds its own (`DynamicList.tsx` 278 lines, `useToolbarItems.tsx` 791).
+- The timeline list in ProjectWebParts builds its own (`TimelineList`, 345 lines) on
+  `DataGridList`, the shared `Toolbar` and `CustomEditPanel`.
+
+ProgramWebParts reaches into PortfolioWebParts for this by deep import:
+`lib/components/List/ListGrid`, `List/types`, `List/sortItems`, `PortfolioAggregation` and
+`PortfolioOverview`.
+
+Cells: the shared `ItemColumn` registry with `useOnRenderItemColumn`; a second
+`useOnRenderItemColumn` in the portfolio `List` (79 lines) with the portfolio's own cells (status
+report, title, project information, hub, configuration); the dynamic list's `useColumns`; and
+`createDataGridColumns` for `DataGridList`.
+
+Search, filter, sort and group: `PortfolioOverview/hooks/useFilteredData.ts`,
+`PortfolioAggregation` (`createGroups.ts`, `usePortfolioAggregationFilteredItems.ts`,
+`search.ts`), the dynamic list (`useFilteredData.ts`, `data/generateFilters.ts`) and the portfolio
+`List/sortItems.ts`. Excel export: three hooks over the one shared service (51, 86 and 70 lines).
+
+`PortfolioOverview` (3 263 lines) and `PortfolioAggregation` (2 771) hold parallel copies of the
+same parts. Counting distinct lines the two files have in common:
+
+| Part | Overview | Aggregation | In common |
+|---|---|---|---|
+| `ColumnContextMenu/useColumnContextMenu.ts` | 175 | 166 | 92 |
+| `ColumnContextMenu/ColumnContextMenu.tsx` | 42 | 43 | 39 |
+| `ColumnFormPanel/useColumnFormPanel.ts` | 275 | 194 | 106 |
+| `ColumnFormPanel/useEditableColumn.ts` | 87 | 80 | 48 |
+| `ColumnFormPanel/ColumnFormPanelFooter` | 84 | 76 | 48 |
+| `ViewFormPanel/useViewFormPanel.ts` | 145 | 114 | 44 |
+| `ViewFormPanel/ViewFormPanelFooter` | 37 | 37 | 30 |
+| Folder totals: column menu, column panel, view panel | 1 350 | 1 119 | |
+
+Forms for creating and editing:
+
+- `CustomEditPanel` in the shared library (1 593 lines) renders any list item's fields. Four
+  consumers: the dynamic list, the project information's edit panel, the status report's edit
+  panel and the project timeline.
+- Built by hand on `BasePanel` and `FieldContainer`: the column panel and the view panel, twice
+  each (above), `EditViewColumnsPanel` (one copy, 187 lines) and `NewRiskActionPanel`.
+- SharePoint's own form is still opened for the idea's project data
+  (`ideaProjectData/index.tsx`).
+
+Regression nets: the e2e flows `column-header-menu`, `edit-view-columns-drag`,
+`edit-view-columns-header`, `list-columns`, `list-layout`, `portfolio-overview-column`,
+`portfolio-overview-title-button`, `program-administration`, `document-template-copy` and
+`status-report`, the smoke specs `timeline-list`, `document-template-dialog`, `portfolio`,
+`program` and `project`, and the axe baseline.
+
 ### Tests today
 
 `.development-guide/spfx/testoversikt.md`: the module has Jest only (2 files, 4 tests), the three
@@ -185,6 +252,11 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   visible in the list.
 - **R6.** The dynamic list's list experience and item view are generalized so they can be reused,
   with what fits moved to the shared library.
+- **R7.** As much as possible is reused. The dynamic list, the portfolio overview, the aggregated
+  overview and whatever else shows a list use the same base table grid, with grouping and the
+  rest, so the list experience is consistent and unnecessary code can go. The same holds for the
+  form for creating and editing. What else can be shared is to be mapped. The dynamic list web
+  part is affected and is part of this plan.
 
 ### Confirmed by the user on 2026-12-07
 
@@ -213,8 +285,9 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 
 ### Confirmed by the user on 2026-12-07, the round on the open points
 
-- **D14. The overview builds on `ListGrid`, moved to the shared library** (was O1). The dynamic
-  list keeps its own `ListView`.
+- **D14. The overview builds on `ListGrid`, moved to the shared library** (was O1). As asked,
+  the dynamic list kept its own `ListView`; R7 changed that the same day, and the dynamic list
+  moves to `ListGrid` too.
 - **D15. The start page is each user's choice** (was O2): the user chooses to open straight in
   the overview, and the choice is remembered in the browser, per device. It is not a setting per
   process.
@@ -276,7 +349,27 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   cannot delete, and the built-in contribute level allows it. The template creates a second
   level (view, add and edit; no delete) for members and visitors on the idea list. Depends on V1.
 
+- **P18. One list foundation in the shared library, in layers** (R7; see One list foundation):
+  the table, the list shell, the list helpers, the cells, and the item form and view. A consumer
+  takes the layers it needs.
+- **P19. `ListGrid` is the one table, and keeps its name.** It gains what `DataGridList` and
+  `ListView` have and it lacks. `ListView` is deleted. `DataGridList` first becomes a thin
+  adapter that renders `ListGrid` with its present props, so its nine call sites keep working
+  untouched, and is deleted when they have moved.
+- **P20. The timeline list becomes the list shell** with the item panel hook, as the dynamic list
+  does.
+- **P21. One column menu, one column panel and one view panel** for the portfolio overview and
+  the aggregated overview, in PortfolioWebParts, each taking the configuration list it works on.
+- **P22. The portfolio's own cells stay in PortfolioWebParts** and are registered in the shared
+  registry; the second `useOnRenderItemColumn` goes.
+
 ### Open, and to be tried
+
+- **O10. The order (R7).** Recommended: the core of the foundation first (slices 1, 2 and 12: the
+  table, the helpers, the shell, with the dynamic list as its first consumer and proof), then the
+  idea module, then the rest (13 and 14) as far as 1.16 allows. The alternatives are the whole
+  foundation before the idea module, or the idea module first and the rest of the foundation as
+  a plan of its own.
 
 - **O9. The version number after 1.16** that removes the old flow (D8). O1 to O8 are settled as
   D14 to D21.
@@ -430,6 +523,49 @@ behaving as before:
 The generic strings move from `ProjectWebPartsStrings` (99 `DynamicList` keys, about 28 of them
 for documents and custom actions) to the shared library's three loc files.
 
+### One list foundation (R7)
+
+Everything in `shared-library`, in layers. A consumer takes the layers it needs.
+
+| Layer | What | From |
+|---|---|---|
+| Table | `ListGrid`: rows, columns from `IListColumn`, groups, selection, column sizes, sort indicator, keyboard, names for screen readers | PortfolioWebParts `List/ListGrid` |
+| Shell | `List`: title, search box, toolbar, filter panel, the table, and its loading, error and empty states | PortfolioWebParts `List`, `ListHeader` |
+| Helpers | Search, filters, sort, groups, selection, announcements, Excel export | `sortItems`, `createGroups`, `generateFilters`, `filterListItems`, the three export hooks |
+| Cells | One registry and one `useOnRenderItemColumn`; a solution registers its own cells | shared `ItemColumn`; P22 |
+| Item | `CustomEditPanel` for new and edit, the item view for reading, and a hook for new, edit and delete | shared `CustomEditPanel`; the dynamic list |
+| Data | The list read (`fetchListData`) for lists; the search-based overviews keep their adapters and feed the same model | the dynamic list |
+
+What `ListGrid` gains (P19): single selection, selection by row id, locked rows, sorting of its
+own when the consumer does not sort, empty content, row double click, sizes, the quiet selection
+style, a focus mode per cell, and typed items.
+
+Who moves:
+
+| Consumer | Today | After |
+|---|---|---|
+| Portfolio overview, aggregated overview, and the program web parts on them | `List` and `ListGrid` in PortfolioWebParts | The shared shell and table; one column menu, column panel and view panel (P21) |
+| Program administration's project list | `ListGrid` by deep import | The shared table |
+| Idea module's overview | `PortfolioAggregation` on search | The shared shell on the list read |
+| Dynamic list | Its own `ListView`, toolbar and filter state | The shared shell, table, helpers and item hook; the document library view, upload, project folder, custom actions and property pane stay |
+| Timeline list | `DataGridList`, its own toolbar, `CustomEditPanel` | The shared shell and item hook (P20) |
+| Project list's list mode, the status report's two tables, `DialogColumn` | `DataGridList` | The shared table |
+| The document template dialog's two screens, the project setup dialog's two sections | `DataGridList` as a picker | The shared table, last: they need single selection, locked rows and row double click |
+
+What can go, counted today without tests: `DataGridList` and `createDataGridColumns` (about 425;
+`fitColumnWidths` stays, the table uses it),
+`ListView` and the dynamic list's `useColumns` (435), the portfolio's second
+`useOnRenderItemColumn` (79), `IdeaField` (224), two of the three export hooks (about 120), and
+one of each parallel pair in the two overviews (about 1 100). About 2 400 lines, as a rough sum;
+more moves than disappears.
+
+What does not fit the generic form: the column panel edits a configuration row through its own
+controls (the data type picker with its options, the search property picker), so the two copies
+are merged with each other (P21), not replaced by `CustomEditPanel`. The view panel is plain
+fields with rules of its own (personal view, default view); slice 14 merges the two copies and
+looks at whether the generic form can carry it. `NewRiskActionPanel` creates Planner tasks and
+stays as it is.
+
 ### Templates, install and upgrade
 
 | | Fresh installation | Upgrade |
@@ -494,21 +630,24 @@ page change together, and the receiving side deploys first.
 
 Efforts are rough estimates.
 
-1. **Building blocks to the shared library.**
+1. **Helpers and item building blocks to the shared library.**
    - Depends on: nothing.
-   - Files: `shared-library/src` (new list data, filter, item view and hook modules with tests),
-     `ProjectWebParts/src/components/DynamicList` (imports them), the loc files of both.
-   - Done when: the dynamic list behaves as before (its 33 Jest tests, the e2e spec and the axe
-     baseline are green; writing and custom actions tried by hand), the moved code has unit tests,
-     and no coverage floor is lowered.
-   - Effort: M (3 days).
-2. **`ListGrid` to the shared library (D14).**
+   - Files: `shared-library/src` (the list read, search, filter, sort, group and export helpers,
+     the item view and the item hook, with tests), `ProjectWebParts/src/components/DynamicList`
+     and `PortfolioWebParts/src/components/{List,PortfolioOverview,PortfolioAggregation}` (import
+     them), the loc files.
+   - Done when: the dynamic list and the two overviews behave as before (their Jest tests, the
+     e2e flows and the axe baseline are green; writing and custom actions in the dynamic list
+     tried by hand), the moved code has unit tests, and no coverage floor is lowered.
+   - Effort: M (4 days).
+2. **`ListGrid` to the shared library, as the one table (D14, P19).**
    - Depends on: nothing.
-   - Files: `PortfolioWebParts/src/components/List/ListGrid`, its context and cell registry and
-     their tests, to `shared-library`; the three overviews import it from there.
-   - Done when: the portfolio overview, the aggregation and the program overview render as
-     before.
-   - Effort: M (2 days, the backlog's estimate).
+   - Files: `PortfolioWebParts/src/components/List/ListGrid` and its tests to `shared-library`,
+     with what `DataGridList` and `ListView` have and it lacks; the overviews and the program
+     administration import it from there, without deep imports.
+   - Done when: the portfolio overview, the aggregation, the program overviews and the program
+     administration render and behave as before, and the new abilities have tests.
+   - Effort: M (4 days; the backlog's 2 for the move alone).
 3. **Templates and install.**
    - Depends on: V1.
    - Files: `Templates/Portfolio/Objects/ContentTypes/Idea`, `Lists/Idea`, `SiteFields/Idea`,
@@ -529,7 +668,7 @@ Efforts are rough estimates.
      fixed number of requests, with all rows; a pair shows as not moved.
    - Effort: M (2 days).
 5. **Start page, process picker and overview.**
-   - Depends on: 2, 4.
+   - Depends on: 2, 4, 12.
    - Done when: the cards, counts and queues show by role; the user's choice of process and of
      opening in the overview is remembered; the overview has search, filters, groups and export;
      the address opens the right view.
@@ -571,6 +710,32 @@ Efforts are rough estimates.
     - Done when: the idea flow is no longer listed as manual, and the release notes state D2,
       D8 and D12.
     - Effort: M (3 days).
+12. **The list shell to the shared library, and the dynamic list on the foundation (R7).**
+    - Depends on: 1, 2. Comes before 5 in the recommended order (O10).
+    - Files: PortfolioWebParts `components/List` (`List`, `ListHeader`, `useList`) to
+      `shared-library`; `ProjectWebParts/src/components/DynamicList` (its `ListView`, `useColumns`
+      and the generic part of `useToolbarItems` replaced).
+    - Done when: the dynamic list runs on the shared shell and table, `ListView` is deleted, and
+      `list-layout`, `list-columns` and the axe baseline are green; writing, upload and custom
+      actions tried by hand.
+    - Effort: L (5 days).
+13. **`DataGridList` on `ListGrid`, and the timeline list on the shell (P19, P20).**
+    - Depends on: 2, 12.
+    - Files: `shared-library/src/components/DataGridList` (an adapter over `ListGrid`), then its
+      call sites one by one; `ProjectWebParts/src/components/ProjectTimeline/TimelineList`.
+    - Done when: one table implementation renders every table; `timeline-list`,
+      `document-template-dialog`, `document-template-copy` and `status-report` are green, and the
+      project setup dialog's two sections are tried by hand.
+    - Effort: M (4 days).
+14. **One column menu, column panel and view panel for the two overviews (P21, P22).**
+    - Depends on: 1, 2.
+    - Files: `PortfolioWebParts/src/components/{PortfolioOverview,PortfolioAggregation}`
+      (`ColumnContextMenu`, `ColumnFormPanel`, `ViewFormPanel`, `ToolbarItems/useExcelExport`),
+      `List/ItemColumn`.
+    - Done when: both overviews use the same three parts; `column-header-menu`,
+      `edit-view-columns-drag`, `edit-view-columns-header`, `portfolio-overview-column` and
+      `portfolio-overview-title-button` are green.
+    - Effort: L (6 days).
 
 ## Rules for the executing agent
 
@@ -607,8 +772,15 @@ Efforts are rough estimates.
   too. Stated in the release notes.
 - **The move loses version history and old links.** The old lists stay readable, and the script
   writes the id map.
-- **The dynamic list regresses** when its parts move. Slice 1 moves code without changing
-  behaviour, and its tests stay where they cover.
+- **The foundation touches the components with the most accessibility work behind them** (the
+  portfolio overview, the aggregated overview, the dynamic list). Each slice moves or merges
+  without changing behaviour, and is done only when its e2e flows and the axe baseline are green.
+- **One table for everything can grow into a component that does too much.** Its abilities stay
+  in hooks a consumer opts into, and a call site that needs none of them pays for none.
+- **The pickers in the dialogs** move from Fluent's `DataGrid` to `ListGrid`, which changes how
+  the keyboard and selection behave there. They move last (slice 13), behind the adapter.
+- **The foundation adds about 18 days** to the 33 the idea module was estimated at. O10 decides
+  how much of it comes before the idea module and how much lands in 1.16.
 - **The test hub is an existing hub.** The move has to run there before the e2e flow can cover
   the new module.
 - **Coverage floors.** Tested code leaving ProjectWebParts and PortfolioExtensions can pull their
@@ -617,7 +789,8 @@ Efforts are rough estimates.
 
 ## Definition of done
 
-- Slices 1 to 11 are merged and green, and each has its log entry.
+- Slices 1 to 12 are merged and green, and each has its log entry. Slices 13 and 14 are merged,
+  or moved to the next version by the user's word (O10).
 - A fresh installation has one idea list, no idea list command and no old list, and the whole
   flow, scoring included, is done in the module by a member, a visitor and a processor.
 - An upgraded hub works as in 1.15 until the move script has run, and like a fresh one after.
@@ -647,3 +820,16 @@ Efforts are rough estimates.
   of the permission levels on the test tenant.
 - Changed in the plan: the list is «Ideer», not «Idéer» (D17).
 - Left: O9, V1, and the user's word on P1, P3 to P8 and P10 to P17.
+
+### Review of reuse (2026-12-07)
+
+- Asked by the user after the plan was written (R7): every list on one base table, the create
+  and edit form shared, and whatever else can be shared mapped.
+- Done: the three tables and their twelve call sites, the list shells, the cells, the search,
+  filter, sort, group and export helpers, the forms, and the parallel parts of the two portfolio
+  overviews were counted and compared (List components across the solutions).
+- Added: R7, P18 to P22, O10, the section One list foundation, and slices 12 to 14. Slices 1 and
+  2 grew. D14 no longer leaves the dynamic list on its own table.
+- Not verified: the line counts are from `wc` and a comparison of distinct lines, not from
+  reading every file; the estimate of what can be deleted is a rough sum.
+- Left: O9, O10, V1, and the user's word on the proposals.
