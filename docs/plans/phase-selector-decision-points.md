@@ -1,8 +1,8 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D13 are decided
-(D6 became O5); P1 to P21 are proposals that follow from them. Open: O1 to O5 for the delivery's owner, and T1 to
-T3 to be found out while building. Nothing is built.
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D16 are decided
+(D6 became O5); P1 to P27 are proposals that follow from them. Open: O1 to O5 for the delivery's
+owner, and T1 to T4 to be found out while building. Nothing is built.
 
 Branch `feat/beslutningspunkter-fasevelger`, cut from `releases/1.16` at `2a6f5efe1`, in the
 worktree `.claude/worktrees/beslutningspunkter-fasevelger-df4a95`. On this branch the agent
@@ -23,7 +23,9 @@ prepared, and the project manager moves into it and out of it with the ordinary 
 The phase selector (web part `ProjectPhases`, «Fasevelger») draws every term of the phase term set
 as an arrow. A decision point is a term in that set like any other, so it already works as a step;
 what is missing is that it looks like one of the phases. It should be drawn in a shape of its own,
-and the product should offer a term set with decision points that a customer can choose.
+the product should offer a term set with decision points that a customer can choose, and a
+decision point should be recognised where the portfolio shows a project's phase and on the
+timeline.
 
 ## Goal and non-goals
 
@@ -32,17 +34,22 @@ Goal:
 1. A term in a phase term set can be marked as a decision point, and the phase selector then
    draws it as a hexagon between the phases, as a step the project can stand in, readable on wide
    and narrow screens. The term set decides; an installation without marked terms is unchanged.
-2. The product has a second phase term set, «Faser og beslutningspunkter», beside «Fase»: the
-   ordinary phases with Prosjektveiviseren's six decision points. A customer who wants it can
-   switch to it, and a ready template that uses it is offered through the template package
-   catalog (Malpakkekatalogen).
+2. The product has a second phase term set, «Fase og beslutningspunkt», beside «Fase»: the
+   ordinary phases with Prosjektveiviseren's six decision points. New installations have it, an
+   upgrade adds it to existing ones, and a ready template that uses it is offered through the
+   template package catalog (Malpakkekatalogen).
+3. Where the portfolio shows a project's phase, a decision point is drawn as the hexagon, and the
+   phases' logical order holds with decision points in it. On the timeline, the element type
+   «Beslutningspunkt» is drawn as the hexagon.
 
 Non-goals:
 
 - A phase change that skips decision points by itself, or that stops the project manager from
   passing one (D9; [#1301](https://github.com/Puzzlepart/prosjektportalen365/issues/1301) stays
   open).
-- Decision point views in the portfolio overviews or on the timeline.
+- A ready portfolio view of the projects that stand in a decision point (D16).
+- Timeline elements made by a phase change, or made from the term set when a project is set up
+  (D16). A decision point reaches the timeline as today, entered with its date.
 - Checkpoints or Planner tasks written for the decision points (D11).
 - Setting a new project's first phase by itself (D12).
 - Decision points in the program phases («Fase (Program)»).
@@ -77,20 +84,24 @@ Requirements from the source's solution text that the criteria do not spell out:
 - R4: Long phase names are shown without being cut on a wide screen.
 - R5: The phase change dialog works for decision points as for phases.
 
-### The product's own (D10, D11)
+### The product's own (D10, D11, D14 to D16)
 
 | ID | Criterion |
 |---|---|
-| AC10 | A new installation has the term set «Faser og beslutningspunkter» with the phases and BP1 to BP6 in order, the decision points marked |
-| AC11 | A script adds the same term set to an existing installation, and changes nothing when it is run again |
+| AC10 | A new installation has the term set «Fase og beslutningspunkt» with the phases and BP1 to BP6 in order, the decision points marked |
+| AC11 | An upgrade adds the same term set to an existing installation, and a second upgrade changes nothing |
 | AC12 | The template package catalog offers a template that uses the term set. A project set up from it shows the decision points as hexagons, with no page edited |
-| AC13 | A project on «Fase» looks and behaves as before, on a new installation, after an upgrade and after the script |
+| AC13 | A project on «Fase» looks and behaves as before, on a new installation and after an upgrade |
 | AC14 | A project on the new term set can be taken through every step, and the hub shows the step it stands in, a decision point included |
+| AC15 | Where the portfolio shows a project's phase (the phase column of the portfolio overview, the project list, the project card), a decision point is drawn as the teal hexagon with its name, and a phase as today |
+| AC16 | Sorting and grouping on the phase by «Logisk rekkefølge» puts each decision point between its phases. Other sort orders are unchanged |
+| AC17 | On the timeline the element type «Beslutningspunkt» is drawn as a teal hexagon, on a new installation and after an upgrade where the row is as it was delivered |
+| AC18 | The shapes the timeline has today (bar, diamond, triangle) are all still there to choose, and an element of a type that uses one is drawn as before |
 
 ## What exists today (2026-12-08)
 
-Read on `main` at `0fb1d22b6`; `releases/1.16` at `2a6f5efe1` has no difference in any file named
-here.
+Read on `main` at `0fb1d22b6`; `releases/1.16` at `2a6f5efe1` has no difference in the phase
+selector's files, the phase model, the taxonomy or the install script.
 
 - **A phase is a term.** `ProjectDataService.getPhases` reads every term of the phase term set
   with `localProperties`, in the term set's order, and wraps each in `ProjectPhaseModel`
@@ -101,9 +112,12 @@ here.
 - **The standard term set** is «Fase» (`abcfc9d9-a263-4abb-8234-be973c46258a`) in the group
   «Prosjektportalen», in `Templates/Taxonomy/Taxonomy.xml`: Idé and «Flere faser» (both with
   `ShowOnFrontpage` false), then Konsept, Planlegge, Gjennomføre, Avslutte and Realisere.
-- **The taxonomy is applied at installation only.** `Install/Install.ps1` skips `Taxonomy.pnp` on
-  an upgrade, so a new term set reaches an existing installation only through a script (as
-  `Install/Scripts/Add-EnglishPhaseProperties.ps1` did for new term properties).
+- **Terms reach existing installations through an upgrade template.** `Install/Install.ps1`
+  applies `Taxonomy.pnp` at installation only. For existing installations there is
+  `Templates/Upgrade/<version>/<version>.xml` (term groups only; 1.8.1, 1.12.0 and 1.14.0 exist),
+  applied by `ApplyUpgradeTemplate "<version>"` behind a version gate in
+  `Install/Scripts/PreInstallUpgrade.ps1`. It is skipped with `-SkipTemplate` (an apps-only
+  upgrade), which still logs the new version.
 - **A project template can have its own phase term set.** The template option's
   `GtProjectPhaseTermId` (default: «Fase») goes into the template's parameters
   (`ProjectTemplate.getSchema`), and the project's phase field is bound to it. Switching term set
@@ -138,6 +152,20 @@ here.
   (`SPDataAdapter.updateProjectPhase`), filters the documents view «Gjeldende fase» on the new
   step's name (`useModifyCurrentPhaseView`), and with dynamic front pages switches to the page
   named as the step, if there is one (`useChangeWelcomePage`).
+- **The portfolio knows the phase as text.** The hub sync writes the term's text, and the
+  portfolio overview reads it from search (`GtProjectPhaseTextOWSTEXT`): a `Prosjektkolonner` row
+  of the type Text, refinable and groupable. Its `GtFieldCustomSort` is one named order,
+  «Logisk rekkefølge», a fixed list of the five phase names
+  (`Lists_ProjectColumns_Fields_GtFieldCustomSort_Value`), parsed in `ProjectColumn`. The project
+  list (`PortfolioWebParts/src/components/ProjectList`) shows the text in its list, and the
+  project card a round badge with the phase's first letter. Nothing on the hub knows whether a
+  phase's name belongs to a decision point.
+- **The timeline already has the element type «Beslutningspunkt».** `Tidslinjekonfigurasjon` is
+  seeded with six types: Prosjekt, Beslutningspunkt (a diamond, `#6495ed`), Fase, Delfase, Milepæl
+  (a diamond) and Prosjektleveranse. The shape is the choice field `GtElementType`: Bar, Diamant
+  or Trekant. A decision point is a row in `Tidslinjeinnhold` with a date, entered by hand. The
+  shapes are `clip-path` polygons with a fill and an edge
+  (`shared-library/src/components/ProjectTimeline/Timeline`, `useItemRenderer.tsx`).
 - **Tests.** Jest: `ProjectPhases.test.tsx` (13 cases, three axe scans), the two reducers,
   `useChangePhase`, the data fetch. Playwright smoke (`e2e/tests/smoke/project.spec.ts`) relies on
   `li > button[aria-current="step"]` and on the contrast theme's boxes. The test tenant's term set
@@ -175,17 +203,31 @@ here.
   would have every page edited before a decision point showed.
 - **D9 Passing a decision point is as today.** The project manager can choose any step; nothing
   warns or stops. Chosen over a warning in the dialog.
-- **D10 A new term set «Faser og beslutningspunkter»** in the product, beside «Fase», which stays
-  as it is. It holds the ordinary phases with all six decision points, BP1 between Idé and
-  Konsept. The setup lives in the term set and on the terms: what is a phase and what is a
-  decision point is governed from there. The customer's Phase 0, BP 1 and Phase 1 are the pilot's
-  own, in a term set made for the customer when it is installed there.
-- **D11 What ships with it:** the term set in new installations, a script for existing ones, and
-  a ready template offered through the template package catalog. No checkpoints or tasks written
+- **D10 A new term set** in the product, beside «Fase», which stays as it is. It holds the
+  ordinary phases with all six decision points, BP1 between Idé and Konsept. The setup lives in
+  the term set and on the terms: what is a phase and what is a decision point is governed from
+  there. The customer's Phase 0, BP 1 and Phase 1 are the pilot's own, in a term set made for the
+  customer when it is installed there.
+- **D11 What ships with it:** the term set in new installations and in existing ones (D15), and a
+  ready template offered through the template package catalog. No checkpoints or tasks written
   for the decision points.
 - **D12 A new project's first phase** is chosen by the project manager, as today. (The agent's
   reading of the user's answer, which was about the term sets; O3 for the delivery.)
 - **D13 A GitHub issue** is drafted for the user's approval before it is created.
+- **D14 The term set is named «Fase og beslutningspunkt»**, in the singular as «Fase» is.
+- **D15 Existing installations get the term set with the upgrade**, as a part of the pre-install
+  or post-install step, not from a script a customer runs. (It replaces the separate script first
+  planned.)
+- **D16 Decision points have views of their own in the portfolio and on the timeline:**
+  - Where the phase is shown (the portfolio overview's phase column, the project list, the
+    project card), a decision point is marked.
+  - The phases' logical order is kept when there are decision points, so sorting and grouping are
+    right. Only the logical order is touched.
+  - On the timeline the hexagon is a new shape, and the element type «Beslutningspunkt» takes it
+    in place of the shape it has. The shapes that exist stay, and can be used where one wants.
+    (The user named the triangle; the type has the diamond today. Read as: no shape is removed.)
+  - Not chosen: a ready portfolio view of the projects in a decision point, timeline elements
+    made by a phase change, and timeline elements made from the term set at setup.
 
 ### Open, for the delivery's owner
 
@@ -234,10 +276,10 @@ The selector:
 - **P11** No passed or coming state. The selector has two states today, and nothing asks for more.
 - **P12** A decision point's sub text is not drawn in the row; it is in the popover.
 
-The term set, the script and the template:
+The term set, the upgrade and the template:
 
-- **P13** The term set is «Faser og beslutningspunkter» (English label «Phases and decision
-  points») in the group «Prosjektportalen» in `Templates/Taxonomy/Taxonomy.xml`, with fixed ids.
+- **P13** The term set «Fase og beslutningspunkt» (English label «Phase and decision point») is in
+  the group «Prosjektportalen» in `Templates/Taxonomy/Taxonomy.xml`, with fixed ids.
 - **P14** Its terms, in order: Idé, BP1, Konsept, BP2, Planlegge, BP3, Gjennomføre, BP4, Avslutte,
   BP5, Realisere, BP6, and «Flere faser» as in «Fase». The phases carry the texts and properties
   they have in «Fase». A decision point is named «BP1» to «BP6», with Prosjektveiviseren's title
@@ -249,34 +291,70 @@ The term set, the script and the template:
   up when the concept phase starts. The selector then shows five phases and five decision points,
   Konsept to BP6. To be confirmed by the user.
 - **P16** The phases in the new set are the terms of «Fase» reused, if the installation, the
-  script and a template package can all provision a reused term (T1). Their ids are then the same
-  in both sets, so checkpoints and tasks tied to a phase in the hub's lists hold for projects on
-  either set. Otherwise they are new terms with the same names.
-- **P17** The script is `Install/Scripts/Add-PhasesAndDecisionPointsTermSet.ps1`: it adds the term
-  set to the term store of an existing installation, and is safe to run again. An upgrade does
-  not run it; a customer who wants the term set does (D10: an alternative to switch to).
+  upgrade template and a template package can all provision a reused term (T1). Their ids are then
+  the same in both sets, so checkpoints and tasks tied to a phase in the hub's lists hold for
+  projects on either set. Otherwise they are new terms with the same names.
+- **P17** Existing installations (D15): `Templates/Upgrade/1.16.0/1.16.0.xml` holds the term set,
+  and `PreInstallUpgrade.ps1` applies it with `ApplyUpgradeTemplate "1.16.0"`, the way 1.8.1,
+  1.12.0 and 1.14.0 brought their terms. The gate is the version and the state together: an
+  apps-only upgrade logs 1.16.0 without applying templates, so the step also runs when the term
+  set is missing, and it applies nothing that is already there.
 - **P18** The ready template is a template package in the hosting repository, a copy of the
   standard template whose `projectPhaseTermSetId` is the new term set, with the term set in its
-  hub template under the same ids, so it installs on a hub that lacks the set. Its `minPPVersion`
-  is 1.16.0. It is its own change in that repository, made after the ids are fixed here.
+  hub template under the same ids, so it also installs on a hub that lacks the set. Its
+  `minPPVersion` is 1.16.0. It is its own change in that repository, made after the ids are fixed
+  here.
 - **P19** Switching is described in the wiki: install the package from the catalog, or set the
   term set on a template option. It applies to projects set up afterwards; a project keeps the
   term set it was set up with.
-- **P20** Two pull requests here, so the first can be reviewed and reach the delivery early: the
-  selector (slices 1 to 5 and their documentation), then the term set and the script (slice 6).
-  The package is a pull request in the hosting repository (slice 7).
+- **P20** Three pull requests here, so the first can be reviewed and reach the delivery early: the
+  selector (slices 1 to 5), then the term set and its upgrade step (slice 6), then the views in
+  the portfolio and on the timeline (slices 8 and 9). The package is a pull request in the hosting
+  repository (slice 7).
 - **P21** Decision points get no place in the standard project template's content: the phase
   checklist and the Planner tasks stay tied to phases (D11).
 
+The views in the portfolio and on the timeline:
+
+- **P22** What is a decision point is read from the term sets, with no new field: a helper in the
+  shared library reads the phase term sets the installation's template options name
+  (`GtProjectPhaseTermId`, with «Fase» as default), cached as the terms are elsewhere, and gives
+  the names of the marked terms with their colours. The portfolio has the phase as text, so the
+  match is on the name, in every language the term has a label in.
+- **P23** One shared piece draws the mark: a small teal hexagon with the decision point's name, in
+  the colours of D2, used by the portfolio overview's phase column, the project list's phase
+  column and the project card's badge (which shows the name's short form in place of the first
+  letter). A phase is drawn as today in all three. The phase column is recognised by its internal
+  name, `GtProjectPhase`, so no `Prosjektkolonner` row changes for it.
+- **P24** «Logisk rekkefølge» gets the decision points in place: the delivered value becomes BP1,
+  Konsept, BP2, Planlegge, BP3, Gjennomføre, BP4, Avslutte, BP5, Realisere, BP6 (Idé is not in the
+  list today, and stays out). A project on «Fase» sorts as before, since the phases keep their
+  order. New installations get it from the
+  template; an existing installation's row is changed in `PostInstallUpgrade.ps1` only where it
+  still holds the delivered list. A customer with a term set of its own sets its own order in the
+  row, as today. No other sort order is touched.
+- **P25** The timeline gets a fourth shape: the choice «Sekskant» in `GtElementType`
+  (`TimelineConfiguration_Hexagon_ElementType` in both resx files), drawn as a third polygon
+  beside the diamond and the triangle, with the fill and edge the other two have. Bar, Diamant and
+  Trekant stay as they are (AC18).
+- **P26** The seeded type «Beslutningspunkt» takes the hexagon and the teal of D2 on a new
+  installation. On an upgrade the row is changed in `PostInstallUpgrade.ps1` only where it still
+  has the delivered shape and colour (Diamant, `#6495ed`); a row a customer has changed is left.
+- **P27** Nothing else about the timeline changes: a decision point is still an element entered
+  with a date, shown on the project's, the program's and the portfolio's timeline by the type's
+  settings.
+
 ### To find out while building
 
-- **T1** Whether a reused term can be provisioned by `Taxonomy.pnp`, by the script and by a
-  package's hub template, each with its own local properties per term set (P16).
+- **T1** Whether a reused term can be provisioned by `Taxonomy.pnp`, by an upgrade template and
+  by a package's hub template, each with its own local properties per term set (P16).
 - **T2** How the hub's phase column takes a term from a second term set: what the portfolio
   overview shows and filters on while a project stands in a decision point (AC14). Customers with
   their own term sets rely on it today; it has not been checked here.
 - **T3** What the catalog's installer does when a package's term set already exists with the same
-  ids (after the script or a new installation).
+  ids (after an upgrade or a new installation).
+- **T4** What reading the phase term sets costs the portfolio pages (P22): how many term sets an
+  installation with many templates has, and whether one cached read per page view is enough.
 
 ## Design
 
@@ -337,23 +415,40 @@ set in the slice, in Norwegian and English.
   with the standard phases' texts. A phase's height is fixed by how the arrow is drawn; if a text
   does not fit, the slice says so before anything is restyled.
 
-### The term set, the script and the template
+### The term set, the upgrade and the template
 
-- `Templates/Taxonomy/Taxonomy.xml` gets the term set of P13 to P16. It is a change under
-  `Templates/`, so its commits take CI's full path (no `apps-only`), and the `pp365-templates`
-  skill is read first.
-- The script (P17) signs in as the other scripts in `Install/Scripts/` do, creates the term set
-  and its terms with labels and local properties, and updates what differs when run again.
+- `Templates/Taxonomy/Taxonomy.xml` gets the term set of P13 to P16, and
+  `Templates/Upgrade/1.16.0/1.16.0.xml` the same term set for existing installations (P17). Both
+  are changes under `Templates/`, so their commits take CI's full path (no `apps-only`), and the
+  `pp365-templates` skill is read first.
+- `PreInstallUpgrade.ps1` applies the upgrade template behind its gate. The step is safe to run
+  again and writes nothing that is already there.
 - The package (P18) is made in the hosting repository after its conventions, with the term set's
   ids copied from here. Its front page needs nothing for the decision points, since the switch is
   on by default.
+
+### The portfolio and the timeline
+
+- **Knowing a decision point (P22).** The helper returns, per name, that it is a decision point
+  and its colour. It reads only term sets, so a customer's own set with marked terms is covered
+  with nothing configured. A name that is a phase in one set and a decision point in another is
+  drawn as a decision point; none is known.
+- **The mark (P23)** is one component in the shared library: the hexagon as a `clip-path` shape
+  holding the name, light teal with black text, at the text's height in a table cell and at the
+  badge's size on the card. Its accessible name says «Beslutningspunkt». The card's tooltip and
+  label are as today.
+- **The logical order (P24)** is data: the delivered value of the row's custom sort. No code
+  changes how a custom sort is read.
+- **The timeline's hexagon (P25, P26)** is a third polygon in `Timeline.module.scss`, with the
+  inner polygon that gives the other shapes their edge, and a third case in `useItemRenderer.tsx`
+  named by the new resource key. The details popover and the filter treat the type as today.
 
 ### What a decision point touches elsewhere
 
 Nothing here is changed; it is how a step that is not a phase behaves today, to be known and
 tested.
 
-- The hub's phase column shows the decision point's name while the project stands there (T2).
+- The hub's phase column holds the decision point's name while the project stands there (T2).
 - The documents view «Gjeldende fase» shows only documents tagged with the decision point while
   the project stands there.
 - With dynamic front pages, a step without a page of its own name leaves the front page as it is.
@@ -377,14 +472,21 @@ Slices 1 to 5 are what the delivery needs; they come first.
    the decision point, the checklist tied to all three steps (AC5), the hub's phase column (T2),
    and a project on «Fase» unchanged (AC7). The term set and the project are writes to the test
    tenant: asked for first.
-6. **The term set and the script.** P13 to P17 after T1, with a new installation and the script
+6. **The term set and the upgrade.** P13 to P17 after T1, with a new installation and an upgrade
    tried on the test tenant (asked for first), and AC10, AC11, AC13 and AC14 checked there.
 7. **The template package.** P18 in the hosting repository, after T3, and AC12 checked by
    installing it from the catalog.
-8. **Documentation.** `CHANGELOG.md` under 1.16.0, the release notes, the wiki (the term property,
-   the switch, the new term set and how to switch to it), and the rows for the phase selector in
-   `.development-guide/spfx/tilgjengelighet.md` and `testoversikt.md`. GitHub writes are asked
-   for first.
+8. **The portfolio.** P22 to P24 after T4: the helper with unit tests, the mark with component
+   tests and an axe scan, the three places that show the phase, the sort order with its upgrade
+   step. AC15 and AC16 checked in the browser with projects on both term sets.
+9. **The timeline.** P25 and P26: the shape, the seed row and its upgrade step, with a component
+   test for each shape (AC18). AC17 checked in the browser on the project's and the portfolio's
+   timeline.
+10. **Documentation.** `CHANGELOG.md` under 1.16.0, the release notes, the wiki (the term
+    property, the switch, the new term set and how to switch to it, the timeline's new shape), and
+    the rows for the phase selector, the portfolio overview and the timeline in
+    `.development-guide/spfx/tilgjengelighet.md` and `testoversikt.md`. GitHub writes are asked
+    for first.
 
 ## Verification per criterion
 
@@ -400,10 +502,14 @@ Slices 1 to 5 are what the delivery needs; they come first.
 | AC8 | Outside this plan |
 | AC9 | Browser with the full names, in both forms of O5 |
 | AC10 | A new installation on the test tenant: the term set, its order and its properties read back |
-| AC11 | The script on an existing hub, run twice, the term store compared |
+| AC11 | An upgrade of an existing hub, run twice, and once after an apps-only upgrade; the term store compared |
 | AC12 | The package installed from the catalog, and a project set up from it |
-| AC13 | The e2e smoke test and a project on «Fase» after each of the three ways in |
+| AC13 | The e2e smoke test and a project on «Fase» after an installation and after an upgrade |
 | AC14 | A project on the new term set taken through all ten steps, the portfolio overview read after each |
+| AC15 | Component tests of the mark in the three places; browser with a project in a decision point and one in a phase |
+| AC16 | Unit test of the delivered order; browser: sorted and grouped by «Logisk rekkefølge», and by name as before |
+| AC17 | Component test of the hexagon; browser on a new installation and after an upgrade, with the row untouched and with it changed by hand first |
+| AC18 | Component tests of the bar, the diamond and the triangle; browser with an element of each |
 
 ## Risks
 
@@ -426,23 +532,31 @@ Slices 1 to 5 are what the delivery needs; they come first.
 - **On by default.** Any installation where a term already carries a property named
   `DecisionPoint` would change look on upgrade. None is known, and the standard term sets have
   none.
+- **Every upgraded installation gets a second term set** (D15), also those that never use it. It
+  shows in the term store and nowhere else until a template names it.
 - **Two term sets with the same phases.** If the phases cannot be reused (T1), a checkpoint tied
   to «Konsept» in the hub's list belongs to one set's term only, and a template on the other set
   needs its own content.
 - **The hub's phase column** may not take or show a term from the second set as expected (T2).
   It is checked in slice 5, before the term set is built.
+- **Matching on the name (P22).** The portfolio has only the phase's text. A decision point is
+  recognised while its name is a marked term's label; a term renamed after a project went into it
+  is drawn as a phase until the project changes step again.
+- **Rows a customer has changed.** The upgrade changes the sort order and the timeline type only
+  where they are as delivered (P24, P26). An installation that has changed them keeps its own, and
+  the release notes say how to set the new values by hand.
 - **The delivery gets a pre-release of 1.16**, with whatever else the branch holds in January
   (D5). What that is, and whether it is fit to install, is checked when the package is built.
 
 ## Definition of done
 
-- AC1 to AC7 and AC9 to AC14 hold on the test tenant, and the checks are recorded per criterion.
+- AC1 to AC7 and AC9 to AC18 hold on the test tenant, and the checks are recorded per criterion.
 - An installation without marked terms looks and behaves as before.
 - Unit and component tests pass, the coverage floors hold or are raised, lint passes,
   `validate-loc` reports no missing key.
 - The axe scans pass, and the keyboard, screen reader and contrast theme checks are recorded.
 - Changelog, release notes and the wiki describe the term property, the switch, the term set, the
-  script and the template.
+  template, the mark in the portfolio and the timeline's new shape.
 
 ## Slice log
 
