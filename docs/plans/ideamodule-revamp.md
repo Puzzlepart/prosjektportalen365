@@ -974,10 +974,25 @@ Efforts are rough estimates.
   and now also sorts from a header's click; `DynamicListGrid.test.tsx` (5) covers the selection as
   indexes under a search, folders first, the file link, the name and the messages; coverage above
   every floor (shared-library 82.3, 85.6, 72.0, 82.3; ProjectWebParts 72.0, 75.0, 71.0, 72.0).
+  CI's debug build of `e67449685` (run 48065955481) is green on Linux.
 - Not verified: in the browser. `list-layout` (typography, toolbar on one line), the axe baseline
   of the dynamic list page and writing, upload and custom actions by hand need the branch on the
   test channel or a local bundle; planned for the end of slice 12.
 - Left in slice 12: the list shell (the hub's `List` and `ListHeader`) to the shared library and
-  the dynamic list's header on it (the two place the search box differently today: the hub
-  beside the toolbar, the dynamic list as a toolbar item); the item view and the item hook to
-  the shared library; the browser round.
+  the dynamic list's header on it; the item view and the item hook to the shared library; the
+  browser round.
+- The shell differs in more than code (mapped 2026-12-08), so its move is a choice of behaviour
+  as well:
+  - The search box: the hub renders a `SearchBox` beside the toolbar (`ListHeader`), named by
+    what it searches; the dynamic list puts it in the toolbar as an item
+    (`ListMenuItem.setSearchBox`). Both are Fluent's `SearchBox` with the same clear button.
+  - The scrolling: the hub's whole list scrolls in SharePoint's content area, with its command
+    bar and then its column headers pinned (`List` measures the bar); the dynamic list keeps its
+    title and toolbar still and scrolls its rows in a box of its own, as high as the web part (at
+    least 372 pixels, or the `minHeight` set in its properties).
+  - The states: the dynamic list also has a loading title, a refresh spinner, a warning when the
+    site fields are missing, a library's folder trail and upload zone, and the item view.
+  - Proposed (not confirmed): one shared `ListHeader` with the hub's layout (title with its info
+    text, the search box beside the toolbar, the filter panel, the error), which the dynamic list
+    takes over from its own header; the dynamic list keeps its own scroll box until the browser
+    round has shown both on a page.
