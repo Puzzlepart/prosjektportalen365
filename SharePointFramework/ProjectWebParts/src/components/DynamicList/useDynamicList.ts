@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react'
 import type { IWeb } from '@pnp/sp/webs'
 import { IDynamicListProps, IDynamicListState } from './types'
 import { useDynamicListDataFetch } from './data/useDynamicListDataFetch'
-import { useListPermissions } from './hooks/useListPermissions'
+import { useListPermissions } from 'pp365-shared-library'
 
 /** Coordinates list data, permissions and partial state updates with optional completion callbacks. */
 export function useDynamicList(props: IDynamicListProps, web: IWeb) {
@@ -30,7 +30,7 @@ export function useDynamicList(props: IDynamicListProps, web: IWeb) {
     })
   }, [])
 
-  const permissions = useListPermissions(props.listName, props.webUrl, props.webContextMode)
+  const permissions = useListPermissions(web, props.listName)
 
   useEffect(() => {
     if (!permissions.isLoading) {

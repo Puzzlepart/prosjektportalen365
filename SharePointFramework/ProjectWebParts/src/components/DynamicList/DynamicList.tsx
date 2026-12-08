@@ -17,6 +17,8 @@ import {
   ListHeader,
   UserMessage,
   LoadingSkeleton,
+  useNavigationFocus,
+  useRefreshAnnouncement,
   withDefaults
 } from 'pp365-shared-library'
 import { Spinner, useId } from '@fluentui/react-components'
@@ -24,8 +26,6 @@ import SPDataAdapter from '../../data'
 import { useToolbarItems } from './useToolbarItems'
 import styles from './DynamicList.module.scss'
 import * as strings from 'ProjectWebPartsStrings'
-import { useRefreshAnnouncement } from './useAnnouncements'
-import { useNavigationFocus } from './useNavigationFocus'
 
 /**
  * Displays the list's header (the shared `ListHeader`: the title, the search box beside the
@@ -177,7 +177,14 @@ export const DynamicList: FC<IDynamicListProps> = (incomingProps) => {
   const { state, setState } = useDynamicList(props, targetWeb)
   const toasterId = useId('dynamic-list-toaster')
   const containerRef = useRef<HTMLDivElement>(null)
-  useNavigationFocus(state, containerRef)
+  useNavigationFocus(
+    {
+      isItemOpen: !!state.isDrilledDown,
+      itemKey: state.selectedItem?.Id?.toString(),
+      folderPath: state.currentFolderPath
+    },
+    containerRef
+  )
 
   const context = useMemo(
     () => ({

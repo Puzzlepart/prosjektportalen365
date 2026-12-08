@@ -1207,3 +1207,30 @@ Efforts are rough estimates.
   oppsettveiviser», «Gjør om til overordnet prosjekt», the template catalog's compatibility
   dialog) rely on Fluent's restorer and may leave the focus on the page when answered with the
   mouse; not checked in the browser.
+
+### Slice 12, fourth part: the item view and the small hooks (2026-12-08)
+
+- The user asked for the rest of slice 12 («Ja, ta den nå»).
+- Done, to the shared library, each with the dynamic list's context turned into arguments:
+  - `ListItemView` (from `SingleItemView`): the title as an `h3` under the web part's, from the
+    item's title, its file name or «Uten tittel», the fields as `dt`/`dd` pairs drawn by
+    `renderItemColumn` in columns that become one at 320 pixels, the mark for the focus of an
+    opened item, and the message without an item. It registers the cell renderers itself. The
+    dynamic list's `SingleItemView` only maps its context to the view's props.
+  - `useResultsAnnouncement(shown, total, searchTerm, filters)` and
+    `useRefreshAnnouncement(isRefetching)` (from `useAnnouncements`), `useNavigationFocus({
+    isItemOpen, itemKey, folderPath }, container)` with its two attributes, `useNotify(toasterId)`,
+    and `useListPermissions(web, listName)`, which now drops an answer for a list changed since
+    and counts a failed check once for usage statistics, where it was written to the console.
+  - Five strings with the dynamic list's texts (`ListItemsShown`, `ListRefreshDone`,
+    `ListItemNotFoundTitle`, `ListItemNotFoundText`, `ListItemUntitled`); they left its bundle.
+- Not moved: `useListColumns` (the web part's hidden columns and column order) and the dynamic
+  list's `useExcelExport` (its rows and columns for the shared export) stay with the dynamic list.
+  The project list in PortfolioWebParts tells its count after a search the same way
+  (`useProjectList`), with a string of its own; it could take `useResultsAnnouncement`.
+- Verified: `rush build -t pp365-programwebparts` green; 16 new tests in the library
+  (`ListItemView` 4 with axe, the announcements 3, the navigation focus 3, `useNotify` 2,
+  `useListPermissions` 4), every new file fully covered; the dynamic list's 59 tests as before,
+  its test now standing in for the shared permission check by its path; coverage above every
+  floor (shared-library 82.0, 85.4, 72.3, 82.0; ProjectWebParts 72.3, 75.1, 71.0, 72.3);
+  `validate-loc` with no key missing.

@@ -18,7 +18,7 @@ jest.mock('./data/useDynamicListDataFetch', () => ({
     }, [state.refetch])
   }
 }))
-jest.mock('./hooks/useListPermissions', () => ({
+jest.mock('pp365-shared-library/lib/data/listData/useListPermissions', () => ({
   useListPermissions: () => ({ canAdd: true, canEdit: true, canDelete: true, isLoading: false })
 }))
 jest.mock('./utils/webUtils', () => ({ getWeb: () => ({}) }))
@@ -321,7 +321,7 @@ describe('DynamicList', () => {
     refresh.focus()
     fireEvent.click(refresh)
     expect(toolbarButton('Oppdater')).toHaveFocus()
-    await waitFor(() => expect(announced()).toContain(strings.DynamicList.RefreshDone))
+    await waitFor(() => expect(announced()).toContain(libraryStrings.ListRefreshDone))
   })
 
   it('tells how many items a search shows (WCAG 4.1.3)', async () => {
@@ -329,7 +329,7 @@ describe('DynamicList', () => {
     await screen.findByText('Design av bane')
     fireEvent.click(toolbarButton('Søk etter Åpning'))
     await waitFor(
-      () => expect(announced()).toContain(format(strings.DynamicList.ItemsShown, 1, 2)),
+      () => expect(announced()).toContain(format(libraryStrings.ListItemsShown, 1, 2)),
       {
         timeout: 2000
       }

@@ -7,7 +7,8 @@ import {
   customLightTheme,
   fetchSingleItem,
   format,
-  useListItemActions
+  useListItemActions,
+  useNotify
 } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { DocumentLibraryViewMode, CustomActionType, ICustomAction } from './types'
@@ -28,13 +29,7 @@ import '@pnp/sp/files'
 import '@pnp/sp/files/folder'
 import type { IFileInfo } from '@pnp/sp/files'
 import _ from 'lodash'
-import {
-  getExportButtonText,
-  useExcelExport,
-  useCustomActionDialog,
-  useFileUpload,
-  useNotify
-} from './hooks'
+import { getExportButtonText, useExcelExport, useCustomActionDialog, useFileUpload } from './hooks'
 import { getListReadSources } from './data/listReadSources'
 import {
   getSelectedItems,
@@ -70,7 +65,7 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
   const fluentProviderId = useId('fp-dynamic-list-actions')
   const { dispatchToast } = useToastController(toasterId)
   const { openDialog, dialogComponent, toasterId: dialogToasterId } = useCustomActionDialog()
-  const notify = useNotify()
+  const notify = useNotify(toasterId)
   const uploadFiles = useFileUpload()
   // Each failure an action shows is counted once for usage statistics, by its error code.
   const telemetry = useTelemetry()

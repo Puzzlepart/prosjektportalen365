@@ -179,6 +179,11 @@ define([], function () {
     ListItemDeleted: 'The item was deleted',
     ListItemsDeleted: '{0} items deleted',
     ListDeleteFailed: 'The deletion failed',
+    ListItemsShown: 'Showing {0} of {1} items',
+    ListRefreshDone: 'The list is updated',
+    ListItemNotFoundTitle: 'No item found',
+    ListItemNotFoundText: 'There are no items to display',
+    ListItemUntitled: 'Untitled',
     ExcelExportErrorTitle: 'The export to Excel failed',
     ExcelExportErrorMessage:
       'No file was made. Try again, and contact your administrator if it still fails.',

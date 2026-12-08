@@ -178,6 +178,11 @@ define([], function () {
     ListItemDeleted: 'Elementet er slettet',
     ListItemsDeleted: '{0} elementer er slettet',
     ListDeleteFailed: 'Slettingen feilet',
+    ListItemsShown: 'Viser {0} av {1} elementer',
+    ListRefreshDone: 'Listen er oppdatert',
+    ListItemNotFoundTitle: 'Ingen element funnet',
+    ListItemNotFoundText: 'Det finnes ingen elementer å vise',
+    ListItemUntitled: 'Uten tittel',
     ExcelExportErrorTitle: 'Eksporten til Excel mislyktes',
     ExcelExportErrorMessage:
       'Filen ble ikke laget. Prøv igjen, og kontakt administrator hvis det ikke lykkes.',

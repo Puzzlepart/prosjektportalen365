@@ -1,4 +1,4 @@
-.singleItemView {
+.listItemView {
   padding: 0 32px;
   flex: 1;
   gap: 16px;
@@ -54,4 +54,9 @@
       }
     }
   }
+}
+
+// The message that there is no item, in from the edges as the view is.
+.empty {
+  padding: 0 32px;
 }

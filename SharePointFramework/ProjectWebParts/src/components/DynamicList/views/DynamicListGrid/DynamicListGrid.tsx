@@ -4,12 +4,12 @@ import {
   IListColumn,
   ListGrid,
   ListGridColumnMenu,
+  NAVIGATION_KEY_ATTRIBUTE,
   renderItemColumn,
   UserMessage
 } from 'pp365-shared-library'
 import * as strings from 'ProjectWebPartsStrings'
 import React, { FC, ReactNode } from 'react'
-import { NAVIGATION_KEY_ATTRIBUTE } from '../../useNavigationFocus'
 import styles from './DynamicListGrid.module.scss'
 import { IDynamicListGridProps } from './types'
 import { useDynamicListGrid } from './useDynamicListGrid'

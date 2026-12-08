@@ -423,9 +423,6 @@ declare interface IProjectWebPartsStrings {
     NewWordDocument: string
     NewExcelWorkbook: string
     NewPowerPointPresentation: string
-    NoItemFound: string
-    NoItemsMessage: string
-    Untitled: string
     Documents: string
     NoDocumentsInFolder: string
     NoDocuments: string
@@ -454,8 +451,6 @@ declare interface IProjectWebPartsStrings {
     ListTable: string
     FolderNavigation: string
     HiddenFromView: string
-    RefreshDone: string
-    ItemsShown: string
     FileUploaded: string
     FilesUploaded: string
     UploadFailed: string

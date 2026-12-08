@@ -3,12 +3,12 @@ import {
   IListColumn,
   IListGridColumnMenuTarget,
   ResizeColumn,
-  useListGridSort
+  useListGridSort,
+  useResultsAnnouncement
 } from 'pp365-shared-library'
 import * as strings from 'ProjectWebPartsStrings'
 import { useCallback, useContext, useMemo, useState } from 'react'
 import { DynamicListContext } from '../../context'
-import { useResultsAnnouncement } from '../../useAnnouncements'
 import { IDynamicListGridProps } from './types'
 
 /**
@@ -26,7 +26,12 @@ const isFolder = (item: Record<string, any>) => item?.FSObjType === 1
 export function useDynamicListGrid(props: IDynamicListGridProps) {
   const context = useContext(DynamicListContext)
   const fluentProviderId = useId('fp-dynamic-list-grid')
-  useResultsAnnouncement(props.items.length, props.total ?? props.items.length)
+  useResultsAnnouncement(
+    props.items.length,
+    props.total ?? props.items.length,
+    context.state.searchTerm,
+    context.state.activeFilters
+  )
 
   const firstColumn = props.columns[0]
   const sort = useListGridSort(

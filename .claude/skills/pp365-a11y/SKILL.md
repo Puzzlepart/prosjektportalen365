@@ -81,8 +81,9 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
    (the `Toaster` has its own live region). Fluent's `MessageBar` (`UserMessage`) announces itself
    the same way. Both speak only under an `AriaLiveAnnouncer`, which only our root providers render.
    An action that changes content (an upload, a new document, a deletion) says that it did, and
-   why it did not, in a toast seen by all (the dynamic list's `useNotify`); a search tells its
-   count once typing stops, not per keystroke (`DynamicList/useAnnouncements.ts`).
+   why it did not, in a toast seen by all (the shared `useNotify(toasterId)`); a search or a
+   filter tells the count it leaves once typing stops, not per keystroke, and a refresh that it
+   is done (the shared `useResultsAnnouncement` and `useRefreshAnnouncement`).
 7. **Focus is kept and shown.** Fluent's `Dialog` and `OverlayDrawer` move focus in and back; an
    overlay of our own does both. Never `outline: none` or `outline: 0` without a `:focus-visible`
    style in its place (found: `EditViewColumnsPanel`, `PackageDetails`). A sticky header must not
@@ -91,7 +92,8 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
    A view that replaces the element with focus (an item or folder opened from a list, a toolbar
    swapped for a spinner) drops focus to the page's start (2.4.3): give it to the new view's
    heading or the breadcrumb's current crumb, and on going back to the link left
-   (`DynamicList/useNavigationFocus.ts`, `DocumentTemplateDialog/useFolderFocus.ts`); keep a
+   (the shared `useNavigationFocus`, with `ListItemView`'s heading and the links marked
+   `NAVIGATION_KEY_ATTRIBUTE`; `DocumentTemplateDialog/useFolderFocus.ts`); keep a
    toolbar mounted while its action runs. A `DataGridList` draws its rows a render after the
    screen, and a list fetched from SharePoint later still: look for the link again for a while,
    and leave the focus alone if the user has moved it meanwhile (`useFolderFocus`).

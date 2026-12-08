@@ -172,6 +172,11 @@ declare interface ISharedLibraryStrings {
   ListItemDeleted: string
   ListItemsDeleted: string
   ListDeleteFailed: string
+  ListItemsShown: string
+  ListRefreshDone: string
+  ListItemNotFoundTitle: string
+  ListItemNotFoundText: string
+  ListItemUntitled: string
   ExcelExportErrorTitle: string
   ExcelExportErrorMessage: string
   ProjectPropertiesNotFoundErrorText: string
