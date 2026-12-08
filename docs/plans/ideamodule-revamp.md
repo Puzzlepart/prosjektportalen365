@@ -964,9 +964,10 @@ Efforts are rough estimates.
   while the rows scroll; Shift-click selects a range; numbers and dates sort by value, where the
   old table sorted every column as text.
 - Found: text sorts with `sortItems`, as the hub's lists do, comparing lower-cased text by code
-  units, so «Å» comes before «Æ» and «Ø» (the Norwegian order is Æ, Ø, Å). The old table compared
-  with the browser's locale and got it right. Worth a fix in `sortAlphabetically`, for the hub's
-  lists too.
+  units, so «Å» came before «Æ» and «Ø» (the Norwegian order is Æ, Ø, Å). The old table compared
+  with the browser's locale and got it right. Fixed in the next commit: `sortAlphabetically`
+  compares text with a Norwegian collator, for every list that sorts with `sortItems` and for the
+  project list's cards, with a test of its own (it had none); the four solutions' tests held.
 - Verified: `rush build -t pp365-programwebparts` green; the dynamic list's whole-web-part test
   holds with the same assertions (columns, the resize handle's name, the header menu from the
   keyboard, the empty list, the item view, focus to an item and back, the checks' names, folders)
