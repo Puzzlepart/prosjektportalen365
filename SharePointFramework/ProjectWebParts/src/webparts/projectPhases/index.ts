@@ -66,6 +66,13 @@ export default class ProjectPhasesWebPart extends BaseProjectWebPart<IProjectPha
                     this.properties.commentMinLength ??
                     PROJECT_PHASES_DEFAULT_PROPS.commentMinLength
                 }),
+                PropertyPaneToggle('showDecisionPoints', {
+                  label: strings.ShowDecisionPointsFieldLabel,
+                  // Existing instances have no stored value, so show the effective default
+                  checked:
+                    this.properties.showDecisionPoints ??
+                    PROJECT_PHASES_DEFAULT_PROPS.showDecisionPoints
+                }),
                 PropertyPaneToggle('useStartArrow', {
                   label: strings.PhaseUseStartArrowLabel
                 }),

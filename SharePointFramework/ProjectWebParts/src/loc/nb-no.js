@@ -281,6 +281,7 @@ define([], function () {
     SaveColorConfigurationText: 'Lagre',
     SettingsGroupName: 'Innstillinger',
     ShowAllProjectInformationText: 'Vis all {0}',
+    ShowDecisionPointsFieldLabel: 'Vis beslutningspunkter',
     ShowFieldExternalUsersOnText: 'Synlig for eksterne brukere',
     ShowFieldExternalUsersOffText: 'Ikke synlig for eksterne brukere',
     ShowFilterButtonLabel: 'Vis filterknapp',

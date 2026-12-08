@@ -623,4 +623,25 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
 
 ## Slice log
 
-Nothing yet.
+### Setting up the worktree (2026-12-08)
+
+- `rush install` with Node 26 (`~/.nvm/versions/node/v26.13.0/bin` first in `PATH`): 1 min 38 s.
+- The shared library does not build until `src/loc/shared` exists: `npm run generate-resx-ts` in
+  `Templates/` writes it into every solution. Then `rush rebuild -o pp365-shared-library`
+  (1 min 22 s, 1031 tests). `rush build -T <project>` builds what the project depends on and not
+  the project itself.
+- The look is read from a static page, without a build of the solution: a script in the session's
+  scratchpad compiles `ProjectPhases.module.scss` and `ProjectPhase.module.scss` with the
+  installed `sass-embedded` and lays out the DOM the component renders, served by
+  `python3 -m http.server` (`.claude/launch.json`, ignored by git). The scratchpad does not
+  outlive the session.
+
+### Slice 1: model and switch (2026-12-08)
+
+- `ProjectPhaseModel.isDecisionPoint`: true for `DecisionPoint` set to `true`, whatever its case
+  and surrounding spaces, since the value is typed by hand in the term store. (P1 said «read as
+  `EndPhase` is»; `EndPhase` is parsed as JSON, which takes `true` only in lower case.)
+- `showDecisionPoints` on the web part, `true` in `PROJECT_PHASES_DEFAULT_PROPS`, with a toggle
+  «Vis beslutningspunkter» in the general group that shows the effective value where nothing is
+  stored.
+- Nothing is drawn differently yet.

@@ -103,6 +103,17 @@ export class ProjectPhaseModel {
   }
 
   /**
+   * Is a decision point: a step between two phases that the project can stand in, which the
+   * phase selector draws in a shape of its own.
+   *
+   * Uses local custom property `DecisionPoint` from the term, set to `true`. The value is typed
+   * by hand in the term store, so its case and surrounding spaces do not matter.
+   */
+  public get isDecisionPoint(): boolean {
+    return (this.properties.DecisionPoint ?? '').trim().toLowerCase() === 'true'
+  }
+
+  /**
    * Is Checklist Mandatory
    *
    * Uses local custom property `ChecklistMandatory` from the term (if set, the checklist for the phase will be mandatory)

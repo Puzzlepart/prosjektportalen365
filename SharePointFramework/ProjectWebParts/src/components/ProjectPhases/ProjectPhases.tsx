@@ -18,7 +18,10 @@ export const PROJECT_PHASES_DEFAULT_PROPS: Partial<IProjectPhasesProps> = {
   currentPhaseViewName: resource.View_CurrentPhase_DisplayName,
   syncPropertiesAfterPhaseChange: true,
   commentMinLength: 4,
-  subTextTruncateLength: 50
+  subTextTruncateLength: 50,
+  // On where nothing is stored: the term set decides what is a decision point, so a page needs no
+  // setting of its own to show one.
+  showDecisionPoints: true
 }
 
 /** Displays the project's phases and guides permitted users through a phase change. */

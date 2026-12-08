@@ -234,6 +234,7 @@ declare interface IProjectWebPartsStrings {
   SaveColorConfigurationText: string
   SettingsGroupName: string
   ShowAllProjectInformationText: string
+  ShowDecisionPointsFieldLabel: string
   ShowFieldExternalUsersOffText: string
   ShowFieldExternalUsersOnText: string
   ShowFilterButtonLabel: string

@@ -275,6 +275,7 @@ define([], function () {
     SaveColorConfigurationText: 'Save',
     SettingsGroupName: 'Settings',
     ShowAllProjectInformationText: 'View all project information',
+    ShowDecisionPointsFieldLabel: 'Show decision points',
     ShowProjectDeliveriesLabel: 'Show project deliveries',
     ShowSubTextFieldLabel: 'Show sub text',
     ShowTitleLabel: 'Show title',
