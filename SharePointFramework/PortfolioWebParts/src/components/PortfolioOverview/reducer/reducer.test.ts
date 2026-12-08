@@ -321,7 +321,8 @@ describe('PortfolioOverview reducer', () => {
     const exporting = reducer(state, START_EXCEL_EXPORT())
     expect(exporting.isExporting).toBe(true)
     expect(reducer(exporting, EXCEL_EXPORT_SUCCESS()).isExporting).toBe(false)
-    const failed = reducer(exporting, EXCEL_EXPORT_ERROR(new Error('Eksporten feilet')))
+    // The shared export has told the user and counted the error; the action carries nothing.
+    const failed = reducer(exporting, EXCEL_EXPORT_ERROR())
     expect(failed.isExporting).toBe(false)
     expect(failed.error).toBeUndefined()
   })

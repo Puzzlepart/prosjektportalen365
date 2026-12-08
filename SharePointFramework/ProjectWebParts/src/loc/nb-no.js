@@ -461,8 +461,6 @@ define([], function () {
       Search: 'Søk',
       ExportSelected: 'Eksporter {0} valgt element til Excel',
       ExportSelectedMultiple: 'Eksporter {0} valgte elementer til Excel',
-      ExportErrorTitle: 'Eksporten til Excel mislyktes',
-      ExportErrorMessage: 'Filen ble ikke laget. Prøv igjen, og kontakt administrator hvis det ikke lykkes.',
       ExportToExcel: 'Eksporter til Excel',
       FolderView: 'Mappevisning',
       FlatView: 'Flat visning',

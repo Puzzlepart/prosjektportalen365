@@ -58,7 +58,7 @@ export const EXCEL_EXPORT_SUCCESS = createAction('EXCEL_EXPORT_SUCCESS')
 /**
  * Clear the export-progress flag after failure.
  */
-export const EXCEL_EXPORT_ERROR = createAction<Error>('EXCEL_EXPORT_ERROR')
+export const EXCEL_EXPORT_ERROR = createAction('EXCEL_EXPORT_ERROR')
 
 /**
  * Switch between regular and compact row density.

@@ -165,6 +165,9 @@ define([], function () {
     ListSelectGroupLabel: 'Velg alle i {0}',
     ListCollapseAllGroupsLabel: 'Skjul alle grupper',
     ListExpandAllGroupsLabel: 'Vis alle grupper',
+    ExcelExportErrorTitle: 'Eksporten til Excel mislyktes',
+    ExcelExportErrorMessage:
+      'Filen ble ikke laget. Prøv igjen, og kontakt administrator hvis det ikke lykkes.',
     ProjectPropertiesNotFoundErrorText: 'Fant ikke prosjektegenskapene i listen "{0}".'
   }
 })

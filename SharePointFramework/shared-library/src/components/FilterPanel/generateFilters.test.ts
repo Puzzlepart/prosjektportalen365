@@ -14,14 +14,14 @@ const column = (fieldName: string, name = fieldName) => ({
 
 describe('generateFilters', () => {
   it('offers a filter per column with more than one value, sorted, with the configuration it needs', () => {
-    const filters = generateFilters({
-      listColumns: [column('Title'), column('Status', 'Status'), column('ID')],
-      listItems: [
+    const filters = generateFilters(
+      [
         { Title: 'Ørn', Status: 'Pågår', ID: 1 },
         { Title: 'Ask', Status: 'Ferdig', ID: 2 },
         { Title: 'Ask', Status: 'Pågår', ID: 3 }
-      ]
-    } as any)
+      ],
+      [column('Title'), column('Status', 'Status'), column('ID')]
+    )
     expect(filters.map((f) => f.column.fieldName)).toEqual(['Title', 'Status'])
     expect(filters[0].items.map((i) => i.name)).toEqual(['Ask', 'Ørn'])
     expect(filters[1].items.map((i) => [i.name, i.value, i.selected])).toEqual([
@@ -31,17 +31,17 @@ describe('generateFilters', () => {
   })
 
   it('splits multi-value fields and names users and lookups', () => {
-    const filters = generateFilters({
-      listColumns: [column('GtTags'), column('AuthorOWSUSER'), column('Lookup')],
-      listItems: [
+    const filters = generateFilters(
+      [
         { GtTags: 'A;B', AuthorOWSUSER: 'kari@contoso.no | Kari Nordmann | 1', Lookup: '1;#Alfa' },
         {
           GtTags: 'B;C',
           AuthorOWSUSER: 'ola@contoso.no | Ola Nordmann | 2',
           Lookup: '2;#Bravo;#3;#Charlie'
         }
-      ]
-    } as any)
+      ],
+      [column('GtTags'), column('AuthorOWSUSER'), column('Lookup')]
+    )
     expect(filters[0].items.map((i) => i.value)).toEqual(['A', 'B', 'C'])
     expect(filters[1].items.map((i) => i.name)).toEqual(['Kari Nordmann', 'Ola Nordmann'])
     expect(filters[2].items.map((i) => [i.name, i.value])).toEqual([
@@ -53,27 +53,31 @@ describe('generateFilters', () => {
 
   it('skips metadata, long text, excluded columns, empty values and single values', () => {
     const filters = generateFilters(
-      {
-        listColumns: [
-          column('Modified'),
-          column('GtDescription'),
-          column('Secret'),
-          column('OnlyOne'),
-          column('Empty')
-        ],
-        listItems: [
-          { Modified: '1', GtDescription: 'a', Secret: 'x', OnlyOne: 'same', Empty: '' },
-          { Modified: '2', GtDescription: 'b', Secret: 'y', OnlyOne: 'same', Empty: ' ' }
-        ]
-      } as any,
+      [
+        { Modified: '1', GtDescription: 'a', Secret: 'x', OnlyOne: 'same', Empty: '' },
+        { Modified: '2', GtDescription: 'b', Secret: 'y', OnlyOne: 'same', Empty: ' ' }
+      ],
+      [
+        column('Modified'),
+        column('GtDescription'),
+        column('Secret'),
+        column('OnlyOne'),
+        column('Empty')
+      ],
       ['Secret']
     )
     expect(filters).toEqual([])
   })
 
+  it('offers no filter for a column with a hundred or more distinct values', () => {
+    const rows = (count: number) => Array.from({ length: count }, (_, i) => ({ Code: `K${i}` }))
+    expect(generateFilters(rows(99), [column('Code')])).toHaveLength(1)
+    expect(generateFilters(rows(100), [column('Code')])).toEqual([])
+  })
+
   it('gives nothing without rows or columns', () => {
-    expect(generateFilters({ listColumns: [], listItems: [{ Title: 'x' }] } as any)).toEqual([])
-    expect(generateFilters({ listColumns: [column('Title')], listItems: [] } as any)).toEqual([])
-    expect(generateFilters(undefined)).toEqual([])
+    expect(generateFilters([{ Title: 'x' }], [])).toEqual([])
+    expect(generateFilters([], [column('Title')])).toEqual([])
+    expect(generateFilters(undefined, undefined)).toEqual([])
   })
 })

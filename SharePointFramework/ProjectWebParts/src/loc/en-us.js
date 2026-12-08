@@ -450,8 +450,6 @@ define([], function () {
       Search: 'Search',
       ExportSelected: 'Export {0} selected item to Excel',
       ExportSelectedMultiple: 'Export {0} selected items to Excel',
-      ExportErrorTitle: 'The export to Excel failed',
-      ExportErrorMessage: 'No file was made. Try again, and contact your administrator if it still fails.',
       ExportToExcel: 'Export to Excel',
       FolderView: 'Folder view',
       FlatView: 'Flat view',

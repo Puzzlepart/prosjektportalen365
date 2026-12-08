@@ -159,6 +159,8 @@ declare interface ISharedLibraryStrings {
   ListSelectGroupLabel: string
   ListCollapseAllGroupsLabel: string
   ListExpandAllGroupsLabel: string
+  ExcelExportErrorTitle: string
+  ExcelExportErrorMessage: string
   ProjectPropertiesNotFoundErrorText: string
 }
 

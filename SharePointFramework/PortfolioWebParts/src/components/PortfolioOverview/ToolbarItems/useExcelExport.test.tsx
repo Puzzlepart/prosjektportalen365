@@ -8,7 +8,6 @@ jest.mock('pp365-shared-library/lib/services/ExcelExportService', () => ({
 
 import { FluentProvider, Toaster } from '@fluentui/react-components'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import strings from 'PortfolioWebPartsStrings'
 import ExcelExportService from 'pp365-shared-library/lib/services/ExcelExportService'
 import { TelemetryProvider } from 'pp365-shared-library/lib/telemetry'
 import {
@@ -19,6 +18,12 @@ import * as React from 'react'
 import { IPortfolioOverviewContext } from '../context'
 import { EXCEL_EXPORT_ERROR, EXCEL_EXPORT_SUCCESS, START_EXCEL_EXPORT } from '../reducer'
 import { useExcelExport } from './useExcelExport'
+
+/**
+ * The export's texts, which are the shared library's. Its string module has no typings in this
+ * solution.
+ */
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
 
 /**
  * The portfolio overview's export to Excel: the rows the list shows (the search and the filters
@@ -154,8 +159,8 @@ describe('useExcelExport (portfolio overview)', () => {
       throw new Error('Feil i arbeidsboken')
     })
     expect(exportFrom().actions).toEqual([START_EXCEL_EXPORT.type, EXCEL_EXPORT_ERROR.type])
-    expect(await screen.findByText(strings.ExcelExportErrorTitle)).toBeInTheDocument()
-    expect(screen.getByText(strings.ExcelExportErrorMessage)).toBeInTheDocument()
+    expect(await screen.findByText(libraryStrings.ExcelExportErrorTitle)).toBeInTheDocument()
+    expect(screen.getByText(libraryStrings.ExcelExportErrorMessage)).toBeInTheDocument()
     expect(countedTelemetry().usage).toEqual({})
     // The workbook is built in the browser: its errors have no HTTP status to be counted by.
     expect(countedTelemetry().errors).toEqual({ 'PortfolioOverviewWebPart unknown': 1 })

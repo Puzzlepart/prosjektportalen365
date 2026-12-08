@@ -20,6 +20,12 @@ import { DynamicListContext } from '../context'
 import { getExportButtonText, useExcelExport } from './useExcelExport'
 
 /**
+ * The export's texts, which are the shared library's. Its string module has no typings in this
+ * solution.
+ */
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
+/**
  * The dynamic list's export to Excel: the rows the list shows (searched and filtered as the list
  * does) or the selected rows, under the web part's title or else the list's, the file named after
  * the view; the values as they are, for the export to round; a failed export ends the export and
@@ -136,8 +142,8 @@ describe('useExcelExport (dynamic list)', () => {
     })
     const { setState } = exportFrom()
     expect(setState).toHaveBeenLastCalledWith({ isExporting: false })
-    expect(await screen.findByText(strings.DynamicList.ExportErrorTitle)).toBeInTheDocument()
-    expect(screen.getByText(strings.DynamicList.ExportErrorMessage)).toBeInTheDocument()
+    expect(await screen.findByText(libraryStrings.ExcelExportErrorTitle)).toBeInTheDocument()
+    expect(screen.getByText(libraryStrings.ExcelExportErrorMessage)).toBeInTheDocument()
     expect(countedTelemetry().usage).toEqual({})
     // The workbook is built in the browser: its errors have no HTTP status to be counted by.
     expect(countedTelemetry().errors).toEqual({ 'DynamicListWebPart unknown': 1 })

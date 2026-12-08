@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import type { IWeb } from '@pnp/sp/webs'
+import { generateFilters } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { IDynamicListProps, IDynamicListState, DocumentLibraryViewMode } from '../types'
 import { fetchListData } from './fetchListData'
-import { generateFilters } from './generateFilters'
 
 /**
  * Reloads list data and filters when its source or view changes, ignoring superseded requests.
@@ -36,7 +36,11 @@ export function useDynamicListDataFetch(
       .then((fetchedData) => {
         if (cancelled) return
 
-        const filters = generateFilters(fetchedData, props.nonFilterableColumns)
+        const filters = generateFilters(
+          fetchedData?.listItems,
+          fetchedData?.listColumns,
+          props.nonFilterableColumns
+        )
 
         const newCurrentView =
           state.currentView ||
@@ -77,7 +81,11 @@ export function useDynamicListDataFetch(
 
   useEffect(() => {
     if (state.data && state.data.listItems && state.data.listColumns) {
-      const filters = generateFilters(state.data, props.nonFilterableColumns)
+      const filters = generateFilters(
+        state.data.listItems,
+        state.data.listColumns,
+        props.nonFilterableColumns
+      )
       setState({ filters })
     }
   }, [props.nonFilterableColumns])

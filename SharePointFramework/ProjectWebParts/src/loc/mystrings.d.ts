@@ -416,8 +416,6 @@ declare interface IProjectWebPartsStrings {
     Search: string
     ExportSelected: string
     ExportSelectedMultiple: string
-    ExportErrorTitle: string
-    ExportErrorMessage: string
     ExportToExcel: string
     FolderView: string
     FlatView: string

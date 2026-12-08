@@ -866,3 +866,34 @@ Efforts are rough estimates.
   coverage floors.
 - Left in slice 2: what `DataGridList` and `ListView` have and `ListGrid` lacks, added when
   slices 12 and 13 need it.
+
+### Slice 1, first part: search, filters and one Excel export (2026-12-08)
+
+- Done: the dynamic list's search and filtering became `filterListItems(items, columns,
+  searchTerm, activeFilters)` in `shared-library/src/util`, and its `generateFilters` moved to
+  `shared-library/src/components/FilterPanel` taking rows and columns; both with tests (the
+  filters' test moved, with a case added for the hundred-value limit). The three Excel export
+  hooks (portfolio overview, aggregated overview, dynamic list) now export through one
+  `useExportToExcel(toasterId)` in `shared-library/src/services/ExcelExportService`: it
+  configures the shared service, counts `excel.exported`, and tells a failure in a toast with the
+  library's texts (`ExcelExportErrorTitle`, `ExcelExportErrorMessage`, the same texts the two
+  solutions had; their own keys are gone). Each list keeps what is its own: which rows, the name,
+  the view in the file name, the aggregation's trend values and measurements sheet. The rows are
+  got inside the export (`getItems`), so a trend value that cannot be read still ends in the
+  toast, as before. The overview's `EXCEL_EXPORT_ERROR` carries no error any more; its reducer
+  never used it.
+- Found: the hook imports the service by its folder, so the lists' tests, which mock
+  `pp365-shared-library/lib/services/ExcelExportService`, reach it unchanged; it is exported from
+  the services barrel, not the service's own index, or that mock would hide it (pp365-testing
+  says so).
+- Verified: `rush build -t pp365-programwebparts` green for the four solutions, the three lists'
+  export tests unchanged apart from where the texts come from; coverage above every floor
+  (shared-library 82.0, 86.0, 71.6, 82.0; ProjectWebParts 71.0, 74.8, 68.9, 71.0;
+  PortfolioWebParts 81.5, 81.7, 76.9, 81.5; ProgramWebParts as before); `validate-loc` in
+  shared-library, PortfolioWebParts and ProjectWebParts reports nothing missing.
+- Not verified: an export in the browser (CI's e2e covers the hub overview's export when the
+  branch reaches the test channel).
+- Left in slice 1: the list read (`fetchListData`, `fetchSingleItem`, with the web, the portal
+  data service and the web for the term store as arguments, and unit tests, which it has none
+  of today), the item view and the item hook, and the announcement, focus, notification and
+  permission hooks.

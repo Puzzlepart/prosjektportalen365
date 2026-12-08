@@ -1,32 +1,48 @@
-import { IFilterProps, IListColumn } from 'pp365-shared-library'
-import { IDynamicListData } from '../types'
 import { get } from '@microsoft/sp-lodash-subset'
 import _ from 'lodash'
+import { IListColumn } from '../../types'
+import { IFilterProps } from './Filter/types'
 
 /**
  * Exclusive distinct-value limit, keeping generated filters small enough to use.
  */
 const MAX_FILTER_VALUES = 100
 
-/** Builds Norwegian-sorted filters for eligible columns with 2–99 distinct non-empty values. */
+/**
+ * Fields never offered as a filter: the id and the item's metadata.
+ */
+const METADATA_FIELDS = ['ID', 'Modified', 'Created', 'Author', 'Editor']
+
+/**
+ * The filters a list offers, built from its rows: one per column with 2 to 99 distinct non-empty
+ * values, sorted the Norwegian way. A multi-value field (`a;b`) gives a value per part, a lookup
+ * (`1;#Alfa`) a value per pair, named by its title, and a person (`mail | name | id`) is named by
+ * the name. The id, the metadata, long text (`Description`, `Notes`) and `nonFilterableColumns`
+ * get none.
+ *
+ * @param items The list's rows
+ * @param columns The list's columns, a filter keyed by each one's `fieldName` (or `key`)
+ * @param nonFilterableColumns Field names that never get a filter
+ */
 export function generateFilters(
-  data: IDynamicListData,
+  items: Record<string, any>[] | undefined,
+  columns: IListColumn[] | undefined,
   nonFilterableColumns?: string[]
 ): IFilterProps[] {
-  if (!data?.listItems?.length || !data?.listColumns?.length) {
+  if (!items?.length || !columns?.length) {
     return []
   }
 
   const filters: IFilterProps[] = []
 
-  const filterableColumns = data.listColumns.filter((column) => {
+  const filterableColumns = columns.filter((column) => {
     const fieldName = column.fieldName || column.key
 
     if (nonFilterableColumns && nonFilterableColumns.includes(fieldName)) {
       return false
     }
 
-    if (['ID', 'Modified', 'Created', 'Author', 'Editor'].includes(fieldName)) {
+    if (METADATA_FIELDS.includes(fieldName)) {
       return false
     }
 
@@ -41,7 +57,7 @@ export function generateFilters(
     const fieldName = column.fieldName || column.key
 
     const allValues = _.flatten(
-      data.listItems.map((item) => {
+      items.map((item) => {
         const value = get(item, fieldName, '')
         if (typeof value === 'string' && value.includes(';#')) {
           // A lookup holds "id;#name" pairs (several for a multi-lookup); each pair is kept whole so
