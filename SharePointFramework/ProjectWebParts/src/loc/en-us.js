@@ -62,6 +62,7 @@ define([], function () {
     AlreadyPublishedReportInfo: "The status report is already published.",
     PhaseCheckListItem: "Checklist item {0}",
     Aria: {
+      CurrentDecisionPointText: 'The project stands in this decision point. It is therefore not possible to go to it.',
       CurrentPhaseText: 'This is the current phase. It is therefore not possible to change to this phase.',
       DecisionPointLabel: '{0}, decision point',
       PhaseListLabel: "The project's phases",
@@ -82,7 +83,12 @@ define([], function () {
     ConfirmText: 'Confirm',
     CategoryFieldLabel: 'Category',
     ChangePhaseText: 'Change to this phase',
+    ChangeToDecisionPointDialogTitle: 'Go to {0}',
+    ChangeToDecisionPointDialogSubtitle: 'This will change the project from {0} to {1}',
+    ChangeFirstToDecisionPointDialogSubtitle: 'This will set the project to {0}',
+    ChangeToDecisionPointText: 'Go to this decision point',
     ChangingPhaseDescription: 'Changing phase to {0}',
+    ChangingToDecisionPointDescription: 'Going to {0}',
     ChecklistCommentDescription:
       'A comment of at least {0} character(s) is mandatory if the checkpoint is to be marked as "Not applicable" or "Still open".',
     ChecklistCommentPlaceholder: 'Enter a comment...',
@@ -100,6 +106,7 @@ define([], function () {
     CommentMinLengthFieldLabel: 'Minimum number of characters in checkpoint comment (0 = not required)',
     ConfigItemTitleFieldLabel: 'Element title (configuration)',
     ConfirmChangePhase: 'Do you want to change phase to {0}?',
+    ConfirmChangeToDecisionPoint: 'Do you want to go to {0}?',
     ConsequenceFieldNameFieldLabel: 'Field name - Consequence',
     ConsequenceHeaderFieldLabel: 'Consequence {0}',
     ConsequencePostActionFieldNameFieldLabel: 'Field name - Consequence (post action)',

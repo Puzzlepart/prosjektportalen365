@@ -458,6 +458,72 @@ describe('ProjectPhases', () => {
       expect(item('BP4').style.getPropertyValue('--phase-color')).toBe('#1f4e79')
     })
 
+    it('offers to go to a decision point in words of its own', async () => {
+      renderPhases(steps[0], { phases: steps })
+      fireEvent.click(await findPhaseName('BP2'))
+      const go = await screen.findByTitle(strings.ChangeToDecisionPointText)
+      expect(go).toBeEnabled()
+      expect(go).toHaveTextContent(strings.ChangeToDecisionPointText)
+      expect(screen.queryByTitle(strings.ChangePhaseText)).toBeNull()
+    })
+
+    it('does not offer to go to the decision point the project stands in, and says why', async () => {
+      renderPhases(steps[1], { phases: steps })
+      fireEvent.click(await findPhaseName('BP2'))
+      const go = await screen.findByTitle(strings.Aria.CurrentDecisionPointText)
+      expect(go).toHaveAttribute('aria-disabled', 'true')
+      expect(screen.queryByTitle(strings.Aria.CurrentPhaseText)).toBeNull()
+    })
+
+    it('words the change to a decision point without calling it a phase', async () => {
+      renderPhases(steps[0], { phases: steps })
+      fireEvent.click(await findPhaseName('BP2'))
+      fireEvent.click(await screen.findByTitle(strings.ChangeToDecisionPointText))
+      expect(
+        await screen.findByText(format(strings.ChangeToDecisionPointDialogTitle, 'BP2'))
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(format(strings.ChangeToDecisionPointDialogSubtitle, 'Konsept', 'BP2'))
+      ).toBeInTheDocument()
+      // The phase the project leaves has no checkpoints, so the dialog opens on its question.
+      expect(
+        screen.getByText(format(strings.ConfirmChangeToDecisionPoint, 'BP2'))
+      ).toBeInTheDocument()
+      expect(screen.queryByText(format(strings.ChangePhaseDialogTitle, 'BP2'))).toBeNull()
+    })
+
+    it('shows the checkpoints of the decision point the project leaves, and words the change to a phase as before', async () => {
+      const withCheckpoint = [
+        steps[0],
+        phase('bp2', 'BP2', { DecisionPoint: 'true' }, [
+          checklistItem(7, 'Beslutningsgrunnlaget er godkjent')
+        ]),
+        steps[2]
+      ]
+      renderPhases(withCheckpoint[1], { phases: withCheckpoint })
+      fireEvent.click(await findPhaseName('Planlegge'))
+      fireEvent.click(await screen.findByTitle(strings.ChangePhaseText))
+      expect(
+        await screen.findByText(format(strings.ChangePhaseDialogTitle, 'Planlegge'))
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(format(strings.ChangePhaseDialogSubtitle, 'BP2', 'Planlegge'))
+      ).toBeInTheDocument()
+      expect(screen.getByText('Beslutningsgrunnlaget er godkjent')).toBeInTheDocument()
+    })
+
+    it('words a marked term as a phase throughout when the web part is set not to show decision points', async () => {
+      renderPhases(steps[0], { phases: steps }, { showDecisionPoints: false })
+      fireEvent.click(await findPhaseName('BP2'))
+      fireEvent.click(await screen.findByTitle(strings.ChangePhaseText))
+      expect(
+        await screen.findByText(format(strings.ChangePhaseDialogTitle, 'BP2'))
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(format(strings.ChangePhaseDialogSubtitle, 'Konsept', 'BP2'))
+      ).toBeInTheDocument()
+    })
+
     it('opens a decision point as a dialog named by it and described by its description', async () => {
       renderPhases(steps[0], { phases: steps })
       fireEvent.click(await findPhaseName('BP2'))

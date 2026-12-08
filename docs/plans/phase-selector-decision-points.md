@@ -715,3 +715,17 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
 - Left for slice 5: the smoke test of the contrast theme (`e2e/tests/smoke/project.spec.ts`) reads
   every item of the list as an arrow (no pseudo-elements, a solid border). Its project is on
   «Fase», so it passes; a project with decision points needs the test to tell the two apart.
+
+### Slice 3: popover and dialog texts (2026-12-08)
+
+- `isShownAsDecisionPoint(props, phase)` in `ProjectPhases/decisionPoint.ts` is the one place that
+  decides it, for the shape, the popover, the dialog and the text while the change runs.
+- Seven new texts in the triad: the popover's action («Gå til dette beslutningspunktet») and its
+  reason when disabled; the dialog's title («Gå til {0}»), its subtitle with and without a step to
+  leave, and its question; the text while the change runs.
+- Only the step the project goes to decides the wording. Leaving a decision point for a phase
+  reads as any change to a phase («Endre til Planlegge fasen», «… fra BP2 til Planlegge fasen»).
+- The dialog's title, subtitle and question are built in its hook (`texts`); the component
+  formatted them inline before.
+- Five new component cases, among them that leaving a decision point lists its checkpoints (AC4).
+

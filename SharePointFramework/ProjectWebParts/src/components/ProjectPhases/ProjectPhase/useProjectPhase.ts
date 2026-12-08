@@ -3,6 +3,7 @@ import { format, getContrastRatio, useFocusContentProps } from 'pp365-shared-lib
 import strings from 'ProjectWebPartsStrings'
 import { HTMLProps, useContext, useEffect, useRef, useState } from 'react'
 import { ProjectPhasesContext } from '../context'
+import { isShownAsDecisionPoint } from '../decisionPoint'
 import { OPEN_POPOVER } from '../reducer'
 import styles from './ProjectPhase.module.scss'
 import { IProjectPhaseProps } from './types'
@@ -76,7 +77,7 @@ export function useProjectPhase(props: IProjectPhaseProps) {
   const focusContent = useFocusContentProps()
   // A term marked as a decision point is drawn in a shape of its own, unless the web part is set
   // not to: then it is a phase like the others.
-  const isDecisionPoint = !!context.props.showDecisionPoints && props.phase.isDecisionPoint
+  const isDecisionPoint = isShownAsDecisionPoint(context.props, props.phase)
   const classNames = [isDecisionPoint ? styles.decisionPoint : styles.projectPhase]
   const isCurrentPhase = props.phase.id === context.state.phase?.id
   const [open, setOpen] = useState(false)

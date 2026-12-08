@@ -17,6 +17,8 @@ define([], function () {
     ArchiveLogOperationPhaseTransition: 'Faseovergang',
     ArchiveLogOperationEndClosed: 'Avsluttet/Stengt/Låst',
     Aria: {
+      CurrentDecisionPointText:
+        'Prosjektet står i dette beslutningspunktet. Det er derfor ikke mulig å gå til det.',
       CurrentPhaseText:
         'Dette er den gjeldende fasen. Det er derfor ikke mulig å endre til denne fasen.',
       DecisionPointLabel: '{0}, beslutningspunkt',
@@ -49,7 +51,12 @@ define([], function () {
     ChangePhaseDialogSubtitle: 'Dette vil medføre endring fra {0} til {1} fasen',
     ChangeFirstPhaseDialogSubtitle: 'Dette vil medføre at prosjektet settes til {0} fasen',
     ChangePhaseText: 'Endre til denne fasen',
+    ChangeToDecisionPointDialogTitle: 'Gå til {0}',
+    ChangeToDecisionPointDialogSubtitle: 'Dette vil medføre endring fra {0} til {1}',
+    ChangeFirstToDecisionPointDialogSubtitle: 'Dette vil medføre at prosjektet settes til {0}',
+    ChangeToDecisionPointText: 'Gå til dette beslutningspunktet',
     ChangingPhaseDescription: 'Endrer fase til {0}',
+    ChangingToDecisionPointDescription: 'Går til {0}',
     ChecklistCommentDescription:
       'Kommentar på minst {0} tegn er obligatorisk om sjekkpunktet skal markeres som "Ikke relevant" eller "Fortsatt åpen".',
     ChecklistCommentPlaceholder: 'Skriv inn en kommentar...',
@@ -69,6 +76,7 @@ define([], function () {
     CommentMinLengthFieldLabel: 'Minimum antall tegn i kommentar på sjekkpunkt (0 = ikke påkrevd)',
     ConfigItemTitleFieldLabel: 'Elementtittel (konfigurasjon)',
     ConfirmChangePhase: 'Vil du endre fase til {0}?',
+    ConfirmChangeToDecisionPoint: 'Vil du gå til {0}?',
     ConsequenceFieldNameFieldLabel: 'Feltnavn - Konsekvens',
     ConsequenceHeaderFieldLabel: 'Konsekvens {0}',
     ConsequencePostActionFieldNameFieldLabel: 'Feltnavn - Konsekvens (etter tiltak)',
