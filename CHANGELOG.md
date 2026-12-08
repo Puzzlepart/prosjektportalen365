@@ -8,6 +8,8 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Forbedringer
 
+- Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1` sletter også områdene skriptet sletter fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
+
 ### Feilrettinger
 
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
@@ -15,6 +17,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor `Gå til maloppsett` i dialogen «Prosjektet er allerede satt opp» startet oppsettet uten å fjerne alternative språk og uten språksjekken, slik at oppsettet kunne stoppe med at en liste ikke finnes på huben [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor et engelsk område som ennå ikke var koblet til en hub, fikk «Unexpected token '<' … is not valid JSON» i stedet for advarselen om at området ikke er koblet til et hubområde [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil hvor et område som ikke er koblet til et hubområde, fikk en tilfeldig adresse fra søk lagret som hubområde i nettleseren i ett år, slik at webdeler og utvidelser lette etter hubens lister på feil sted. Slike områder slår ikke lenger opp noe hubområde, og en adresse som er lagret fra før, fjernes [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
+- Rettet en feil i `CleanupProsjektportalenInstall.ps1` hvor områdedesignet og site scriptene fra en engelsk installasjon ble liggende igjen, og det samme gjaldt site scriptene som ikke lenger brukes etter oppgradering til 1.14.0 eller nyere (innholdstypene, `Upgrade extension`, `TemplateSelectorCommandSet` og `Footer`). Skriptet sletter nå områdedesign og site scripts for begge språk og alle kanaler, også et områdedesign med eget navn når huben bruker det. I tillegg sletter det huben når den ikke er koblet til en Microsoft 365-gruppe, og meldingene om prosjektområdene viser riktig adresse
 
 ---
 
