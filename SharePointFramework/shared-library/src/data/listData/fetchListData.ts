@@ -1,27 +1,24 @@
-import { IDynamicListProps, IDynamicListData } from '../types'
-import SPDataAdapter from '../../../data'
-import {
-  EditableSPField,
-  IListColumn,
-  ProjectContentColumn,
-  getAllItems,
-  getTermStore
-} from 'pp365-shared-library'
 import type { IWeb } from '@pnp/sp/webs'
 import '@pnp/sp/lists'
 import '@pnp/sp/fields'
 import '@pnp/sp/items'
 import '@pnp/sp/views'
-import { TaxonomyTermModel } from '../models/TaxonomyTermModel'
-import { isVisibleListField, normalizeViewFieldNames } from '../utils/fieldUtils'
+import { EditableSPField } from '../../models/EditableSPField'
+import { ProjectContentColumn } from '../../models/ProjectContentColumn'
+import { getTermStore } from '../../taxonomy/termStore'
+import { IListColumn } from '../../types'
+import { getAllItems } from '../getAllItems'
+import { isVisibleListField, normalizeViewFieldNames } from './fieldUtils'
+import { TaxonomyTermModel } from './TaxonomyTermModel'
+import { IListData, IListReadOptions, IListReadSources } from './types'
 
 /** Reads hub column configuration for all list types, falling back to no enrichment on failure. */
-async function fetchProjectContentColumns(): Promise<ProjectContentColumn[]> {
+async function fetchProjectContentColumns(
+  portalDataService: IListReadSources['portalDataService']
+): Promise<ProjectContentColumn[]> {
   try {
-    if (SPDataAdapter.portalDataService?.isConfigured) {
-      return await SPDataAdapter.portalDataService.fetchProjectContentColumns(
-        'PROJECT_CONTENT_COLUMNS'
-      )
+    if (portalDataService?.isConfigured) {
+      return await portalDataService.fetchProjectContentColumns('PROJECT_CONTENT_COLUMNS')
     }
     return []
   } catch (error) {
@@ -294,7 +291,8 @@ export function transformListItem(
 
 /** Loads the term sets referenced by taxonomy columns for label resolution. */
 async function fetchTaxonomyTermsForColumns(
-  columns: IListColumn[]
+  columns: IListColumn[],
+  termStoreWeb: IWeb
 ): Promise<Map<string, TaxonomyTermModel[]>> {
   const termSetIds = columns
     .filter((col) => col.data?.termSetId)
@@ -306,7 +304,7 @@ async function fetchTaxonomyTermsForColumns(
   }
 
   try {
-    const webLanguage = await SPDataAdapter.sp.web.select('Language')()
+    const webLanguage = await termStoreWeb.select('Language')()
     const lcid = webLanguage.Language || 1033
 
     const termsMap = new Map<string, TaxonomyTermModel[]>()
@@ -314,7 +312,7 @@ async function fetchTaxonomyTermsForColumns(
     await Promise.all(
       termSetIds.map(async (termSetId) => {
         try {
-          const terms = await getTermStore(SPDataAdapter.sp.web)
+          const terms = await getTermStore(termStoreWeb)
             .sets.getById(termSetId)
             .terms.select('*', 'localProperties')
             .all()
@@ -333,27 +331,32 @@ async function fetchTaxonomyTermsForColumns(
   }
 }
 
-/** Loads list items, selected-view columns and editable field metadata from the target web. */
+/**
+ * Reads a list as a list experience shows it: every row, with persons expanded in requests that
+ * stay under SharePoint's lookup threshold and terms named in the web's language; the columns of
+ * the chosen view (or every visible field), named and sized by the hub's column configuration;
+ * the fields for the item form; and the views. The dynamic list reads its list through it.
+ *
+ * @param options Which list, which view, and how the rows are narrowed
+ * @param sources The list's web, the portal data service and the web of the term store
+ */
 export async function fetchListData(
-  props: IDynamicListProps,
-  web: IWeb
-): Promise<IDynamicListData> {
+  options: IListReadOptions,
+  sources: IListReadSources
+): Promise<IListData> {
   try {
-    if (!props.listName) {
+    if (!options.listName) {
       return { listItems: [], listColumns: [] }
     }
 
-    const list = web.lists.getByTitle(props.listName)
+    const { web, portalDataService } = sources
+    const list = web.lists.getByTitle(options.listName)
 
-    const allFields = await SPDataAdapter.portalDataService.getListFields(
-      props.listName,
-      undefined,
-      web
-    )
+    const allFields = await portalDataService.getListFields(options.listName, undefined, web)
 
     const [listInfo, projectContentColumns, views] = await Promise.all([
       list.select('Title', 'Id', 'BaseTemplate')(),
-      fetchProjectContentColumns(),
+      fetchProjectContentColumns(portalDataService),
       list.views.select('Title', 'Id', 'DefaultView').filter('Hidden eq false')()
     ])
 
@@ -375,18 +378,18 @@ export async function fetchListData(
     let viewToUse: string | null = null
     let sourceViewFieldNames: string[] = []
 
-    if (props.defaultViewId && props.defaultViewId !== 'All Fields') {
-      viewToUse = props.defaultViewId
-    } else if (props.viewName && props.viewName !== 'All Fields') {
-      viewToUse = props.viewName
+    if (options.defaultViewId && options.defaultViewId !== 'All Fields') {
+      viewToUse = options.defaultViewId
+    } else if (options.viewName && options.viewName !== 'All Fields') {
+      viewToUse = options.viewName
     }
 
     if (viewToUse) {
       try {
         let view: any
-        if (props.defaultViewId && props.defaultViewId !== 'All Fields') {
+        if (options.defaultViewId && options.defaultViewId !== 'All Fields') {
           view = await list.views
-            .getById(props.defaultViewId)
+            .getById(options.defaultViewId)
             .select('ViewFields')
             .expand('ViewFields')()
         } else {
@@ -475,10 +478,10 @@ export async function fetchListData(
     columns = enrichColumnsWithConfiguration(
       columns,
       projectContentColumns,
-      props.useProjectContentColumnNames ?? true
+      options.useProjectContentColumnNames ?? true
     )
 
-    const taxonomyTermsMap = await fetchTaxonomyTermsForColumns(columns)
+    const taxonomyTermsMap = await fetchTaxonomyTermsForColumns(columns, sources.termStoreWeb)
 
     const listItems = items.map((item) => transformListItem(item, columns, taxonomyTermsMap))
 
@@ -490,9 +493,9 @@ export async function fetchListData(
       isDefault: view.DefaultView
     }))
 
-    let currentView = viewsList.find((v) => v.id === props.defaultViewId)
-    if (!currentView && props.viewName && props.viewName !== 'All Fields') {
-      currentView = viewsList.find((v) => v.title === props.viewName)
+    let currentView = viewsList.find((v) => v.id === options.defaultViewId)
+    if (!currentView && options.viewName && options.viewName !== 'All Fields') {
+      currentView = viewsList.find((v) => v.title === options.viewName)
     }
     if (!currentView) {
       currentView = viewsList.find((v) => v.isDefault)
@@ -501,7 +504,7 @@ export async function fetchListData(
     let filteredListItems = listItems
     let siteIdFieldMissing = false
 
-    if (props.useSiteIdFiltering) {
+    if (options.useSiteIdFiltering) {
       const hasGtSiteId = columns.some((col) => col.fieldName === 'GtSiteId')
       const hasGtSiteTitle = columns.some((col) => col.fieldName === 'GtSiteTitle')
       const hasBothFields = hasGtSiteId && hasGtSiteTitle
@@ -509,7 +512,7 @@ export async function fetchListData(
       if (!hasBothFields) {
         siteIdFieldMissing = true
       } else {
-        const currentSiteId = props.siteId
+        const currentSiteId = options.siteId
 
         if (currentSiteId) {
           filteredListItems = listItems.filter((item) => {
@@ -532,30 +535,35 @@ export async function fetchListData(
       siteIdFieldMissing
     }
   } catch (error) {
-    console.error('[DynamicList] fetchListData error:', error)
+    console.error('[fetchListData] error:', error)
     throw error
   }
 }
 
-/** Loads and transforms one item for a delta update, reusing existing columns when supplied. */
+/**
+ * Reads one row as `fetchListData` gives its rows, for a list that adds or updates a row without
+ * reading the whole list again. It reuses the list's columns when given them, or reads them.
+ *
+ * @param options Which list, and how its columns are named
+ * @param sources The list's web, the portal data service and the web of the term store
+ * @param itemId The row's id
+ * @param existingColumns The list's columns, as the list read gave them
+ */
 export async function fetchSingleItem(
-  props: IDynamicListProps,
-  web: IWeb,
+  options: IListReadOptions,
+  sources: IListReadSources,
   itemId: number,
   existingColumns?: IListColumn[]
-): Promise<any> {
+): Promise<Record<string, any>> {
   try {
-    if (!props.listName) {
+    if (!options.listName) {
       throw new Error('List name is required')
     }
 
-    const list = web.lists.getByTitle(props.listName)
+    const { web, portalDataService } = sources
+    const list = web.lists.getByTitle(options.listName)
 
-    const allFields = await SPDataAdapter.portalDataService.getListFields(
-      props.listName,
-      undefined,
-      web
-    )
+    const allFields = await portalDataService.getListFields(options.listName, undefined, web)
 
     const userFieldsQuery = getUserFieldsForQuery(allFields)
     const isDocumentLibrary = existingColumns?.[0]?.data?.fieldType === 'File'
@@ -619,7 +627,7 @@ export async function fetchSingleItem(
     let taxonomyTermsMap = new Map<string, TaxonomyTermModel[]>()
 
     if (!columns) {
-      const projectContentColumns = await fetchProjectContentColumns()
+      const projectContentColumns = await fetchProjectContentColumns(portalDataService)
 
       const taxonomyFields = await list.fields
         .filter("TypeAsString eq 'TaxonomyFieldType' or TypeAsString eq 'TaxonomyFieldTypeMulti'")
@@ -667,15 +675,15 @@ export async function fetchSingleItem(
       columns = enrichColumnsWithConfiguration(
         columns,
         projectContentColumns,
-        props.useProjectContentColumnNames ?? true
+        options.useProjectContentColumnNames ?? true
       )
     }
 
-    taxonomyTermsMap = await fetchTaxonomyTermsForColumns(columns)
+    taxonomyTermsMap = await fetchTaxonomyTermsForColumns(columns, sources.termStoreWeb)
 
     return transformListItem(item, columns, taxonomyTermsMap)
   } catch (error) {
-    console.error('[DynamicList] fetchSingleItem error:', error)
+    console.error('[fetchSingleItem] error:', error)
     throw error
   }
 }

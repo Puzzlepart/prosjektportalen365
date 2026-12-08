@@ -897,3 +897,31 @@ Efforts are rough estimates.
   data service and the web for the term store as arguments, and unit tests, which it has none
   of today), the item view and the item hook, and the announcement, focus, notification and
   permission hooks.
+
+### Slice 1, second part: the list read (2026-12-08)
+
+- Done: the dynamic list's list read moved to `shared-library/src/data/listData`:
+  `fetchListData(options, sources)`, `fetchSingleItem(options, sources, itemId, columns)` and
+  `transformListItem`, with `TaxonomyTermModel` and the field rules (`isVisibleListField`,
+  `normalizeViewFieldNames`). What it took from ProjectWebParts' data adapter is now an argument,
+  `IListReadSources`: the web the list is in, the portal data service (the list's fields and the
+  column configuration) and the web whose language and term store name the terms. The options
+  (`IListReadOptions`) are the dynamic list's properties the read used, and its result is
+  `IListData` (the dynamic list keeps `IDynamicListData` as a name for it). The dynamic list
+  builds its sources in `data/listReadSources.ts`; its property pane imports the field rules from
+  the library.
+- Added: the read's first unit tests (14), on stand-ins with the chains PnPjs offers: no list
+  name, a column per visible field named and sized by the configuration or by the fields, the
+  default view's hidden columns, a view by id or title and every field when it cannot be read,
+  persons in requests of at most eight merged by id, terms in the web's language (several, one
+  gone from its set, a set that cannot be read), the site filter and its warning, no or a
+  failing column configuration, a failing list, and one row read again with and without the
+  columns. `fetchListData.ts` is covered 93 % by lines.
+- Found: a term whose set cannot be read stays as SharePoint gave it (`{ Label, TermGuid }`),
+  not its label; the test records that as it is, since this part moves without changing
+  behaviour. A column the configuration has without a data type loses the one the field gave it.
+- Verified: `rush build -t pp365-programwebparts` green for the four solutions; coverage above
+  every floor (shared-library 82.4, 85.6, 72.0, 82.4; ProjectWebParts 72.0, 74.7, 70.7, 72.0,
+  up as untested code left it; PortfolioWebParts and ProgramWebParts as before).
+- Left in slice 1: the item view, the item hook (new, edit and delete with `CustomEditPanel`),
+  and the announcement, focus, notification and permission hooks.

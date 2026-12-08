@@ -16,7 +16,7 @@ Den overordnede sammenhengen mellom testlagene, CI og UU står i [Testarkitektur
 
 | Lag | Filer | Tester |
 |---|---|---|
-| Jest | 194 | 1 278: PortfolioExtensions 101, PortfolioWebParts 222, ProgramWebParts 59, ProjectExtensions 118, ProjectWebParts 235, shared-library 543 |
+| Jest | 195 | 1 292: PortfolioExtensions 101, PortfolioWebParts 222, ProgramWebParts 59, ProjectExtensions 118, ProjectWebParts 233, shared-library 559 |
 | Kjøretidskontrakt | 2 | 6 |
 | Integrasjon | 11 | 50: 20 uten tenant, 30 mot testtenanten |
 | E2E | 27 spesifikasjoner | 59: smoke 22, flows 29 (de to i CI), local 8 |
@@ -56,7 +56,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | Risikomatrise og Mulighetsmatrise | 4 og 2, og 15 delte: begge webdelene, prosjekt- og programmodus | Smoke: matrisen i statusrapportens usikkerhetsseksjon (når rapporten har usikkerheter), og `Usikkerhet.aspx` med begge webdelene (`E2E_PAGE_MATRIX` overstyrer navnet); ingen malside har dem, så siden legges på E2E-prosjektet med `npm run add-matrix-page -- <url>` i `integration/`, og testen hopper over til den finnes | Søket med matrisens datakilde, også gjennom ProjectWebParts' adapter på programmet; datakildene finnes etter oppgradering | — |
 | Prosjekttidslinje (prosjektnivå) | 4 filer, 17 | Smoke: listen får plass i 1280 og 1920 px. Flows: typografi | — | Tidslinjens stolper |
 | Prosjektnyheter | 2 filer, 7 | Indirekte (prosjektets forside) | — | Å opprette en nyhetsside |
-| Dynamisk liste | 8 filer, 54 (talt 8.12.2026); filtrene, søket og selve Excel-eksporten testes i biblioteket | Flows: typografi, verktøylinjen på én linje (hoppes over når siden mangler) | — | Skriving og egne handlinger |
+| Dynamisk liste | 7 filer, 52 (talt 8.12.2026); listelesingen, feltreglene, filtrene, søket og selve Excel-eksporten testes i biblioteket | Flows: typografi, verktøylinjen på én linje (hoppes over når siden mangler) | — | Skriving og egne handlinger |
 
 ### Utvidelser (PortfolioExtensions og ProjectExtensions)
 
@@ -88,6 +88,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | `withDefaults` og `getDatePickerLocalization` | 4 og 7: standardverdier som React ga dem; ukeregelen fra `minimalDays` eller CLDR-regionen | — |
 | Datoer i områdets tidssone (`siteTimeZone`, `pageContext`, `formatDate`, `getDateForExcelExport`, `createSpfiInstance`) | 8, 3, 27, 3 og 4: SharePoints egne overgangsregler (Oslo, New York, Tokyo, Sydney, «siste søndag»), sidekonteksten SPFx gir foran `_spPageContextInfo`, dagen og klokkeslettet områdets lister viser for et område i Oslo, Honolulu og Tokyo, `formatDay` for datovelgerens dag, `formatDayMonth` for dag og måned («3. nov.», med år for et annet år eller når det bes om); kjøretidskontrakten (2) kjører maskinen gjennom fem tidssoner, siden Jest ikke kan flytte den | `project-properties`: en lagret dato formatert for siden og for Excel i fem tidssoner |
 | `ListGrid` og `sortItems` (flyttet fra PortfolioWebParts 8.12.2026) | 15 og 3: gruppene, markeringen, kolonnebreddene, kolonnetoppene og forklaringen i dem, og sorteringen etter datatype eller en egen rekkefølge | — (E2E dekker dem gjennom porteføljeoversikten og programadministrasjonen) |
+| Listelesingen (`fetchListData`, `fetchSingleItem`, `transformListItem`) og feltreglene (`isVisibleListField`, `normalizeViewFieldNames`), fra Dynamisk liste 8.12.2026 | 14 og 2: tom uten listenavn; en kolonne per synlig felt, navngitt og bredde fra kolonnekonfigurasjonen eller feltene, og kolonnene standardvisningen skjuler; valgt visning på ID eller tittel, og alle synlige felt når den ikke kan leses; personer i forespørsler på høyst åtte, flettet på ID; termer på nettstedets språk, også flere og en som er borte fra settet; områdefiltreringen og varselet når feltene mangler; uten kolonnekonfigurasjon; en rad lest på nytt med og uten kolonnene; visningsalias og hvilke felt som vises | — (E2E dekker dem gjennom Dynamisk liste) |
 | `filterListItems`, `generateFilters` og `useExportToExcel` (fra Dynamisk liste og porteføljeoversiktene 8.12.2026) | 5, 5 og 4: søket i alle kolonner og filtrene sammen; filtrene en liste tilbyr (verdiene sortert på norsk, personer og oppslag ved navn, ingen for metadata, lang tekst, én verdi eller hundre og flere); eksporten med navn og visning, målingsarket, at den telles, og at en feil, også i radene, gir en toast og telles som feil | — (E2E dekker dem gjennom webdelene) |
 | `DataGridList`, `PeoplePicker`, `FilterPanel`, `Toolbar`, `ProjectTimeline`, `ExcelExportService` | 20, 8, 11, 10, 22, 24 | — (E2E dekker dem gjennom webdelene) |
 | Bruksstatistikk (`telemetry`) | 16 filer, 258: porten, kontrakten, batchen og sendingen, at verken feilmeldinger eller nettleserlagring brukes, heartbeaten, områdekoden og testhjelperne; hver løsning teller sine hendelser i egne tester. Se [Bruksstatistikk](bruksstatistikk.md) | Nivåraden på testhuben (`template`). E2E: `tests/smoke/usage-statistics.spec.ts` sjekker batchen på hubens nivå, og hver annen test holder bruksstatistikken i nettleseren |

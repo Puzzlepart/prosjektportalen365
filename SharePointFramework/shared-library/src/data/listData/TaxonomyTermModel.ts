@@ -1,9 +1,6 @@
-import {
-  getLocalProperties,
-  getTermLabel,
-  ITermInfo,
-  supportedLocalesMap
-} from 'pp365-shared-library'
+import { supportedLocalesMap } from '../../config/supportedLocalesMap'
+import { getLocalProperties, getTermLabel } from '../../taxonomy/localProperties'
+import { ITermInfo } from '../../taxonomy/types'
 
 /**
  * Localizes term labels and serializes values for taxonomy list fields.

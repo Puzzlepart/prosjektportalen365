@@ -1,4 +1,4 @@
-import { isSystemSPField } from 'pp365-shared-library/lib/util'
+import { isSystemSPField } from '../../util/spFieldVisibility'
 
 /**
  * SharePoint views store certain fields under alias names (e.g. "LinkTitle" instead of "Title").
@@ -24,8 +24,8 @@ export function normalizeViewFieldNames(viewFieldNames: string[]): string[] {
 }
 
 /**
- * Determines whether a SharePoint field should be available for DynamicList column rendering.
- * Used by both the web part property pane (column options) and runtime data fetching.
+ * Determines whether a SharePoint field should be available as a list column. Used by the dynamic
+ * list's property pane (column options) and by the list read (`fetchListData`).
  */
 export function isVisibleListField(
   field: any,

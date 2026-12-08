@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import type { IWeb } from '@pnp/sp/webs'
-import { generateFilters } from 'pp365-shared-library'
+import { fetchListData, generateFilters } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { IDynamicListProps, IDynamicListState, DocumentLibraryViewMode } from '../types'
-import { fetchListData } from './fetchListData'
+import { getListReadSources } from './listReadSources'
 
 /**
  * Reloads list data and filters when its source or view changes, ignoring superseded requests.
@@ -32,7 +32,7 @@ export function useDynamicListDataFetch(
 
     setState({ isLoading: true })
 
-    fetchListData(propsWithView, web)
+    fetchListData(propsWithView, getListReadSources(web))
       .then((fetchedData) => {
         if (cancelled) return
 

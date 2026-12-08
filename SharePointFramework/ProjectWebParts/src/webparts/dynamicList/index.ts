@@ -19,10 +19,7 @@ import { BaseProjectWebPart } from '../baseProjectWebPart'
 import * as strings from 'ProjectWebPartsStrings'
 import SPDataAdapter from '../../data'
 import { getWeb } from '../../components/DynamicList/utils'
-import {
-  isVisibleListField,
-  normalizeViewFieldNames
-} from '../../components/DynamicList/utils/fieldUtils'
+import { isVisibleListField, normalizeViewFieldNames } from 'pp365-shared-library'
 import '@pnp/sp/webs'
 import '@pnp/sp/lists'
 import '@pnp/sp/views'

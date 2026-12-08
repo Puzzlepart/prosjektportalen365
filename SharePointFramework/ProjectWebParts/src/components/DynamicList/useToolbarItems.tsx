@@ -5,6 +5,7 @@ import {
   ItemFieldValues,
   ListMenuItemDivider,
   customLightTheme,
+  fetchSingleItem,
   format
 } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
@@ -33,7 +34,7 @@ import {
   useFileUpload,
   useNotify
 } from './hooks'
-import { fetchSingleItem } from './data/fetchListData'
+import { getListReadSources } from './data/listReadSources'
 import {
   getSelectedItems,
   stampSiteIdFieldsOnFile,
@@ -178,7 +179,7 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
       try {
         const transformedItem = await fetchSingleItem(
           context.props,
-          context.web,
+          getListReadSources(context.web),
           itemId,
           context.state.data?.listColumns
         )
