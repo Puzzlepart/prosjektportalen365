@@ -3,7 +3,8 @@
 Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D21 are decided
 (D6 became O5); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's
 owner or the user, and T1 to T5 to be found out while building, T1 and T5 first. The requirements were read against
-the sources once more the same day (see «Checked against the sources»). Nothing is built.
+the sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built
+and pushed (see the Slice log); of slice 5 a Teams tab and a screen reader are left.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -413,7 +414,8 @@ The delivery:
   hangs on it.
 - **T2** How the hub's phase column takes a term from a second term set: what the portfolio
   overview shows and filters on while a project stands in a decision point (AC14). Customers with
-  their own term sets rely on it today; it has not been checked here.
+  their own term sets rely on it today; it has not been checked here. Found in slice 5: the hub's
+  row gets the step's name as the phase text and no term, which is what P22 builds on.
 - **T3** What the catalog's installer does when a package's term set already exists with the same
   ids (after an upgrade or a new installation).
 - **T5** Whether a term set from a template package gives the phase selector its properties at
@@ -424,6 +426,7 @@ The delivery:
   `ShowOnFrontpage` are not read today either: then either the engine writes local properties, or
   the model reads shared ones where a local one is missing. To be read from the test tenant (a
   term of a package's term set, with `properties` and `localProperties`) before slice 7.
+  Confirmed on the test tenant on 2026-12-08: see slice 5 in the Slice log.
 - **T4** What reading the phase term sets costs the portfolio pages (P22): how many term sets an
   installation with many templates has, and whether one cached read per page view is enough.
 
@@ -480,9 +483,10 @@ set in the slice, in Norwegian and English.
 
 ### Width and long names
 
-- Where a decision point is drawn, a phase has a smallest width (about 9rem), so a narrow
-  container wraps the row into several rows instead of pressing a long name into many lines
-  (D4). A decision point follows the phase before it in the wrapping order.
+- Where a decision point is drawn, a phase has a smallest width (8rem for its text, 160 px with
+  its padding), so a narrow container wraps the row into several rows instead of pressing a long
+  name into many lines (D4). A decision point stays on the row of the phase before it: the phase
+  holds the decision point's room, so the two wrap together. Built in slice 5.
 - A phase's name is never cut, as today. Its sub text is cut at `subTextTruncateLength`, which
   can now reach 120.
 - Fit is checked at 1280, 1024, 480 and 360 px with two rows: three steps with a 67 character
@@ -622,7 +626,9 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   larger change and is not planned.
 - **Ten steps in one row.** The new term set shows five phases and five decision points. At
   1280 px that leaves a phase about two thirds of the width it has today, so the standard sub
-  texts wrap to more lines. Slice 4 checks it and reports before anything is restyled.
+  texts wrap to more lines. Slice 4 checks it and reports before anything is restyled. Slice 5
+  found it on a real page, where the row is about 820 px wide and not 1200: the texts ran out of
+  the arrows. The smallest width of P8 was built then, and the ten steps stand in two rows.
 - **Shared styles.** The phases' stylesheet was tuned for contrast and contrast themes in 1.15.
   The new block stands beside it and the layout rules are scoped to rows with a decision point,
   so the existing look is covered by the existing tests.
@@ -797,4 +803,68 @@ Nothing written to the tenant yet; what follows is what the user is asked to app
   (the built-in browser cannot load a local bundle on a SharePoint page).
 - The session of the e2e user (`e2e/.auth/user.json` in the main checkout) is from 2026-11-18 and
   has expired; nothing here uses it.
+
+### Slice 5: in the browser (2026-12-08)
+
+On the test tenant, asked for first, with the local bundle of ProjectWebParts served from this
+worktree and read in Chrome. Made there, and kept until the user says delete: the term sets
+«BP-test 1823 (tre ledd)» and «BP-test 1823 (ti ledd)» in the group «Prosjektportalen», two rows
+in the test hub's `Maloppsett` (ids 28 and 29), and the sites `BP1823TestA` (three steps) and
+`BP1823TestB` (ten steps), each set up through the wizard from its template option, with their
+rows in the hub's `Prosjekter` (51 and 52). `BP1823TestA` has four checkpoints made by hand and
+stands in BP 1.
+
+- AC1: on a new project the marked term is the small arrow between its two phases, with nothing
+  set on the web part.
+- AC2: its popover is a dialog named by the decision point and described by its description,
+  with «Gå til dette beslutningspunktet».
+- AC3: the project was taken from Fase 0 to BP 1. The dialog reads «Gå til BP 1», «Dette vil
+  medføre endring fra Fase 0 til BP 1» and «Vil du gå til BP 1?». Afterwards BP 1 is the current
+  step, a fifth larger and with `aria-current="step"`, and Prosjektinformasjon shows «Fase: BP 1».
+- AC4: leaving BP 1 lists its two checkpoints. Cancelled there; the project still stands in BP 1.
+- AC5, in the project's own checklist: checkpoints tied to each of the three steps show under
+  their step. Not tried: checkpoints in the hub's list reaching a new project, which belongs with
+  the reused terms of slice 6 (T1).
+- AC6, and what it found. On the project's front page the selector's column is 821 px wide in a
+  1512 px window, not the 1200 px the preview was drawn at. Ten steps shared it with a phase
+  about 105 px wide: the sub texts took four lines and ran out of the arrows in two phases, and
+  the row broke after the eighth step, with the last phase stretched across the second row. So
+  P8 was built after all, in two rules that apply only where a decision point is drawn:
+  - a phase has a smallest width of 8rem (the class `amongDecisionPoints`, set by the hook where
+    the row has a visible decision point; two component tests). At 821 px the ten steps stand as
+    three phases and two, each with its decision point, and no text leaves its arrow;
+  - a decision point stays on the row of the phase before it. With the smallest width alone, a
+    924 px row broke between a phase and its decision point, which then started a row. The phase
+    now holds the decision point's room as a margin and the decision point is moved back into it
+    (`:has()`, as the shared `Toolbar` uses), so the two wrap together, and stand where they
+    stood. A browser without `:has()` wraps as before the rule.
+
+  Measured after that in frames 1024, 640 and 400 px wide, for both sites: no step wider than
+  its row, no sideways scrolling, three, two and one phase to a row for the ten steps, and for
+  the three steps one row down to 640 px and two rows at 400 px.
+- AC7. A project on «Fase» (`PR1808TestB`, read only) with the local bundle beside the deployed
+  build: every phase's box, name and sub text has the same place and size to a tenth of a pixel,
+  and no class of the decision points is set. The switch, in the web part's pane on
+  `BP1823TestA`: «Vis beslutningspunkter» is on with nothing stored; off draws BP 1 as a phase
+  with its sub text, named by its text; on again it is the small arrow. The page's edits were
+  discarded.
+- Keyboard: Tab goes from a phase to the decision point after it, in the row's order. The focus
+  ring is drawn inside the arrow, 2 px in the text's colour. Enter opens the popover with the
+  focus in it; Escape closes it and gives the focus back to the decision point.
+- T2: after the change the project's row in the hub's `Prosjekter` has «BP 1» as its phase text
+  (`GtProjectPhaseText`) and no term in the phase column, the term set not being the one the
+  hub's column is tied to. The portfolio has the step's name to go by, as P22 assumes.
+- T5, confirmed: read from the term store, the terms of a term set made by the provisioning
+  engine have their phase properties as shared custom properties and no local ones, while a term
+  set made from a PnP template has them as local ones. A term set from a template package gives
+  the phase selector no sub text, level or mark today. Slice 7 waits for one of the two ways
+  out (the engine writes local properties, or the model reads a shared one where the local one
+  is missing).
+- Not done: a Teams tab (it needs a team; asked for first), a screen reader, and a contrast theme
+  on a real page (the preview was read under one after slice 4). AC9 is read only as far as the
+  three steps' texts go: a 57 character sub text, no 67 character name.
+- When a page is compared with the deployed build in the same tab, the debug session has to be
+  taken out first (`spfx-debug` in the session storage): while it is there, a frame without the
+  debug query loads the local bundle too.
+- Green: all 489 tests of ProjectWebParts, the coverage floors met, no lint error.
 
