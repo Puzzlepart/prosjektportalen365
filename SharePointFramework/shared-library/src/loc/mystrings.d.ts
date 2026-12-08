@@ -158,6 +158,9 @@ declare interface ISharedLibraryStrings {
   ShieldedProjectUnresolvedErrorText: string
   ShieldedProjectHubListErrorText: string
   ShieldedProjectContentTypeIdErrorText: string
+  ShieldedIndicatorText: string
+  ShieldedIndicatorInfoTitle: string
+  ShieldedIndicatorInfoText: string
 }
 
 declare module 'SharedLibraryStrings' {

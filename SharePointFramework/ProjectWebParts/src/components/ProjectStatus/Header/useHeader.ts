@@ -1,8 +1,12 @@
 import { useProjectStatusContext } from '../context'
 import strings from 'ProjectWebPartsStrings'
+import SPDataAdapter from '../../../data'
 import { getScopeLabel, parseSubProjects } from '../parseSubProjects'
 
-/** Resolves the status report title and description for the selected report series. */
+/**
+ * Resolves the status report title and description for the selected report series, and whether
+ * the project is shielded (settled before the web part renders; not when the check failed).
+ */
 export function useHeader() {
   const context = useProjectStatusContext()
   const scopeLabel = getScopeLabel(
@@ -13,5 +17,6 @@ export function useHeader() {
     ? `${strings.ProjectInformationStatusReportHeaderText} – ${scopeLabel}`
     : strings.ProjectInformationStatusReportHeaderText
   const description = context.state?.reportStatus
-  return { title, description }
+  const isShieldedProject = SPDataAdapter.portalDataService?.shieldedProjectState === 'shielded'
+  return { title, description, isShieldedProject }
 }

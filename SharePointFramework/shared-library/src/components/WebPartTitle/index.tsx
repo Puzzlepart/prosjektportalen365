@@ -39,6 +39,7 @@ export const WebPartTitle: FC<IWebPartTitleProps> = (props) => {
             />
           </div>
         )}
+        {props?.indicator && <div className={styles.indicator}>{props.indicator}</div>}
       </FluentProvider>
     </IdPrefixProvider>
   )

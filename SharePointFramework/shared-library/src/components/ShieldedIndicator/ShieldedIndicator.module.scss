@@ -1,0 +1,39 @@
+// A grey tag with white text and a marigold shield, which fills on hover and keyboard focus as
+// the shield of a Fluent button does.
+.root {
+  .tag {
+    background-color: var(--colorNeutralForeground2);
+    color: var(--colorNeutralForegroundInverted);
+
+    .icon {
+      color: var(--colorPaletteMarigoldBorderActive);
+    }
+
+    &:hover,
+    &:focus-visible {
+      :global(.fui-Icon-filled) {
+        display: inline;
+      }
+
+      :global(.fui-Icon-regular) {
+        display: none;
+      }
+    }
+
+    &:hover {
+      background-color: var(--colorNeutralForeground3);
+      color: var(--colorNeutralForegroundInverted);
+    }
+
+    &:hover:active {
+      background-color: var(--colorNeutralBackgroundInverted);
+      color: var(--colorNeutralForegroundInverted);
+    }
+  }
+}
+
+.info {
+  display: grid;
+  row-gap: 6px;
+  max-width: 360px;
+}

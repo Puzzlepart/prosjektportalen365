@@ -24,6 +24,13 @@
   .infoLabel > span > div {
     z-index: 9;
   }
+
+  .indicator {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: 8px;
+  }
 }
 
 div > .infoLabelContent {

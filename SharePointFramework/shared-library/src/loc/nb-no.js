@@ -166,6 +166,10 @@ define([], function () {
     ShieldedProjectHubListErrorText:
       'Prosjektet er skjermet, og data fra prosjektet lagres ikke i listen "{0}" på porteføljeområdet.',
     ShieldedProjectContentTypeIdErrorText:
-      'Innholdstypen "{0}" ble opprettet med ID-en {1} på prosjektområdet, ikke {2} som på porteføljeområdet.'
+      'Innholdstypen "{0}" ble opprettet med ID-en {1} på prosjektområdet, ikke {2} som på porteføljeområdet.',
+    ShieldedIndicatorText: 'Skjermet',
+    ShieldedIndicatorInfoTitle: 'Prosjektet er skjermet',
+    ShieldedIndicatorInfoText:
+      'Statusrapporter, prosjektegenskaper og arkiveringslogg lagres her på prosjektområdet, ikke på porteføljeområdet. Bare de som har tilgang til prosjektområdet, og gruppen {0}, kan se dem, også i porteføljeoversikten. Skjermingen kan ikke tas bort.'
   }
 })

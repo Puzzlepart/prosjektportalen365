@@ -23,10 +23,11 @@ function listLink(title: string, hubUrl: string | undefined, listUrl: string, vi
 
 /**
  * What a project that is set up already keeps on the hub when it gets an extension that shields
- * it. The setup moves and removes nothing, so it says what stays there, readable by everyone who
- * reads the hub, and what follows from leaving it. Each list is linked, and the two that name the
- * project by its site ID are filtered on it, so whoever may write to the hub can remove what
- * should not stay.
+ * it. It first says what shielding is, naming the insight group as the hub's template names it.
+ * The setup moves and removes nothing, so it then says what stays there, readable by everyone who
+ * reads the hub, and what follows from leaving it, and recommends clearing it out. Each list is
+ * linked, and the two that name the project by its site ID are filtered on it, so whoever may
+ * write to the hub can remove what should not stay.
  *
  * @param hubUrl The hub's address; without it the lists are named, not linked
  * @param siteId The project's site ID
@@ -72,6 +73,10 @@ export function getShieldingNotice(hubUrl: string | undefined, siteId: string): 
   return {
     title: strings.ShieldingExistingProjectTitle,
     text: [
+      format(
+        strings.ShieldingExistingProjectAboutText,
+        resource.Security_SiteGroup_PortfolioInsight_Title
+      ),
       strings.ShieldingExistingProjectIntroText,
       items.map((item) => `- ${item}`).join('\n'),
       strings.ShieldingExistingProjectOutroText

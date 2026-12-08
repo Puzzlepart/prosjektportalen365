@@ -1,3 +1,4 @@
+import { format } from 'pp365-shared-library'
 import strings from 'ProjectExtensionsStrings'
 import resource from 'SharedResources'
 import { getShieldingNotice } from './shieldingNotice'
@@ -36,8 +37,16 @@ describe('getShieldingNotice', () => {
     )
   })
 
-  it('opens with what shielding covers, lists the four kinds of data, and ends with what removing them takes', () => {
-    const [intro, list, outro] = getShieldingNotice(HUB, SITE_ID).text.split('\n\n')
+  it('says what shielding is, then what stays, lists the four kinds of data, and ends recommending to clear them out', () => {
+    const [about, intro, list, outro] = getShieldingNotice(HUB, SITE_ID).text.split('\n\n')
+    // The insight group is named as the hub's template names it.
+    expect(about).toBe(
+      format(
+        strings.ShieldingExistingProjectAboutText,
+        resource.Security_SiteGroup_PortfolioInsight_Title
+      )
+    )
+    expect(about).not.toMatch(/\{\d\}/)
     expect(intro).toBe(strings.ShieldingExistingProjectIntroText)
     const points = list.split('\n')
     expect(points).toHaveLength(4)

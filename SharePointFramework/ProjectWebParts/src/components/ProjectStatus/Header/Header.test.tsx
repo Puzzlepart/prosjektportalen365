@@ -1,12 +1,17 @@
 // jest.mock must come BEFORE the imports: Heft runs Jest on TypeScript's CommonJS output without
 // Babel, so mock calls are not hoisted. TypeScript keeps statement order, which is what makes this work.
 jest.mock('./useHeader', () => ({
-  useHeader: jest.fn(() => ({ title: 'Prosjektstatus – Delprosjekt A', description: 'Publisert' }))
+  useHeader: jest.fn(() => ({
+    title: 'Prosjektstatus – Delprosjekt A',
+    description: 'Publisert',
+    isShieldedProject: false
+  }))
 }))
 
 import * as React from 'react'
 import { render, screen } from '@testing-library/react'
 import { Header } from './Header'
+import { useHeader } from './useHeader'
 
 /**
  * Checks heading levels and title descriptions using the shared WebPartTitle component.
@@ -32,5 +37,20 @@ describe('ProjectStatus Header', () => {
     expect(
       screen.getByRole('heading', { level: 3, name: 'Prosjektstatus – Delprosjekt A' })
     ).toBeInTheDocument()
+  })
+
+  it('marks a shielded project beside the status page title, not beside the section in the project information', () => {
+    // The tag's text is the library's («Skjermet» in nb-no); its strings have no typings here.
+    ;(useHeader as jest.Mock).mockReturnValue({
+      title: 'Prosjektstatus',
+      description: 'Publisert',
+      isShieldedProject: true
+    })
+    const view = render(<Header />)
+    expect(screen.getByText('Skjermet')).toBeInTheDocument()
+    view.unmount()
+    // There the project information's own title carries the tag.
+    render(<Header headingLevel={3} />)
+    expect(screen.queryByText('Skjermet')).toBeNull()
   })
 })
