@@ -189,7 +189,10 @@ selector's files, the phase model, the taxonomy or the install script.
 
 - **D1 Shape: a hexagon**, over a diamond and a circle. Its points to the left and right have the
   slope of a phase arrow's point, so its right point sits in the next phase's notch and the row
-  reads as one sequence.
+  reads as one sequence. Seen built at an arrow's height, the user found it too heavy, looked at
+  a low hexagon, a circle and a diamond side by side, and chose the low hexagon: half an arrow's
+  height at rest, an arrow's height when the project stands in it, and its ends at the arrows'
+  angle at both heights, so that the two complement each other.
 - **D2 Colour: teal, filled, without an edge.** The user wanted a colour of its own, other than
   the phases' green and blue, that goes well between today's colours (blue for the portfolio
   level, green for the project level, orange for the end phase). Teal lies between the green and
@@ -421,9 +424,11 @@ props.phase.isDecisionPoint`. Everything below hangs on that one value.
 - The `li` takes the class `decisionPoint` in place of `projectPhase`, with `flex: 0 0 auto` and a
   fixed width, so the phases share the rest of the row as today. Its arrows to the left and right
   are the neighbours' own; nothing about a phase changes.
-- The hexagon (D1) is drawn on the button, as high as a phase (4rem, 5rem when current, as the
-  current phase grows today), with points of the same depth as the arrows' so it sits in the next
-  phase's notch at the row's ordinary gap. In a contrast theme it keeps its shape, with the
+- The hexagon (D1) is half as high as an arrow at rest (48 px of the arrow's 96) and as high as
+  an arrow when current (the current phase itself grows to 120 px, as today). An arrow's point is
+  a sixth as deep as the arrow is high; the hexagon's points keep that proportion at both
+  heights (8 px and 16 px), which gives them the arrows' angle, so the right point lies along the
+  next phase's notch at the row's ordinary gap. In a contrast theme it keeps its shape, with the
   theme's text colour as edge and the theme's selection colours when current.
 - Colour (D2): teal, flat, with no edge outside a contrast theme. Proposed values, in the order
   of `DEFAULT_PHASE_COLORS` (at rest, under the pointer, current, current under the pointer):
@@ -667,6 +672,12 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
 - Not checked on a page in SharePoint, in Teams, or with a screen reader: slice 5.
 - Green: all 482 tests of ProjectWebParts (seven new cases for decision points), the coverage
   floors met, lint and `validate-loc` clean.
+- Commit `fbefbc335`.
+- Changed after the user saw it (same day): the hexagon at an arrow's height was too heavy. It is
+  now 72 by 48 px at rest and 88 by 96 px when current, with points of the arrows' angle at both
+  (see D1 and «Drawing»); the focus ring lies as far in as the points are deep. A stylesheet
+  change only. The preview's readings hold with more room to spare: ten steps on one row at
+  1200 px.
 - Left for slice 5: the smoke test of the contrast theme (`e2e/tests/smoke/project.spec.ts`) reads
   every item of the list as an arrow (no pseudo-elements, a solid border). Its project is on
   «Fase», so it passes; a project with decision points needs the test to tell the two apart.

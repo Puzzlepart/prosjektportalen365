@@ -294,32 +294,36 @@ $project-phase-padding: 0.25em;
 }
 
 // A decision point: a step between two phases that the project can stand in, drawn as a hexagon.
-// It is as high as an arrow and its points are as deep as an arrow's, so its right point sits in
-// the next phase's notch at the list's own gap. Teal, between the project phases' green and the
-// portfolio phases' blue: light with black text at rest and dark with white text when current,
-// each 4.5:1 or more in every state. `DEFAULT_DECISION_POINT_COLORS` in useProjectPhase.ts holds
-// the same colours to choose the text by. A term's own colour (PhaseColor) sets the variables
-// instead.
+// At rest it is half as high as an arrow, so the phases carry the row; when the project stands in
+// it, it is as high as an arrow. At either height its points have the arrows' angle, so its right
+// point lies along the next phase's notch at the list's own gap, and the two read as cut from one
+// piece. Teal, between the project phases' green and the portfolio phases' blue: light with black
+// text at rest and dark with white text when current, each 4.5:1 or more in every state.
+// `DEFAULT_DECISION_POINT_COLORS` in useProjectPhase.ts holds the same colours to choose the text
+// by. A term's own colour (PhaseColor) sets the variables instead.
 $decision-point-color: var(--phase-color, #8fd6cf);
 $decision-point-hover-color: var(--phase-hover-color, #5dbfb6);
 $decision-point-current-color: var(--phase-current-color, #17706a);
 $decision-point-current-color-hover: var(--phase-current-hover-color, #125c57);
 
-// An arrow's height: its line, and its padding above and below.
-$decision-point-height: $arrow-height + 2 * $chevron-width;
-// Narrower than it is high, so that ten steps (five phases, five decision points) share a row of
-// 1200px: room for a name of about five characters between the points.
-$decision-point-width: 1.2em;
+// An arrow's height: its line, and its padding above and below. Its point is a sixth as deep as
+// that, which is the angle a decision point's points keep: half the depth at half the height.
+$phase-height: $arrow-height + 2 * $chevron-width;
+$decision-point-height: $phase-height * 0.5;
+$decision-point-tip: $chevron-width * 0.5;
+// Room for a name of about five characters between the points.
+$decision-point-width: 1.125em;
+$decision-point-current-width: 1.375em;
 
-// The hexagon, its points to the left and right. `$trim` draws it that much shallower, for a
-// shape laid inside another to leave an edge of even width.
-@mixin hexagon($trim: 0px) {
+// The hexagon, with points `$tip` deep to the left and right. `$trim` draws them that much
+// shallower, for a shape laid inside another to leave an edge of even width.
+@mixin hexagon($tip, $trim: 0px) {
   clip-path: polygon(
-    calc(#{$chevron-width} - #{$trim}) 0,
-    calc(100% - #{$chevron-width} + #{$trim}) 0,
+    calc(#{$tip} - #{$trim}) 0,
+    calc(100% - #{$tip} + #{$trim}) 0,
     100% 50%,
-    calc(100% - #{$chevron-width} + #{$trim}) 100%,
-    calc(#{$chevron-width} - #{$trim}) 100%,
+    calc(100% - #{$tip} + #{$trim}) 100%,
+    calc(#{$tip} - #{$trim}) 100%,
     0 50%
   );
 }
@@ -348,7 +352,7 @@ $decision-point-width: 1.2em;
     inset: 0;
     z-index: -1;
     background: $decision-point-color;
-    @include hexagon;
+    @include hexagon($decision-point-tip);
   }
 
   &:hover {
@@ -359,12 +363,15 @@ $decision-point-width: 1.2em;
     }
   }
 
+  // The step the project stands in: as high as a phase, with the arrows' own points.
   &.isCurrentPhase {
-    font-size: 5rem;
+    width: $decision-point-current-width;
+    height: $phase-height;
     font-weight: 600;
 
     &::before {
       background: $decision-point-current-color;
+      @include hexagon($chevron-width);
     }
 
     &:hover::before {
@@ -374,10 +381,15 @@ $decision-point-width: 1.2em;
     .name {
       font-size: 20px;
     }
+
+    .trigger:focus-visible {
+      outline-offset: -$chevron-width;
+    }
   }
 
-  // The button fills the shape's box; its focus ring is drawn inside the hexagon, between the
-  // points, in the text's colour, which is chosen to read on the shape.
+  // The button fills the shape's box; its focus ring is drawn inside the hexagon, as far in as
+  // the points are deep, which clears the slopes at the arrows' angle. It takes the text's
+  // colour, which is chosen to read on the shape.
   .trigger {
     all: unset;
     box-sizing: border-box;
@@ -391,7 +403,7 @@ $decision-point-width: 1.2em;
 
     &:focus-visible {
       outline: var(--strokeWidthThick) solid currentColor;
-      outline-offset: calc(-#{$chevron-width} - 2px);
+      outline-offset: -$decision-point-tip;
     }
   }
 
@@ -455,7 +467,7 @@ $decision-point-width: 1.2em;
       z-index: -1;
       background: Canvas;
       // Shallower by what the smaller box takes, so the edge is as wide on the slopes.
-      @include hexagon(0.7px);
+      @include hexagon($decision-point-tip, 0.7px);
     }
 
     &.isCurrentPhase {
@@ -463,6 +475,7 @@ $decision-point-width: 1.2em;
 
       &::after {
         background: Highlight;
+        @include hexagon($chevron-width, 0.7px);
       }
     }
   }
