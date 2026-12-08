@@ -1097,3 +1097,29 @@ Efforts are rough estimates.
   72.0, 82.2; ProjectWebParts 72.1, 74.9, 71.2, 72.1; PortfolioWebParts 81.5, 81.9, 77.0, 81.5).
 - Not verified yet: the browser (the layout of both lists, and e2e's toolbar-on-one-line check,
   which covers the dynamic list too).
+
+### Slice 12, browser round 3: the shared header (2026-12-08)
+
+- Found and fixed: in the browser the dynamic list's toolbar wrapped its buttons on two lines at
+  a web part width of 900 pixels, and on three at 700, while the search box kept its 180. The
+  shared toolbar wraps its buttons at any width when it holds no search box and no shrinkable
+  selector; with the search box gone to the header, the dynamic list's toolbar was such a
+  toolbar, and the header's flex rules started it from its narrowest width. `ListHeader` now
+  keeps a toolbar with no shrinkable selector whole (`wholeToolbar`): the line wraps instead,
+  the toolbar going under the title and the search box, and only a toolbar wider than the line
+  wraps its buttons. A hidden shrinkable selector counts, as in the toolbar's own rule. A test
+  checks the class; CSS is not laid out under jsdom.
+- Measured as e2e's «toolbar of the hub lists» does, in pages loaded in iframes 1440, 1024, 768
+  and 320 pixels wide (the automation could not resize the window):
+  - the dynamic list (`DynList.aspx`, web part 1204, 919, 689 and 241 pixels): the toolbar on one
+    line, 40 pixels high, at 1440, 1024 and 768, beside the title and search box at full width
+    and under them below about 950; at 320 its buttons wrap and nothing is past the web part's
+    edge. At 768 it fits with 8 pixels to spare (a line of 625 for a toolbar of 617).
+  - the portfolio overview (`Porteføljeoversikt.aspx`, PortfolioWebParts served the same way):
+    as before, the toolbar on one line at every width, the search box giving way (864, 448, 218
+    pixels), nothing past the edge at 320; the command bar pinned, and after 900 pixels of
+    scrolling the column headers right under it.
+- Also seen: the dynamic list's search box named «Søk i alle elementer...», outside the toolbar;
+  the title, search box and toolbar on one line at full width.
+- Not seen: the aggregated overview (its toolbar has a shrinkable selector, so it keeps the
+  hub's rules, as the portfolio overview does).
