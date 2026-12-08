@@ -74,6 +74,21 @@ describe('ListHeader', () => {
     expect(container.querySelector('.fui-Skeleton')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('keeps a toolbar with nothing that shrinks whole, and lets one with a shrinking selector give way', () => {
+    // A toolbar without a search box or a shrinking selector wraps its buttons at any width: in
+    // the header it started from its narrowest width and wrapped while the search box kept its
+    // 180 pixels (the dynamic list's, seen in the browser on 2026-12-08).
+    const { container, unmount } = header()
+    expect(container.querySelector('[class*="commands"]').className).toMatch(/wholeToolbar/)
+    unmount()
+    const withSelector = header({
+      menuItems: [new ListMenuItem('Alle prosjekter').makeShrinkable()]
+    })
+    expect(withSelector.container.querySelector('[class*="commands"]').className).not.toMatch(
+      /wholeToolbar/
+    )
+  })
+
   it('keeps the command bar at the top only when asked', () => {
     const { container, unmount } = header()
     expect(container.firstElementChild.className).not.toMatch(/pinned/)

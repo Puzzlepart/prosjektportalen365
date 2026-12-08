@@ -11,19 +11,21 @@ import { useListHeader } from './useListHeader'
 
 /**
  * The command bar over a list, the same for every list (the hub's lists, the dynamic list): the
- * title, the search box and the toolbar on one line, the title and the search box giving way
- * before the toolbar does, and under 480 pixels the toolbar under them rather than past the edge
- * (WCAG 1.4.10). An error takes the place of the search box and the toolbar. The search box's
- * clear button is named in Norwegian, where Fluent named it «clear» (WCAG 3.1.2).
+ * title, the search box and the toolbar on one line. A toolbar with a selector that shrinks (the
+ * hub's view selector) gives way first, then the title and the search box; a toolbar with nothing
+ * that shrinks stays whole and goes under the title and the search box when the three do not fit.
+ * Under 480 pixels the toolbar goes under them rather than past the edge (WCAG 1.4.10). An error
+ * takes the place of the search box and the toolbar. The search box's clear button is named in
+ * Norwegian, where Fluent named it «clear» (WCAG 3.1.2).
  */
 export const ListHeader: FC<IListHeaderProps> = (props) => {
-  const { hasError, searchLabel, searchHidden, showTitle } = useListHeader(props)
+  const { hasError, searchLabel, searchHidden, showTitle, toolbarGivesWay } = useListHeader(props)
   return (
     <div
       ref={props.commandBarRef}
       className={mergeClasses(styles.commandBar, props.pinned && styles.pinned)}
     >
-      <div className={styles.commands}>
+      <div className={mergeClasses(styles.commands, !toolbarGivesWay && styles.wholeToolbar)}>
         {showTitle && (
           <div className={styles.header}>
             {props.titleLoading ? (

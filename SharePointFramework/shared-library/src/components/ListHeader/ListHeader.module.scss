@@ -44,6 +44,22 @@
       max-width: max-content;
     }
 
+    // A toolbar with nothing that gives way (no shrinkable selector, as the dynamic list's) keeps
+    // its buttons on one line: the line wraps instead, the toolbar going under the title and the
+    // search box when the three do not fit. Only a toolbar wider than the line wraps its buttons,
+    // by the toolbar's own rule (WCAG 1.4.10). Without this it started from its narrowest width
+    // and wrapped its buttons while the search box kept 180 pixels.
+    &.wholeToolbar {
+      flex-wrap: wrap;
+      row-gap: 8px;
+
+      > :global(.fui-FluentProvider) {
+        flex: 0 0 auto;
+        width: max-content;
+        max-width: 100%;
+      }
+    }
+
     // The title and search share what the toolbar leaves them.
     .search {
       flex: 1 1 180px;
