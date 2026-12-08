@@ -1202,7 +1202,8 @@ Efforts are rough estimates.
   `DynListTest`, with the local bundle: «Avbryt» with the mouse gives the focus back to the
   toolbar's «Slett», without a focus ring; a deletion with the mouse gives it back to «Slett» too,
   which the deletion has disabled and which keeps it; Enter and Escape give it back with its
-  focus ring, as before. The item made for the round (id 11) is deleted.
+  focus ring, as before. The item made for the round (id 11) is deleted. CI's debug build of
+  `e07b74a99` (run 48092805470) is green on Linux.
 - Not changed: the solutions' other dialogs (the phase change, the news dialog, «Kjør
   oppsettveiviser», «Gjør om til overordnet prosjekt», the template catalog's compatibility
   dialog) rely on Fluent's restorer and may leave the focus on the page when answered with the
@@ -1234,3 +1235,30 @@ Efforts are rough estimates.
   its test now standing in for the shared permission check by its path; coverage above every
   floor (shared-library 82.0, 85.4, 72.3, 82.0; ProjectWebParts 72.3, 75.1, 71.0, 72.3);
   `validate-loc` with no key missing.
+
+### Slice 12, browser round 5: the item view and the hooks (2026-12-08)
+
+- On `DynListTest` (`PR1808TestA`), with the local bundle of `a52a58092`, by keyboard:
+  - The permission check answers from SharePoint: «Nytt element» and the library's «Ny» are on.
+  - «Alfa» opened from its link shows the shared item view: an `h3` «Alfa» with the focus and
+    its mark, the fields as pairs («Tittel» Alfa, «Antall» 30). «Tilbake» gives the focus back to
+    the link of «Alfa».
+  - Typing «Al» in the search box is told once, «Viser 1 av 6 elementer», not per letter;
+    clearing it «Viser 6 av 6 elementer»; the refresh button «Listen er oppdatert».
+  - In the library, «Mappe A» opened gives the focus to the folder trail's current folder, and
+    «Tilbake» back to the folder's link (which shows the date, the older finding that the first
+    column is always the link).
+  - A deletion is told in a toast, «Elementet er slettet», spoken by the toaster's live region,
+    and the focus goes back to «Slett». The item made for it (id 12) is deleted; the list has
+    its six rows.
+- Not seen: single mode, and the message without an item (both in Jest).
+
+### Slice 12: what is left (2026-12-08)
+
+- The parts are done: the table, the list read, the helpers, the header, new, edit and delete,
+  the item view and the small hooks are in the shared library, and the dynamic list runs on
+  them; `ListView`, its `useColumns` and the dynamic list's own header are gone.
+- Of the slice's «done when», two are open, and neither can be done from a local bundle alone:
+  `list-layout`, `list-columns` and the axe baseline in e2e (they run after a deployment to the
+  test channel, which this branch has not had), and the dynamic list's custom actions tried by
+  hand (the test page has none configured; a trigger action needs a hook URL to call).
