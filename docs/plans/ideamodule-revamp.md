@@ -1035,3 +1035,39 @@ Efforts are rough estimates.
 - Found: after an item and «Tilbake» the list sorts by its first column again, as the old table
   did, since the table mounts anew; keeping the sort in the list's state would be a small
   improvement.
+
+### Slice 12, browser round 2: writing and a library (2026-12-08)
+
+- Set up at the user's word («Ja, lag testside»), on the test site `PR1808TestA` (Norwegian, not
+  set up; its setup wizard opens on every page and was closed with «Lukk», which leaves the site
+  as it was, since the setup is not done): the list `DynListTest` (a number field «Antall», six
+  rows, three of them starting with Æ, Ø and Å), the library `DynListDokumenter` (the folder
+  «Mappe A» with `inni.txt`, and `rot.txt` at the root) and the page `SitePages/DynListTest.aspx`
+  with two dynamic lists, delete turned on. Kept for the next browser rounds until the user says
+  to delete them.
+- Seen to work, with the local bundle:
+  - the list in Norwegian order (Alfa, Bravo, Charlie, Ærlig, Østfold, Åpen), and «Antall» by
+    value (2, 4, 7, 12, 30, 56, 100), where the old table sorted it as text;
+  - a new item saved from the form shows in the table without a reload (the shared
+    `fetchSingleItem`); the edit form opens with the selected row's values, and the saved change
+    shows; delete removes the selected row only; the selection is cleared after each;
+  - the library: the folder first; its link opens it in the list, the folder trail
+    («Mappenavigasjon») gets the focus on the current folder, and its root gives the focus back
+    to the folder's link; a file's link opens the file in a new tab; the checks are named by
+    the file names;
+  - upload from «Ny» › «Last opp fil» (the file given to the input it makes, since the browser's
+    file picker cannot be driven): the file shows after the list reloads, and deleting it removes
+    it;
+  - axe without violations in both web parts.
+- Found, older than this branch:
+  - Delete asks with the browser's `window.confirm` («Er du sikker på at du vil slette 1
+    element?»), not the shared `ConfirmDialog`: a native dialog in the middle of a Fluent
+    interface. The item hook that slice 12 moves to the shared library should ask with
+    `ConfirmDialog`.
+  - A dynamic list set to «All Fields» shows its first load in the fields' order and every
+    reload in the default view's order: `useDynamicListDataFetch` reads through `currentView`
+    once the first load has set it. The library's columns came as «Endret, Endret av, Navn» and,
+    after the upload, «Navn, Endret, Endret av».
+  - The first column is always the item's link, whatever column it is: in that library a date
+    opened the folder until the order changed.
+- Not seen: dropping files on the library (the same `uploadFiles` behind it).
