@@ -412,10 +412,26 @@ describe('ProjectPhases', () => {
       await findPhaseName('BP2')
       expect(item('BP2')).toHaveClass('projectPhase')
       expect(item('BP2')).not.toHaveClass('decisionPoint')
+      expect(item('Konsept')).not.toHaveClass('amongDecisionPoints')
       // As a phase it is named by its text and shows its sub text, in the phases' colours.
       expect(within(item('BP2')).getByRole('button')).not.toHaveAttribute('aria-label')
       expect(screen.getByText('Beslutte oppstart')).toBeInTheDocument()
       expect(item('BP2').style.getPropertyValue('--font-color')).toBe('#ffffff')
+    })
+
+    it('gives the phases a smallest width in a row with decision points', async () => {
+      renderPhases(steps[0], { phases: steps })
+      await findPhaseName('Konsept')
+      expect(item('Konsept')).toHaveClass('amongDecisionPoints')
+      expect(item('Planlegge')).toHaveClass('amongDecisionPoints')
+      expect(item('BP2')).not.toHaveClass('amongDecisionPoints')
+    })
+
+    it('lets a row of phases alone share its width as it always has', async () => {
+      renderPhases(steps[0], { phases: [steps[0], steps[2]] })
+      await findPhaseName('Konsept')
+      expect(item('Konsept')).not.toHaveClass('amongDecisionPoints')
+      expect(item('Planlegge')).not.toHaveClass('amongDecisionPoints')
     })
 
     it("shows a name longer than the shape holds by the term's letter, and names it in full", async () => {

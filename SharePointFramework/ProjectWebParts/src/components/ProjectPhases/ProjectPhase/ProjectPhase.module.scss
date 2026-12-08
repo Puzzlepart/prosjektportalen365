@@ -1,3 +1,5 @@
+@use 'sass:math';
+
 // Light phases with black text, the current phase dark with white text, each 4.5:1 or more in
 // every state (#1788); `DEFAULT_PHASE_COLORS` in useProjectPhase.ts holds the same colours to
 // choose the text by. A phase's own colour (PhaseColor) sets the variables instead.
@@ -125,6 +127,14 @@ $chevron-width: 0.25em;
     .name {
       font-size: 20px;
     }
+  }
+
+  // In a row with decision points a phase keeps a smallest width. On the project's front page the
+  // row is about 820px wide, and ten steps sharing it evenly left a phase about 105px: too narrow
+  // for its sub text, which ran out of the arrow. The row wraps instead, three phases to a row at
+  // that width, each with room for a sub text of three lines.
+  &.amongDecisionPoints {
+    min-width: 8rem;
   }
 
   // «Bruk startpil»: the first phase starts straight, with rounded corners, in place of the
@@ -335,6 +345,35 @@ $decision-point-current-scale: 1.2;
   .name {
     font-size: 16px;
     line-height: 1em;
+  }
+}
+
+// A decision point stays on the row of the phase before it. A step that does not fit in the list
+// starts a new row, and a decision point that did stood there without the phase it follows. So
+// the phase holds the room of the decision point after it, as a margin, and the decision point is
+// moved back into that room and takes none of its own: the two fit on a row together, or start
+// the next one together. `$list-gap` is the gap of `.phaseList` in ProjectPhases.module.scss. The
+// phase's margin is in rem, since a phase's em is larger when the project stands in it.
+$list-gap: 8px;
+$decision-point-reach: math.div($decision-point-width - $decision-point-tip, 1em) * $arrow-font-size;
+
+.projectPhase:has(+ .decisionPoint) {
+  margin-right: calc(#{$chevron-width} + #{$list-gap} + #{$decision-point-reach});
+}
+
+.projectPhase:has(+ .decisionPoint.isCurrentPhase) {
+  margin-right: calc(
+    #{$chevron-width} + #{$list-gap} + #{$decision-point-reach * $decision-point-current-scale}
+  );
+}
+
+.projectPhase + .decisionPoint {
+  margin-left: calc(-1 * (#{$list-gap} + #{$decision-point-width}));
+
+  &.isCurrentPhase {
+    margin-left: calc(
+      -1 * (#{$list-gap} + #{$decision-point-width * $decision-point-current-scale})
+    );
   }
 }
 

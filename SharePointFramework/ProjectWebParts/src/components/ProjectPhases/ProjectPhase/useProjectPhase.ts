@@ -87,8 +87,13 @@ export function useProjectPhase(props: IProjectPhaseProps) {
 
   if (isCurrentPhase) classNames.push(styles.isCurrentPhase)
 
-  // The arrows' ends and the level's colour belong to the phases.
+  // The arrows' ends and the level's colour belong to the phases, and so does a smallest width in
+  // a row that has decision points, which is the row with the most steps to share its width.
   if (!isDecisionPoint) {
+    const amongDecisionPoints = context.state.data.phases.some(
+      (phase) => phase.isVisible && isShownAsDecisionPoint(context.props, phase)
+    )
+    if (amongDecisionPoints) classNames.push(styles.amongDecisionPoints)
     if (context.props.useStartArrow) classNames.push(styles.useStartArrow)
     if (context.props.useEndArrow) classNames.push(styles.useEndArrow)
     if (props.phase.properties.PhaseLevel) {
