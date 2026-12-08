@@ -47,10 +47,16 @@ else {
     Write-Host "[WARNING] One or more GtIdeaScore source fields not found; skipping GtIdeaScore" -ForegroundColor Yellow
 }
 
-# GtIdeaPriority labels keep the leading Unicode space character that SharePoint sorts on.
+# GtIdeaPriority labels keep the leading Unicode space character that SharePoint sorts on, and stay
+# Norwegian in every language (D13). An idea is «Ikke satt» until all five criteria are set (D12):
+# a partly scored idea got its priority from the partial sum, so one criterion at 5 gave «Skal ikke
+# ha». Once all are set, the limits are as before. -UpdateExistingLists takes it to the old
+# processing lists as well as to «Ideer».
 $ScoreTitle = Get-IdeaFieldTitle -InternalName 'GtIdeaScore'
-if ($null -ne $ScoreTitle) {
-    $PriorityFormula = "=IF([$ScoreTitle]>22,`"$([char]0x2000)Må ha`",IF([$ScoreTitle]>16,`"$([char]0x2001)Bør ha`",IF([$ScoreTitle]>8,`"$([char]0x2002)Kan ha`",IF([$ScoreTitle]=0,`"$([char]0x2006)Ikke satt`",IF([$ScoreTitle]<9,`"$([char]0x2003)Skal ikke ha`")))))"
+$CriterionTitles = $IdeaNumberFields | ForEach-Object { Get-IdeaFieldTitle -InternalName $_.SourceField }
+if ($null -ne $ScoreTitle -and $CriterionTitles -notcontains $null) {
+    $AnyCriterionBlank = 'OR(' + (($CriterionTitles | ForEach-Object { "ISBLANK([$_])" }) -join ',') + ')'
+    $PriorityFormula = "=IF($AnyCriterionBlank,`"$([char]0x2006)Ikke satt`",IF([$ScoreTitle]>22,`"$([char]0x2000)Må ha`",IF([$ScoreTitle]>16,`"$([char]0x2001)Bør ha`",IF([$ScoreTitle]>8,`"$([char]0x2002)Kan ha`",`"$([char]0x2003)Skal ikke ha`"))))"
     try {
         Set-PnPField -Identity 'GtIdeaPriority' -Values @{ Formula = $PriorityFormula } -UpdateExistingLists -ErrorAction Stop
     }
@@ -59,7 +65,7 @@ if ($null -ne $ScoreTitle) {
     }
 }
 else {
-    Write-Host "[WARNING] GtIdeaScore field not found; skipping GtIdeaPriority" -ForegroundColor Yellow
+    Write-Host "[WARNING] GtIdeaScore or one of the five criteria not found; skipping GtIdeaPriority" -ForegroundColor Yellow
 }
 
 Write-Host "[INFO] Post-install action: Disabling content types for lists"

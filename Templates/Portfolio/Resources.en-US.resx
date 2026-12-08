@@ -832,6 +832,12 @@
   <data name="ContentTypes_Idea_Configuration_Element_Name" xml:space="preserve">
     <value>Idea Configuration Element</value>
   </data>
+  <data name="ContentTypes_Idea_Description" xml:space="preserve">
+    <value>An idea in the idea module, from registration through recommendation and scoring to decision.</value>
+  </data>
+  <data name="ContentTypes_Idea_Name" xml:space="preserve">
+    <value>Idea</value>
+  </data>
   <data name="ContentTypes_IdeaColumn_Description" xml:space="preserve">
     <value>Content Type for idea column (Column configuration)</value>
   </data>
@@ -1564,6 +1570,15 @@
   <data name="Lists_IdeaRegistration_Url" xml:space="preserve">
     <value>Lists/IdeaRegistration</value>
   </data>
+  <data name="Lists_Ideas_Description" xml:space="preserve">
+    <value>The ideas of the idea module. Register, recommend, score and decide them in the idea module.</value>
+  </data>
+  <data name="Lists_Ideas_Title" xml:space="preserve">
+    <value>Ideas</value>
+  </data>
+  <data name="Lists_Ideas_Url" xml:space="preserve">
+    <value>Lists/Ideas</value>
+  </data>
   <data name="Lists_InstallationLog_Description" xml:space="preserve">
     <value>Installation and upgrade history.</value>
   </data>
@@ -1946,7 +1961,7 @@
     <value>Lists/ProjectContentColumns</value>
   </data>
   <data name="Lists_ProjectData_Description" xml:space="preserve">
-    <value>Contains metadata related to ideas for synchronization to projects.</value>
+    <value>Contains data synchronized to projects.</value>
   </data>
   <data name="Lists_ProjectData_Title" xml:space="preserve">
     <value>Project Data</value>
@@ -2436,6 +2451,12 @@
   </data>
   <data name="ProjectType_Project_Title" xml:space="preserve">
     <value>Project</value>
+  </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Description" xml:space="preserve">
+    <value>Can add and edit every idea in an idea list, others’ too, but cannot change the list.</value>
+  </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Name" xml:space="preserve">
+    <value>Process ideas</value>
   </data>
   <data name="Security_SiteGroup_AssistantUsers_Description" xml:space="preserve">
     <value>Users who have access to the Project Portal Assistant</value>
@@ -4464,6 +4485,12 @@
   </data>
   <data name="WebParts_QuickLinks_Configuration_Title" xml:space="preserve">
     <value>Configuration</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Description" xml:space="preserve">
+    <value>Register, process and follow up ideas.</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Title" xml:space="preserve">
+    <value>The idea module</value>
   </data>
   <data name="WebParts_QuickLinks_IdeaModule_Title" xml:space="preserve">
     <value>Idea Module</value>

@@ -1,0 +1,30 @@
+<pnp:ListInstance Title="{resource:Lists_Ideas_Title}" Description="{resource:Lists_Ideas_Description}" DocumentTemplate="" TemplateType="100" Url="{resource:Lists_Ideas_Url}" ReadSecurity="1" WriteSecurity="2" EnableVersioning="true" MinorVersionLimit="0" MaxVersionLimit="50000" DraftVersionVisibility="0" ContentTypesEnabled="false" RemoveExistingContentTypes="true" EnableFolderCreation="false" EnableAttachments="false"
+    xmlns:pnp="http://schemas.dev.office.com/PnP/2022/09/ProvisioningSchema">
+    <!-- The one idea list (D1, D17), one per idea process. Everyone with access reads every idea
+         (ReadSecurity 1) and edits their own (WriteSecurity 2); the processors' level overrides
+         that (D18, Lists/Security/IdeaSecurity.xml). The default view's columns are the module's
+         overview's (D27); slice 5 settles them with the overview. -->
+    <pnp:ContentTypeBindings>
+        <pnp:ContentTypeBinding ContentTypeID="0x010051B3FDFBBF5B45AFA27CB969EF363140" Default="true" />
+    </pnp:ContentTypeBindings>
+    <pnp:Views>
+        <View DefaultView="TRUE" MobileView="TRUE" MobileDefaultView="TRUE" Type="HTML" DisplayName="{resource:View_AllItems_DisplayName}" Url="{site}/{resource:Lists_Ideas_Url}/AllItems.aspx" Level="1" BaseViewID="1" ContentTypeID="0x">
+            <Query>
+                <OrderBy>
+                    <FieldRef Name="Created" Ascending="FALSE" />
+                </OrderBy>
+            </Query>
+            <ViewFields>
+                <FieldRef Name="LinkTitle" />
+                <FieldRef Name="GtIdeaReporter" />
+                <FieldRef Name="Created" />
+                <FieldRef Name="GtIdeaRecommendation" />
+                <FieldRef Name="GtIdeaOwner" />
+                <FieldRef Name="GtIdeaDecision" />
+            </ViewFields>
+            <RowLimit Paged="TRUE">100</RowLimit>
+            <Aggregations Value="Off" />
+        </View>
+    </pnp:Views>
+    <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="Objects/Lists/Security/IdeaSecurity.xml" />
+</pnp:ListInstance>

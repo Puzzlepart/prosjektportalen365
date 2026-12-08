@@ -832,6 +832,12 @@
   <data name="ContentTypes_Idea_Configuration_Element_Name" xml:space="preserve">
     <value>Idékonfigurasjonelement</value>
   </data>
+  <data name="ContentTypes_Idea_Description" xml:space="preserve">
+    <value>En idé i idémodulen, fra registrering via anbefaling og vurdering til beslutning.</value>
+  </data>
+  <data name="ContentTypes_Idea_Name" xml:space="preserve">
+    <value>Idé</value>
+  </data>
   <data name="ContentTypes_IdeaColumn_Description" xml:space="preserve">
     <value>Innholdstype for idekolonne (kolonnekonfigurasjon)</value>
   </data>
@@ -1564,6 +1570,15 @@
   <data name="Lists_IdeaRegistration_Url" xml:space="preserve">
     <value>Lists/Ideregistrering</value>
   </data>
+  <data name="Lists_Ideas_Description" xml:space="preserve">
+    <value>Ideene i idémodulen. Registrer, anbefal, vurder og beslutt dem i idémodulen.</value>
+  </data>
+  <data name="Lists_Ideas_Title" xml:space="preserve">
+    <value>Ideer</value>
+  </data>
+  <data name="Lists_Ideas_Url" xml:space="preserve">
+    <value>Lists/Ideer</value>
+  </data>
   <data name="Lists_InstallationLog_Description" xml:space="preserve">
     <value>Installasjons- og oppgraderingshistorikk.</value>
   </data>
@@ -1946,7 +1961,7 @@
     <value>Lists/Prosjektinnholdskolonner</value>
   </data>
   <data name="Lists_ProjectData_Description" xml:space="preserve">
-    <value>Inneholder metadata tilknyttet idéer for synkronisering til prosjekter.</value>
+    <value>Inneholder data som synkroniseres til prosjekter.</value>
   </data>
   <data name="Lists_ProjectData_Title" xml:space="preserve">
     <value>Prosjektdata</value>
@@ -2436,6 +2451,12 @@
   </data>
   <data name="ProjectType_Project_Title" xml:space="preserve">
     <value>Prosjekt</value>
+  </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Description" xml:space="preserve">
+    <value>Kan legge til og redigere alle ideer i en idéliste, også andres, men ikke endre listen.</value>
+  </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Name" xml:space="preserve">
+    <value>Behandle ideer</value>
   </data>
   <data name="Security_SiteGroup_AssistantUsers_Description" xml:space="preserve">
     <value>Brukere som har tilgang til Prosjektportalen Assistent</value>
@@ -4464,6 +4485,12 @@
   </data>
   <data name="WebParts_QuickLinks_Configuration_Title" xml:space="preserve">
     <value>Konfigurasjon</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Description" xml:space="preserve">
+    <value>Registrer, behandle og følg opp ideer.</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Title" xml:space="preserve">
+    <value>Idémodulen</value>
   </data>
   <data name="WebParts_QuickLinks_IdeaModule_Title" xml:space="preserve">
     <value>Idémodul</value>

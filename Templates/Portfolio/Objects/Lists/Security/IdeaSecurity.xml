@@ -1,0 +1,14 @@
+<pnp:Security xmlns:pnp="http://schemas.dev.office.com/PnP/2022/09/ProvisioningSchema">
+    <!-- Only for the idea list (D30): the roles are given here and nothing is copied from the hub.
+         Owners have Full Control; members and visitors register ideas with Contribute (D4, D28),
+         which edits their own only, since the list is set to edit own only; Idebehandlere edit
+         every idea with the processors' level (D18), which cannot change the list. Anyone with
+         access to the hub outside these groups sees no ideas until they are added to one. The
+         list is new on every hub, so no one loses access on the upgrade. -->
+    <pnp:BreakRoleInheritance CopyRoleAssignments="false" ClearSubscopes="false">
+        <pnp:RoleAssignment Principal="{associatedownergroupid}" RoleDefinition="{resource:Choice_GtPermissionLevel_FullControl}" />
+        <pnp:RoleAssignment Principal="{associatedmembergroupid}" RoleDefinition="{resource:Choice_GtPermissionLevel_Contribute}" />
+        <pnp:RoleAssignment Principal="{associatedvisitorgroupid}" RoleDefinition="{resource:Choice_GtPermissionLevel_Contribute}" />
+        <pnp:RoleAssignment Principal="{resource:Security_SiteGroup_IdeaProcessors_Title}" RoleDefinition="{resource:Security_RoleDefinition_IdeaProcessors_Name}" />
+    </pnp:BreakRoleInheritance>
+</pnp:Security>

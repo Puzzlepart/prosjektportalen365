@@ -1,11 +1,23 @@
-<pnp:ContentType ID="0x01000E7513A76B934F449CDB9B25FC172F44" Name="{resource:ContentTypes_IdeaProcessing_Name}" Description="{resource:ContentTypes_IdeaProcessing_Description}" Group="{resource:ContentTypes_Group}" UpdateChildren="true"
+<pnp:ContentType ID="0x010051B3FDFBBF5B45AFA27CB969EF363140" Name="{resource:ContentTypes_Idea_Name}" Description="{resource:ContentTypes_Idea_Description}" Group="{resource:ContentTypes_Group}" UpdateChildren="true"
   xmlns:pnp="http://schemas.dev.office.com/PnP/2022/09/ProvisioningSchema">
+  <!-- The idea list's content type (D23): the fields of Prosjektidé and Idébehandling on one row, with
+       their ids and internal names, in the order the idea passes through them: registration,
+       recommendation, processing, scoring, decision. No new field. The old content types stay on
+       upgraded hubs; the template no longer makes them. -->
   <pnp:FieldRefs>
     <pnp:FieldRef ID="fa564e0f-0c70-4ab9-b863-0177e6ddd247" Name="Title" Required="true" UpdateChildren="true" />
-    <pnp:FieldRef ID="724036b3-ff76-40d7-a7df-9613e6f4e8fa" Name="GtIdeaUrl" Required="true" UpdateChildren="true" />
-    <pnp:FieldRef ID="f63038bc-55f4-4637-9709-bd10d8175f7c" Name="GtRegistratedIdea" Required="true" UpdateChildren="true" />
-    <pnp:FieldRef ID="8ac3248f-1b9c-4270-adeb-097ac9d02874" Name="GtIdeaProjectData" UpdateChildren="true" />
+    <pnp:FieldRef ID="8395f2db-f2fe-484f-a8e8-0a19d723360f" Name="GtIdeaBackground" Required="true" UpdateChildren="true" />
+    <pnp:FieldRef ID="52782c1f-1fec-4f7a-9caf-bbb52551f0a1" Name="GtIdeaIssue" Required="true" UpdateChildren="true" />
+    <pnp:FieldRef ID="0d9c7fc2-8c13-4c15-9738-9a451a021708" Name="GtIdeaPossibleGains" Required="true" UpdateChildren="true" />
+    <pnp:FieldRef ID="e2816df6-079d-402f-b7b3-eed772a9e3b4" Name="GtIdeaAffectedParties" Required="true" UpdateChildren="true" />
+    <pnp:FieldRef ID="2c8ee969-f532-4658-9338-894f0aaf0a11" Name="GtIdeaSolutionProposals" Required="true" UpdateChildren="true" />
+    <pnp:FieldRef ID="0729ada6-fe3f-4fe5-b67f-d9f1c9bfad6c" Name="GtIdeaExecutionPlan" UpdateChildren="true" />
+    <pnp:FieldRef ID="75128bec-1b29-401a-88d7-bfecb6f686f1" Name="GtIdeaCriticalSuccessFactors" UpdateChildren="true" />
+    <pnp:FieldRef ID="31fe864a-4642-4e0f-bea3-6c1e2a0286be" Name="GtIdeaResourceRequirements" UpdateChildren="true" />
+    <pnp:FieldRef ID="ebb77296-0d25-42a3-b996-d7396f84d8ce" Name="GtIdeaOtherComments" UpdateChildren="true" />
     <pnp:FieldRef ID="acf4112b-cf26-4797-831e-a0b7d40975ab" Name="GtIdeaReporter" UpdateChildren="true" />
+    <pnp:FieldRef ID="b6187d45-9848-4d13-89a2-e6049c7fbb9d" Name="GtIdeaRecommendation" UpdateChildren="true" />
+    <pnp:FieldRef ID="4a0afef0-8ddf-45a7-a3a3-07b0a8cd615a" Name="GtIdeaRecommendationComment" UpdateChildren="true" />
     <pnp:FieldRef ID="67eba603-1c39-49ae-a91a-29664f0824c8" Name="GtIdeaOwner" UpdateChildren="true" />
     <pnp:FieldRef ID="a7e1a8b5-8c93-410f-a84d-45772f37293e" Name="GtIdeaSolutionDescription" UpdateChildren="true" />
     <pnp:FieldRef ID="75dfa9cc-7e6b-4b71-bfca-bb1bee9e1f55" Name="GtIdeaExpectedGain" UpdateChildren="true" />
@@ -13,9 +25,6 @@
     <pnp:FieldRef ID="70f7cd7a-1a5a-430c-9da6-1a2710de7eeb" Name="GtIdeaExecutionResourceNeeds" UpdateChildren="true" />
     <pnp:FieldRef ID="a43b99a2-1b4c-4993-a390-56343004895c" Name="GtIdeaExecutionSuccessFactors" UpdateChildren="true" />
     <pnp:FieldRef ID="df578dbf-fb10-4834-be61-6b9355dbc1a9" Name="GtIdeaReference" UpdateChildren="true" />
-    <pnp:FieldRef ID="86e2c34f-3522-4715-a18b-d0964b5efeb5" Name="GtIdeaDecision" UpdateChildren="true" />
-    <pnp:FieldRef ID="ebb77296-0d25-42a3-b996-d7396f84d8ce" Name="GtIdeaOtherComments" UpdateChildren="true" />
-    <pnp:FieldRef ID="01adb50d-0c5a-4e51-9ff6-01fbc71079a9" Name="GtIdeaDecisionComment" UpdateChildren="true" />
     <pnp:FieldRef ID="d0f5911c-85bc-4403-a9c4-9ed943298164" Name="GtIdeaStrategicValue" UpdateChildren="true" />
     <pnp:FieldRef ID="d8a940ba-d7ce-413a-ba26-2140f09a8c58" Name="GtIdeaStrategicNumber" UpdateChildren="true" />
     <pnp:FieldRef ID="76eb1411-4a09-4b0d-bfe2-6ecd7e7c1e75" Name="GtIdeaQualityBenefit" UpdateChildren="true" />
@@ -30,5 +39,8 @@
     <pnp:FieldRef ID="9b7cf4f7-641d-4a7f-be6a-245237dce476" Name="GtIdeaManualComment" UpdateChildren="true" />
     <pnp:FieldRef ID="ce451f2c-a098-48ba-a8a5-d1d4ffc225d6" Name="GtIdeaScore" UpdateChildren="true" />
     <pnp:FieldRef ID="8fef6c38-28e1-497a-97d7-72e1a854fae1" Name="GtIdeaPriority" UpdateChildren="true" />
+    <pnp:FieldRef ID="86e2c34f-3522-4715-a18b-d0964b5efeb5" Name="GtIdeaDecision" UpdateChildren="true" />
+    <pnp:FieldRef ID="01adb50d-0c5a-4e51-9ff6-01fbc71079a9" Name="GtIdeaDecisionComment" UpdateChildren="true" />
+    <pnp:FieldRef ID="8ac3248f-1b9c-4270-adeb-097ac9d02874" Name="GtIdeaProjectData" UpdateChildren="true" />
   </pnp:FieldRefs>
 </pnp:ContentType>

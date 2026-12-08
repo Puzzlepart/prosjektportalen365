@@ -26,11 +26,14 @@
     <pnp:Fields>
         <Field DisplayName="{resource:Lists_Idea_Configuration_Field_GtDescription_DisplayName}" Description="{resource:Lists_Idea_Configuration_Field_GtDescription_Description}" ID="{c3beecea-c0e5-4d18-9b45-3c7d7949bee4}" Name="GtDescription" StaticName="GtDescription" Type="Note" UnlimitedLengthInDocumentLibrary="TRUE" />
     </pnp:Fields>
-    <pnp:DataRows KeyColumn="Title" UpdateBehavior="Overwrite">
+    <!-- One row per idea process (D24): GtIdeaRegistrationList names its one list; a row that also
+         names GtIdeaProcessingList is a pair of the old flow, not moved yet. Skip (D25): an upgrade
+         leaves the rows as administrators have them, so an upgraded hub's «Standard» keeps naming its
+         pair until the move script points it at «Ideer». -->
+    <pnp:DataRows KeyColumn="Title" UpdateBehavior="Skip">
         <pnp:DataRow>
             <pnp:DataValue FieldName="Title">Standard</pnp:DataValue>
-            <pnp:DataValue FieldName="GtIdeaProcessingList">{resource:Lists_IdeaProcessing_Title}</pnp:DataValue>
-            <pnp:DataValue FieldName="GtIdeaRegistrationList">{resource:Lists_IdeaRegistration_Title}</pnp:DataValue>
+            <pnp:DataValue FieldName="GtIdeaRegistrationList">{resource:Lists_Ideas_Title}</pnp:DataValue>
             <pnp:DataValue FieldName="GtDescription">{
                 "registration": "{resource:Lists_Idea_Configuration_GtDescription_Registration_Value}",
                 "processing": "{resource:Lists_Idea_Configuration_GtDescription_Processing_Value}",

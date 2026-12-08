@@ -1408,3 +1408,39 @@ Efforts are rough estimates.
 - Today's page, read from `Konfigurasjon.xml`: «Prosjektdata» holds Prosjekter, Prosjektstatus
   and Tidslinjeinnhold; «Idémodul» holds Idéregistrering, Idébehandling and Prosjektdata;
   Idékonfigurasjon sits under «Konfigurasjon».
+
+### Slice 3, first part: the templates (2026-12-08)
+
+- The user started slice 3 («Ja, start del 3»).
+- Done in `Templates/Portfolio`:
+  - The content type «Idé» (`ContentTypes/Idea/Ide.xml`, `0x010051B3FDFBBF5B45AFA27CB969EF363140`,
+    D23): the fields of both old content types in the order of the flow, with their ids, and the
+    registration's required fields as before.
+  - The list «Ideer» (`Lists/Idea/Ideer.xml`, D17): read all, edit own only, versioning on, no
+    attachments, the content type alone, and a first default view (Title, Innmelder, Opprettet,
+    Anbefaling, Idéeier, Beslutning, newest first) that slice 5 settles with the overview.
+  - Its permissions (`Lists/Security/IdeaSecurity.xml`, D30), and the processors' level «Behandle
+    ideer», en-US «Process ideas», in `Security.xml` (D18): Contribute's 20 permissions and
+    `CancelCheckout`, the level V1 tried.
+  - Out of fresh installations (D8, D27): the lists Idéregistrering and Idébehandling, the
+    content types Prosjektidé, Idébehandling and Idékolonne, the fields `GtRegistratedIdea`,
+    `GtIdeaUrl` and `GtIdeaCopyToProcess`, the three list command sets, the three search data
+    sources, and the 28 Idémodul rows of Prosjektinnholdskolonner with the view that showed them.
+    They were the last rows of both lists, so no other row's fresh-install id moves. Upgraded hubs
+    keep all of it.
+  - Idékonfigurasjon's «Standard» names «Ideer» and is `Skip` (D24, D25).
+  - Prosjektdata's file moved out of `Lists/Idea`, and its description is general (D29, D32).
+  - The Konfigurasjon page as D29 says.
+  - Nine texts in both `.resx` files, next to their alphabetical neighbours.
+- In `Install/Scripts/PostInstall.ps1`: the priority formula gives «Ikke satt» until all five
+  criteria are set (D12), on old and new lists alike.
+- Verified locally: the assembled hub template validates against PnP's 2022/09 schema (taken from
+  `PnP.Framework.dll`); every `{resource:}` token is in both languages (1 254); `npm run build`
+  and `validate-loc` in `Templates` report nothing missing (1 490 keys); `PostInstall.ps1`
+  parses, and its formula lines, run with stand-in field titles, build the formula, and skip it
+  when a criterion is missing. The guide's «Rettigheter på hubens lister» and the templates skill
+  name `IdeaSecurity.xml`, and the skill the local schema check.
+- Not verified yet: on the tenant, as D31 says: two new test hubs, one fresh and one installed
+  with 1.15.0 and then upgraded, templates only.
+- Left for the release notes, with the module: on upgraded hubs the Konfigurasjon page loses the
+  old lists' links, and a partly scored idea's priority turns «Ikke satt», in the old lists too.
