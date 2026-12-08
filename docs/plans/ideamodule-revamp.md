@@ -5,8 +5,9 @@ requirements R1 to R7 and confirmed the decisions D1 to D21 on 2026-12-07, D14 t
 on the open points. R7 (one list foundation for every list) came last and changes D14 for the
 dynamic list. On 2026-12-08 the user chose the order (D22, which settles O10). P1 to P22 are the
 design proposed on top of them. P2 and P9 became D17 and D16; P10, P18 and P19 are what D22
-builds first; and before slice 3 the user confirmed P1, P3, P4, P7 and P8 (D23 to D27) and chose
-the built-in «Bidra» over P17 (D28). The others are not confirmed. One point is open (O9). V1
+builds first; and before slice 3 the user confirmed P1, P3, P4, P7 and P8 (D23 to D27), chose
+the built-in «Bidra» over P17 (D28), and settled the Konfigurasjon page, the access to «Ideer»,
+how slice 3 is tried and Prosjektdata's description (D29 to D32). The others are not confirmed. One point is open (O9). V1
 was tried on the test tenant on 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow is removed in the version after 1.16 (D8).
@@ -334,6 +335,22 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   their own idea through SharePoint, so D19's «cannot delete» is the module's, which offers the
   reporter no deletion, and not the list's. «Bidra» cannot change the list, so a member cannot
   switch «edit own only» off (V1).
+- **D29. The Konfigurasjon page** (the user's wording, 2026-12-08). Under the heading «Idémodul»:
+  «Idémodulen» (the module's page), «Ideer» and «Idékonfigurasjon», which moves there from the
+  heading «Konfigurasjon». Idéregistrering, Idébehandling and Prosjektdata leave «Idémodul».
+  Prosjektdata goes under the heading «Prosjektdata», after Tidslinjeinnhold: it is no longer the
+  idea module's alone. An upgraded hub gets the same page, since the template overwrites it; its
+  old lists are reached through the module's message for a process not moved, and Site contents.
+- **D30. Who has access to «Ideer»:** owners Full Control, members and visitors «Bidra», and
+  Idébehandlere the processors' level, given explicitly with the inheritance broken and nothing
+  copied, as the hub's other lists with permissions of their own (`Lists/Security/*.xml`). Anyone
+  with access to the hub outside these groups sees no ideas until they are added to one.
+- **D31. Slice 3 is tried on two new hubs** on the test tenant, with the branch's templates and no
+  app packages (`-SkipAppPackages`, so the tenant's app catalog is not touched): one fresh
+  installation, and one installed with 1.15.0 and then upgraded. The user signs in when the
+  install script asks.
+- **D32. Prosjektdata's description is general:** «Inneholder data som synkroniseres til
+  prosjekter.», en-US «Contains data synchronized to projects.»
 
 ### Proposed, not confirmed
 
@@ -433,7 +450,8 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
 
 ### Permissions
 
-- The list breaks inheritance. Owners get full control. Everyone with access reads all ideas.
+- The list breaks inheritance, copying nothing (D30). Owners get full control. Everyone with
+  access reads all ideas.
 - Members and visitors add ideas and edit their own: the list's item-level setting is «edit own
   only», and their level is the built-in «Bidra» (D28). «Bidra» can delete; the module offers the
   reporter no deletion (D19).
@@ -596,7 +614,7 @@ stays as it is.
 | Search data sources for ideas | Not added | Left |
 | Priority formula (D12) | Written | Written, on old and new lists |
 | Idémodul page | The new web part properties | Overwritten with them (the page has `Overwrite="true"`) |
-| Konfigurasjon page | Links to the new list | Overwritten, so the links to the old lists go |
+| Konfigurasjon page | «Idémodul» links to the module, «Ideer» and Idékonfigurasjon (D29) | Overwritten with the same, so the links to the old lists go |
 
 To check in the test-channel upgrade: that the template leaves the old lists, content types,
 fields and custom actions on an existing hub, and that a hub with `GtRegistratedIdea` in use is
@@ -668,14 +686,15 @@ Efforts are rough estimates.
    - Effort: M (4 days; the backlog's 2 for the move alone).
 3. **Templates and install.**
    - Depends on: V1.
-   - Files: `Templates/Portfolio/Objects/ContentTypes/Idea`, `Lists/Idea`, `SiteFields/Idea`,
-     their `@.xml`, `CustomActions.xml`, `Lists/Datakilder.xml`,
-     `Lists/Prosjektinnholdskolonner.xml`, `ClientSidePages/Idemodul.xml` and `Konfigurasjon.xml`,
-     `Security.xml` (the processors' permission level, D18), both `Resources.*.resx`,
-     `Install/Scripts/PostInstall.ps1`.
-   - Done when: a fresh installation has one idea list with the permissions of D4 and no old
-     list; an upgrade of the test hub leaves the old flow working; `validate-loc` in `Templates`
-     reports nothing missing.
+   - Files: `Templates/Portfolio/Objects/ContentTypes/Idea`, `Lists/Idea` (Prosjektdata's file
+     out of it, D29), `SiteFields/Idea`, their `@.xml`, `CustomActions.xml`,
+     `Lists/Datakilder.xml`, `Lists/Prosjektinnholdskolonner.xml`, `ClientSidePages/Konfigurasjon.xml`
+     (D29), `Security.xml` (the processors' permission level, D18), both `Resources.*.resx`,
+     `Install/Scripts/PostInstall.ps1`. `ClientSidePages/Idemodul.xml` moves to slice 5, which
+     defines the web part's new properties.
+   - Done when, tried as D31 says: a fresh installation has one idea list with the permissions of
+     D30 and no old list; an upgraded hub keeps the old flow working; `validate-loc` in
+     `Templates` reports nothing missing.
    - Effort: M (3 days).
 4. **Idea service and module state.**
    - Depends on: 1, 3.
@@ -687,6 +706,8 @@ Efforts are rough estimates.
    - Effort: M (2 days).
 5. **Start page, process picker and overview.**
    - Depends on: 2, 4, 12.
+   - Files include `Templates/Portfolio/Objects/ClientSidePages/Idemodul.xml` (the web part's new
+     properties) and the default view of «Ideer», whose columns are the overview's (D27).
    - Done when: the cards, counts and queues show by role; the user's choice of process and of
      opening in the overview is remembered; the overview has search, filters, groups and export;
      the address opens the right view.
@@ -1368,3 +1389,22 @@ Efforts are rough estimates.
   on permissions.
 - Not part of slice 3, and still open: P5, P6 (now possible, since V1 showed the processors'
   level works), and P11 to P16; the user's word comes before the slice that builds each.
+
+### Before slice 3: the Konfigurasjon page and a last check (2026-12-08)
+
+- The user set what the Konfigurasjon page holds (D29) and asked for one more check for what is
+  still to be decided before slice 3 starts. Four things came up and were decided as recommended:
+  Idékonfigurasjon moves to «Idémodul» rather than showing twice (D29); who has access to
+  «Ideer» (D30); how slice 3 is tried on the tenant (D31); Prosjektdata's description (D32).
+- Settled while building, as consequences of what is decided:
+  - The 28 rows of the category Idémodul in Prosjektinnholdskolonner leave fresh installations,
+    with `GtIdeaCopyToProcess`: the overview takes its columns from the list's default view
+    (D27), and the copy command they served leaves too.
+  - «Ideer» gets the old lists' settings: versioning on, attachments off, shown in Site contents.
+    Its default view starts with Title, Innmelder, Opprettet, Anbefaling, Idéeier and Beslutning,
+    and slice 5 settles it with the overview; nothing ships before 1.16.
+  - The Idémodul page waits for slice 5, which defines the web part's new properties.
+  - Prosjektdata's file leaves `Lists/Idea`, as it is no longer the idea module's alone.
+- Today's page, read from `Konfigurasjon.xml`: «Prosjektdata» holds Prosjekter, Prosjektstatus
+  and Tidslinjeinnhold; «Idémodul» holds Idéregistrering, Idébehandling and Prosjektdata;
+  Idékonfigurasjon sits under «Konfigurasjon».
