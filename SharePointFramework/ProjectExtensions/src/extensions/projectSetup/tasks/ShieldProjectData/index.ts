@@ -57,7 +57,9 @@ export async function startShielding(params: IBaseTaskParams): Promise<void> {
  * or the project is shielded already.
  *
  * The project's properties item gets the template's project content type and the site's ID, URL
- * and group, which the hub's entry has for other projects, so the portfolio finds it. Status
+ * and group, which the hub's entry has for other projects, so the portfolio finds it. A
+ * properties list made before the project was shielded has its columns replaced by site columns
+ * of the project site, with their values (`ShieldedProjectService.replaceListColumns`). Status
  * reports, their attachments and the archive log get lists with the hub's titles and content
  * types. The groups for insight into shielded projects (`SitePermissions`) get read access to
  * these lists, not to the site. Without a template the content types are those of the template
@@ -159,6 +161,9 @@ export class ShieldProjectData extends BaseTask {
       template: 100,
       contentTypeId: parameters.ProjectContentTypeId,
       hidden: false,
+      // A project set up before it was shielded has its properties in columns of the list's own,
+      // whose values search does not give the portfolio, nor a program looking for its projects.
+      replaceListColumns: true,
       readerGroupNames,
       progressFunc
     })

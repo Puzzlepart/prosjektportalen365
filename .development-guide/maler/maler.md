@@ -78,6 +78,8 @@ Et prosjektområde får malen én gang, når oppsettveiviseren kjører: se [Pros
 - egenskapslisten får nye felter fra hubens innholdstype når noen lagrer egenskapspanelet i `Prosjektinformasjon` (ikke når webdelen har `skipSyncToHub`);
 - `Install/Scripts/UpgradeAllSitesToLatest.ps1 -Url <hub>` kjører hvert skript i `Install/Scripts/UpgradeAllSitesToLatest/` på alle gruppeområder i huben som har egenskapslisten (`Prosjektegenskaper`, på engelsk `ProjectProperties`). CI kjører det bare med `[upgrade-all-sites-to-latest]` i emnelinjen.
 
+Et prosjekt som skjermes etter at det ble satt opp (et tillegg med `GtShieldsProjectData`), får kolonnene egenskapslisten har på listen, byttet med områdekolonner av veiviseren, med verdiene (`ShieldedProjectService.replaceListColumns`): søket gir bare verdiene fra et felt som er lagt til fra en områdekolonne, og porteføljen og programmet finner et skjermet prosjekt i søket. Det prosjektet har på huben, flytter veiviseren ikke. `Install/Scripts/MoveShieldedProjectData.ps1`, som en administrator kjører fra pakken, kopierer statusrapporter, vedlegg og arkiveringslogg til prosjektområdet og kan rydde dem og raden i `Prosjekter` bort fra huben. Se [løsningsforslaget](../../docs/plans/skjermede-prosjekter-losningsforslag.md), avsnitt 20.
+
 ### Oppgraderingssteg
 
 Stegene i `PreInstallUpgrade.ps1` og `PostInstallUpgrade.ps1` sjekker `$PreviousVersion -lt [version]"x.y.z"`, der `$PreviousVersion` er den nyeste versjonen i hubens `Installasjonslogg`. Skriptene i `UpgradeAllSitesToLatest/` sjekker `$global:__PreviousVersion`, den nest nyeste versjonen i loggen, altså den huben hadde før siste oppgradering.

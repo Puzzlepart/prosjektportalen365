@@ -8,6 +8,27 @@ import { ISPContentType } from '../../interfaces'
 import { format, transformFieldXml } from '../../util'
 import { getContentTypeLineage, isListContentTypeOf } from './contentTypeLineage'
 import {
+  addToBackup,
+  getListColumnBackupFileName,
+  getListColumnReplacements,
+  getSchemaAttribute,
+  getSiteColumnUnit,
+  getValueKey,
+  IColumnField,
+  IItemValues,
+  IListColumnBackup,
+  IListColumnReplacement,
+  isListColumn,
+  ISiteColumnUnit,
+  ITermColumnValue,
+  IUrlColumnValue,
+  IUserColumnValue,
+  ListColumnValue,
+  normalizeId,
+  SiteColumn,
+  toListColumnValue
+} from './listColumns'
+import {
   getFieldLinkChanges,
   getListContentTypeFieldNames,
   getListOwnFields,
@@ -25,6 +46,57 @@ import { EnsureProjectDataListParams, EnsureProjectDataListResult } from './type
 type ContentTypeCreationInformationWithId = SP.ContentTypeCreationInformation & {
   set_id(value: string): void
 }
+
+/**
+ * `SP.ListItem` with `systemUpdate`, which SharePoint Online's `sp.js` has and the typings lack:
+ * it stores the item without a new version, and keeps who changed it last, and when.
+ */
+type SystemUpdatableListItem = SP.ListItem & { systemUpdate?: () => void }
+
+/**
+ * Stores the item without a new version where `sp.js` can, else with one.
+ *
+ * @param item The list item
+ */
+function updateWithoutVersion(item: SP.ListItem): void {
+  const updatable = item as SystemUpdatableListItem
+  if (typeof updatable.systemUpdate === 'function') updatable.systemUpdate()
+  else item.update()
+}
+
+/**
+ * Writes a warning of the replacement of a list's own columns to the log: the setup shows it in
+ * its advanced log.
+ *
+ * @param message The warning
+ */
+function warnOfReplacement(message: string): void {
+  Logger.write(`(ShieldedProjectService) (replaceListColumns) ${message}`, LogLevel.Warning)
+}
+
+/** What is read of a field to replace a column of a list's own. */
+const COLUMN_FIELD_PROPERTIES = ['Id', 'InternalName', 'Title', 'TypeAsString', 'SchemaXml']
+
+/** What the steps of replacing a list's own columns share. */
+interface IReplacementContext {
+  listName: string
+  listId: string
+  list: IList
+  jsomContext: JsomContext
+  spList: SP.List
+  backup: IListColumnBackup
+  /** Where the backup is, server relative. */
+  backupUrl: string
+  /** Internal names of the project site's site columns, added to as they are made. */
+  siteFieldNames: Set<string>
+}
+
+/**
+ * How the replacement of one column went: `replaced`; `left` as it was; `restored` with its values
+ * after a failure, which stops the replacement; or `failed` with values that are in the backup
+ * only, which stops it and keeps the backup.
+ */
+type ReplacementOutcome = 'replaced' | 'left' | 'restored' | 'failed'
 
 /**
  * What a step failed with, as text for the log. A JSOM query rejects with `{ sender, args }`,
@@ -106,6 +178,10 @@ export class ShieldedProjectService {
       await this.ensureContentType(params.contentTypeId)
       const isNew = created || (await this._hasNoItems(list))
       listContentTypeId = await this._bindContentType(list, params.contentTypeId, isNew)
+      // Before the fields are linked to the content type: a replaced column lost its links.
+      if (params.replaceListColumns && !created) {
+        await this.replaceListColumns(params.listName, params.contentTypeId, params.progressFunc)
+      }
       await this._ensureFields(
         params.listName,
         params.contentTypeId,
@@ -236,6 +312,52 @@ export class ShieldedProjectService {
         ContentTypeId: listContentTypeId
       })
     }
+  }
+
+  /**
+   * Replaces the columns a list has of its own for fields of the hub's content type by site
+   * columns of the project site, with their values. Search gives the portfolio a field's values
+   * only where the field was added from a site column. A list made before the project was
+   * shielded has columns of its own: the portfolio showed the project without its properties, and
+   * a program did not find it among its projects, which it finds by their site ID
+   * (`GtSiteIdOWSTEXT`).
+   *
+   * Before anything is changed, the columns' schemas and the items' values are written to a file
+   * in the project site's assets (`getListColumnBackupFileName`). Then, column by column, the site
+   * column is made where the site lacks it, the list's own column is removed (SharePoint removes a
+   * managed metadata column's hidden note with it), the site column is added, and the values are
+   * written back without a new version: people by the ID the site has for them, terms by theirs.
+   * Where the site column cannot be added, the column gets its values back as the list's own, and
+   * the other columns are left as they are. The file is removed when every value is back. A file
+   * a setup that stopped midway left is written back from first, into the fields without a value.
+   *
+   * Left as they are: lookups, a field the hub's content type hides in its forms (`syncList` keeps
+   * it the list's own for any project), and a field whose type differs from the hub's; see
+   * `getListColumnReplacements`. The search crawls the properties item again when the setup
+   * stores the site's ID and URL on it (`setItemsContentType`), after this.
+   *
+   * The setup goes on whatever happens here, and a warning says what was left.
+   *
+   * @param listName Title of the list
+   * @param contentTypeId Content type ID, as on the hub
+   * @param progressFunc Progress function, given the field being replaced
+   *
+   * @returns The internal names of the fields that are site columns now
+   */
+  public async replaceListColumns(
+    listName: string,
+    contentTypeId: string,
+    progressFunc?: (progress: string) => void
+  ): Promise<string[]> {
+    const replaced: string[] = []
+    try {
+      await this._replaceListColumns(listName, contentTypeId, replaced, progressFunc)
+    } catch (error) {
+      warnOfReplacement(
+        `Could not replace the columns [${listName}] has of its own by site columns of the project site: ${failureText(error)}`
+      )
+    }
+    return replaced
   }
 
   /**
@@ -553,14 +675,13 @@ export class ShieldedProjectService {
   ): Promise<void> {
     try {
       if (!siteFieldNames.has(field.InternalName)) {
-        await this._projectWeb.fields.createFieldAsXml(
-          transformFieldXml(
-            getSiteColumnSchema(field, await this._getHubSiteColumns()),
-            {},
-            LIST_FIELD_ATTRIBUTES
-          )
+        await this._ensureSiteColumn(
+          {
+            InternalName: field.InternalName,
+            SchemaXml: getSiteColumnSchema(field, await this._getHubSiteColumns())
+          },
+          siteFieldNames
         )
-        siteFieldNames.add(field.InternalName)
       }
       spList
         .get_fields()
@@ -583,5 +704,536 @@ export class ShieldedProjectService {
     created.set_title(field.Title)
     created.update()
     await executeQuery(jsomContext)
+  }
+
+  /**
+   * Makes the site column on the project site from the hub's schema, unless the site has one of
+   * the name.
+   *
+   * @param column The hub's site column
+   * @param siteFieldNames Internal names of the project site's site columns, added to here
+   */
+  private async _ensureSiteColumn(column: SiteColumn, siteFieldNames: Set<string>): Promise<void> {
+    if (siteFieldNames.has(column.InternalName)) return
+    await this._projectWeb.fields.createFieldAsXml(
+      transformFieldXml(column.SchemaXml, {}, LIST_FIELD_ATTRIBUTES)
+    )
+    siteFieldNames.add(column.InternalName)
+  }
+
+  /**
+   * See `replaceListColumns`. The names of the fields replaced are added to `replaced` as they are.
+   *
+   * @param listName Title of the list
+   * @param contentTypeId Content type ID, as on the hub
+   * @param replaced The internal names of the fields replaced
+   * @param progressFunc Progress function
+   */
+  private async _replaceListColumns(
+    listName: string,
+    contentTypeId: string,
+    replaced: string[],
+    progressFunc?: (progress: string) => void
+  ): Promise<void> {
+    const list = this._projectWeb.lists.getByTitle(listName)
+    const [{ Id: listId }, { Fields: hubFields }, listFields] = await Promise.all([
+      list.select('Id')<{ Id: string }>(),
+      this._hubWeb.contentTypes
+        .getById(contentTypeId)
+        .select(
+          ...[...COLUMN_FIELD_PROPERTIES, 'FromBaseType', 'ReadOnlyField'].map(
+            (property) => `Fields/${property}`
+          )
+        )
+        .expand('Fields')<{ Fields: IColumnField[] }>(),
+      list.fields.select(...COLUMN_FIELD_PROPERTIES, 'CanBeDeleted')<IColumnField[]>()
+    ])
+    const backupUrl = this._getBackupUrl(listId)
+    let backup: IListColumnBackup
+    try {
+      backup = await this._readBackup(backupUrl)
+    } catch (error) {
+      warnOfReplacement(
+        `Could not read [${backupUrl}], where a setup that stopped midway would have left the values of the columns [${listName}] has of its own, so the columns are left as they are: ${failureText(error)}`
+      )
+      return
+    }
+    const inList = new Map(listFields.map((field) => [field.InternalName, field]))
+    const hasListColumns = hubFields.some(
+      ({ InternalName }) =>
+        inList.has(InternalName) && isListColumn(inList.get(InternalName), listId)
+    )
+    if (!backup && !hasListColumns) return
+    const hubSiteColumns = await this._getHubSiteColumns()
+    if (hubSiteColumns.length === 0) {
+      // Made from what the content type says of a field, a site column can be hidden in every
+      // list of the project site (`getSiteColumnSchema`).
+      warnOfReplacement(
+        `The columns [${listName}] has of its own are left as they are: without the hub's site columns, the project site's could not be made as the hub's.`
+      )
+      return
+    }
+    const { replacements, left } = getListColumnReplacements(
+      hubFields,
+      hubSiteColumns,
+      listFields,
+      listId
+    )
+    for (const { field, listField, reason } of left) {
+      warnOfReplacement(
+        `[${field.InternalName}] stays a column of [${listName}]'s own, whose values search does not give the portfolio: ${
+          reason === 'type'
+            ? `it is a ${listField.TypeAsString} column in the list, and a ${field.TypeAsString} column on the hub.`
+            : 'the hub has no site column for the hidden column that holds its values as text.'
+        }`
+      )
+    }
+    if (!backup && replacements.length === 0) return
+
+    const { jsomContext } = await initJsom(this._projectUrl, { loadTaxonomy: true })
+    const spList = jsomContext.web.get_lists().getByTitle(listName)
+    const context: IReplacementContext = {
+      listName,
+      listId,
+      list,
+      jsomContext,
+      spList,
+      backup: backup ?? {
+        created: new Date().toISOString(),
+        listId: normalizeId(listId),
+        columns: {},
+        items: {}
+      },
+      backupUrl,
+      siteFieldNames: new Set(
+        (await this._projectWeb.fields.select('InternalName')<{ InternalName: string }[]>()).map(
+          ({ InternalName }) => InternalName
+        )
+      )
+    }
+    // A stopped setup's backup is kept as it is, with the columns it lacks added.
+    const items = await this._readItemValues(
+      context,
+      replacements.map(({ name }) => name)
+    )
+    if (addToBackup(context.backup, replacements, items).length > 0) {
+      try {
+        await this._writeBackup(context)
+      } catch (error) {
+        warnOfReplacement(
+          `Could not back up the columns [${listName}] has of its own, with their values, to the project site's assets, so the columns are left as they are: ${failureText(error)}`
+        )
+        return
+      }
+    }
+
+    const resumed = Object.keys(context.backup.columns).filter(
+      (name) => !replacements.some((replacement) => replacement.name === name)
+    )
+    let keepBackup =
+      resumed.length > 0 && !(await this._resume(context, resumed, hubFields, hubSiteColumns))
+    for (const replacement of keepBackup ? [] : replacements) {
+      progressFunc?.(replacement.field.Title)
+      const outcome = await this._replaceListColumn(context, replacement)
+      if (outcome === 'replaced') replaced.push(replacement.name)
+      if (outcome === 'failed') keepBackup = true
+      if (outcome === 'restored' || outcome === 'failed') break
+    }
+    if (!keepBackup) await this._removeBackup(context)
+  }
+
+  /**
+   * Writes back the values a setup that stopped midway backed up, into the fields that have none:
+   * a value set since is kept. A field the setup removed from the list and did not add again is
+   * added from the project site's site column.
+   *
+   * @param context The replacement
+   * @param names Internal names of the backup's columns that are not to be replaced now
+   * @param hubFields The fields of the hub's content type
+   * @param hubSiteColumns The hub's site columns
+   *
+   * @returns Whether every value is back
+   */
+  private async _resume(
+    context: IReplacementContext,
+    names: string[],
+    hubFields: IColumnField[],
+    hubSiteColumns: SiteColumn[]
+  ): Promise<boolean> {
+    try {
+      for (const name of names) {
+        const field = hubFields.find(({ InternalName }) => InternalName === name) ?? {
+          InternalName: name,
+          SchemaXml: context.backup.columns[name].schemaXml
+        }
+        await this._addSiteColumns(context, getSiteColumnUnit(field, hubSiteColumns))
+      }
+      const differ = await this._writeBack(context, names, true)
+      if (differ.length === 0) return true
+      warnOfReplacement(
+        `${differ.join(', ')} in [${context.listName}] did not get back the values that a setup which stopped midway backed up to [${context.backupUrl}], so the other columns of the list's own are left as they are.`
+      )
+    } catch (error) {
+      warnOfReplacement(
+        `Could not write back the values of [${context.listName}] that a setup which stopped midway backed up to [${context.backupUrl}], so the other columns of the list's own are left as they are: ${failureText(error)}`
+      )
+    }
+    return false
+  }
+
+  /**
+   * Replaces one column of the list's own by the project site's site column, with its values.
+   *
+   * @param context The replacement
+   * @param replacement The column
+   */
+  private async _replaceListColumn(
+    context: IReplacementContext,
+    replacement: IListColumnReplacement
+  ): Promise<ReplacementOutcome> {
+    const { listName } = context
+    const { name } = replacement
+    const locked = [replacement.listField, replacement.listNote].find(
+      (field) => field?.CanBeDeleted === false
+    )
+    if (locked) {
+      warnOfReplacement(
+        `SharePoint does not let [${locked.InternalName}] be removed from [${listName}], so [${name}] stays a column of the list's own, whose values search does not give the portfolio.`
+      )
+      return 'left'
+    }
+    try {
+      // The site columns first: nothing is removed until they are there.
+      if (replacement.note) await this._ensureSiteColumn(replacement.note, context.siteFieldNames)
+      await this._ensureSiteColumn(
+        { InternalName: name, SchemaXml: replacement.siteColumnSchema },
+        context.siteFieldNames
+      )
+      await context.list.fields.getById(replacement.listField.Id).delete()
+    } catch (error) {
+      warnOfReplacement(
+        `Could not replace [${name}] in [${listName}] by a site column of the project site, so it stays a column of the list's own, whose values search does not give the portfolio: ${failureText(error)}`
+      )
+      return 'left'
+    }
+    let differ: string[]
+    try {
+      await this._removeListNote(context, replacement)
+      await this._addSiteColumns(context, replacement)
+      differ = await this._writeBack(context, [name], false)
+    } catch (error) {
+      return await this._restoreListColumn(context, replacement, error)
+    }
+    if (differ.length > 0) {
+      warnOfReplacement(
+        `[${name}] in [${listName}] is a site column of the project site now, but ${differ.join(', ')} did not get back the value it had: the values are in [${context.backupUrl}]. The other columns of the list's own are left as they are.`
+      )
+      return 'failed'
+    }
+    Logger.write(
+      `(ShieldedProjectService) (replaceListColumns) [${name}] in [${listName}] is a site column of the project site now, with its values.`,
+      LogLevel.Info
+    )
+    return 'replaced'
+  }
+
+  /**
+   * Removes the list's own hidden note column of a managed metadata column, which SharePoint
+   * removes along with that column itself: only one still there is removed.
+   *
+   * @param context The replacement
+   * @param replacement The managed metadata column
+   */
+  private async _removeListNote(
+    context: IReplacementContext,
+    { listNote }: IListColumnReplacement
+  ): Promise<void> {
+    if (!listNote || !isListColumn(listNote, context.listId)) return
+    const fields = await context.list.fields.select('Id')<{ Id: string }[]>()
+    if (fields.some(({ Id }) => normalizeId(Id) === normalizeId(listNote.Id))) {
+      await context.list.fields.getById(listNote.Id).delete()
+    }
+  }
+
+  /**
+   * Adds the project site's site columns of a field to the list, the hidden note of a managed
+   * metadata field first, each made from the hub's where the site lacks it. A column the list has
+   * is left as it is.
+   *
+   * @param context The replacement
+   * @param unit The field
+   */
+  private async _addSiteColumns(
+    context: IReplacementContext,
+    unit: ISiteColumnUnit
+  ): Promise<void> {
+    const inList = new Set(
+      (await context.list.fields.select('InternalName')<{ InternalName: string }[]>()).map(
+        ({ InternalName }) => InternalName
+      )
+    )
+    const columns: SiteColumn[] = [
+      ...(unit.note ? [unit.note] : []),
+      { InternalName: unit.name, SchemaXml: unit.siteColumnSchema }
+    ]
+    for (const column of columns) {
+      if (inList.has(column.InternalName)) continue
+      await this._ensureSiteColumn(column, context.siteFieldNames)
+      context.spList
+        .get_fields()
+        .add(context.jsomContext.web.get_fields().getByInternalNameOrTitle(column.InternalName))
+      await executeQuery(context.jsomContext)
+    }
+  }
+
+  /**
+   * Gives a column its values back after it could not be replaced: made again as the list's own
+   * from the backup's schema where the list has lost it, the managed metadata column's hidden
+   * note first.
+   *
+   * @param context The replacement
+   * @param replacement The column
+   * @param error What the replacement failed with
+   */
+  private async _restoreListColumn(
+    context: IReplacementContext,
+    replacement: IListColumnReplacement,
+    error: unknown
+  ): Promise<ReplacementOutcome> {
+    const { listName, backupUrl } = context
+    const { name } = replacement
+    const column = context.backup.columns[name]
+    try {
+      const inList = new Set(
+        (await context.list.fields.select('InternalName')<{ InternalName: string }[]>()).map(
+          ({ InternalName }) => InternalName
+        )
+      )
+      for (const schemaXml of [column.noteSchemaXml, column.schemaXml].filter(Boolean)) {
+        const internalName = getSchemaAttribute(schemaXml, 'Name')
+        if (inList.has(internalName)) continue
+        const created = context.spList
+          .get_fields()
+          .addFieldAsXml(
+            transformFieldXml(schemaXml, { DisplayName: internalName }, LIST_FIELD_ATTRIBUTES),
+            false,
+            SP.AddFieldOptions.addFieldInternalNameHint
+          )
+        created.set_title(getSchemaAttribute(schemaXml, 'DisplayName') ?? internalName)
+        created.update()
+        await executeQuery(context.jsomContext)
+      }
+      const differ = await this._writeBack(context, [name], false)
+      if (differ.length > 0) throw new Error(`${differ.join(', ')} did not get back its value`)
+      warnOfReplacement(
+        `Could not replace [${name}] in [${listName}] by a site column of the project site: ${failureText(error)}. [${name}] has its values again, and the other columns of the list's own are left as they are.`
+      )
+      return 'restored'
+    } catch (restoreError) {
+      warnOfReplacement(
+        `Could not replace [${name}] in [${listName}] by a site column of the project site: ${failureText(error)}. Nor could it get its values back (${failureText(restoreError)}): they are in [${backupUrl}]. The other columns of the list's own are left as they are.`
+      )
+      return 'failed'
+    }
+  }
+
+  /**
+   * Writes the backed-up values of the columns back, without a new version, where they differ
+   * from the backup, and reads them again.
+   *
+   * @param context The replacement
+   * @param names Internal names of the columns
+   * @param onlyIntoEmpty Whether only fields without a value get one: a setup that stopped
+   * midway left the backup, and a value set since is kept
+   *
+   * @returns The fields that do not have their backed-up values afterwards, as `[name] of item id`
+   */
+  private async _writeBack(
+    context: IReplacementContext,
+    names: string[],
+    onlyIntoEmpty: boolean
+  ): Promise<string[]> {
+    const { backup, spList } = context
+    const types = new Map(names.map((name) => [name, backup.columns[name].type]))
+    const written: { id: string; name: string }[] = []
+    for (const { id, values } of await this._readItemValues(context, names)) {
+      const stored = backup.items[`${id}`]
+      if (!stored) continue
+      let item: SP.ListItem
+      for (const [name, type] of types) {
+        const value = stored[name]
+        if (value == null) continue
+        const current = toListColumnValue(values[name], type)
+        if (getValueKey(current, type) === getValueKey(value, type)) continue
+        if (onlyIntoEmpty && current !== undefined) continue
+        item = item ?? spList.getItemById(id)
+        this._setValue(context, item, name, type, value)
+        written.push({ id: `${id}`, name })
+      }
+      if (item) updateWithoutVersion(item)
+    }
+    if (written.length === 0) return []
+    await executeQuery(context.jsomContext)
+    const after = new Map(
+      (await this._readItemValues(context, names)).map(({ id, values }) => [`${id}`, values])
+    )
+    return written
+      .filter(({ id, name }) => {
+        const type = types.get(name)
+        const value = toListColumnValue(after.get(id)?.[name], type)
+        return getValueKey(value, type) !== getValueKey(backup.items[id][name], type)
+      })
+      .map(({ id, name }) => `[${name}] of item ${id}`)
+  }
+
+  /**
+   * Gives an item a backed-up value, as JSOM takes it: a person by the ID the site has for the
+   * person, a term by its ID, through the managed metadata field, which sets its hidden note too.
+   *
+   * @param context The replacement
+   * @param item The list item
+   * @param name Internal name of the field
+   * @param type The field's type
+   * @param value The value, as the backup keeps it
+   */
+  private _setValue(
+    { jsomContext, spList }: IReplacementContext,
+    item: SP.ListItem,
+    name: string,
+    type: string,
+    value: ListColumnValue
+  ): void {
+    const toUser = ({ id }: IUserColumnValue) => {
+      const user = new SP.FieldUserValue()
+      user.set_lookupId(id)
+      return user
+    }
+    switch (type) {
+      case 'User':
+        item.set_item(name, toUser(value as IUserColumnValue))
+        return
+      case 'UserMulti':
+        item.set_item(name, (value as IUserColumnValue[]).map(toUser))
+        return
+      case 'URL': {
+        const link = new SP.FieldUrlValue()
+        link.set_url((value as IUrlColumnValue).url)
+        link.set_description((value as IUrlColumnValue).description)
+        item.set_item(name, link)
+        return
+      }
+      case 'DateTime':
+        item.set_item(name, new Date(value as string))
+        return
+      case 'TaxonomyFieldType':
+      case 'TaxonomyFieldTypeMulti': {
+        const field = jsomContext.clientContext.castTo(
+          spList.get_fields().getByInternalNameOrTitle(name),
+          SP.Taxonomy.TaxonomyField
+        ) as SP.Taxonomy.TaxonomyField
+        const terms = (Array.isArray(value) ? value : [value]) as ITermColumnValue[]
+        if (type === 'TaxonomyFieldType') {
+          const term = new SP.Taxonomy.TaxonomyFieldValue()
+          term.set_label(terms[0].label)
+          // A string, as `sp.taxonomy.js` takes it; the typings say `SP.Guid`.
+          term.set_termGuid(terms[0].termGuid as unknown as SP.Guid)
+          term.set_wssId(-1)
+          field.setFieldValueByValue(item, term)
+        } else {
+          field.setFieldValueByValueCollection(
+            item,
+            new SP.Taxonomy.TaxonomyFieldValueCollection(
+              jsomContext.clientContext,
+              terms.map(({ label, termGuid }) => `-1;#${label}|${termGuid}`).join(';#'),
+              field
+            )
+          )
+        }
+        return
+      }
+      default:
+        item.set_item(name, value)
+    }
+  }
+
+  /**
+   * The values of the list's items in the columns, as JSOM reads them.
+   *
+   * @param context The replacement
+   * @param names Internal names of the columns
+   */
+  private async _readItemValues(
+    { jsomContext, spList }: IReplacementContext,
+    names: string[]
+  ): Promise<IItemValues[]> {
+    if (names.length === 0) return []
+    const items = spList.getItems(SP.CamlQuery.createAllItemsQuery())
+    jsomContext.clientContext.load(items, `Include(Id,${names.join(',')})`)
+    await executeQuery(jsomContext)
+    const result: IItemValues[] = []
+    const enumerator = items.getEnumerator()
+    while (enumerator.moveNext()) {
+      const item = enumerator.get_current()
+      const values: Record<string, unknown> = {}
+      for (const name of names) values[name] = item.get_item(name)
+      result.push({ id: item.get_id(), values })
+    }
+    return result
+  }
+
+  /**
+   * Where the backup of a list's columns is, server relative, in the project site's assets.
+   *
+   * @param listId The ID of the list
+   */
+  private _getBackupUrl(listId: string): string {
+    const path = decodeURIComponent(new URL(this._projectUrl).pathname).replace(/\/$/, '')
+    return `${path}/SiteAssets/${getListColumnBackupFileName(listId)}`
+  }
+
+  /**
+   * The backup a setup that stopped midway left, if there is one.
+   *
+   * @param url Where the backup is, server relative
+   */
+  private async _readBackup(url: string): Promise<IListColumnBackup | undefined> {
+    try {
+      return JSON.parse(await this._projectWeb.getFileByServerRelativePath(url).getText())
+    } catch (error) {
+      if (error?.status === 404) return undefined
+      throw error
+    }
+  }
+
+  /**
+   * Writes the backup to the project site's assets, made where the site has none.
+   *
+   * @param context The replacement, whose `backupUrl` is set to where the backup was written
+   */
+  private async _writeBackup(context: IReplacementContext): Promise<void> {
+    const library = await this._projectWeb.lists.ensureSiteAssetsLibrary()
+    const file = await library.rootFolder.files.addUsingPath(
+      getListColumnBackupFileName(context.listId),
+      JSON.stringify(context.backup),
+      { Overwrite: true }
+    )
+    context.backupUrl = file?.ServerRelativeUrl ?? context.backupUrl
+  }
+
+  /**
+   * Moves the backup to the project site's recycle bin, once every value is back. One left would
+   * be written back from by a later setup, into the fields without a value.
+   *
+   * @param context The replacement
+   */
+  private async _removeBackup({ listName, backupUrl }: IReplacementContext): Promise<void> {
+    try {
+      await this._projectWeb.getFileByServerRelativePath(backupUrl).recycle()
+    } catch (error) {
+      if (error?.status === 404) return
+      warnOfReplacement(
+        `Could not remove [${backupUrl}], the backup of the columns [${listName}] had of its own: a later setup writes its values back into the fields of the list without a value. ${failureText(error)}`
+      )
+    }
   }
 }

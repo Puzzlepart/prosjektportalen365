@@ -34,6 +34,15 @@ export type EnsureProjectDataListParams = {
   includeHubListFields?: boolean
 
   /**
+   * Whether the columns a list that was there already has of its own for fields of the content
+   * type are replaced by site columns of the project site, with their values
+   * (`ShieldedProjectService.replaceListColumns`). Search gives the portfolio a field's values
+   * only where the field was added from a site column, and the properties list of a project
+   * shielded after it was set up has columns of its own.
+   */
+  replaceListColumns?: boolean
+
+  /**
    * Names of the project site's groups that get read access to the list, such as the group for
    * insight into shielded projects.
    */

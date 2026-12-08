@@ -26,6 +26,8 @@ const sp = {
   /** The list's content types, and how many items it has. */
   listContentTypes: [] as string[],
   itemCount: 0,
+  /** Whether the list is made now. */
+  created: false,
   pending: [] as Array<() => void>
 }
 const did = {
@@ -278,7 +280,7 @@ function service({
       }
     },
     lists: {
-      ensure: () => Promise.resolve({ list, created: false }),
+      ensure: () => Promise.resolve({ list, created: sp.created }),
       getByTitle: () => ({ fields: { select: () => () => Promise.resolve(names(sp.listFields)) } })
     }
   }
@@ -311,6 +313,7 @@ beforeEach(() => {
   sp.refusesLinkSettings = false
   sp.listContentTypes = [LIST_COPY]
   sp.itemCount = 0
+  sp.created = false
   sp.pending = []
   did.removedContentTypes = []
   did.siteColumns = []
@@ -596,5 +599,52 @@ describe('ShieldedProjectService: a list without items', () => {
     expect(did.removedContentTypes).toEqual([])
     expect(sp.listContentTypes).toEqual([ITEM_COPY, LIST_COPY])
     expect(result.listContentTypeId).toBe(LIST_COPY)
+  })
+})
+
+describe("ShieldedProjectService: a list's own columns", () => {
+  /** Records the call, with how many fields the list had been given by then. */
+  let calls: number[]
+  const replaceListColumns = () =>
+    jest.spyOn(ShieldedProjectService.prototype, 'replaceListColumns').mockImplementation(() => {
+      calls.push(did.fromSiteColumn.length)
+      return Promise.resolve([])
+    })
+
+  beforeEach(() => {
+    calls = []
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('replaces the columns a list that was there already has of its own when asked to, before the fields are added and linked: a replaced column lost its links', async () => {
+    const spy = replaceListColumns()
+    const progressFunc = jest.fn()
+    await service().ensureList({
+      listName: LIST,
+      template: 100,
+      contentTypeId: STATUS,
+      replaceListColumns: true,
+      progressFunc
+    })
+    expect(spy).toHaveBeenCalledWith(LIST, STATUS, progressFunc)
+    expect(calls).toEqual([0])
+    expect(did.fromSiteColumn).toEqual(['GtStatusTime', 'GtSiteId'])
+  })
+
+  it('replaces nothing in a list made now, nor when not asked to', async () => {
+    const spy = replaceListColumns()
+    sp.created = true
+    await service().ensureList({
+      listName: LIST,
+      template: 100,
+      contentTypeId: STATUS,
+      replaceListColumns: true
+    })
+    sp.created = false
+    await ensure(service())
+    expect(spy).not.toHaveBeenCalled()
   })
 })
