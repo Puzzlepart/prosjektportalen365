@@ -4,9 +4,10 @@ Status: proposed and decided 2026-12-07; building since 2026-12-08. The user sta
 requirements R1 to R7 and confirmed the decisions D1 to D21 on 2026-12-07, D14 to D21 in a round
 on the open points. R7 (one list foundation for every list) came last and changes D14 for the
 dynamic list. On 2026-12-08 the user chose the order (D22, which settles O10). P1 to P22 are the
-design proposed on top of them and are not confirmed, except P2 and P9, which became D17 and D16,
-and P10, P18 and P19, which D22 builds first. One point is open (O9), and one has to be tried on
-the test tenant (V1). The Slice log says what is built.
+design proposed on top of them. P2 and P9 became D17 and D16; P10, P18 and P19 are what D22
+builds first; and before slice 3 the user confirmed P1, P3, P4, P7 and P8 (D23 to D27) and chose
+the built-in «Bidra» over P17 (D28). The others are not confirmed. One point is open (O9). V1
+was tried on the test tenant on 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow is removed in the version after 1.16 (D8).
 
@@ -314,30 +315,43 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   (the table, the helpers and the shell, with the dynamic list as the first consumer and proof),
   then the idea module (slices 3 to 11), then slices 13 and 14 as far as 1.16 allows. Choosing it
   takes P10, P18 and P19 as the way to build those slices.
+- **D23. The content type «Idé»** (was P1): a new content type with the fields of both old ones,
+  with their existing ids and internal names (see Data model). No new field. The old content
+  types stay on upgraded hubs, untouched.
+- **D24. Idékonfigurasjon names the list** (was P3): one row per idea process;
+  `GtIdeaRegistrationList` holds the title of the one list, and a row whose
+  `GtIdeaProcessingList` is also filled is a pair that has not been moved. No new field.
+- **D25. The seed row «Standard» turns from `Overwrite` to `Skip`** (was P4): an upgrade leaves
+  what administrators have saved, and an upgraded hub's pair keeps working until it is moved. A
+  changed default text reaches existing hubs through an upgrade step.
+- **D26. Prosjektdata stays** as its own list, bound to the project content type (was P7). The
+  lookup `GtIdeaProjectData` is on the content type «Idé», and `updateIdeaData()` looks in every
+  configured idea list, new and old.
+- **D27. The overview reads the list** (was P8): its columns are the list's default view, drawn
+  by the shared cells. The three search data sources for ideas leave fresh installations.
+- **D28. Members and visitors get the built-in «Bidra» on the idea list** (P17 not taken). The
+  template makes one level of its own, the processors' (D18). With «Bidra» a reporter can delete
+  their own idea through SharePoint, so D19's «cannot delete» is the module's, which offers the
+  reporter no deletion, and not the list's. «Bidra» cannot change the list, so a member cannot
+  switch «edit own only» off (V1).
 
 ### Proposed, not confirmed
 
-- **P1. Content type «Idé».** A new content type with the fields of both old ones (see Data
-  model). No new field.
+- **P1. Content type «Idé».** Confirmed as D23.
 - **P2. The list.** Confirmed as D17.
-- **P3. Idékonfigurasjon names the list.** One row per idea process. `GtIdeaRegistrationList`
-  holds the title of the one list. A row whose `GtIdeaProcessingList` is also filled is a pair
-  that has not been moved. No new field.
-- **P4. The seed row turns from `Overwrite` to `Skip`.** Otherwise each upgrade points «Standard»
-  at the new, empty list before the move (which also hides the old commands), and wipes what
-  administrators save in the settings view.
+- **P3. Idékonfigurasjon names the list.** Confirmed as D24.
+- **P4. The seed row turns from `Overwrite` to `Skip`.** Confirmed as D25. Otherwise each upgrade
+  would point «Standard» at the new, empty list before the move (which also hides the old
+  commands), and wipe what administrators save in the settings view.
 - **P5. The phase is read from the two fields:** no recommendation is Registrert; an approved
   recommendation is I behandling; an approved decision is Godkjent; «Godkjent og synkronisert» is
   Prosjekt opprettet. This also corrects the phase bar.
 - **P6. A processor is whoever the list lets edit every idea,** read from the user's permissions
   on that list, not from the group's name. Processes can then have different processors, and
   owners count as processors too. Depends on V1.
-- **P7. Prosjektdata stays** as its own list, bound to the project content type. The lookup
-  `GtIdeaProjectData` moves to the new content type, and `updateIdeaData()` looks in every
-  configured idea list, new and old. Today it reads only the list titled Idébehandling, so the
-  synced status never reaches a customer's further list pairs.
-- **P8. The overview reads the list.** Its columns are the list's default view, rendered through
-  the shared column registry. The three search data sources leave fresh installations.
+- **P7. Prosjektdata stays.** Confirmed as D26. Today `updateIdeaData()` reads only the list
+  titled Idébehandling, so the synced status never reaches a customer's further list pairs.
+- **P8. The overview reads the list.** Confirmed as D27.
 - **P9. The settings.** Confirmed as D16.
 - **P10. Building blocks to the shared library** (see Shared building blocks), and no import of
   the dynamic list web part into the hub.
@@ -353,9 +367,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   moved.
 - **P16. The list command sets are left as they are in 1.16.** No shared logic is built for them;
   they are deleted with their dialogs, strings and tests in the next version.
-- **P17. A permission level without delete for those who register.** D19 says the reporter
-  cannot delete, and the built-in contribute level allows it. The template creates a second
-  level (view, add and edit; no delete) for members and visitors on the idea list. Depends on V1.
+- **P17. A permission level without delete for those who register.** Not taken: the user chose
+  the built-in «Bidra» (D28), though V1 showed the level works.
 
 - **P18. One list foundation in the shared library, in layers** (R7; see One list foundation):
   the table, the list shell, the list helpers, the cells, and the item form and view. A consumer
@@ -409,9 +422,9 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
 ### Idékonfigurasjon and several processes
 
 - One row per process. A row with only `GtIdeaRegistrationList` is a process on one list; a row
-  with `GtIdeaProcessingList` too is a pair not moved yet (P3).
+  with `GtIdeaProcessingList` too is a pair not moved yet (D24).
 - Fresh installation: the seed row «Standard» names «Ideer».
-- Upgraded installation: the existing «Standard» row is left alone (P4), so it still names the
+- Upgraded installation: the existing «Standard» row is left alone (D25), so it still names the
   pair, the old commands keep working, and the module shows the process as not moved.
 - The dialog texts and the choices of the two steps stay in the row's JSON fields. The settings
   view edits them there. The start page's heading and intro are two more keys in `GtDescription`.
@@ -422,17 +435,18 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
 
 - The list breaks inheritance. Owners get full control. Everyone with access reads all ideas.
 - Members and visitors add ideas and edit their own: the list's item-level setting is «edit own
-  only», and their level has no delete (D19, P17).
+  only», and their level is the built-in «Bidra» (D28). «Bidra» can delete; the module offers the
+  reporter no deletion (D19).
 - Processors edit all ideas through a level of their own (D18): contribute plus the right that
   overrides «edit own only», without the right to change the list. The group Idébehandlere gets
   it on «Ideer».
-- Both levels are defined on the hub, so a list made by hand can use them.
+- The processors' level is defined on the hub, so a list made by hand can use it.
 - This is not field-level security. A user can change the recommendation or decision on their
   own row through SharePoint, as any member can on any row today, and can edit their own idea
   there after it is recommended (D19). The module shows each action only to those it is for.
 - A list made by hand (D6) needs the same content type, item-level setting and roles. The guide
   lists them, and the settings view checks them (P13).
-- All of this rests on V1.
+- V1 tried all of this on the test tenant on 2026-12-08 (slice log, «V1 run»).
 
 ### The module: views and navigation
 
@@ -457,7 +471,7 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
   again. This choice and the chosen process (D7) are kept in the browser's local storage, per
   hub and device; nothing about them is stored in SharePoint.
 - **Overview.** `ListGrid` from the shared library (D14) with search, filters, Excel export and
-  grouping by phase or priority. Columns from the list's default view (P8), plus Score and
+  grouping by phase or priority. Columns from the list's default view (D27), plus Score and
   Prioritet (see Scoring).
 - **Idea page.** A phase bar from P5, the idea's fields through the shared item view, the section
   «Vurdering», and the actions the user may take. «Rediger» shows to the reporter until the idea
@@ -575,10 +589,10 @@ stays as it is.
 | | Fresh installation | Upgrade |
 |---|---|---|
 | Content type «Idé» and list «Ideer» | Created | Created, empty |
-| The two permission levels (D18, P17) | Created | Created |
+| The processors' permission level (D18) | Created | Created |
 | Old lists, content types, linking fields | Not created | Left as they are |
 | Three list custom actions | Not added | Left; removed by the move script |
-| Idékonfigurasjon «Standard» | Names «Ideer» | Left as it is (P4) |
+| Idékonfigurasjon «Standard» | Names «Ideer» | Left as it is (D25) |
 | Search data sources for ideas | Not added | Left |
 | Priority formula (D12) | Written | Written, on old and new lists |
 | Idémodul page | The new web part properties | Overwritten with them (the page has `Overwrite="true"`) |
@@ -657,7 +671,7 @@ Efforts are rough estimates.
    - Files: `Templates/Portfolio/Objects/ContentTypes/Idea`, `Lists/Idea`, `SiteFields/Idea`,
      their `@.xml`, `CustomActions.xml`, `Lists/Datakilder.xml`,
      `Lists/Prosjektinnholdskolonner.xml`, `ClientSidePages/Idemodul.xml` and `Konfigurasjon.xml`,
-     `Security.xml` (the two permission levels), both `Resources.*.resx`,
+     `Security.xml` (the processors' permission level, D18), both `Resources.*.resx`,
      `Install/Scripts/PostInstall.ps1`.
    - Done when: a fresh installation has one idea list with the permissions of D4 and no old
      list; an upgrade of the test hub leaves the old flow working; `validate-loc` in `Templates`
@@ -684,7 +698,7 @@ Efforts are rough estimates.
    - Effort: M (3 days).
 7. **Recommendation, decision and project data.**
    - Depends on: 6.
-   - Files: the module, `shared-library` `PortalDataService.updateIdeaData` (P7), the usage
+   - Files: the module, `shared-library` `PortalDataService.updateIdeaData` (D26), the usage
      contract.
    - Done when: a processor takes an idea from registered to project data in the module, and a
      project set up from it sets «Godkjent og synkronisert» on the new list.
@@ -697,7 +711,7 @@ Efforts are rough estimates.
 9. **Settings view.**
    - Depends on: 4.
    - Done when: an administrator edits texts and choices per process and they survive an upgrade
-     (P4); the check reports a wrong hand-made list.
+     (D25); the check reports a wrong hand-made list.
    - Effort: M (3 days).
 10. **Move script and guide.**
     - Depends on: 3.
@@ -778,9 +792,10 @@ Efforts are rough estimates.
   the old lists. The release notes of both versions and the upgrade warning (P15) say so.
 - **Hand-made lists (D6)** with the wrong fields or permissions. Mitigated by the guide and the
   check (P13).
-- **Permissions (V1).** D18 and P17 rest on how SharePoint treats «edit own only», which is not
-  verified. If a level of our own cannot give processors «edit all», the fallback is the built-in
-  design level, where processors can also change the list: that goes back to the user.
+- **Permissions (V1).** D18 rested on how SharePoint treats «edit own only». V1 confirmed it on
+  2026-12-08: the processors' level edits every idea without the right to change the list. With
+  «Bidra» (D28) a reporter can delete their own idea in SharePoint, though the module offers no
+  deletion.
 - **Changed priorities on upgrade (D12).** Partly scored ideas turn «Ikke satt», in old lists
   too. Stated in the release notes.
 - **The move loses version history and old links.** The old lists stay readable, and the script
@@ -1336,3 +1351,20 @@ Efforts are rough estimates.
   user stays in the site's users, without permissions.
 - Left before slice 3: nothing from V1. The user's word on the proposals slice 3 builds on, among
   them P1 (the content type «Idé») and P17 (the reporters' level), is still to come.
+
+### The proposals slice 3 builds on (2026-12-08)
+
+- Gone through with the user at their word («Ja, gå gjennom»), after V1. Confirmed as proposed:
+  P1 and P7 (the content type «Idé» with the lookup to Prosjektdata, which stays a list of its
+  own: D23 and D26), P3 and P4 (one Idékonfigurasjon row per process naming the one list, and
+  the seed row as `Skip`: D24 and D25), and P8 (the overview reads the list, and the three search
+  data sources leave fresh installations: D27).
+- P17 not taken: members and visitors get the built-in «Bidra» on the idea list (D28), though V1
+  showed the level without delete works. The template therefore makes one level of its own, the
+  processors' (D18). A reporter can delete their own idea through SharePoint; the module offers
+  no deletion to the reporter, so D19's «cannot delete» holds in the module only. «Bidra», like
+  P17's level, cannot change the list, so V1's finding on «Rediger» is met.
+- Updated with them: the permissions design, the templates table, slice 3's files and the risk
+  on permissions.
+- Not part of slice 3, and still open: P5, P6 (now possible, since V1 showed the processors'
+  level works), and P11 to P16; the user's word comes before the slice that builds each.
