@@ -141,6 +141,7 @@ declare interface IProjectExtensionsStrings {
   ShieldProjectDataFieldText: string
   ShieldProjectDataErrorMessage: string
   ShieldingExistingProjectTitle: string
+  ShieldingExistingProjectAboutText: string
   ShieldingExistingProjectIntroText: string
   ShieldingExistingProjectEntryText: string
   ShieldingExistingProjectReportsText: string

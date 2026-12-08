@@ -2,6 +2,7 @@ import { FluentProvider, IdPrefixProvider } from '@fluentui/react-components'
 import strings from 'ProjectWebPartsStrings'
 import {
   Fluent,
+  ShieldedIndicator,
   UserMessage,
   WebPartTitle,
   customLightTheme,
@@ -59,7 +60,7 @@ export const PROJECT_INFORMATION_DEFAULT_PROPS: Partial<IProjectInformationProps
  */
 export const ProjectInformation: FC<IProjectInformationProps> = (incomingProps) => {
   const props = withDefaults(incomingProps, PROJECT_INFORMATION_DEFAULT_PROPS)
-  const { fluentProviderId, context } = useProjectInformation(props)
+  const { fluentProviderId, context, isShieldedProject } = useProjectInformation(props)
   const showNoHubAccessMessage = context.state.hubIsAvailable === false && !context.state.error
   if (context.state.hidden) return null
 
@@ -76,7 +77,12 @@ export const ProjectInformation: FC<IProjectInformationProps> = (incomingProps) 
   return (
     <ProjectInformationContextProvider value={context}>
       <Fluent transparent>
-        {props.title && !props.hideTitle && <WebPartTitle title={props.title} />}
+        {props.title && !props.hideTitle && (
+          <WebPartTitle
+            title={props.title}
+            indicator={isShieldedProject ? <ShieldedIndicator /> : undefined}
+          />
+        )}
         <div className={styles.container}>
           {context.state.error && (
             <UserMessage
