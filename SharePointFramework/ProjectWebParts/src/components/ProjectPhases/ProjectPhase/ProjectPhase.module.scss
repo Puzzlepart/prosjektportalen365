@@ -20,9 +20,25 @@ $font-color: var(--font-color, white);
 
 $arrow-font-size: 4rem;
 $arrow-height: 1em;
-$chevron-height: 0.75em;
 $chevron-width: 0.25em;
-$project-phase-padding: 0.25em;
+
+// A phase's colour at rest, under the pointer, when current, and when current under the pointer.
+// The arrow is drawn in `--arrow-color`.
+@mixin phase-colors($rest, $hover, $current, $current-hover) {
+  --arrow-color: #{$rest};
+
+  &:hover {
+    --arrow-color: #{$hover};
+  }
+
+  &.isCurrentPhase {
+    --arrow-color: #{$current};
+
+    &:hover {
+      --arrow-color: #{$current-hover};
+    }
+  }
+}
 
 .projectPhase {
   display: flex;
@@ -33,228 +49,111 @@ $project-phase-padding: 0.25em;
   gap: 8px;
   flex: 1;
   position: relative;
+  // The arrow lies behind the button, and above whatever lies behind the phase.
+  isolation: isolate;
   margin: 0;
   min-height: $arrow-height;
   height: 1em;
   max-height: 1em;
-  background: $project-color;
-  border-color: $project-color;
   font-size: $arrow-font-size;
+  font-weight: 400;
   line-height: $arrow-height;
+  // Room for the arrow's point, which reaches past the phase's box.
   margin-right: $chevron-width;
+  padding: $chevron-width;
+  text-align: center;
+  color: $font-color;
   cursor: pointer;
   filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.15));
 
-  &::after,
+  @include phase-colors(
+    $project-color,
+    $project-hover-color,
+    $project-current-color,
+    $project-current-color-hover
+  );
+
+  &.portfolio {
+    @include phase-colors(
+      $portfolio-color,
+      $portfolio-hover-color,
+      $portfolio-current-color,
+      $portfolio-current-color-hover
+    );
+  }
+
+  &.end {
+    @include phase-colors(
+      $end-color,
+      $end-hover-color,
+      $end-current-color,
+      $end-current-color-hover
+    );
+  }
+
+  // The arrow: one shape, with a notch to the left and a point to the right, each reaching the
+  // chevron's width past the phase's box. Until 1.16 it was the phase's box with two triangles
+  // made of borders beside it. At a zoom where the pieces met on a part of a pixel (80, 90, 110
+  // and 120 %) the page showed between them as a light line; one shape has no joins.
   &::before {
-    position: absolute;
-    z-index: -1;
     content: '';
-    border: solid transparent;
-    border-width: $chevron-height $chevron-width;
-  }
-
-  &::after {
-    border-top-color: inherit;
-    border-bottom-color: inherit;
+    position: absolute;
+    top: 0;
+    bottom: 0;
     left: -$chevron-width;
+    right: -$chevron-width;
+    z-index: -1;
+    background: var(--arrow-color);
+    clip-path: polygon(
+      0 0,
+      calc(100% - #{$chevron-width}) 0,
+      100% 50%,
+      calc(100% - #{$chevron-width}) 100%,
+      0 100%,
+      #{$chevron-width} 50%
+    );
   }
 
-  &::before {
-    border-right: 0;
-    border-left-color: inherit;
-    right: -$chevron-width;
+  &:hover {
+    filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.2));
   }
 
   &.isCurrentPhase {
-    background: $project-current-color;
-    border-color: $project-current-color;
     font-size: 5rem;
     font-weight: 600;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
 
     .name {
       font-size: 20px;
     }
   }
 
-  &.portfolio {
-    background: $portfolio-color;
-    border-color: $portfolio-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $portfolio-current-color;
-      border-color: $portfolio-current-color;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
+  // «Bruk startpil»: the first phase starts straight, with rounded corners, in place of the
+  // notch. The corners are the layer's own; the shape leaves them be.
+  &.useStartArrow:first-child::before {
+    border-top-left-radius: var(--borderRadiusMedium);
+    border-bottom-left-radius: var(--borderRadiusMedium);
+    clip-path: polygon(
+      0 0,
+      calc(100% - #{$chevron-width}) 0,
+      100% 50%,
+      calc(100% - #{$chevron-width}) 100%,
+      0 100%
+    );
   }
 
-  &.end {
-    background: $end-color;
-    border-color: $end-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $end-current-color;
-      border-color: $end-current-color;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
+  // «Bruk avsluttende pil»: the last phase ends straight at its box, with rounded corners, in
+  // place of the point.
+  &.useEndArrow:last-child::before {
+    right: 0;
+    border-top-right-radius: var(--borderRadiusMedium);
+    border-bottom-right-radius: var(--borderRadiusMedium);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, #{$chevron-width} 50%);
   }
 
-  &.useStartArrow {
-    &:first-child {
-      &::after {
-        border-left-color: inherit;
-        border-top-left-radius: var(--borderRadiusMedium);
-        border-bottom-left-radius: var(--borderRadiusMedium);
-      }
-    }
+  // A phase that is both the first and the last, with both set: a box with rounded corners.
+  &.useStartArrow.useEndArrow:first-child:last-child::before {
+    clip-path: none;
   }
-
-  &.useEndArrow {
-    &:last-child {
-      border-top-right-radius: var(--borderRadiusMedium);
-      border-bottom-right-radius: var(--borderRadiusMedium);
-
-      &::before {
-        border: none;
-      }
-    }
-  }
-}
-
-.projectPhase:hover {
-  background: $project-hover-color;
-  border-color: $project-hover-color;
-  filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.2));
-
-  &::after {
-    border-top-color: inherit;
-    border-bottom-color: inherit;
-  }
-
-  &::before {
-    border-left-color: inherit;
-  }
-
-  &.isCurrentPhase {
-    background: $project-current-color-hover;
-    border-color: $project-current-color-hover;
-    font-size: 5rem;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-  }
-
-  &.portfolio {
-    background: $portfolio-hover-color;
-    border-color: $portfolio-hover-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $portfolio-current-color-hover;
-      border-color: $portfolio-current-color-hover;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
-  }
-
-  &.end {
-    background: $end-hover-color;
-    border-color: $end-hover-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $end-current-color-hover;
-      border-color: $end-current-color-hover;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
-  }
-}
-
-.projectPhase {
-  font-weight: 400;
-  padding: $chevron-width;
-  text-align: center;
-  color: $font-color;
 
   // The phase's button fills its arrow and looks like it; its focus ring takes the text's colour,
   // which is chosen to read on the phase.
@@ -347,6 +246,9 @@ $decision-point-current-scale: 1.2;
   display: flex;
   flex: 0 0 auto;
   position: relative;
+  // The shape lies behind the button, and above whatever lies behind the step, also where the
+  // shadow is off (a contrast theme).
+  isolation: isolate;
   box-sizing: border-box;
   width: $decision-point-width;
   height: $decision-point-height;
@@ -436,14 +338,13 @@ $decision-point-current-scale: 1.2;
   }
 }
 
-// Contrast themes (Windows' high contrast, `forced-colors`). The arrows are drawn with borders the
-// phase's colour shows through, and the theme gave every border its text colour: each phase had a
-// white or black block beside it, no edge of its own, and the current phase stood out only by its
-// larger text. In a contrast theme each phase is a box edged in the theme's text colour, the
-// arrows are left out, and the current phase takes the theme's selection colours. The focus ring
-// takes the text's colour, as above, so it reads on both. `!important`, since the colour rules
-// above for a phase's level and the pointer are more specific. Outside a contrast theme nothing
-// changes (WCAG 1.4.1, 1.4.11).
+// Contrast themes (Windows' high contrast, `forced-colors`). A contrast theme gives every
+// background its own colour, so the arrows would be blocks without an edge, and the current phase
+// would stand out only by its larger text. In a contrast theme each phase is a box edged in the
+// theme's text colour, the arrow is left out, and the current phase takes the theme's selection
+// colours. The focus ring takes the text's colour, as above, so it reads on both. `!important`,
+// since the rules above for a phase's level and the pointer are more specific. Outside a contrast
+// theme nothing changes (WCAG 1.4.1, 1.4.11).
 @media (forced-colors: active) {
   .projectPhase {
     background: Canvas !important;

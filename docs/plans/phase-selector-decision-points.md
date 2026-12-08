@@ -744,3 +744,30 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   page's fonts decide, and in a Teams tab.
 - Green after slices 3 and 4: all 487 tests of ProjectWebParts, the coverage floors met, lint and
   `validate-loc` clean.
+
+### The phase arrows at other zoom levels (2026-12-08)
+
+Asked for by the user after slice 4: at 110 % zoom the arrows looked broken, a light line between
+a phase's box and its point. Outside the plan's slices, and for every installation.
+
+- Cause: an arrow was three pieces, the phase's box and two triangles made of borders. At a zoom
+  where a piece's edge falls on a part of a device pixel (80, 90, 110 and 120 %; not 100, 125 or
+  150 %) each piece is smoothed on its own, and the page shows between them.
+- Fix: the arrow is one shape, a `clip-path` polygon on one layer behind the button, in
+  `--arrow-color`, which a mixin sets per level and state. «Bruk startpil» and «Bruk avsluttende
+  pil» are the same shape without the notch or the point, with the layer's own rounded corners.
+  The contrast theme's boxes are as before.
+- A phase and a decision point are now stacking contexts of their own (`isolation: isolate`).
+  The decision point's shape relied on the shadow for that, and the shadow is off in a contrast
+  theme: behind a background, as the web part has, the shape would have been hidden there. The
+  preview had no background behind the phases and did not show it; it has one now.
+- Checked with Playwright against the preview, old stylesheet beside new, as device pixels at 80,
+  90, 100, 110, 120 and 200 %, over eleven rows (the three levels, each current; start and end
+  arrows; a phase alone; a colour of its own; seven phases with the tighter padding; a wrapped
+  row; decision points). At 100 and 200 % five rows are the same to the pixel and the rest differ
+  only along the slanted edges, where the old pieces were placed up to a pixel apart. At the
+  other levels the old drawing has the line and the new has none.
+- Checked under a real contrast theme (`forcedColors`), dark and light: the phases are boxes with
+  an edge and no arrow layer, the current one in the selection colours, which is what the smoke
+  test reads; the decision points keep their shape and their focus ring.
+
