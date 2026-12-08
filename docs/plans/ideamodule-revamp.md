@@ -1154,7 +1154,8 @@ Efforts are rough estimates.
   on a shared list stamped with the project); coverage above every floor (shared-library 82.3,
   85.5, 72.0, 82.3; ProjectWebParts 72.2, 75.0, 71.2, 72.2; PortfolioWebParts 81.5, 81.9, 77.0,
   81.5; ProgramWebParts 51.7, 84.4, 82.7, 51.7); `validate-loc` with no key missing in either
-  bundle of the library and ProjectWebParts.
+  bundle of the library and ProjectWebParts. CI's debug build of `5fda8401b`, which holds it
+  (run 48089660025), is green on Linux.
 - Not verified yet: the browser (new, edit and delete on `DynListTest` with the dialog).
 - Left in slice 12: the item view (`SingleItemView`) and the small hooks (announcements, focus,
   notifications, permissions) to the library.
@@ -1182,3 +1183,27 @@ Efforts are rough estimates.
   every confirmation; not done in this part.
 - The test data is as before: the three items made in this round (ids 8 to 10) are deleted, and
   the list has its six rows.
+
+### The library's dialog gives the focus back (2026-12-08)
+
+- The user asked for it after browser round 4 («Ja, fiks fokuset»).
+- Done: `useConfirmationDialog` keeps the element that has the focus as the dialog opens, and
+  gives it the focus back once the dialog has faded out (`surfaceMotion`'s `onMotionFinish` for
+  the exit), however it was answered: with the mouse, by a screen reader's click, with keys or
+  Escape. Not when that element has left the page, nor when the focus has moved on (a field the
+  caller focused after the answer). A dialog opened from the answer to another gives it back to
+  where the first was opened from. The dialog asks before the dynamic list's delete
+  (`useListItemActions`) and before a column is deleted in the portfolio overview and the
+  aggregated overview (`ColumnFormPanelFooter`).
+- Verified: four new tests in `useConfirmationDialog.test.tsx`, three of which failed before the
+  fix (the mouse, Escape from a button without Fluent's restore target, and a second dialog);
+  `rush build -t pp365-programwebparts` green (shared-library 1 106 tests, the other three as
+  before), coverage above every floor (shared-library 82.3, 85.4, 72.0, 82.3). In the browser on
+  `DynListTest`, with the local bundle: «Avbryt» with the mouse gives the focus back to the
+  toolbar's «Slett», without a focus ring; a deletion with the mouse gives it back to «Slett» too,
+  which the deletion has disabled and which keeps it; Enter and Escape give it back with its
+  focus ring, as before. The item made for the round (id 11) is deleted.
+- Not changed: the solutions' other dialogs (the phase change, the news dialog, «Kjør
+  oppsettveiviser», «Gjør om til overordnet prosjekt», the template catalog's compatibility
+  dialog) rely on Fluent's restorer and may leave the focus on the page when answered with the
+  mouse; not checked in the browser.

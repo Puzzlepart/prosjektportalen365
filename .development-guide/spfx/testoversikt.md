@@ -16,7 +16,7 @@ Den overordnede sammenhengen mellom testlagene, CI og UU står i [Testarkitektur
 
 | Lag | Filer | Tester |
 |---|---|---|
-| Jest | 201 | 1 326: PortfolioExtensions 101, PortfolioWebParts 222, ProgramWebParts 59, ProjectExtensions 118, ProjectWebParts 240, shared-library 586 |
+| Jest | 201 | 1 330: PortfolioExtensions 101, PortfolioWebParts 222, ProgramWebParts 59, ProjectExtensions 118, ProjectWebParts 240, shared-library 590 |
 | Kjøretidskontrakt | 2 | 6 |
 | Integrasjon | 11 | 50: 20 uten tenant, 30 mot testtenanten |
 | E2E | 27 spesifikasjoner | 59: smoke 22, flows 29 (de to i CI), local 8 |

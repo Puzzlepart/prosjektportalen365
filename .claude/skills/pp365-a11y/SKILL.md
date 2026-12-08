@@ -293,6 +293,14 @@ checked by hand and with which reader and browser: axe finds only part of what W
   with the focus on its surface, not on an answer (`useFocusContentOnOpen`, below): Enter there
   answers nothing, where on «Slett» it deleted. Fluent gives the first control the focus as the
   dialog opens whatever `autoFocus` says (`useFocusFirstElement`): move it in the next frame.
+- Fluent gives the focus back as a dialog closes through tabster's restorer, to the last focused
+  restore target (a `DialogTrigger`'s child, the shared toolbar's buttons), and only after keyboard
+  use or once the dialog has left the page. Answered with the mouse, or by a screen reader's
+  click, the focus leaves the dialog while it fades out and stays on the page (the dynamic list's
+  «Slett», 8.12.2026). `useConfirmationDialog` keeps what had the focus as it opened and gives it
+  back in `surfaceMotion`'s `onMotionFinish` for the exit, unless that control has left the page
+  or the focus has moved on; `BasePanel` does the like after a click on its backdrop
+  (`useReturnFocusOnLightDismiss`). Test it with the mouse, not only with keys.
 - Fluent's `PopoverTrigger` makes its child a button (`useARIAButtonProps`) even with
   `disableButtonEnhancement`: on an `li` that takes the item's role, and the list has none (axe's
   `list`). Put a `<button>` in the `li` (`ProjectPhases/ProjectPhase`). Round a `div` of icons it
