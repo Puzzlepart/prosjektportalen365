@@ -1,8 +1,9 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D16 are decided
-(D6 became O5); P1 to P27 are proposals that follow from them. Open: O1 to O5 for the delivery's
-owner, and T1 to T4 to be found out while building. Nothing is built.
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D20 are decided
+(D6 became O5); P1 to P29 are proposals that follow from them. Open: O1 to O7 for the delivery's
+owner, and T1 to T4 to be found out while building, T1 first. The requirements were read against
+the sources once more the same day (see «Checked against the sources»). Nothing is built.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -50,7 +51,8 @@ Non-goals:
   passing one (D9; [#1301](https://github.com/Puzzlepart/prosjektportalen365/issues/1301) stays
   open).
 - Setting a new project's first phase by itself (D12).
-- The customer's quality assurance workflow (its own web part, outside this plan).
+- The customer's quality assurance workflow, and the phase sequence on its page (its own web
+  part, outside this plan; D20, O6).
 
 What the user was offered and did not take in is recorded with the decisions (D11, D16), not
 here.
@@ -148,6 +150,13 @@ selector's files, the phase model, the taxonomy or the install script.
   (#1301).
 - **A new project has no phase** until the project manager chooses the first. `IsInitial` only
   tells the dialog whose checkpoints to show then.
+- **Checkpoints are matched on the term's id.** `ChecklistItemModel.termGuid` is the row's phase
+  term id, and `getChecklistData` keys the checklists by it. The setup copies a hub row's phase to
+  the project with the source term's id (`CopyListData`). A row tied to a phase in the hub's list
+  therefore belongs to that one term, and shows only in a project whose term set holds the same
+  term.
+- **Planner buckets** come from the task rows' categories, not from the term set, so a decision
+  point gives no bucket.
 - **A phase change** writes the term to the project's properties and to the hub
   (`SPDataAdapter.updateProjectPhase`), filters the documents view «Gjeldende fase» on the new
   step's name (`useModifyCurrentPhaseView`), and with dynamic front pages switches to the page
@@ -159,7 +168,8 @@ selector's files, the phase model, the taxonomy or the install script.
   (`Lists_ProjectColumns_Fields_GtFieldCustomSort_Value`), parsed in `ProjectColumn`. The project
   list (`PortfolioWebParts/src/components/ProjectList`) shows the text in its list, and the
   project card a round badge with the phase's first letter. Nothing on the hub knows whether a
-  phase's name belongs to a decision point.
+  phase's name belongs to a decision point. On the project's own front page, and in a status
+  report, `ProjectInformation` shows the phase as a tag with an arrow icon.
 - **The timeline already has the element type «Beslutningspunkt».** `Tidslinjekonfigurasjon` is
   seeded with six types: Prosjekt, Beslutningspunkt (a diamond, `#6495ed`), Fase, Delfase, Milepæl
   (a diamond) and Prosjektleveranse. The shape is the choice field `GtElementType`: Bar, Diamant
@@ -228,6 +238,16 @@ selector's files, the phase model, the taxonomy or the install script.
     (The user named the triangle; the type has the diamond today. Read as: no shape is removed.)
   - Not chosen: a ready portfolio view of the projects in a decision point, timeline elements
     made by a phase change, and timeline elements made from the term set at setup.
+- **D17 Switching to the new term set applies to new projects only.** A customer changes the term
+  set on a template, or installs the template from the catalog. A project that exists keeps the
+  term set it was set up with. Chosen over a step that moves existing projects.
+- **D18 Idé and BP1 are hidden in the selector**, as Idé is in «Fase». It shows five phases and
+  five decision points, Konsept to BP6. Chosen over showing BP1 first, and over showing all twelve.
+- **D19 The plan builds on the nine criteria of the source's version 1.1.** Version 1.0, which the
+  source's change summary points to, is not at hand (O1).
+- **D20 The phase sequence on the customer's quality assurance page is outside this plan.** That
+  web part draws its own. Chosen over a reusable row in the shared library and over the phase
+  selector placed on that page.
 
 ### Open, for the delivery's owner
 
@@ -243,6 +263,14 @@ selector's files, the phase model, the taxonomy or the install script.
   name in the term (67 characters); the customer's own table and the sketch split it into a short
   name and a sub text. The selector is built for both. Proposal: name and sub text, which keeps
   the portfolio overview's phase column and the dialog's texts short.
+- **O6 The quality assurance page** is to show the phase sequence and where the project stands,
+  also to readers with no access to the rest of the project. The phase selector reads the
+  project's properties and fails for them, so it cannot be placed there as it is (D20). What that
+  web part can take from here is `ProjectPhaseModel.isDecisionPoint` in the shared library, there
+  from slice 1; where it reads the current step from is its own to solve.
+- **O7 The sketch the customer has seen** shows a blue diamond, and passed and coming steps in
+  different colours. The product gives a teal hexagon (D1, D2) and two states, current and not
+  (P11). The criterion asks for a shape clearly different from the phases, which holds.
 
 ### Proposals
 
@@ -289,11 +317,15 @@ The term set, the upgrade and the template:
   nyttevirkning»), a short description, both in Norwegian and English, and `DecisionPoint` true.
 - **P15** Idé and BP1 have `ShowOnFrontpage` false, as Idé has in «Fase»: the project site is set
   up when the concept phase starts. The selector then shows five phases and five decision points,
-  Konsept to BP6. To be confirmed by the user.
-- **P16** The phases in the new set are the terms of «Fase» reused, if the installation, the
-  upgrade template and a template package can all provision a reused term (T1). Their ids are then
-  the same in both sets, so checkpoints and tasks tied to a phase in the hub's lists hold for
-  projects on either set. Otherwise they are new terms with the same names.
+  Konsept to BP6. Confirmed by the user (D18).
+- **P16** The phases in the new set are the terms of «Fase» reused, with the same ids in both
+  sets. This is a condition, not a nicety: the checkpoints of the standard phase checklist are
+  matched on the term's id, and the setup copies that id to the project, so with new terms a
+  project on the new set would get no checkpoints for its phases. Whether the installation, the
+  upgrade template and a template package can all provision a reused term is T1, tried first. If
+  one cannot, the fallback is brought to the user before the term set is built: content of its own
+  for the new set (as the catalog's packages with their own phases have), or a way to provision
+  that can reuse.
 - **P17** Existing installations (D15): `Templates/Upgrade/1.16.0/1.16.0.xml` holds the term set,
   and `PreInstallUpgrade.ps1` applies it with `ApplyUpgradeTemplate "1.16.0"`, the way 1.8.1,
   1.12.0 and 1.14.0 brought their terms. The gate is the version and the state together: an
@@ -343,11 +375,23 @@ The views in the portfolio and on the timeline:
 - **P27** Nothing else about the timeline changes: a decision point is still an element entered
   with a date, shown on the project's, the program's and the portfolio's timeline by the type's
   settings.
+- **P28** The phase's tag in `ProjectInformation` (the project's front page and a status report)
+  takes the mark of P23 when the project stands in a decision point. The project has its own term
+  set at hand there, so it needs no lookup by name. To be confirmed by the user.
+
+The delivery:
+
+- **P29** The delivery's own milestone for the selector is 2026-12-18, and the installation at the
+  customer is planned for January 2027. When slices 1 to 5 are merged, a stamped pre-release
+  package of 1.16 is built for it from a branch, the way a package was built from a branch before.
+  It is asked for first, as it pushes a branch that starts a workflow.
 
 ### To find out while building
 
 - **T1** Whether a reused term can be provisioned by `Taxonomy.pnp`, by an upgrade template and
-  by a package's hub template, each with its own local properties per term set (P16).
+  by a package's hub template, each with its own local properties per term set (P16). Tried first,
+  on the test tenant (asked for first), before slice 6 is started, since the term set's design
+  hangs on it.
 - **T2** How the hub's phase column takes a term from a second term set: what the portfolio
   overview shows and filters on while a project stands in a decision point (AC14). Customers with
   their own term sets rely on it today; it has not been checked here.
@@ -511,6 +555,25 @@ Slices 1 to 5 are what the delivery needs; they come first.
 | AC17 | Component test of the hexagon; browser on a new installation and after an upgrade, with the row untouched and with it changed by hand first |
 | AC18 | Component tests of the bar, the diamond and the triangle; browser with an element of each |
 
+## Checked against the sources (2026-12-08)
+
+The requirement was read once more in every source at hand: the detailing of the requirement, the
+solution overview, the quality assurance requirements, the other requirements, the assumptions,
+the change log and the change summary, the Word version of the solution proposal, the customer's
+spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) and the sketch.
+
+- The Word version states the requirement and its nine criteria as the detailing does.
+- All nine criteria are in the table above: AC1 to AC4, AC6, AC7 and AC9 are built here, AC5 and
+  AC8 are configuration.
+- Found, and now in the plan: the quality assurance page shows the phase sequence (D20, O6); the
+  sketch differs from what is built (O7); reused terms are a condition for the new term set (P16);
+  the phase is also shown as a tag on the project's front page (P28); the delivery needs a package
+  and has a date (P29).
+- Found, and no gap: Planner buckets do not follow the term set; the hub stores the phase as text,
+  so a decision point's name reaches the portfolio as a phase's does; the logical order's format
+  takes names such as «BP1»; the Teams criterion is about the project's page in the team that is
+  connected to the project's group.
+
 ## Risks
 
 - **The arrows' fixed height.** A long name in a narrow phase can outgrow the arrow. The smallest
@@ -534,9 +597,9 @@ Slices 1 to 5 are what the delivery needs; they come first.
   none.
 - **Every upgraded installation gets a second term set** (D15), also those that never use it. It
   shows in the term store and nowhere else until a template names it.
-- **Two term sets with the same phases.** If the phases cannot be reused (T1), a checkpoint tied
-  to «Konsept» in the hub's list belongs to one set's term only, and a template on the other set
-  needs its own content.
+- **Two term sets with the same phases.** The new term set works with the standard checklist
+  only if its phases are the terms of «Fase» reused (P16). If T1 shows that one of the three ways
+  in cannot reuse a term, slice 6 stops there and the fallback goes to the user.
 - **The hub's phase column** may not take or show a term from the second set as expected (T2).
   It is checked in slice 5, before the term set is built.
 - **Matching on the name (P22).** The portfolio has only the phase's text. A decision point is
