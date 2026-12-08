@@ -10,7 +10,8 @@
     "test:ci": "node -e \"require('node:fs').mkdirSync('test-results', { recursive: true })\" && node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml --test-reporter=./src/reporters/html.ts --test-reporter-destination=test-results/index.html \"tests/**/*.test.ts\"",
     "lint": "echo \"No linting configured\"",
     "validate-loc": "echo \"No localization in pp365-integration\"",
-    "add-matrix-page": "node scripts/add-matrix-page.ts"
+    "add-matrix-page": "node scripts/add-matrix-page.ts",
+    "try-permission-levels": "node scripts/try-permission-levels.ts"
   },
   "devDependencies": {
     "@azure/msal-node": "7.0.1",

@@ -381,7 +381,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   user's row; that a level of our own with contribute and «override list behaviours» can, and
   cannot change the list (D18); and that a level without delete lets a member or visitor add and
   edit their own row and not delete it (P17). The first is from memory of how SharePoint works
-  and is not verified.
+  and is not verified. Prepared on 2026-12-08, with the levels' masks read from the test site
+  and two scripts in `integration/scripts`; how it runs is in the slice log («V1 prepared»).
 
 ## Design
 
@@ -1262,3 +1263,43 @@ Efforts are rough estimates.
   `list-layout`, `list-columns` and the axe baseline in e2e (they run after a deployment to the
   test channel, which this branch has not had), and the dynamic list's custom actions tried by
   hand (the test page has none configured; a trigger action needs a hook URL to call).
+
+### V1 prepared (2026-12-08)
+
+- The user asked for V1 to be made ready («Ja, forbered V1»). Nothing has been changed on the
+  tenant yet; the run needs the user's word, since it makes permission levels and lists with
+  permissions of their own.
+- Read from the test site `PR1808TestA` (its role definitions, nothing written): «Rediger» has
+  «Manage lists» and not «Override list behaviours», which is what lets a user past «edit own
+  only»; «Utforme» and «Full kontroll» have both; «Bidra» has neither. On paper that is what D18
+  assumed, and it adds a point: with «Manage lists», a user with «Rediger» can switch «edit own
+  only» off on the list. The idea list must therefore give members and visitors a level without
+  it (P17's), which the plan already does. Contribute's mask on the site: High 432, Low
+  1011028719; the processors' level adds bit 8 (Low 1011028975), the reporters' level takes
+  away bits 3 and 7, delete items and delete versions (Low 1011028583).
+- How V1 is tried, as two users, so that the one tried is neither owner nor admin:
+  - The owner (the user's own session in the browser) makes the trial on `PR1808TestA` with
+    `integration/scripts/permission-levels-owner.js`: two levels on the site, «V1 Idébehandler
+    (prøve)» and «V1 Idéinnmelder (prøve)», and five lists, «V1 Bidra», «V1 Rediger», «V1
+    Utforme», «V1 Idébehandler» and «V1 Idéinnmelder», each set to read all and edit own only,
+    with inheritance broken and nothing copied, a row «Eierens rad», and the e2e user given the
+    level the list is named after and no other. `V1.verify` reads back each list's settings and
+    the user's permissions on it.
+  - The e2e user (its session from `e2e/.auth/user.json`) runs `npm run try-permission-levels --
+    check <site>` in `integration/`: on each list it reads and edits the owner's row, adds a row
+    of its own and edits it, changes the list's description, and deletes its row to the recycle
+    bin, and prints what SharePoint allowed beside what V1 expects.
+  - Expected, by level (read the owner's row, edit it, add, edit own, change the list, delete
+    own): «Bidra» yes, no, yes, yes, no, yes; «Rediger» yes, no, yes, yes, yes, yes; «Utforme»
+    all yes; «V1 Idébehandler» yes, yes, yes, yes, no, yes; «V1 Idéinnmelder» yes, no, yes, yes,
+    no, no.
+  - Afterwards `V1.cleanup` moves the five lists to the recycle bin and deletes the two levels.
+    The e2e user stays in the site's users, without permissions.
+- The order of the run: the user renews the e2e user's session (`npx playwright test
+  --project=setup` in `e2e/`; it expired on 2026-11-22, and signing in is the user's, since it
+  types the test user's password); `whoami <hub>` gives the user's login name; the owner's
+  `setup` and `verify`; `whoami <trial site>` shows the user is not an admin there; `check`;
+  the owner's `cleanup`; the results here.
+- Tried without the tenant: the e2e script refuses to run without arguments, without a session
+  and with the expired one, before any request; the owner's script loads, finds the site from
+  the page's address and refuses a login name that is not one, before any request.
