@@ -729,3 +729,18 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   formatted them inline before.
 - Five new component cases, among them that leaving a decision point lists its checkpoints (AC4).
 
+### Slice 4: width (2026-12-08)
+
+- The slider «Max lengde fasetekst» goes to 120 (P9). The default is 50, as before.
+- No smallest width for the phases (P8 is not built). In the preview the row wraps by itself
+  before a text is squeezed: ten steps share a row at 1200 px and wrap after the fourth phase at
+  1024 px, and three steps with a 67 character name, or a short name and a 57 character sub text,
+  read in full at 1200, 480 and 360 px. A rule that changed how the phases wrap would have had to
+  be kept apart from rows without decision points, for nothing gained.
+- The tighter padding for more than six steps counts decision points as steps, as today (P8 said
+  phases only). A row of five phases and five decision points is as crowded as one of ten phases,
+  and the tighter padding gives the phases' texts the room.
+- Left for slice 5: the same widths on a page in SharePoint, where the web part's column and the
+  page's fonts decide, and in a Teams tab.
+- Green after slices 3 and 4: all 487 tests of ProjectWebParts, the coverage floors met, lint and
+  `validate-loc` clean.
