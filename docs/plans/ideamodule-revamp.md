@@ -1444,3 +1444,53 @@ Efforts are rough estimates.
   with 1.15.0 and then upgraded, templates only.
 - Left for the release notes, with the module: on upgraded hubs the Konfigurasjon page loses the
   old lists' links, and a partly scored idea's priority turns «Ikke satt», in the old lists too.
+
+### Slice 3 on the tenant, as D31 says (2026-12-08)
+
+- Two new hubs on the test tenant, templates only (`-SkipAppPackages -SkipSearchConfiguration
+  -SkipSiteDesign -SkipDefaultSiteDesignAssociation -SkipTaxonomy -SkipPingback`, usage statistics
+  off), each a public group hidden in Outlook: `IdemodulTestNy`, a fresh installation from the
+  branch's package (`pp365-1.15.0.da0ed9224`, built with `-SkipBuildSharePointFramework`), and
+  `IdemodulTestOppgradert`, installed with the 1.15.0 release (byte for byte the GitHub asset) and
+  then upgraded with the same package. The user signed in when the scripts asked. The template took
+  51 minutes on a fresh hub and 36 on the upgrade; the scripts 62, 58 and 55 minutes in all.
+  Both hubs and their test ideas stay until the user says delete.
+- The fresh hub, read through REST and the pages:
+  - «Ideer» (`Lists/Ideer`): read all, edit own (`ReadSecurity` 1, `WriteSecurity` 2), versioning
+    with 50 000 versions, no attachments, the content type «Idé» alone, no command sets.
+  - Its permissions as D30 says: owners Full Control, members and visitors Contribute,
+    Idebehandlere «Behandle ideer». SharePoint also gives the installing account Full Control of its
+    own, as on every list whose inheritance the template breaks (Fasesjekkliste, Malbibliotek).
+  - «Behandle ideer» is Contribute and `CancelCheckout`: High 432 as Contribute, Low 256 more.
+  - None of what D8 and D27 take out of fresh installations: no Idéregistrering or Idébehandling,
+    no Prosjektidé, Idébehandling or Idekolonne, no `GtRegistratedIdea`, `GtIdeaUrl` or
+    `GtIdeaCopyToProcess`, no idea command sets or data sources, no idea rows (67 left) and no idea
+    view in Prosjektinnholdskolonner.
+  - «Standard» names «Ideer»; the Konfigurasjon page is as D29 says; «Ideer» has the priority
+    formula, «Ikke satt» while a criterion is blank.
+- The upgraded hub: before the upgrade, a registered idea went through «Sett anbefaling» →
+  «Godkjenn» into Idébehandling, and an idea with two of five criteria had «Skal ikke ha». After it:
+  - Kept: both old lists and their items, the three command sets, the old fields, content types,
+    rows and data sources, and «Standard» naming the old lists (D25's `Skip`).
+  - Added: «Ideer» with D30's permissions, and «Behandle ideer».
+  - The partly scored idea's priority is «Ikke satt» (D12, in the old list too).
+  - The Konfigurasjon page has the new links; a page loaded before reload showed the old ones from
+    the browser's cache.
+  - Idébehandling's «Sett anbefaling» opens its dialog.
+- Found:
+  1. Idéregistrering's five required fields (background, issue, gains, affected parties, solution
+     proposals) are no longer required in the list after the upgrade; the site content type still
+     requires them. The upgrade's field handler rewrites those site columns and pushes them to the
+     lists, which leaves the list's field links not required; until now `Prosjektide.xml` set them
+     back with `Required="true" UpdateChildren="true"`, and it is no longer in the template.
+  2. On the upgraded hub, Idéregistrering's «Sett anbefaling» does not open: SharePoint's dialog
+     code throws «The value for "domElement" must not be undefined» in `sp-dialog` as the command
+     shows the dialog, and the footer is not shown on that list page either. It opened there before
+     the upgrade, the same code opens it on the shared test hub, and Idébehandling's dialog opens on
+     the upgraded hub; nothing in the upgrade touches that list or the command sets, and the app
+     catalog was not deployed in between. Ruled out: the window, the item, the required fields
+     (set back and removed again) and the help content. The cause is not known yet.
+  3. Before the branch: a fresh installation leaves the hub's members with Rediger, not Lese
+     (`Install.ps1` passes role objects to `Set-PnPGroupPermissions`, which takes names); proposed
+     as a task of its own on the release branch.
+- D31 is not passed until 1 and 2 are settled.
