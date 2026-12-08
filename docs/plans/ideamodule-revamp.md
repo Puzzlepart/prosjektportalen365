@@ -996,3 +996,42 @@ Efforts are rough estimates.
     text, the search box beside the toolbar, the filter panel, the error), which the dynamic list
     takes over from its own header; the dynamic list keeps its own scroll box until the browser
     round has shown both on a page.
+
+### Slice 12, browser round 1: the dynamic list on `ListGrid` (2026-12-08)
+
+- How: the user chose a local bundle in Chrome. ProjectWebParts served from the worktree
+  (`npm run watch`, `SERVE_CHANNEL=test`, `SERVE_BUNDLE_REGEX=dynamic-list-web-part`), the page
+  `pp365-test/SitePages/DynList.aspx` (the dynamic list on the hub's `Prosjekter`, 47 rows) opened
+  with `debugManifestsFile`, in the Chrome the user signed in to; the page took the dynamic
+  list's bundle from localhost and this branch's code.
+- Seen to work, without writing anything:
+  - the table: a `grid` named «Dynamisk liste», the hub lists' typography, the persons with their
+    picture, the column widths from the configuration (200 for the title and «Endret av», 120 for
+    the dates, else 160), the title column sorted ascending at the start;
+  - sorting: a header's click ascending then descending, the focus staying on the header; dates
+    sort by value;
+  - the column menu on a right click: three items, the focus on the first, a choice from the
+    keyboard sorts and closes it, and the focus returns to the header (Escape too);
+  - the keyboard resize from the menu: the focus on the handle, named «Bredde på kolonnen
+    Opprettet», 120 to 180 pixels with three presses of the right arrow, Escape back to the
+    header;
+  - the arrow keys from a header down into the rows; Enter on a title opens the item, its
+    heading takes the focus, its fields show with formatted values, and «Tilbake» gives the focus
+    to the item's link again;
+  - the selection: one row enables «Rediger element», Shift-click selects a range of three (edit
+    disabled, select-all mixed), select-all selects 47 and clears; «Rediger element» opens the
+    form for the selected row (closed without saving), and closing clears the selection;
+  - the search: 9 of 47 rows for «Grimstad», sorted, and «Viser 9 av 47 elementer» told once
+    through the browser's `ariaNotify`, which Fluent uses where the browser has it;
+  - the column headers stay pinned while the rows scroll in their box;
+  - axe 4.13.0 (the e2e suite's version, served from the worktree's own dependencies) with the
+    e2e scans' WCAG tags: no violations in the web part, the open column menu or the item view
+    (color contrast left incomplete, as axe does over the page's backgrounds); no console errors.
+- Not seen: Shift+F10 and the menu key themselves (the automation's key press fires no
+  `contextmenu`; the same event a browser sends for them opened the menu); a document library
+  (no page on the test hub or the e2e project shows one in the dynamic list); saving, deleting
+  and uploading, which write to the tenant and wait for the user's word and a list that is safe to
+  write to (this page shows the hub's `Prosjekter`).
+- Found: after an item and «Tilbake» the list sorts by its first column again, as the old table
+  did, since the table mounts anew; keeping the sort in the list's state would be a small
+  improvement.
