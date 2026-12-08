@@ -51,7 +51,8 @@ import {
   ToastTitle,
   ToastBody,
   FluentProvider,
-  IdPrefixProvider
+  IdPrefixProvider,
+  SearchBoxProps
 } from '@fluentui/react-components'
 import * as strings from 'ProjectWebPartsStrings'
 
@@ -545,30 +546,25 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
       )
     }
 
-    if (!isSingleView && context.props.showSearchBox) {
-      items.push(
-        new ListMenuItem()
-          .setSearchBox({
-            placeholder: strings.DynamicList.SearchIn.replace(
-              '{0}',
-              context.state.currentView?.title?.toLowerCase() ||
-                context.state.data?.listTitle?.toLowerCase() ||
-                strings.DynamicList.DefaultListName
-            ),
-            title: strings.DynamicList.Search,
-            'aria-label': strings.DynamicList.Search,
-            value: context.state.searchTerm || '',
-            onChange: (_, { value }) => context.setState({ searchTerm: value }),
-            contentAfter: {
-              onClick: () => context.setState({ searchTerm: '' })
-            }
-          })
-          .setDisabled(context.state.isLoading || _.isEmpty(context.state.data.listItems))
-      )
-    }
-
     return items
   }, [isSingleView, showNewButton, context.state, context.props, saveItem])
+
+  // The search box beside the toolbar (the shared `ListHeader`), named by what it searches, the
+  // text it shows; its clear button empties the search through `onChange`.
+  const searchBox = useMemo<SearchBoxProps | undefined>(() => {
+    if (isSingleView || !context.props.showSearchBox) return undefined
+    return {
+      placeholder: strings.DynamicList.SearchIn.replace(
+        '{0}',
+        context.state.currentView?.title?.toLowerCase() ||
+          context.state.data?.listTitle?.toLowerCase() ||
+          strings.DynamicList.DefaultListName
+      ),
+      value: context.state.searchTerm || '',
+      onChange: (_event, { value }) => context.setState({ searchTerm: value }),
+      disabled: context.state.isLoading || _.isEmpty(context.state.data?.listItems)
+    }
+  }, [isSingleView, context.props.showSearchBox, context.state, context.setState])
 
   const farMenuItems = useMemo<ListMenuItem[]>(() => {
     const items: ListMenuItem[] = []
@@ -773,6 +769,7 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
     menuItems,
     farMenuItems,
     filterPanelProps,
+    searchBox,
     customActionDialog: dialogComponent,
     toaster: (
       <>

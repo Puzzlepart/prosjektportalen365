@@ -455,7 +455,6 @@ define([], function () {
       EditItem: 'Rediger element',
       EditSelectedItem: 'Rediger valgt element',
       SearchIn: 'Søk i {0}...',
-      Search: 'Søk',
       ExportSelected: 'Eksporter {0} valgt element til Excel',
       ExportSelectedMultiple: 'Eksporter {0} valgte elementer til Excel',
       ExportToExcel: 'Eksporter til Excel',

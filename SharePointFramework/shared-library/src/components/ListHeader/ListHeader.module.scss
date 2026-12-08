@@ -1,8 +1,4 @@
 .commandBar {
-  position: sticky;
-  top: 0;
-  left: 0;
-  z-index: 3;
   padding: 8px 0;
   background-color: var(--colorNeutralBackground1);
 
@@ -23,6 +19,18 @@
       h2 {
         margin: 0;
         overflow-wrap: anywhere;
+      }
+
+      .titleSkeleton {
+        display: flex;
+        padding: 7px 0;
+
+        .titleSkeletonItem {
+          height: 28px;
+          width: 200px;
+          max-width: 100%;
+          border-radius: 4px;
+        }
       }
     }
 
@@ -98,4 +106,12 @@
     min-width: 0;
     padding: 15px 0;
   }
+}
+
+// Kept at the top of the page while the list under it scrolls there (the hub's lists).
+.pinned {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
 }

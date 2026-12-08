@@ -410,7 +410,6 @@ declare interface IProjectWebPartsStrings {
     EditItem: string
     EditSelectedItem: string
     SearchIn: string
-    Search: string
     ExportSelected: string
     ExportSelectedMultiple: string
     ExportToExcel: string

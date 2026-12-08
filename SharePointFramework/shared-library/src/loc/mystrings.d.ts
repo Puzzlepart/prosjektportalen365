@@ -162,6 +162,8 @@ declare interface ISharedLibraryStrings {
   ListSortAscendingLabel: string
   ListSortDescendingLabel: string
   ListResizeColumnLabel: string
+  ListSearchBoxPlaceholder: string
+  ListErrorTitle: string
   ExcelExportErrorTitle: string
   ExcelExportErrorMessage: string
   ProjectPropertiesNotFoundErrorText: string

@@ -2,7 +2,8 @@
 // Babel, so mocks are not hoisted. The data fetch sets what `fetched.state` holds, and ends a
 // refetch as the real one does; the permission check, the web lookup, the toolbar (which reaches
 // SharePoint) and the data adapter are stand-ins. The toolbar's stand-in has the real back button
-// (`goBack`), the refresh button's state change, and a button that searches for «Åpning». The
+// (`goBack`), the refresh button's state change, a button that searches for «Åpning», and the
+// search box the header shows beside the toolbar. The
 // document library's view reads DEBUG, which SPFx defines at build.
 ;(globalThis as any).DEBUG = false
 const fetched: { state: Record<string, any> | undefined } = { state: undefined }
@@ -41,6 +42,12 @@ jest.mock('./useToolbarItems', () => ({
       menuItems,
       farMenuItems: [],
       filterPanelProps: undefined,
+      searchBox: {
+        placeholder: 'Søk i leveranser...',
+        value: context.state.searchTerm || '',
+        onChange: (_event: any, { value }: { value: string }) =>
+          context.setState({ searchTerm: value })
+      },
       customActionDialog: null,
       toaster: null
     }
@@ -329,6 +336,17 @@ describe('DynamicList', () => {
     )
     expect(screen.queryByText('Design av bane')).toBeNull()
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  })
+
+  it('searches from the search box beside the toolbar, named by what it searches (WCAG 2.5.3)', async () => {
+    renderList({ data: { listItems, listColumns, listTitle: 'Leveranser' } })
+    await screen.findByText('Design av bane')
+    // The header's search box, not a toolbar item: named by the text it shows.
+    const search = screen.getByRole('searchbox', { name: 'Søk i leveranser...' })
+    fireEvent.change(search, { target: { value: 'Åpning' } })
+    await waitFor(() => expect(screen.queryByText('Design av bane')).toBeNull())
+    expect(screen.getByText('Åpning')).toBeInTheDocument()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
   })
 
   it('warns when the site id fields are missing, and shows a fetch error', async () => {

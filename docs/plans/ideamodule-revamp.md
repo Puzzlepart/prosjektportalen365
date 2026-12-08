@@ -1071,3 +1071,29 @@ Efforts are rough estimates.
   - The first column is always the item's link, whatever column it is: in that library a date
     opened the folder until the order changed.
 - Not seen: dropping files on the library (the same `uploadFiles` behind it).
+
+### Slice 12, second part: one list header (2026-12-08)
+
+- The user confirmed the proposal («Ja, bygg forslaget»): one shared header with the hub's
+  layout, which the dynamic list takes over, keeping its own scroll box.
+- Done: `ListHeader` moved from PortfolioWebParts `components/List/ListHeader` to
+  `shared-library/src/components/ListHeader`, with what the dynamic list needs: the title's info
+  text (`description`), a placeholder for the title while the list loads (`titleLoading`, hidden
+  from screen readers), the toolbar's far items, `hideCommands` (the title alone, as when no list
+  is chosen or the command bar is off) and `pinned` (the bar kept at the top, which only the hub's
+  list asks for, since its rows scroll in the page). Its props are explicit, no longer read from
+  the hub list's context. Two strings (`ListSearchBoxPlaceholder`, `ListErrorTitle`) with the
+  texts the hub had. The hub's `List` renders it pinned; the dynamic list's own header (the title
+  row, its skeleton, the command bar and their styles) is gone. Its search box left the toolbar:
+  `useToolbarItems` hands the header `searchBox`, named by the text it shows («Søk i alle
+  elementer...») where it was named «Søk», and cleared by the box's own button;
+  `DynamicList.Search` left the bundle.
+- Changed for the dynamic list, as the hub's lists look: the title, the search box and the toolbar
+  on one line, the title and the search box giving way first, the toolbar under them below 480
+  pixels; the refresh spinner under the bar, where it sat between the title and the toolbar.
+- Verified: `rush build -t pp365-programwebparts` green; `ListHeader.test.tsx` (7, with axe), the
+  hub list's tests (24) and the program administration's unchanged, the dynamic list's (14, one
+  new: the search from the header's box); coverage above every floor (shared-library 82.2, 85.6,
+  72.0, 82.2; ProjectWebParts 72.1, 74.9, 71.2, 72.1; PortfolioWebParts 81.5, 81.9, 77.0, 81.5).
+- Not verified yet: the browser (the layout of both lists, and e2e's toolbar-on-one-line check,
+  which covers the dynamic list too).

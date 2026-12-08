@@ -444,7 +444,6 @@ define([], function () {
       EditItem: 'Edit item',
       EditSelectedItem: 'Edit selected item',
       SearchIn: 'Search in {0}...',
-      Search: 'Search',
       ExportSelected: 'Export {0} selected item to Excel',
       ExportSelectedMultiple: 'Export {0} selected items to Excel',
       ExportToExcel: 'Export to Excel',

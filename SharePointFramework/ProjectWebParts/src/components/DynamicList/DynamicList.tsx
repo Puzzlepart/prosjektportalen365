@@ -13,14 +13,13 @@ import { DynamicListView } from './views/DynamicListView/DynamicListView'
 import { DocumentLibraryView } from './views/DocumentLibraryView'
 import { SingleItemView } from './views/SingleItemView/SingleItemView'
 import {
-  WebPartTitle,
   CustomEditPanel,
-  Toolbar,
+  ListHeader,
   UserMessage,
   LoadingSkeleton,
   withDefaults
 } from 'pp365-shared-library'
-import { Spinner, Skeleton, SkeletonItem, useId } from '@fluentui/react-components'
+import { Spinner, useId } from '@fluentui/react-components'
 import SPDataAdapter from '../../data'
 import { useToolbarItems } from './useToolbarItems'
 import styles from './DynamicList.module.scss'
@@ -28,26 +27,28 @@ import * as strings from 'ProjectWebPartsStrings'
 import { useRefreshAnnouncement } from './useAnnouncements'
 import { useNavigationFocus } from './useNavigationFocus'
 
-/** Displays the list header, actions and the selected list or item view. */
+/**
+ * Displays the list's header (the shared `ListHeader`: the title, the search box beside the
+ * toolbar), its messages and the selected list or item view.
+ */
 const DynamicListContent: FC<{
   isSingleView: boolean
   showNewButton: boolean
   targetWeb: any
 }> = ({ isSingleView, showNewButton, targetWeb }) => {
   const context = useContext(DynamicListContext)
-  const { menuItems, farMenuItems, filterPanelProps, customActionDialog, toaster } =
+  const { menuItems, farMenuItems, filterPanelProps, searchBox, customActionDialog, toaster } =
     useToolbarItems(isSingleView, showNewButton)
   useRefreshAnnouncement(!!context.state.isRefetching)
 
   if (!context.props.listName) {
     return (
       <>
-        <div className={styles.header}>
-          <WebPartTitle
-            title={context.props.title || strings.DynamicList.DefaultTitle}
-            description={context.props.infoText}
-          />
-        </div>
+        <ListHeader
+          title={context.props.title || strings.DynamicList.DefaultTitle}
+          description={context.props.infoText}
+          hideCommands
+        />
         <div style={{ padding: '0 32px' }}>
           <UserMessage
             title={strings.DynamicList.NoListSelected}
@@ -59,39 +60,34 @@ const DynamicListContent: FC<{
     )
   }
 
+  // Kept while the list is fetched again, so the refresh button keeps the focus; without the
+  // command bar, still shown to go back from an item or out of a folder.
+  const showCommands =
+    context.props.showCommandBar ||
+    context.state.isDrilledDown ||
+    (context.state.isDocumentLibrary && !!context.state.currentFolderPath)
+
   return (
     <>
-      <div className={styles.header}>
-        {context.state.isLoading ? (
-          // Hidden: the list's skeleton below names the loading, which would be read twice.
-          <Skeleton className={styles.headerSkeleton} aria-hidden>
-            <SkeletonItem className={styles.titleSkeleton} />
-          </Skeleton>
-        ) : (
-          <WebPartTitle
-            title={
-              (context.props.title?.trim() || context.state.data?.listTitle) ??
-              strings.DynamicList.DefaultTitle
-            }
-            description={context.props.infoText}
-          />
-        )}
-      </div>
+      <ListHeader
+        title={
+          (context.props.title?.trim() || context.state.data?.listTitle) ??
+          strings.DynamicList.DefaultTitle
+        }
+        description={context.props.infoText}
+        titleLoading={context.state.isLoading}
+        searchBox={searchBox}
+        menuItems={menuItems}
+        farMenuItems={farMenuItems}
+        filterPanelProps={filterPanelProps}
+        hideCommands={!showCommands}
+      />
       {context.state.isRefetching && (
         <Spinner
           size='extra-tiny'
           label={strings.DynamicList.RefetchingData}
           style={{ padding: 10, minHeight: '20px' }}
         />
-      )}
-      {/* Kept while the list is fetched again, so the refresh button keeps the focus. */}
-      {(context.props.showCommandBar ||
-        (!context.props.showCommandBar &&
-          (context.state.isDrilledDown ||
-            (context.state.isDocumentLibrary && context.state.currentFolderPath)))) && (
-        <div className={styles.commandBar}>
-          <Toolbar items={menuItems} farItems={farMenuItems} filterPanel={filterPanelProps} />
-        </div>
       )}
       {context.state.isLoading ? (
         <LoadingSkeleton />

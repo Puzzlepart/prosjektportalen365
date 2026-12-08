@@ -169,6 +169,8 @@ define([], function () {
     ListSortAscendingLabel: 'Sort ascending',
     ListSortDescendingLabel: 'Sort descending',
     ListResizeColumnLabel: 'Resize column',
+    ListSearchBoxPlaceholder: 'Search...',
+    ListErrorTitle: 'An error occurred',
     ExcelExportErrorTitle: 'The export to Excel failed',
     ExcelExportErrorMessage:
       'No file was made. Try again, and contact your administrator if it still fails.',

@@ -1,9 +1,8 @@
 import { FluentProvider, IdPrefixProvider, useId } from '@fluentui/react-components'
-import { customLightTheme, ListGrid, withDefaults } from 'pp365-shared-library'
+import { customLightTheme, ListGrid, ListHeader, withDefaults } from 'pp365-shared-library'
 import React, { CSSProperties, FC } from 'react'
 import { ListContext } from './context'
 import styles from './List.module.scss'
-import { ListHeader } from './ListHeader'
 import { IListProps } from './types'
 import { useList } from './useList'
 
@@ -41,7 +40,15 @@ export const List: FC<IListProps<any>> = (incomingProps) => {
             className={styles.scrollContainer}
             style={{ '--pp-list-sticky-top': `${stickyTop}px` } as CSSProperties}
           >
-            <ListHeader {...props} commandBarRef={commandBarRef} />
+            <ListHeader
+              title={props.title}
+              searchBox={props.searchBox}
+              menuItems={props.menuItems}
+              filterPanelProps={props.filterPanelProps}
+              error={props.error}
+              commandBarRef={commandBarRef}
+              pinned
+            />
             {!props.error && (
               <ListGrid
                 title={props.title}

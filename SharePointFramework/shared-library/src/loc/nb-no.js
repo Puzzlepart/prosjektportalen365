@@ -168,6 +168,8 @@ define([], function () {
     ListSortAscendingLabel: 'Sorter stigende',
     ListSortDescendingLabel: 'Sorter synkende',
     ListResizeColumnLabel: 'Endre kolonnebredde',
+    ListSearchBoxPlaceholder: 'Søk...',
+    ListErrorTitle: 'Det har oppstått en feil',
     ExcelExportErrorTitle: 'Eksporten til Excel mislyktes',
     ExcelExportErrorMessage:
       'Filen ble ikke laget. Prøv igjen, og kontakt administrator hvis det ikke lykkes.',
