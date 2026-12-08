@@ -293,38 +293,53 @@ $project-phase-padding: 0.25em;
   }
 }
 
-// A decision point: a step between two phases that the project can stand in, drawn as a hexagon.
-// At rest it is half as high as an arrow, so the phases carry the row; when the project stands in
-// it, it is as high as an arrow. At either height its points have the arrows' angle, so its right
-// point lies along the next phase's notch at the list's own gap, and the two read as cut from one
-// piece. Teal, between the project phases' green and the portfolio phases' blue: light with black
-// text at rest and dark with white text when current, each 4.5:1 or more in every state.
-// `DEFAULT_DECISION_POINT_COLORS` in useProjectPhase.ts holds the same colours to choose the text
-// by. A term's own colour (PhaseColor) sets the variables instead.
+// A decision point: a step between two phases that the project can stand in, drawn as a small
+// arrow. It is half as high as a phase's arrow, with a notch and a point at the arrows' angle, so
+// the point of the step before it lies in its notch and its own point in the notch of the step
+// after it, each at the gap two phases keep: the row reads as one sequence, with the phases
+// carrying it. When the project stands in it, it is a fifth larger. Teal, between the project
+// phases' green and the portfolio phases' blue: light with black text at rest and dark with white
+// text when current, each 4.5:1 or more in every state. `DEFAULT_DECISION_POINT_COLORS` in
+// useProjectPhase.ts holds the same colours to choose the text by. A term's own colour
+// (PhaseColor) sets the variables instead.
 $decision-point-color: var(--phase-color, #8fd6cf);
 $decision-point-hover-color: var(--phase-hover-color, #5dbfb6);
 $decision-point-current-color: var(--phase-current-color, #17706a);
 $decision-point-current-color-hover: var(--phase-current-hover-color, #125c57);
 
 // An arrow's height: its line, and its padding above and below. Its point is a sixth as deep as
-// that, which is the angle a decision point's points keep: half the depth at half the height.
+// that, which is the angle a decision point keeps: half the depth at half the height.
 $phase-height: $arrow-height + 2 * $chevron-width;
 $decision-point-height: $phase-height * 0.5;
 $decision-point-tip: $chevron-width * 0.5;
-// Room for a name of about five characters between the points.
+// Room for a name of about five characters between the notch and the point.
 $decision-point-width: 1.125em;
-$decision-point-current-width: 1.375em;
+// The step the project stands in is a fifth larger in both directions, which keeps the angle.
+$decision-point-current-scale: 1.2;
 
-// The hexagon, with points `$tip` deep to the left and right. `$trim` draws them that much
-// shallower, for a shape laid inside another to leave an edge of even width.
-@mixin hexagon($tip, $trim: 0px) {
+// The small arrow: a notch `$tip` deep to the left and a point as deep to the right.
+@mixin small-arrow($tip) {
   clip-path: polygon(
-    calc(#{$tip} - #{$trim}) 0,
-    calc(100% - #{$tip} + #{$trim}) 0,
+    0 0,
+    calc(100% - #{$tip}) 0,
     100% 50%,
-    calc(100% - #{$tip} + #{$trim}) 100%,
-    calc(#{$tip} - #{$trim}) 100%,
-    0 50%
+    calc(100% - #{$tip}) 100%,
+    0 100%,
+    #{$tip} 50%
+  );
+}
+
+// The same arrow 2px inside every edge, for a shape laid in another to leave an edge of even
+// width. A slope is moved 2.1px along the row, which is 2px across it at the arrows' angle, and
+// the corners follow the slopes.
+@mixin small-arrow-inside($tip) {
+  clip-path: polygon(
+    2.8px 2px,
+    calc(100% - #{$tip} - 1.4px) 2px,
+    calc(100% - 2.1px) 50%,
+    calc(100% - #{$tip} - 1.4px) calc(100% - 2px),
+    2.8px calc(100% - 2px),
+    calc(#{$tip} + 2.1px) 50%
   );
 }
 
@@ -335,7 +350,9 @@ $decision-point-current-width: 1.375em;
   box-sizing: border-box;
   width: $decision-point-width;
   height: $decision-point-height;
-  margin: 0;
+  // Moved to the left by the notch's depth, so the point before it lies in the notch at the gap
+  // two phases keep.
+  margin: 0 0 0 (-$decision-point-tip);
   font-size: $arrow-font-size;
   font-weight: 400;
   line-height: $arrow-height;
@@ -352,7 +369,7 @@ $decision-point-current-width: 1.375em;
     inset: 0;
     z-index: -1;
     background: $decision-point-color;
-    @include hexagon($decision-point-tip);
+    @include small-arrow($decision-point-tip);
   }
 
   &:hover {
@@ -363,15 +380,16 @@ $decision-point-current-width: 1.375em;
     }
   }
 
-  // The step the project stands in: as high as a phase, with the arrows' own points.
+  // The step the project stands in.
   &.isCurrentPhase {
-    width: $decision-point-current-width;
-    height: $phase-height;
+    width: $decision-point-width * $decision-point-current-scale;
+    height: $decision-point-height * $decision-point-current-scale;
+    margin-left: -$decision-point-tip * $decision-point-current-scale;
     font-weight: 600;
 
     &::before {
       background: $decision-point-current-color;
-      @include hexagon($chevron-width);
+      @include small-arrow($decision-point-tip * $decision-point-current-scale);
     }
 
     &:hover::before {
@@ -379,17 +397,22 @@ $decision-point-current-width: 1.375em;
     }
 
     .name {
-      font-size: 20px;
+      font-size: 18px;
     }
 
     .trigger:focus-visible {
-      outline-offset: -$chevron-width;
+      outline-offset: calc(-#{$decision-point-tip * $decision-point-current-scale} - 2px);
     }
   }
 
-  // The button fills the shape's box; its focus ring is drawn inside the hexagon, as far in as
-  // the points are deep, which clears the slopes at the arrows' angle. It takes the text's
-  // colour, which is chosen to read on the shape.
+  // No step before it whose point its notch could take.
+  &:first-child {
+    margin-left: 0;
+  }
+
+  // The button fills the shape's box, its name in the middle of it. Its focus ring is drawn
+  // inside the arrow, clear of the notch and the point, in the text's colour, which is chosen to
+  // read on the shape.
   .trigger {
     all: unset;
     box-sizing: border-box;
@@ -403,7 +426,7 @@ $decision-point-current-width: 1.375em;
 
     &:focus-visible {
       outline: var(--strokeWidthThick) solid currentColor;
-      outline-offset: -$decision-point-tip;
+      outline-offset: calc(-#{$decision-point-tip} - 2px);
     }
   }
 
@@ -443,7 +466,7 @@ $decision-point-current-width: 1.375em;
   }
 }
 
-// A decision point keeps its shape in a contrast theme: the hexagon in the theme's text colour
+// A decision point keeps its shape in a contrast theme: the small arrow in the theme's text colour
 // with the theme's background laid inside it, which leaves an edge (a shape cut out with
 // `clip-path` takes no border), and the theme's selection colours when current, as the phases
 // have. The colours are the theme's own, used as they are.
@@ -463,11 +486,10 @@ $decision-point-current-width: 1.375em;
     &::after {
       content: '';
       position: absolute;
-      inset: 2px;
+      inset: 0;
       z-index: -1;
       background: Canvas;
-      // Shallower by what the smaller box takes, so the edge is as wide on the slopes.
-      @include hexagon($decision-point-tip, 0.7px);
+      @include small-arrow-inside($decision-point-tip);
     }
 
     &.isCurrentPhase {
@@ -475,7 +497,7 @@ $decision-point-current-width: 1.375em;
 
       &::after {
         background: Highlight;
-        @include hexagon($chevron-width, 0.7px);
+        @include small-arrow-inside($decision-point-tip * $decision-point-current-scale);
       }
     }
   }

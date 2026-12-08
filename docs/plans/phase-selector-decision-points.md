@@ -1,8 +1,8 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D20 are decided
-(D6 became O5); P1 to P29 are proposals that follow from them. Open: O1 to O7 for the delivery's
-owner, and T1 to T4 to be found out while building, T1 first. The requirements were read against
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D21 are decided
+(D6 became O5); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's
+owner or the user, and T1 to T4 to be found out while building, T1 first. The requirements were read against
 the sources once more the same day (see «Checked against the sources»). Nothing is built.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
@@ -35,15 +35,15 @@ timeline.
 Goal:
 
 1. A term in a phase term set can be marked as a decision point, and the phase selector then
-   draws it as a hexagon between the phases, as a step the project can stand in, readable on wide
+   draws it as a small arrow between the phases, as a step the project can stand in, readable on wide
    and narrow screens. The term set decides; an installation without marked terms is unchanged.
 2. The product has a second phase term set, «Fase og beslutningspunkt», beside «Fase»: the
    ordinary phases with Prosjektveiviseren's six decision points. New installations have it, an
    upgrade adds it to existing ones, and a ready template that uses it is offered through the
    template package catalog (Malpakkekatalogen).
-3. Where the portfolio shows a project's phase, a decision point is drawn as the hexagon, and the
+3. Where the portfolio shows a project's phase, a decision point is marked as one, and the
    phases' logical order holds with decision points in it. On the timeline, the element type
-   «Beslutningspunkt» is drawn as the hexagon.
+   «Beslutningspunkt» gets a shape of its own (a hexagon as decided in D16; see O9).
 
 Non-goals:
 
@@ -92,10 +92,10 @@ Requirements from the source's solution text that the criteria do not spell out:
 |---|---|
 | AC10 | A new installation has the term set «Fase og beslutningspunkt» with the phases and BP1 to BP6 in order, the decision points marked |
 | AC11 | An upgrade adds the same term set to an existing installation, and a second upgrade changes nothing |
-| AC12 | The template package catalog offers a template that uses the term set. A project set up from it shows the decision points as hexagons, with no page edited |
+| AC12 | The template package catalog offers a template that uses the term set. A project set up from it shows the decision points in their own shape, with no page edited |
 | AC13 | A project on «Fase» looks and behaves as before, on a new installation and after an upgrade |
 | AC14 | A project on the new term set can be taken through every step, and the hub shows the step it stands in, a decision point included |
-| AC15 | Where the portfolio shows a project's phase (the phase column of the portfolio overview, the project list, the project card), a decision point is drawn as the teal hexagon with its name, and a phase as today |
+| AC15 | Where the portfolio shows a project's phase (the phase column of the portfolio overview, the project list, the project card), a decision point is drawn as the teal mark of a decision point with its name, and a phase as today |
 | AC16 | Sorting and grouping on the phase by «Logisk rekkefølge» puts each decision point between its phases. Other sort orders are unchanged |
 | AC17 | On the timeline the element type «Beslutningspunkt» is drawn as a teal hexagon, on a new installation and after an upgrade where the row is as it was delivered |
 | AC18 | The shapes the timeline has today (bar, diamond, triangle) are all still there to choose, and an element of a type that uses one is drawn as before |
@@ -192,7 +192,13 @@ selector's files, the phase model, the taxonomy or the install script.
   reads as one sequence. Seen built at an arrow's height, the user found it too heavy, looked at
   a low hexagon, a circle and a diamond side by side, and chose the low hexagon: half an arrow's
   height at rest, an arrow's height when the project stands in it, and its ends at the arrows'
-  angle at both heights, so that the two complement each other.
+  angle at both heights, so that the two complement each other. Replaced by D21.
+- **D21 Shape: a small arrow** (the same day, after the low hexagon and a small arrow of the same
+  height were drawn side by side). It is half as high as a phase's arrow, with a notch and a point
+  at the arrows' angle, so it takes the point before it and lies in the notch after it. When the
+  project stands in it, it is a fifth larger, not as high as a phase. Its name is in the middle of
+  it. The small arrow is the default; a setting on the web part for the shape, with the hexagon,
+  a diamond and a circle to choose, is on the backlog (see «Backlog»).
 - **D2 Colour: teal, filled, without an edge.** The user wanted a colour of its own, other than
   the phases' green and blue, that goes well between today's colours (blue for the portfolio
   level, green for the project level, orange for the end phase). Teal lies between the green and
@@ -272,8 +278,17 @@ selector's files, the phase model, the taxonomy or the install script.
   web part can take from here is `ProjectPhaseModel.isDecisionPoint` in the shared library, there
   from slice 1; where it reads the current step from is its own to solve.
 - **O7 The sketch the customer has seen** shows a blue diamond, and passed and coming steps in
-  different colours. The product gives a teal hexagon (D1, D2) and two states, current and not
-  (P11). The criterion asks for a shape clearly different from the phases, which holds.
+  different colours. The product gives a small teal arrow (D21, D2) and two states, current and not
+  (P11). The criterion asks for a shape clearly different from the phases; see O8.
+- **O8 The small arrow against the criterion** (D21). AK 3.1.1 asks for a shape clearly different
+  from the phases. A small arrow has the phases' outline: it differs by its size and its colour.
+  The user chose it knowing this; the delivery's owner should be at ease with it before the
+  acceptance test. A term's `PhaseColor` equal to the phases' leaves the size alone to tell them
+  apart.
+- **O9 The timeline's shape, for the user.** D16 gave the element type «Beslutningspunkt» a
+  hexagon when the selector's shape was one. Whether it still is, now that the selector draws a
+  small arrow, is asked before slice 9. The same goes for the mark in the portfolio (P23), which
+  follows the selector's shape unless told otherwise.
 
 ### Proposals
 
@@ -357,7 +372,7 @@ The views in the portfolio and on the timeline:
   (`GtProjectPhaseTermId`, with «Fase» as default), cached as the terms are elsewhere, and gives
   the names of the marked terms with their colours. The portfolio has the phase as text, so the
   match is on the name, in every language the term has a label in.
-- **P23** One shared piece draws the mark: a small teal hexagon with the decision point's name, in
+- **P23** One shared piece draws the mark: the selector's small teal arrow with the decision point's name, in
   the colours of D2, used by the portfolio overview's phase column, the project list's phase
   column and the project card's badge (which shows the name's short form in place of the first
   letter). A phase is drawn as today in all three. The phase column is recognised by its internal
@@ -424,12 +439,14 @@ props.phase.isDecisionPoint`. Everything below hangs on that one value.
 - The `li` takes the class `decisionPoint` in place of `projectPhase`, with `flex: 0 0 auto` and a
   fixed width, so the phases share the rest of the row as today. Its arrows to the left and right
   are the neighbours' own; nothing about a phase changes.
-- The hexagon (D1) is half as high as an arrow at rest (48 px of the arrow's 96) and as high as
-  an arrow when current (the current phase itself grows to 120 px, as today). An arrow's point is
-  a sixth as deep as the arrow is high; the hexagon's points keep that proportion at both
-  heights (8 px and 16 px), which gives them the arrows' angle, so the right point lies along the
-  next phase's notch at the row's ordinary gap. In a contrast theme it keeps its shape, with the
-  theme's text colour as edge and the theme's selection colours when current.
+- The small arrow (D21) is half as high as a phase's arrow at rest (72 by 48 px against the
+  arrow's 96 px of height) and a fifth larger when current (86 by 58 px; the current phase itself
+  grows to 120 px, as today). An arrow's point is a sixth as deep as the arrow is high; the small
+  arrow's notch and point keep that proportion (8 px, and 9.6 px when current), which gives them
+  the arrows' angle. It is moved to the left by the notch's depth, so the point of the step before
+  it lies in its notch, and its own point in the next step's notch, each at the gap two phases
+  keep. In a contrast theme it keeps its shape, with the theme's text colour as edge and the
+  theme's selection colours when current.
 - Colour (D2): teal, flat, with no edge outside a contrast theme. Proposed values, in the order
   of `DEFAULT_PHASE_COLORS` (at rest, under the pointer, current, current under the pointer):
   `#8fd6cf`, `#5dbfb6`, `#17706a`, `#125c57`. Black text reads about 12.7:1 and 9.6:1 on the two
@@ -483,7 +500,7 @@ set in the slice, in Norwegian and English.
   and its colour. It reads only term sets, so a customer's own set with marked terms is covered
   with nothing configured. A name that is a phase in one set and a decision point in another is
   drawn as a decision point; none is known.
-- **The mark (P23)** is one component in the shared library: the hexagon as a `clip-path` shape
+- **The mark (P23)** is one component in the shared library: the small arrow as a `clip-path` shape
   holding the name, light teal with black text, at the text's height in a table cell and at the
   badge's size on the card. Its accessible name says «Beslutningspunkt». The card's tooltip and
   label are as today.
@@ -511,7 +528,7 @@ Slices 1 to 5 are what the delivery needs; they come first.
 
 1. **Model and switch.** P1 to P3 with unit tests: `isDecisionPoint` for `true`, a missing and
    an unreadable value; the toggle and its default. Nothing is drawn differently yet.
-2. **Drawing.** The hexagon, colours, text and current mark, the contrast theme, the accessible
+2. **Drawing.** The shape, colours, text and current mark, the contrast theme, the accessible
    name. Component tests: off draws a marked term as a phase (AC7); on draws the shape, marks it
    current, keeps `li > button`; axe on the list; text contrast on every colour.
 3. **Popover and dialog texts.** P7, with tests for both directions (into and out of a decision
@@ -560,6 +577,16 @@ Slices 1 to 5 are what the delivery needs; they come first.
 | AC16 | Unit test of the delivered order; browser: sorted and grouped by «Logisk rekkefølge», and by name as before |
 | AC17 | Component test of the hexagon; browser on a new installation and after an upgrade, with the row untouched and with it changed by hand first |
 | AC18 | Component tests of the bar, the diamond and the triangle; browser with an element of each |
+
+## Backlog
+
+Not planned in any slice; kept so it is not lost.
+
+- **A setting for the decision points' shape** on the web part: the small arrow (the default),
+  a hexagon, a diamond and a circle. The user raised it on 2026-12-08 and put the three on the
+  backlog. All three were drawn in the session's preview, each small at rest and larger when
+  current; the hexagon's stylesheet (low, at the arrows' angle, with its focus ring and its
+  contrast theme drawing) is in commit `fff9e6c7e`.
 
 ## Checked against the sources (2026-12-08)
 
@@ -678,6 +705,13 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   (see D1 and «Drawing»); the focus ring lies as far in as the points are deep. A stylesheet
   change only. The preview's readings hold with more room to spare: ten steps on one row at
   1200 px.
+- Changed again (same day, D21): the shape is a small arrow, 72 by 48 px, with a notch to the
+  left and a point to the right at the arrows' angle, and 86 by 58 px when current. It lies in
+  both neighbours, where the hexagon lay in the next step only. The name is in the middle of the
+  shape's box, which is also the middle of its area: moved to the right to sit between the
+  notch and the point, as the first preview had it, it looked off centre. The edge in a contrast
+  theme is an arrow laid 2 px inside the shape's edges, since a smaller copy would leave the
+  notch's edge thinner than the point's.
 - Left for slice 5: the smoke test of the contrast theme (`e2e/tests/smoke/project.spec.ts`) reads
   every item of the list as an arrow (no pseudo-elements, a solid border). Its project is on
   «Fase», so it passes; a project with decision points needs the test to tell the two apart.

@@ -35,8 +35,8 @@ export const DEFAULT_DECISION_POINT_COLORS: [string, string, string, string] = [
 ]
 
 /**
- * The longest name a decision point's shape holds between its points. A longer name is shown by
- * the term's letter (`PhaseLetter`) in the shape, and in full in its popover.
+ * The longest name a decision point's shape holds between its notch and its point. A longer name
+ * is shown by the term's letter (`PhaseLetter`) in the shape, and in full in its popover.
  */
 const DECISION_POINT_NAME_MAX_LENGTH = 5
 

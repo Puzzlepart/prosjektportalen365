@@ -9,8 +9,8 @@ import styles from './ProjectPhase.module.scss'
  * A phase in the phase selector: an item of the phases' list, holding the button that opens the
  * phase in a popover. The current phase is marked as the current step, and the popover is a
  * dialog named by the phase and described by its description, that keeps the focus until it is
- * closed. A term marked as a decision point is the same item in a shape of its own, a hexagon
- * holding its name.
+ * closed. A term marked as a decision point is the same item in a shape of its own, a small
+ * arrow holding its name.
  */
 export const ProjectPhase: FC<IProjectPhaseProps> = (props) => {
   const {
