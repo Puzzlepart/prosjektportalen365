@@ -164,6 +164,14 @@ declare interface ISharedLibraryStrings {
   ListResizeColumnLabel: string
   ListSearchBoxPlaceholder: string
   ListErrorTitle: string
+  ListDeleteConfirmTitle: string
+  ListDeleteConfirmText: string
+  ListDeleteConfirmTextMultiple: string
+  ListDeleteButton: string
+  ListCancelButton: string
+  ListItemDeleted: string
+  ListItemsDeleted: string
+  ListDeleteFailed: string
   ExcelExportErrorTitle: string
   ExcelExportErrorMessage: string
   ProjectPropertiesNotFoundErrorText: string

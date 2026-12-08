@@ -432,8 +432,6 @@ define([], function () {
       SiteIdFieldsMissingMessage: 'Område-id (GtSiteId) og Område tittel (GtSiteTitle) feltene må finnes på liste/dokumentbiblioteket for å ta i bruk denne funksjonaliteten. Bruk knappen i webdel-egenskapene for å legge til feltene, eller opprett dette manuelt på listen/dokumentbiblioteket.',
       NoItemsToShow: 'Ingen elementer å vise',
       NoColumnsToShow: 'Ingen kolonner å vise',
-      ConfirmDelete: 'Er du sikker på at du vil slette {0} element?',
-      ConfirmDeleteMultiple: 'Er du sikker på at du vil slette {0} elementer?',
       ConfigurationError: 'Feil konfigurering',
       HookUrlNotConfigured: 'Hook URL er ikke konfigurert for denne handlingen.',
       NoItemsSelected: 'Ingen elementer valgt',
@@ -508,9 +506,6 @@ define([], function () {
       UploadFailed: 'Opplastingen feilet',
       DocumentCreated: '{0} er opprettet',
       DocumentCreateFailed: 'Dokumentet ble ikke opprettet',
-      ItemDeleted: 'Elementet er slettet',
-      ItemsDeleted: '{0} elementer er slettet',
-      DeleteFailed: 'Slettingen feilet',
       DefaultListName: 'liste'
     }
   }

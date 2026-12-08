@@ -387,8 +387,6 @@ declare interface IProjectWebPartsStrings {
     SiteIdFieldsMissingMessage: string
     NoItemsToShow: string
     NoColumnsToShow: string
-    ConfirmDelete: string
-    ConfirmDeleteMultiple: string
     ConfigurationError: string
     HookUrlNotConfigured: string
     NoItemsSelected: string
@@ -463,9 +461,6 @@ declare interface IProjectWebPartsStrings {
     UploadFailed: string
     DocumentCreated: string
     DocumentCreateFailed: string
-    ItemDeleted: string
-    ItemsDeleted: string
-    DeleteFailed: string
     DefaultListName: string
   }
 }

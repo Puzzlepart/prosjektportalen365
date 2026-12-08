@@ -1123,3 +1123,38 @@ Efforts are rough estimates.
   the title, search box and toolbar on one line at full width.
 - Not seen: the aggregated overview (its toolbar has a shrinkable selector, so it keeps the
   hub's rules, as the portfolio overview does).
+
+### Slice 12, third part: new, edit and delete in the library (2026-12-08)
+
+- The user asked for it now («Ja, ta den nå»): the item hook to the shared library, asking with
+  the library's `ConfirmDialog` where the dynamic list asked with the browser's `window.confirm`
+  (browser round 2).
+- Done: `shared-library/src/components/ListItemActions`, `useListItemActions({ web, listName,
+  newItemProperties, notify })`. `addItem` adds the form's fields with `newItemProperties` over
+  them and gives the new item's id; `updateItem` writes the form's fields alone; `deleteItems`
+  asks in `ConfirmDialog` («Bekreft sletting», the count in the singular or the plural, «Slett»
+  and «Avbryt»), deletes, tells the count or the failure through `notify`, and gives the ids it
+  deleted, none on «Avbryt», Escape or a failure; `confirmDialog` is rendered where the list
+  renders its dialogs. A failure is counted once for usage statistics; a failed save is thrown
+  on, for the panel to show. Eight library strings with the dynamic list's texts and a title,
+  which the browser's dialog had none of; five of the dynamic list's strings left its bundle.
+- The dynamic list's `useToolbarItems` keeps its panel and its rows: the site fields a new item
+  gets on a list shared by projects (`useSiteIdFiltering`) are the hook's `newItemProperties`, a
+  deletion removes the rows whose ids the hook gives back, and `DynamicList` renders the dialog
+  beside the custom action dialog.
+- Changed for the user: the deletion is asked in a Fluent dialog named «Bekreft sletting», with
+  the focus on the dialog and its question read with the title, as the library's dialog does
+  everywhere, and Escape answers no. The browser's dialog, with no title and its buttons
+  in the browser's language, is gone, and with it the need to patch `confirm` in browser tests.
+- Verified: `rush build -t pp365-programwebparts` green; `useListItemActions.test.tsx` (8: the
+  new item with the fields every new item gets, the update, a failed save thrown on and counted
+  once, the question in the library's dialog in the plural and the singular, «Avbryt» and Escape,
+  a failed deletion told and counted once, no question when no row has an id); the dynamic list's
+  toolbar tests (10: the deletion asked in the dialog, never with `window.confirm`, and a new item
+  on a shared list stamped with the project); coverage above every floor (shared-library 82.3,
+  85.5, 72.0, 82.3; ProjectWebParts 72.2, 75.0, 71.2, 72.2; PortfolioWebParts 81.5, 81.9, 77.0,
+  81.5; ProgramWebParts 51.7, 84.4, 82.7, 51.7); `validate-loc` with no key missing in either
+  bundle of the library and ProjectWebParts.
+- Not verified yet: the browser (new, edit and delete on `DynListTest` with the dialog).
+- Left in slice 12: the item view (`SingleItemView`) and the small hooks (announcements, focus,
+  notifications, permissions) to the library.

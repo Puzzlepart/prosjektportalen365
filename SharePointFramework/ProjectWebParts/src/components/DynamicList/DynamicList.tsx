@@ -37,8 +37,15 @@ const DynamicListContent: FC<{
   targetWeb: any
 }> = ({ isSingleView, showNewButton, targetWeb }) => {
   const context = useContext(DynamicListContext)
-  const { menuItems, farMenuItems, filterPanelProps, searchBox, customActionDialog, toaster } =
-    useToolbarItems(isSingleView, showNewButton)
+  const {
+    menuItems,
+    farMenuItems,
+    filterPanelProps,
+    searchBox,
+    customActionDialog,
+    confirmDialog,
+    toaster
+  } = useToolbarItems(isSingleView, showNewButton)
   useRefreshAnnouncement(!!context.state.isRefetching)
 
   if (!context.props.listName) {
@@ -125,6 +132,7 @@ const DynamicListContent: FC<{
         </>
       )}
       {customActionDialog}
+      {confirmDialog}
       {toaster}
     </>
   )

@@ -421,8 +421,6 @@ define([], function () {
       SiteIdFieldsMissingMessage: 'The Site ID (GtSiteId) and Site Title (GtSiteTitle) fields must exist on the list/document library to use this functionality. Use the button in the web part properties to add the fields, or create them manually on the list/document library.',
       NoItemsToShow: 'No items to show',
       NoColumnsToShow: 'No columns to show',
-      ConfirmDelete: 'Are you sure you want to delete {0} item?',
-      ConfirmDeleteMultiple: 'Are you sure you want to delete {0} items?',
       ConfigurationError: 'Configuration error',
       HookUrlNotConfigured: 'Hook URL is not configured for this action.',
       NoItemsSelected: 'No items selected',
@@ -497,9 +495,6 @@ define([], function () {
       UploadFailed: 'The upload failed',
       DocumentCreated: '{0} created',
       DocumentCreateFailed: 'The document was not created',
-      ItemDeleted: 'The item was deleted',
-      ItemsDeleted: '{0} items deleted',
-      DeleteFailed: 'The deletion failed',
       DefaultListName: 'list'
     }
   }
