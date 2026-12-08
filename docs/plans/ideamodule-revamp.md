@@ -721,6 +721,15 @@ Efforts are rough estimates.
     - Done when: the dynamic list runs on the shared shell and table, `ListView` is deleted, and
       `list-layout`, `list-columns` and the axe baseline are green; writing, upload and custom
       actions tried by hand.
+    - What `ListView` does that the move must keep (mapped 2026-12-08): multiselect, kept as
+      indexes into the rows (`selectedItems`), which `ListGrid` keeps as items; sorting on a
+      header click, and a context menu on the header with ascending, descending and the keyboard
+      resize; each row's check named by its title, or its file name in a library (`ListGrid` has
+      `getRowName`); the first column as a link that opens the item, or the file; a message when
+      there are no rows and another when there are no columns (`ListGrid` gains empty content);
+      the count a search or a filter leaves, told to screen readers (`useResultsAnnouncement`);
+      and the links marked for `useNavigationFocus`. The item view and the item hook come here
+      from slice 1 (see its log).
     - Effort: L (5 days).
 13. **`DataGridList` on `ListGrid`, and the timeline list on the shell (P19, P20).**
     - Depends on: 2, 12.
@@ -922,6 +931,12 @@ Efforts are rough estimates.
   behaviour. A column the configuration has without a data type loses the one the field gave it.
 - Verified: `rush build -t pp365-programwebparts` green for the four solutions; coverage above
   every floor (shared-library 82.4, 85.6, 72.0, 82.4; ProjectWebParts 72.0, 74.7, 70.7, 72.0,
-  up as untested code left it; PortfolioWebParts and ProgramWebParts as before).
-- Left in slice 1: the item view, the item hook (new, edit and delete with `CustomEditPanel`),
-  and the announcement, focus, notification and permission hooks.
+  up as untested code left it; PortfolioWebParts and ProgramWebParts as before). CI's debug
+  build of `bc8942f8b` (run 48056588093, `Build-Release.ps1` on Linux with the coverage floors
+  and the packaging proofs) is green; it holds the first two parts too, whose own runs were
+  cancelled by the next push (the workflow's concurrency group).
+- Left in slice 1, moved to slice 12: the item view, the item hook (new, edit and delete with
+  `CustomEditPanel`), and the announcement, focus, notification and permission hooks. The item
+  view renders its cells through `ListView`'s `useColumns`, which slice 12 replaces with the
+  shared cell registry, and the item hook sits inside `useToolbarItems` with the document
+  actions that slice 12 separates; moving them first would move code slice 12 deletes.
