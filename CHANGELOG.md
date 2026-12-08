@@ -2,6 +2,16 @@
 
 Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer detaljert endringslogg for siste hovedversjon.
 
+## 1.15.1 - TBA
+
+### Forbedringer
+
+- Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1` sletter også områdene skriptet sletter fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
+
+### Feilrettinger
+
+- Rettet en feil i `CleanupProsjektportalenInstall.ps1` hvor områdedesignet og site scriptene fra en engelsk installasjon ble liggende igjen, og det samme gjaldt site scriptene som ikke lenger brukes etter oppgradering til 1.14.0 eller nyere (innholdstypene, `Upgrade extension`, `TemplateSelectorCommandSet` og `Footer`). Skriptet sletter nå områdedesign og site scripts for begge språk og alle kanaler, også et områdedesign med eget navn når huben bruker det. I tillegg sletter det huben når den ikke er koblet til en Microsoft 365-gruppe, og meldingene om prosjektområdene viser riktig adresse
+
 ## 1.15.0 - 19.11.2026
 
 ### Ny funksjonalitet
