@@ -181,6 +181,17 @@ describe('ShieldProjectData', () => {
     expect(service.itemsContentType).toEqual([])
   })
 
+  it("replaces the columns the properties list has of its own, and only that list's: search gives the portfolio and the program no values from them", async () => {
+    const { params } = taskParams({ ProjectContentTypeId: TEMPLATE_PROJECT })
+    await new ShieldProjectData(shielded()).execute(params, jest.fn())
+    expect(service.lists.map(({ replaceListColumns }) => !!replaceListColumns)).toEqual([
+      true,
+      false,
+      false,
+      false
+    ])
+  })
+
   it("gives the properties item the project content type and the site's ID, URL and group, which the hub's entry has for other projects", async () => {
     const { params } = taskParams({ ProjectContentTypeId: TEMPLATE_PROJECT })
     await new ShieldProjectData(shielded()).execute(params, jest.fn())
