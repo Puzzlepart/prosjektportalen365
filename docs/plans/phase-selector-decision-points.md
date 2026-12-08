@@ -4,6 +4,8 @@ Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D
 (D6 became O5); P1 to P27 are proposals that follow from them. Open: O1 to O5 for the delivery's
 owner, and T1 to T4 to be found out while building. Nothing is built.
 
+Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
+
 Branch `feat/beslutningspunkter-fasevelger`, cut from `releases/1.16` at `2a6f5efe1`, in the
 worktree `.claude/worktrees/beslutningspunkter-fasevelger-df4a95`. On this branch the agent
 installs, tests, commits and pushes each green part itself (D7).
