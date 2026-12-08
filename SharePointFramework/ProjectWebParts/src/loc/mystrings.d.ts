@@ -7,6 +7,7 @@ declare interface IProjectWebPartsStrings {
   EditStatusPanelText: string
   Aria: {
     CurrentPhaseText: string
+    DecisionPointLabel: string
     PhaseListLabel: string
     ChecklistStepsLabel: string
     MoreSectionsLabel: string

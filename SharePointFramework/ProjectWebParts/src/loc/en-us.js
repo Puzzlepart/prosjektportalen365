@@ -63,6 +63,7 @@ define([], function () {
     PhaseCheckListItem: "Checklist item {0}",
     Aria: {
       CurrentPhaseText: 'This is the current phase. It is therefore not possible to change to this phase.',
+      DecisionPointLabel: '{0}, decision point',
       PhaseListLabel: "The project's phases",
       ChecklistStepsLabel: 'Checkpoints',
       MoreSectionsLabel: '+{0} more sections',

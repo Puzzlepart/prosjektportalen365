@@ -286,9 +286,10 @@ The selector:
 - **P4** One component. `ProjectPhase` keeps `li > Popover > button`, and `useProjectPhase`
   decides the shape; the styles get a block of their own beside `.projectPhase`. The popover, the
   focus handling and the e2e selectors stay one implementation.
-- **P5** The button's accessible name is «Beslutningspunkt: {name}», the prefix visually hidden,
-  so a screen reader hears the kind and the visible text is part of the name (WCAG 2.5.3). The
-  current mark is `aria-current="step"`, as for a phase.
+- **P5** The button's accessible name is «{name}, beslutningspunkt», so a screen reader hears the
+  kind, and the text shown is where the name starts (WCAG 2.5.3, as the house rule for an
+  `aria-label` on a button with text asks). The current mark is `aria-current="step"`, as for a
+  phase.
 - **P6** No hover tooltip. The popover is the description AC2 asks for, and it is reached by
   pointer and keyboard alike.
 - **P7** Texts for a decision point in the popover and the dialog: the change button and its
@@ -645,3 +646,27 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   «Vis beslutningspunkter» in the general group that shows the effective value where nothing is
   stored.
 - Nothing is drawn differently yet.
+- Green: the shared library's 1031 tests, the phase selector's 64. Commit `1cefae40f`.
+
+### Slice 2: drawing (2026-12-08)
+
+- The hexagon is as high as an arrow (1.5em: the arrow's line and its padding, 96 px, and 120 px
+  when current) and 1.2em wide (77 px). As wide as it is high, ten steps did not fit a row of
+  1200 px. Its points are 0.25em deep, as the arrows' are.
+- The shape is a pseudo-element behind the button, not the button: a `clip-path` would cut the
+  focus ring. The ring is drawn inside the hexagon, between its points, in the text's colour.
+- A name of more than five characters is shown by the term's `PhaseLetter`.
+- The accessible name is «{name}, beslutningspunkt», the name first (P5 is changed to say so).
+- In a contrast theme the hexagon is drawn in the theme's text colour with the theme's background
+  laid inside it, and in the selection colours when current.
+- Read in the static preview, with the stylesheet as it is: ten steps share one row at 1200 px and
+  wrap after the fourth phase at 1024 px; three steps share one row at 480 px with short names
+  and take two rows with the full names in the terms, as at 360 px; no text is cut, and a sub
+  text of 57 characters wraps to three lines inside its arrow. The focus ring and the contrast
+  theme's drawing were read there too (the theme's colours stood in for by fixed ones).
+- Not checked on a page in SharePoint, in Teams, or with a screen reader: slice 5.
+- Green: all 482 tests of ProjectWebParts (seven new cases for decision points), the coverage
+  floors met, lint and `validate-loc` clean.
+- Left for slice 5: the smoke test of the contrast theme (`e2e/tests/smoke/project.spec.ts`) reads
+  every item of the list as an arrow (no pseudo-elements, a solid border). Its project is on
+  «Fase», so it passes; a project with decision points needs the test to tell the two apart.

@@ -9,7 +9,8 @@ import styles from './ProjectPhase.module.scss'
  * A phase in the phase selector: an item of the phases' list, holding the button that opens the
  * phase in a popover. The current phase is marked as the current step, and the popover is a
  * dialog named by the phase and described by its description, that keeps the focus until it is
- * closed.
+ * closed. A term marked as a decision point is the same item in a shape of its own, a hexagon
+ * holding its name.
  */
 export const ProjectPhase: FC<IProjectPhaseProps> = (props) => {
   const {
@@ -23,6 +24,9 @@ export const ProjectPhase: FC<IProjectPhaseProps> = (props) => {
     altPadding,
     customPhaseColor,
     isCurrentPhase,
+    isDecisionPoint,
+    decisionPointName,
+    decisionPointLabel,
     titleId,
     descriptionId,
     focusContent
@@ -31,20 +35,31 @@ export const ProjectPhase: FC<IProjectPhaseProps> = (props) => {
   return (
     <li
       className={className}
-      style={{ ...customPhaseColor, ...(phasesLength > 6 ? altPadding : {}) }}
+      style={{ ...customPhaseColor, ...(!isDecisionPoint && phasesLength > 6 ? altPadding : {}) }}
       ref={targetRef}
     >
       <Popover withArrow positioning='below' open={open} onOpenChange={handleOpenChange} trapFocus>
         <PopoverTrigger disableButtonEnhancement>
-          <button
-            type='button'
-            className={styles.trigger}
-            aria-current={isCurrentPhase ? 'step' : undefined}
-          >
-            {/* No `title`: the name is never cut short, and one equal to it was read twice. */}
-            <span className={styles.name}>{props.phase.name}</span>
-            <span {...subTextProps} />
-          </button>
+          {isDecisionPoint ? (
+            <button
+              type='button'
+              className={styles.trigger}
+              aria-current={isCurrentPhase ? 'step' : undefined}
+              aria-label={decisionPointLabel}
+            >
+              <span className={styles.name}>{decisionPointName}</span>
+            </button>
+          ) : (
+            <button
+              type='button'
+              className={styles.trigger}
+              aria-current={isCurrentPhase ? 'step' : undefined}
+            >
+              {/* No `title`: the name is never cut short, and one equal to it was read twice. */}
+              <span className={styles.name}>{props.phase.name}</span>
+              <span {...subTextProps} />
+            </button>
+          )}
         </PopoverTrigger>
         <PopoverSurface
           {...focusContent}

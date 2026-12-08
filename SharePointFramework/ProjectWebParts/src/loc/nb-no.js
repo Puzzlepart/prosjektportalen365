@@ -19,6 +19,7 @@ define([], function () {
     Aria: {
       CurrentPhaseText:
         'Dette er den gjeldende fasen. Det er derfor ikke mulig å endre til denne fasen.',
+      DecisionPointLabel: '{0}, beslutningspunkt',
       PhaseListLabel: 'Prosjektets faser',
       ChecklistStepsLabel: 'Sjekkpunkter',
       MoreSectionsLabel: '+{0} flere seksjoner',

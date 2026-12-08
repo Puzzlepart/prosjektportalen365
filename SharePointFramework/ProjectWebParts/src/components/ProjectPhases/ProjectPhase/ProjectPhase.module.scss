@@ -293,6 +293,114 @@ $project-phase-padding: 0.25em;
   }
 }
 
+// A decision point: a step between two phases that the project can stand in, drawn as a hexagon.
+// It is as high as an arrow and its points are as deep as an arrow's, so its right point sits in
+// the next phase's notch at the list's own gap. Teal, between the project phases' green and the
+// portfolio phases' blue: light with black text at rest and dark with white text when current,
+// each 4.5:1 or more in every state. `DEFAULT_DECISION_POINT_COLORS` in useProjectPhase.ts holds
+// the same colours to choose the text by. A term's own colour (PhaseColor) sets the variables
+// instead.
+$decision-point-color: var(--phase-color, #8fd6cf);
+$decision-point-hover-color: var(--phase-hover-color, #5dbfb6);
+$decision-point-current-color: var(--phase-current-color, #17706a);
+$decision-point-current-color-hover: var(--phase-current-hover-color, #125c57);
+
+// An arrow's height: its line, and its padding above and below.
+$decision-point-height: $arrow-height + 2 * $chevron-width;
+// Narrower than it is high, so that ten steps (five phases, five decision points) share a row of
+// 1200px: room for a name of about five characters between the points.
+$decision-point-width: 1.2em;
+
+// The hexagon, its points to the left and right. `$trim` draws it that much shallower, for a
+// shape laid inside another to leave an edge of even width.
+@mixin hexagon($trim: 0px) {
+  clip-path: polygon(
+    calc(#{$chevron-width} - #{$trim}) 0,
+    calc(100% - #{$chevron-width} + #{$trim}) 0,
+    100% 50%,
+    calc(100% - #{$chevron-width} + #{$trim}) 100%,
+    calc(#{$chevron-width} - #{$trim}) 100%,
+    0 50%
+  );
+}
+
+.decisionPoint {
+  display: flex;
+  flex: 0 0 auto;
+  position: relative;
+  box-sizing: border-box;
+  width: $decision-point-width;
+  height: $decision-point-height;
+  margin: 0;
+  font-size: $arrow-font-size;
+  font-weight: 400;
+  line-height: $arrow-height;
+  color: $font-color;
+  cursor: pointer;
+  // The shadow follows the shape, as the arrows' does.
+  filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.15));
+
+  // The shape, behind the button. A shape cut out with `clip-path` would cut the button's focus
+  // ring too, so the button is not the shape.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: $decision-point-color;
+    @include hexagon;
+  }
+
+  &:hover {
+    filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.2));
+
+    &::before {
+      background: $decision-point-hover-color;
+    }
+  }
+
+  &.isCurrentPhase {
+    font-size: 5rem;
+    font-weight: 600;
+
+    &::before {
+      background: $decision-point-current-color;
+    }
+
+    &:hover::before {
+      background: $decision-point-current-color-hover;
+    }
+
+    .name {
+      font-size: 20px;
+    }
+  }
+
+  // The button fills the shape's box; its focus ring is drawn inside the hexagon, between the
+  // points, in the text's colour, which is chosen to read on the shape.
+  .trigger {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    text-align: center;
+
+    &:focus-visible {
+      outline: var(--strokeWidthThick) solid currentColor;
+      outline-offset: calc(-#{$chevron-width} - 2px);
+    }
+  }
+
+  .name {
+    font-size: 16px;
+    line-height: 1em;
+  }
+}
+
 // Contrast themes (Windows' high contrast, `forced-colors`). The arrows are drawn with borders the
 // phase's colour shows through, and the theme gave every border its text colour: each phase had a
 // white or black block beside it, no edge of its own, and the current phase stood out only by its
@@ -319,6 +427,43 @@ $project-phase-padding: 0.25em;
       background: Highlight !important;
       color: HighlightText !important;
       border: 2px solid CanvasText !important;
+    }
+  }
+}
+
+// A decision point keeps its shape in a contrast theme: the hexagon in the theme's text colour
+// with the theme's background laid inside it, which leaves an edge (a shape cut out with
+// `clip-path` takes no border), and the theme's selection colours when current, as the phases
+// have. The colours are the theme's own, used as they are.
+@media (forced-colors: active) {
+  .decisionPoint {
+    forced-color-adjust: none;
+    color: CanvasText;
+    filter: none;
+
+    &::before,
+    &:hover::before,
+    &.isCurrentPhase::before,
+    &.isCurrentPhase:hover::before {
+      background: CanvasText;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      z-index: -1;
+      background: Canvas;
+      // Shallower by what the smaller box takes, so the edge is as wide on the slopes.
+      @include hexagon(0.7px);
+    }
+
+    &.isCurrentPhase {
+      color: HighlightText;
+
+      &::after {
+        background: Highlight;
+      }
     }
   }
 }

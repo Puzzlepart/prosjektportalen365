@@ -1,5 +1,6 @@
 import { truncateString } from 'pp365-shared-library/lib/util/truncateString'
-import { getContrastRatio, useFocusContentProps } from 'pp365-shared-library'
+import { format, getContrastRatio, useFocusContentProps } from 'pp365-shared-library'
+import strings from 'ProjectWebPartsStrings'
 import { HTMLProps, useContext, useEffect, useRef, useState } from 'react'
 import { ProjectPhasesContext } from '../context'
 import { OPEN_POPOVER } from '../reducer'
@@ -20,6 +21,24 @@ const DEFAULT_PHASE_COLORS: Record<string, [string, string, string, string]> = {
   portfolio: ['#9dceee', '#64addb', '#226894', '#1e597f'],
   end: ['#f0c993', '#f09440', '#994f0c', '#83440a']
 }
+
+/**
+ * The stylesheet's colours for a decision point without a colour of its own: at rest, under the
+ * pointer, current, and current under the pointer. Teal, between the project phases' green and
+ * the portfolio phases' blue: light with black text and dark with white text, each 4.5:1 or more.
+ */
+export const DEFAULT_DECISION_POINT_COLORS: [string, string, string, string] = [
+  '#8fd6cf',
+  '#5dbfb6',
+  '#17706a',
+  '#125c57'
+]
+
+/**
+ * The longest name a decision point's shape holds between its points. A longer name is shown by
+ * the term's letter (`PhaseLetter`) in the shape, and in full in its popover.
+ */
+const DECISION_POINT_NAME_MAX_LENGTH = 5
 
 /**
  * The text colour on a phase: white where it reads 4.5:1 on every colour the phase takes, at rest
@@ -55,21 +74,34 @@ export function useProjectPhase(props: IProjectPhaseProps) {
   // The popover starts with the phase's name and texts: it opens with the focus on its content,
   // not on its first link (Puzzlepart/prosjektportalen365-testing#132).
   const focusContent = useFocusContentProps()
-  const classNames = [styles.projectPhase]
+  // A term marked as a decision point is drawn in a shape of its own, unless the web part is set
+  // not to: then it is a phase like the others.
+  const isDecisionPoint = !!context.props.showDecisionPoints && props.phase.isDecisionPoint
+  const classNames = [isDecisionPoint ? styles.decisionPoint : styles.projectPhase]
   const isCurrentPhase = props.phase.id === context.state.phase?.id
   const [open, setOpen] = useState(false)
   const phasesLength = context.state.data.phases.filter(
     (phase) => phase.properties.ShowOnFrontpage === 'true'
   ).length
 
-  if (context.props.useStartArrow) classNames.push(styles.useStartArrow)
-  if (context.props.useEndArrow) classNames.push(styles.useEndArrow)
   if (isCurrentPhase) classNames.push(styles.isCurrentPhase)
 
-  if (props.phase.properties.PhaseLevel) {
-    const className = props.phase.properties.PhaseLevel.toLowerCase()
-    classNames.push(styles[className])
+  // The arrows' ends and the level's colour belong to the phases.
+  if (!isDecisionPoint) {
+    if (context.props.useStartArrow) classNames.push(styles.useStartArrow)
+    if (context.props.useEndArrow) classNames.push(styles.useEndArrow)
+    if (props.phase.properties.PhaseLevel) {
+      const className = props.phase.properties.PhaseLevel.toLowerCase()
+      classNames.push(styles[className])
+    }
   }
+
+  // A decision point shows its name in its shape, or its letter where the name is longer than
+  // the shape holds. It is named by its whole name and what it is, the name first, so the text
+  // shown is where the name starts (WCAG 2.5.3).
+  const decisionPointName =
+    props.phase.name.length > DECISION_POINT_NAME_MAX_LENGTH ? props.phase.letter : props.phase.name
+  const decisionPointLabel = format(strings.Aria.DecisionPointLabel, props.phase.name)
 
   const subText = props.phase.subText ?? ''
   const shownSubText = truncateString(subText, context.props.subTextTruncateLength ?? 50)
@@ -107,7 +139,9 @@ export function useProjectPhase(props: IProjectPhaseProps) {
   }
 
   const level = props.phase.properties.PhaseLevel?.toLowerCase()
-  const defaultColors = DEFAULT_PHASE_COLORS[level] ?? DEFAULT_PHASE_COLORS.project
+  const defaultColors = isDecisionPoint
+    ? DEFAULT_DECISION_POINT_COLORS
+    : (DEFAULT_PHASE_COLORS[level] ?? DEFAULT_PHASE_COLORS.project)
   const currentColor = adjustColor(phaseColor, 40, -0.25)
   const currentHoverColor = adjustColor(phaseColor, 42, -0.45)
   // A phase of the customer's own colour takes its current colour under the pointer, as before; the
@@ -141,6 +175,9 @@ export function useProjectPhase(props: IProjectPhaseProps) {
     context,
     phasesLength,
     isCurrentPhase,
+    isDecisionPoint,
+    decisionPointName,
+    decisionPointLabel,
     altPadding,
     customPhaseColor,
     titleId,

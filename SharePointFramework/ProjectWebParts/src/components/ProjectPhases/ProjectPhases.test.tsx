@@ -71,8 +71,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { axeComponent } from 'pp365-jest-config/lib/axe'
 import { announced } from 'pp365-jest-config/lib/announce'
 import strings from 'ProjectWebPartsStrings'
-import { format } from 'pp365-shared-library'
+import { format, getContrastRatio } from 'pp365-shared-library'
 import * as React from 'react'
+import { DEFAULT_DECISION_POINT_COLORS } from './ProjectPhase/useProjectPhase'
 import { ProjectPhases } from './ProjectPhases'
 import { HUB_SYNC_FAILED, SET_PHASE } from './reducer'
 import { checklistItem, phase } from './testFixtures'
@@ -353,5 +354,118 @@ describe('ProjectPhases', () => {
     expect(phaseName('Planlegge').closest('li')).toHaveClass('isCurrentPhase')
     await waitFor(() => expect(announced()).toContain(warning))
     expect(await axeComponent(message as HTMLElement)).toHaveNoViolations()
+  })
+
+  /**
+   * Decision points: a term marked with the local custom property `DecisionPoint` is a step
+   * between two phases that the project can stand in. It is drawn in a shape of its own and named
+   * as what it is, unless the web part is set not to show decision points.
+   */
+  describe('decision points', () => {
+    const steps = [
+      phase('k', 'Konsept', { PhaseSubText: 'Ideen vurderes' }),
+      phase('bp2', 'BP2', {
+        DecisionPoint: 'true',
+        PhaseSubText: 'Beslutte oppstart',
+        PhaseDescription: 'Beslutte oppstart av planleggingsfasen'
+      }),
+      phase('p', 'Planlegge')
+    ]
+    const item = (name: string) => phaseName(name).closest('li')
+
+    it('draws a marked term in a shape of its own between the phases, with nothing set on the web part', async () => {
+      renderPhases(steps[0], { phases: steps })
+      await findPhaseName('Konsept')
+      expect(phaseItems()).toEqual(['Konsept', 'BP2', 'Planlegge'])
+      expect(item('BP2')).toHaveClass('decisionPoint')
+      expect(item('BP2')).not.toHaveClass('projectPhase')
+      expect(item('Konsept')).toHaveClass('projectPhase')
+      expect(item('Konsept')).not.toHaveClass('decisionPoint')
+      // Its name alone is in the shape; its sub text is in its popover.
+      expect(screen.queryByText('Beslutte oppstart')).toBeNull()
+      expect(screen.getByText('Ideen vurderes')).toBeInTheDocument()
+    })
+
+    it('names a decision point by its name and what it is, the name first (WCAG 2.5.3, 4.1.2)', async () => {
+      renderPhases(steps[0], { phases: steps })
+      const list = await screen.findByRole('list', { name: strings.Aria.PhaseListLabel })
+      expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+      const button = within(list).getByRole('button', {
+        name: format(strings.Aria.DecisionPointLabel, 'BP2')
+      })
+      expect(button).toHaveTextContent(/^BP2$/)
+      expect(button).not.toHaveAttribute('aria-current')
+      expect(await axeComponent(list)).toHaveNoViolations()
+    })
+
+    it('marks the decision point the project stands in as the current step', async () => {
+      renderPhases(steps[1], { phases: steps })
+      await findPhaseName('BP2')
+      expect(item('BP2')).toHaveClass('isCurrentPhase')
+      expect(within(item('BP2')).getByRole('button')).toHaveAttribute('aria-current', 'step')
+      expect(item('Konsept')).not.toHaveClass('isCurrentPhase')
+      expect(within(item('Konsept')).getByRole('button')).not.toHaveAttribute('aria-current')
+    })
+
+    it('draws a marked term as a phase when the web part is set not to show decision points', async () => {
+      renderPhases(steps[1], { phases: steps }, { showDecisionPoints: false })
+      await findPhaseName('BP2')
+      expect(item('BP2')).toHaveClass('projectPhase')
+      expect(item('BP2')).not.toHaveClass('decisionPoint')
+      // As a phase it is named by its text and shows its sub text, in the phases' colours.
+      expect(within(item('BP2')).getByRole('button')).not.toHaveAttribute('aria-label')
+      expect(screen.getByText('Beslutte oppstart')).toBeInTheDocument()
+      expect(item('BP2').style.getPropertyValue('--font-color')).toBe('#ffffff')
+    })
+
+    it("shows a name longer than the shape holds by the term's letter, and names it in full", async () => {
+      renderPhases(steps[0], {
+        phases: [
+          steps[0],
+          phase('bp', 'Beslutningspunkt 2', { DecisionPoint: 'true', PhaseLetter: 'BP2' }),
+          steps[2]
+        ]
+      })
+      await findPhaseName('Konsept')
+      const button = screen.getByRole('button', {
+        name: format(strings.Aria.DecisionPointLabel, 'Beslutningspunkt 2')
+      })
+      expect(button).toHaveTextContent(/^BP2$/)
+    })
+
+    it('writes a decision point in a colour readable on it: at rest, under the pointer, current and in a colour of its own (WCAG 1.4.3)', async () => {
+      // The colours the stylesheet falls back to: light with black text, dark with white text.
+      const [rest, hover, current, currentHover] = DEFAULT_DECISION_POINT_COLORS
+      for (const light of [rest, hover]) {
+        expect(getContrastRatio('#000000', light)).toBeGreaterThanOrEqual(4.5)
+      }
+      for (const dark of [current, currentHover]) {
+        expect(getContrastRatio('#ffffff', dark)).toBeGreaterThanOrEqual(4.5)
+      }
+      renderPhases(steps[1], {
+        phases: [
+          ...steps,
+          phase('bp3', 'BP3', { DecisionPoint: 'true' }),
+          phase('bp4', 'BP4', { DecisionPoint: 'true', PhaseColor: '#1f4e79' })
+        ]
+      })
+      await findPhaseName('BP2')
+      const fontColor = (name: string) => item(name).style.getPropertyValue('--font-color')
+      expect(fontColor('BP2')).toBe('#ffffff')
+      expect(fontColor('BP3')).toBe('#000000')
+      // The term's own colour takes the place of the teal, and picks its text by the same measure.
+      expect(fontColor('BP4')).toBe('#ffffff')
+      expect(item('BP4').style.getPropertyValue('--phase-color')).toBe('#1f4e79')
+    })
+
+    it('opens a decision point as a dialog named by it and described by its description', async () => {
+      renderPhases(steps[0], { phases: steps })
+      fireEvent.click(await findPhaseName('BP2'))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog).toHaveAccessibleName('BP2')
+      expect(dialog).toHaveAccessibleDescription('Beslutte oppstart av planleggingsfasen')
+      expect(within(dialog).getByText('Beslutte oppstart')).toBeInTheDocument()
+      expect(await axeComponent(dialog)).toHaveNoViolations()
+    })
   })
 })
