@@ -2,9 +2,10 @@
 
 Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D21 are decided
 (D6 became O5); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's
-owner or the user, and T1 to T5 to be found out while building, T1 and T5 first. The requirements were read against
-the sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built
-and pushed (see the Slice log); of slice 5 a Teams tab and a screen reader are left.
+owner or the user; O10 and P30 for the user, after T1; and T4, still to be found out (T1, T2 and
+T5 are answered on the test tenant, T3 from the code). The requirements were read against the
+sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
+pushed (see the Slice log); of slice 5 a Teams tab and a screen reader are left.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -290,6 +291,15 @@ selector's files, the phase model, the taxonomy or the install script.
   hexagon when the selector's shape was one. Whether it still is, now that the selector draws a
   small arrow, is asked before slice 9. The same goes for the mark in the portfolio (P23), which
   follows the selector's shape unless told otherwise.
+- **O10 The template package cannot carry the term set, for the user** (after T1). The catalog's
+  engine has no way to reuse a term: on a hub without the term set it would make the set with
+  the decision points alone, since the phases exist in «Fase» and a term found anywhere is left
+  where it is, and it writes shared properties, which the selector does not read (T5). Proposed:
+  the package holds no term set and names the one 1.16 brings, with `minPPVersion` 1.16.0 (P18
+  without its term set). A hub at 1.16 has the term set from its installation or its upgrade;
+  one installed without the taxonomy template does not, and the setup then stops on the missing
+  term set, as it does for «Fase» today. The other way is to teach the engine to reuse terms and
+  to write local properties, a change in its repository with a release of its own.
 
 ### Proposals
 
@@ -345,7 +355,16 @@ The term set, the upgrade and the template:
   upgrade template and a template package can all provision a reused term is T1, tried first. If
   one cannot, the fallback is brought to the user before the term set is built: content of its own
   for the new set (as the catalog's packages with their own phases have), or a way to provision
-  that can reuse.
+  that can reuse. T1 found that the installation and the upgrade template can, and the package
+  cannot: O10.
+- **P30** (after T1) The templates state no local properties for the reused phases. A reused
+  term starts with a copy of the local properties it has in «Fase», so the new term set's phases
+  get the texts, level and colour the installation has: the product's on a new installation, and
+  a customer's own where «Fase» has been changed. The phases' long texts then live in one place
+  in the templates, not three. Only the decision points carry properties in the new term set's
+  template. For the user to confirm; the other way is to state the product's texts for the
+  phases in the new term set too, which gives every installation the same texts and three
+  copies to keep alike.
 - **P17** Existing installations (D15): `Templates/Upgrade/1.16.0/1.16.0.xml` holds the term set,
   and `PreInstallUpgrade.ps1` applies it with `ApplyUpgradeTemplate "1.16.0"`, the way 1.8.1,
   1.12.0 and 1.14.0 brought their terms. The gate is the version and the state together: an
@@ -411,13 +430,17 @@ The delivery:
 - **T1** Whether a reused term can be provisioned by `Taxonomy.pnp`, by an upgrade template and
   by a package's hub template, each with its own local properties per term set (P16). Tried first,
   on the test tenant (asked for first), before slice 6 is started, since the term set's design
-  hangs on it.
+  hangs on it. Answered on 2026-12-08 (see «T1: reused terms» in the Slice log): the installation
+  and the upgrade template can, a template package cannot (O10).
 - **T2** How the hub's phase column takes a term from a second term set: what the portfolio
   overview shows and filters on while a project stands in a decision point (AC14). Customers with
   their own term sets rely on it today; it has not been checked here. Found in slice 5: the hub's
   row gets the step's name as the phase text and no term, which is what P22 builds on.
 - **T3** What the catalog's installer does when a package's term set already exists with the same
-  ids (after an upgrade or a new installation).
+  ids (after an upgrade or a new installation). Read from the engine's code with T1: a term set
+  found by its id is used as it is, and a term found by its id anywhere in the term store is
+  kept and not written, so nothing collides. It falls away if the package carries no term set
+  (O10).
 - **T5** Whether a term set from a template package gives the phase selector its properties at
   all. The provisioning engine the catalog uses writes a term's custom properties as shared ones
   (`SetCustomProperty` in sp-js-provisioning's `handlers/taxonomy.ts`); `ProjectPhaseModel` reads
@@ -647,6 +670,17 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
 - **Two term sets with the same phases.** The new term set works with the standard checklist
   only if its phases are the terms of «Fase» reused (P16). If T1 shows that one of the three ways
   in cannot reuse a term, slice 6 stops there and the fallback goes to the user.
+- **A phase missing from «Fase».** A reused term whose source is not in the term store is left
+  out without an error or a warning (T1, trial C). An installation that has deleted a phase from
+  «Fase», or whose phases have other ids than the product's, gets the new term set without that
+  phase. The upgrade step can read the term set back and say which phases it lacks.
+- **The terms of «Fase» become reused terms** in every installation, with «Fase» as their source.
+  Their names are shared by the two term sets: a phase renamed in «Fase» is renamed in the new
+  term set too. Their local properties are not shared: a text changed in «Fase» after the upgrade
+  stays as it was in the new term set.
+- **A later release cannot change a term that is there.** The template engine adds terms to a term
+  set that exists and sets its order, and leaves every existing term's properties alone (T1,
+  trial A). A change to a decision point's text after 1.16.0 needs a script step, not a template.
 - **The hub's phase column** may not take or show a term from the second set as expected (T2).
   It is checked in slice 5, before the term set is built.
 - **Matching on the name (P22).** The portfolio has only the phase's text. A decision point is
@@ -867,4 +901,49 @@ stands in BP 1.
   taken out first (`spfx-debug` in the session storage): while it is there, a frame without the
   debug query loads the local bundle too.
 - Green: all 489 tests of ProjectWebParts, the coverage floors met, no lint error.
+
+### T1: reused terms (2026-12-08)
+
+On the test tenant's term store, on the user's word, with PnP PowerShell 3.3.0 (the release pins
+3.2.0; slice 6 tries the release's own). Three small templates were applied with
+`Invoke-PnPSiteTemplate -Handlers TermGroups`, as `Taxonomy.pnp` and an upgrade template are, and
+the term store was read back after each step, through CSOM and through the REST call the phase
+selector makes (`sets/<id>/terms` with `localProperties`). The templates and the results are in
+the ignored working folder (`docs/beslutningspunkter-fasevelger/test/t1-*`). Made in the group
+«Prosjektportalen» and kept until the user says delete: «BP-test 1823 T1a (gjenbruk)», «BP-test
+1823 T1b (kilde)» and «BP-test 1823 T1b (gjenbruk)». Four phases of «BP-test 1823 (ti ledd)» are
+now reused in the first of them.
+
+How a reused term is written: the term's own id, `IsReused="true"` and `IsSourceTerm="false"`.
+The engine leaves such a term for a second pass, finds the term by its id anywhere in the term
+store, and reuses it into the term set (`ReuseTerm`), then sets the template's local properties
+on it. A term without the flags and with an id the term store has is an error.
+
+- **Trial A, the upgrade's case:** a new term set that reuses three terms of a term set that
+  exists, with two new terms between them. The reused terms are in both term sets under the same
+  id, each with local properties of its own per term set, and the term set they came from holds
+  what it held. The REST call gives a reused term one entry of local properties per term set,
+  which `getLocalProperties` picks by the term set's id (a unit test covers a term in two sets).
+  The custom sort order is as the template gives it, and the REST call returns the terms in it.
+- **A reused term starts with a copy of its source's local properties.** The template's values go
+  on top of them, key by key: a reused term given no properties had all of its source's, and one
+  given two had those two and the source's third. Hence P30.
+- **Run again:** nothing changes, and nothing is reported.
+- **A changed template on a term set that exists:** terms that are there keep their properties,
+  reused or not (a changed text and a new key were both left out). A reused term and a new term
+  added to the template were added, and the order was set anew.
+- **Trial B, a new installation's case:** one template makes a term set and a second one that
+  reuses its terms. Same result, also when run again.
+- **Trial C, a missing source:** a reused term whose id is nowhere in the term store is left out,
+  with no error and no warning. The terms after it are made, and the order holds the missing id
+  to no harm.
+- **The template package**, read from the engine's code (sp-js-provisioning 1.6.1), not tried: its
+  taxonomy handler looks a term up by its id anywhere in the term store and leaves one it finds
+  where it is; it makes the others in the package's term set with `CreateTerm` and shared
+  properties. It has no reuse. A package with this term set would, on a hub that lacks it, make a
+  term set of the decision points alone. O10.
+- For slice 6: the term set as P13 to P16 describe it can be built for the installation and the
+  upgrade. A phase of the new term set is the same term as in «Fase», so the hub's phase column,
+  which is tied to «Fase», can hold it; a decision point it holds as text only (T2). To be
+  checked there with a project on the new term set (AC14).
 
