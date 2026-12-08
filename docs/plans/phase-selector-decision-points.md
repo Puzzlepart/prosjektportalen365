@@ -47,13 +47,11 @@ Non-goals:
 - A phase change that skips decision points by itself, or that stops the project manager from
   passing one (D9; [#1301](https://github.com/Puzzlepart/prosjektportalen365/issues/1301) stays
   open).
-- A ready portfolio view of the projects that stand in a decision point (D16).
-- Timeline elements made by a phase change, or made from the term set when a project is set up
-  (D16). A decision point reaches the timeline as today, entered with its date.
-- Checkpoints or Planner tasks written for the decision points (D11).
 - Setting a new project's first phase by itself (D12).
-- Decision points in the program phases («Fase (Program)»).
 - The customer's quality assurance workflow (its own web part, outside this plan).
+
+What the user was offered and did not take in is recorded with the decisions (D11, D16), not
+here.
 
 ## Requirements and acceptance criteria
 
