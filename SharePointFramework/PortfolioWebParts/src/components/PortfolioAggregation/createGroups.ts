@@ -2,7 +2,7 @@ import strings from 'PortfolioWebPartsStrings'
 import { ProjectContentColumn } from 'pp365-shared-library/lib/models/ProjectContentColumn'
 import { parseTaxonomyValue } from 'pp365-shared-library/lib/util'
 import { getObjectValue as get } from 'pp365-shared-library/lib/util/getObjectValue'
-import { IListGroup } from '../List'
+import { IListGroup } from 'pp365-shared-library'
 
 /**
  * Parses a raw SharePoint field value into a display-friendly string.

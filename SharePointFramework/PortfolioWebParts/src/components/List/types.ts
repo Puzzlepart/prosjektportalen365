@@ -1,13 +1,12 @@
 import { SearchBoxProps } from '@fluentui/react-components'
 import { WebPartContext } from '@microsoft/sp-webpart-base'
-import { IFilterPanelProps, IListColumn, ListMenuItem } from 'pp365-shared-library'
-import { MouseEvent } from 'react'
-
-/**
- * Lets the arrow keys change a column's width (Fluent's keyboard mode), started from the column
- * menu with the event of the item chosen: a column's width could only be dragged (WCAG 2.1.1).
- */
-export type ResizeColumn = (event: MouseEvent<HTMLElement>) => void
+import {
+  IFilterPanelProps,
+  IListColumn,
+  IListGroup,
+  ListMenuItem,
+  ResizeColumn
+} from 'pp365-shared-library'
 
 /** Column-menu anchor and optional keyboard-resize action. */
 export type OnColumnContextMenu = {
@@ -18,37 +17,6 @@ export type OnColumnContextMenu = {
    * (the last one, when the list fills its width).
    */
   resizeColumn?: ResizeColumn
-}
-
-/**
- * A group of the list's rows: `count` items from `startIndex` in `items`, shown under `name`. The
- * items of a group are contiguous, so whoever groups sorts by the group field first.
- */
-export interface IListGroup {
-  /**
-   * Identifies the group; its collapse state is kept by this key.
-   */
-  key: string
-
-  /**
-   * Shown in the group's header row.
-   */
-  name: string
-
-  /**
-   * Index in `items` of the group's first item.
-   */
-  startIndex: number
-
-  /**
-   * Number of items in the group.
-   */
-  count: number
-
-  /**
-   * Whether the group starts collapsed.
-   */
-  isCollapsed?: boolean
 }
 
 /** Rows, columns, grouping, commands and interactions for the hub list. */

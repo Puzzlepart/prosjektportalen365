@@ -25,6 +25,12 @@ import { List } from './List'
 import { IListProps } from './types'
 
 /**
+ * The texts of the shared library, which names the grid's checks and group buttons. Its string
+ * module has no typings in this solution.
+ */
+const listStrings = jest.requireActual('SharedLibraryStrings')
+
+/**
  * The hub's list as the portfolio overview and the aggregated overview drive it: the header with
  * title, search box and toolbar above the column headers, one row per item with the cells rendered
  * through the column's own rules, what a column's data type adds under the column's name and the
@@ -87,9 +93,9 @@ const columnHeaders = () =>
  * or a group's «Velg alle i …».
  */
 const isRowCheckName = (name: string) =>
-  name.startsWith(format(strings.ListSelectNamedRowLabel, '')) &&
-  !name.startsWith(strings.ListSelectAllLabel) &&
-  !name.startsWith(format(strings.ListSelectGroupLabel, ''))
+  name.startsWith(format(listStrings.ListSelectNamedRowLabel, '')) &&
+  !name.startsWith(listStrings.ListSelectAllLabel) &&
+  !name.startsWith(format(listStrings.ListSelectGroupLabel, ''))
 
 /** The rows of items, in display order: the rows with a check of their own. */
 const itemRows = () =>
@@ -319,9 +325,9 @@ describe('List', () => {
     expect(screen.getByText('Delta')).toBeInTheDocument()
     fireEvent.click(planlegge)
     expect(screen.getByText('Bravo')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: strings.ListCollapseAllGroupsLabel }))
+    fireEvent.click(screen.getByRole('button', { name: listStrings.ListCollapseAllGroupsLabel }))
     expect(itemRows()).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: strings.ListExpandAllGroupsLabel }))
+    fireEvent.click(screen.getByRole('button', { name: listStrings.ListExpandAllGroupsLabel }))
     expect(itemRows()).toHaveLength(4)
   })
 
@@ -406,7 +412,7 @@ describe('List', () => {
       groups: GROUPS.map((group) => ({ ...group, isCollapsed: group.key === 'g1' })),
       onSelectionChange
     })
-    const all = screen.getByRole('checkbox', { name: strings.ListSelectAllLabel })
+    const all = screen.getByRole('checkbox', { name: listStrings.ListSelectAllLabel })
     await user.click(all)
     expect(reported(onSelectionChange)).toEqual(['Alfa', 'Bravo', 'Charlie', 'Delta'])
     expect(all).toBeChecked()
@@ -419,13 +425,13 @@ describe('List', () => {
     const onSelectionChange = jest.fn()
     renderList({ items: ITEMS, groups: GROUPS, onSelectionChange })
     const group = screen.getByRole('checkbox', {
-      name: format(strings.ListSelectGroupLabel, 'Fase: Planlegge')
+      name: format(listStrings.ListSelectGroupLabel, 'Fase: Planlegge')
     })
     await user.click(group)
     expect(reported(onSelectionChange)).toEqual(['Bravo', 'Charlie'])
     // Part of the list is selected, so the header check is neither checked nor clear.
     expect(
-      screen.getByRole('checkbox', { name: strings.ListSelectAllLabel }) as HTMLInputElement
+      screen.getByRole('checkbox', { name: listStrings.ListSelectAllLabel }) as HTMLInputElement
     ).toHaveProperty('indeterminate', true)
     await user.click(group)
     expect(reported(onSelectionChange)).toEqual([])

@@ -6,12 +6,14 @@ import {
   useTableColumnSizing_unstable,
   useTableFeatures
 } from '@fluentui/react-components'
-import strings from 'PortfolioWebPartsStrings'
-import { fitColumnWidths, format, IListColumn, nameColumnResizeHandle } from 'pp365-shared-library'
-import { useContainerWidth } from 'pp365-shared-library/lib/components/DataGridList/useContainerWidth'
+import strings from 'SharedLibraryStrings'
 import { ReactNode, useCallback, useMemo, useRef, useState } from 'react'
-import { IListGroup, ResizeColumn } from '../types'
-import { IListGridProps, IListGridState, ListGridEntry } from './types'
+import { IListColumn } from '../../types'
+import { format } from '../../util/format'
+import { nameColumnResizeHandle } from '../../util/nameColumnResizeHandle'
+import { fitColumnWidths } from '../DataGridList/fitColumnWidths'
+import { useContainerWidth } from '../DataGridList/useContainerWidth'
+import { IListGridProps, IListGridState, IListGroup, ListGridEntry, ResizeColumn } from './types'
 import { useListSelection } from './useListSelection'
 
 /**

@@ -1,11 +1,12 @@
 # Idea module revamp: one idea list, the whole flow in the module, a start page and scoring
 
-Status: proposed and decided 2026-12-07. The user stated the requirements R1 to R7 and confirmed
-the decisions D1 to D21 that day, D14 to D21 in a round on the open points. R7 (one list
-foundation for every list) came last and changes D14 for the dynamic list. P1 to P22 are the
-design proposed on top of them and are not confirmed, except P2 and P9, which became D17 and D16.
-Two points are open (O9, O10), and one has to be tried on the test tenant (V1). Nothing is built
-yet.
+Status: proposed and decided 2026-12-07; building since 2026-12-08. The user stated the
+requirements R1 to R7 and confirmed the decisions D1 to D21 on 2026-12-07, D14 to D21 in a round
+on the open points. R7 (one list foundation for every list) came last and changes D14 for the
+dynamic list. On 2026-12-08 the user chose the order (D22, which settles O10). P1 to P22 are the
+design proposed on top of them and are not confirmed, except P2 and P9, which became D17 and D16,
+and P10, P18 and P19, which D22 builds first. One point is open (O9), and one has to be tried on
+the test tenant (V1). The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow is removed in the version after 1.16 (D8).
 
@@ -307,6 +308,13 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   queue when it is approved or rejected.
 - **D21. The agent builds, tests, commits and pushes each green slice** on this branch (was O8).
 
+### Confirmed by the user on 2026-12-08
+
+- **D22. The core of the foundation first** («Kjernen først», settles O10): slices 1, 2 and 12
+  (the table, the helpers and the shell, with the dynamic list as the first consumer and proof),
+  then the idea module (slices 3 to 11), then slices 13 and 14 as far as 1.16 allows. Choosing it
+  takes P10, P18 and P19 as the way to build those slices.
+
 ### Proposed, not confirmed
 
 - **P1. Content type «Idé».** A new content type with the fields of both old ones (see Data
@@ -365,12 +373,7 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 
 ### Open, and to be tried
 
-- **O10. The order (R7).** Recommended: the core of the foundation first (slices 1, 2 and 12: the
-  table, the helpers, the shell, with the dynamic list as its first consumer and proof), then the
-  idea module, then the rest (13 and 14) as far as 1.16 allows. The alternatives are the whole
-  foundation before the idea module, or the idea module first and the rest of the foundation as
-  a plan of its own.
-
+- **O10. The order (R7).** Settled as D22 on 2026-12-08.
 - **O9. The version number after 1.16** that removes the old flow (D8). O1 to O8 are settled as
   D14 to D21.
 - **V1. The permission levels, on the test tenant, before slice 3.** Three things to try on a
@@ -833,3 +836,33 @@ Efforts are rough estimates.
 - Not verified: the line counts are from `wc` and a comparison of distinct lines, not from
   reading every file; the estimate of what can be deleted is a rough sum.
 - Left: O9, O10, V1, and the user's word on the proposals.
+
+### The order, and slice 2's move (2026-12-08)
+
+- The user chose the core of the foundation first (D22, «Kjernen først»).
+- Done, as the first part of slice 2: `ListGrid` (with `useListGrid`, `useListSelection`, its
+  styles and its test) moved unchanged from PortfolioWebParts `components/List/ListGrid` to
+  `shared-library/src/components/ListGrid`, with `IListGroup` and `ResizeColumn` in its types;
+  `sortItems` and its test moved to `shared-library/src/util`. The grid's six strings
+  (`ListSelectAllLabel`, `ListSelectRowLabel`, `ListSelectNamedRowLabel`, `ListSelectGroupLabel`,
+  `ListCollapseAllGroupsLabel`, `ListExpandAllGroupsLabel`) moved from `PortfolioWebPartsStrings`
+  to `SharedLibraryStrings` with the same texts. The portfolio `List`, the two overviews and the
+  program administration import them from `pp365-shared-library`; three of ProgramWebParts' five
+  deep imports into PortfolioWebParts are gone (`List/ListGrid`, `List/types`, `List/sortItems`).
+  Slice 2 came before slice 1 because the table is what the rest builds on; the two do not depend
+  on each other.
+- Found: a consumer's test cannot import `SharedLibraryStrings` (the module's typings are the
+  library's); it reads them with `jest.requireActual`, as ProgramWebParts already does for
+  `PortfolioWebPartsStrings`. Rush rebuilds a project that built with warnings, so every
+  `rush build` here rebuilds the library and ProjectWebParts.
+- Verified: `rush build -t pp365-programwebparts` with Node 26 in the worktree (its own
+  `rush install`): build, lint, type check and Jest for shared-library, ProjectWebParts,
+  PortfolioWebParts and ProgramWebParts, all green; coverage above every floor (statements,
+  branches, functions, lines: shared-library 81.8, 85.9, 71.5, 81.8; ProjectWebParts 71.2, 75.1,
+  68.9, 71.2; PortfolioWebParts 81.5, 81.7, 76.8, 81.5; ProgramWebParts 51.7, 84.4, 82.7, 51.7);
+  `validate-loc` in shared-library and PortfolioWebParts reports nothing missing; `check-skills`.
+- Not verified: the e2e flows and the axe baseline in the browser, since a push to `feat/**`
+  deploys nothing. The commit carries `[build-debug]`, so CI builds it on Linux with the
+  coverage floors.
+- Left in slice 2: what `DataGridList` and `ListView` have and `ListGrid` lacks, added when
+  slices 12 and 13 need it.

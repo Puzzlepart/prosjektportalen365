@@ -1,7 +1,7 @@
-import { ColumnRenderComponentRegistry, IListColumn } from 'pp365-shared-library'
+import { ColumnRenderComponentRegistry, IListColumn, ResizeColumn } from 'pp365-shared-library'
 import { ReactNode, RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { useOnRenderItemColumn } from './ItemColumn'
-import { IListProps, ResizeColumn } from './types'
+import { IListProps } from './types'
 import { useAddColumn } from './useAddColumn'
 
 /**

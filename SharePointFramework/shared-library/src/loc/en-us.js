@@ -160,6 +160,12 @@ define([], function () {
     DataGridSelectAllLabel: 'Select all',
     DataGridSelectRowLabel: 'Select row',
     DataGridSelectNamedRowLabel: 'Select {0}',
+    ListSelectAllLabel: 'Select all rows',
+    ListSelectRowLabel: 'Select row',
+    ListSelectNamedRowLabel: 'Select {0}',
+    ListSelectGroupLabel: 'Select all in {0}',
+    ListCollapseAllGroupsLabel: 'Collapse all groups',
+    ListExpandAllGroupsLabel: 'Expand all groups',
     ProjectPropertiesNotFoundErrorText: 'The project properties were not found in the list "{0}".'
   }
 })

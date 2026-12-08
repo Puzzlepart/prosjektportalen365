@@ -1,12 +1,48 @@
 import { useArrowNavigationGroup, useTableFeatures } from '@fluentui/react-components'
-import { IListColumn } from 'pp365-shared-library'
-import { ReactNode, RefObject } from 'react'
-import { IListGroup, ResizeColumn } from '../types'
+import { MouseEvent, ReactNode, RefObject } from 'react'
+import { IListColumn } from '../../types'
 import { useListSelection } from './useListSelection'
 
 // Fluent does not export the types of its sizing state or of Tabster's attributes; these name them
 // through the functions that return them.
 type TableFeaturesState = ReturnType<typeof useTableFeatures>
+
+/**
+ * Lets the arrow keys change a column's width (Fluent's keyboard mode), started from the column
+ * menu with the event of the item chosen: a column's width could only be dragged (WCAG 2.1.1).
+ */
+export type ResizeColumn = (event: MouseEvent<HTMLElement>) => void
+
+/**
+ * A group of the list's rows: `count` items from `startIndex` in `items`, shown under `name`. The
+ * items of a group are contiguous, so whoever groups sorts by the group field first.
+ */
+export interface IListGroup {
+  /**
+   * Identifies the group; its collapse state is kept by this key.
+   */
+  key: string
+
+  /**
+   * Shown in the group's header row.
+   */
+  name: string
+
+  /**
+   * Index in `items` of the group's first item.
+   */
+  startIndex: number
+
+  /**
+   * Number of items in the group.
+   */
+  count: number
+
+  /**
+   * Whether the group starts collapsed.
+   */
+  isCollapsed?: boolean
+}
 
 /** Grid rows, sizing, grouping and controlled or internal selection options. */
 export interface IListGridProps {

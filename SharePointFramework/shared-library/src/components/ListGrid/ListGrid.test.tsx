@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import strings from 'PortfolioWebPartsStrings'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
-import { format, IListColumn } from 'pp365-shared-library'
 import * as React from 'react'
+import strings from 'SharedLibraryStrings'
+import { IListColumn } from '../../types'
+import { format } from '../../util/format'
 import { ListGrid } from './ListGrid'
 import { IListGridProps } from './types'
 

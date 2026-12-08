@@ -38,9 +38,8 @@ import {
 import { persistSelectedColumnsInWebPartProperties } from './persistSelectedColumnsInWebPartProperties'
 import resource from 'SharedResources'
 import { ProjectContentColumn } from 'pp365-shared-library/lib/models/ProjectContentColumn'
-import { format } from 'pp365-shared-library'
+import { format, sortItems } from 'pp365-shared-library'
 import { parseDisplayValue } from '../createGroups'
-import { sortItems } from '../../List/sortItems'
 import { isSameColumn } from '../../EditViewColumnsPanel/columnIdentity'
 
 /**

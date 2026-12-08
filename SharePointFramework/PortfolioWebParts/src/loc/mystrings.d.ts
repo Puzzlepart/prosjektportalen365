@@ -338,12 +338,6 @@ declare interface IPortfolioWebPartsStrings {
   ColumnRenderOptionText: string
   NoProjectData: string
   MeasurementSheetTitleKey: string
-  ListSelectAllLabel: string
-  ListSelectRowLabel: string
-  ListSelectNamedRowLabel: string
-  ListSelectGroupLabel: string
-  ListCollapseAllGroupsLabel: string
-  ListExpandAllGroupsLabel: string
   NameValueLabel: string
   StatusReportedText: string
   StatusReportButtonLabel: string

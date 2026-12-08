@@ -6,7 +6,8 @@ import {
   ProjectColumn,
   ProjectColumnCustomSort
 } from 'pp365-shared-library/lib/models'
-import { IListProps, ResizeColumn } from '../List'
+import { ResizeColumn } from 'pp365-shared-library'
+import { IListProps } from '../List'
 import { IBaseComponentProps } from '../types'
 import { IColumnFormPanel } from './ColumnFormPanel/types'
 import { IViewFormPanel } from './ViewFormPanel/types'

@@ -159,6 +159,12 @@ define([], function () {
     DataGridSelectAllLabel: 'Velg alle',
     DataGridSelectRowLabel: 'Velg rad',
     DataGridSelectNamedRowLabel: 'Velg {0}',
+    ListSelectAllLabel: 'Velg alle rader',
+    ListSelectRowLabel: 'Velg rad',
+    ListSelectNamedRowLabel: 'Velg {0}',
+    ListSelectGroupLabel: 'Velg alle i {0}',
+    ListCollapseAllGroupsLabel: 'Skjul alle grupper',
+    ListExpandAllGroupsLabel: 'Vis alle grupper',
     ProjectPropertiesNotFoundErrorText: 'Fant ikke prosjektegenskapene i listen "{0}".'
   }
 })

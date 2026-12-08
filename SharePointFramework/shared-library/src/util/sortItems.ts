@@ -1,4 +1,5 @@
-import { sortAlphabetically, sortNumerically } from 'pp365-shared-library/lib/util'
+import { sortAlphabetically } from './sortAlphabetically'
+import { sortNumerically } from './sortNumerically'
 
 /**
  * The column rows are sorted by: its field and the type of data in it.

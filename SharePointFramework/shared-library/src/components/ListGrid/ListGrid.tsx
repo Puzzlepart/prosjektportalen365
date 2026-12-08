@@ -13,9 +13,11 @@ import {
   mergeClasses
 } from '@fluentui/react-components'
 import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
-import strings from 'PortfolioWebPartsStrings'
-import { format, getFluentIconWithFallback, IListColumn } from 'pp365-shared-library'
+import strings from 'SharedLibraryStrings'
 import React, { FC, MouseEvent } from 'react'
+import { getFluentIconWithFallback } from '../../icons'
+import { IListColumn } from '../../types'
+import { format } from '../../util/format'
 import styles from './ListGrid.module.scss'
 import { IListGridProps } from './types'
 import { useListGrid } from './useListGrid'

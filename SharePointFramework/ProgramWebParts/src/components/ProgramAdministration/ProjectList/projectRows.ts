@@ -1,6 +1,5 @@
 import { IProgramHub } from 'data/types'
-import { sortItems } from 'pp365-portfoliowebparts/lib/components/List/sortItems'
-import { IListGroup } from 'pp365-portfoliowebparts/lib/components/List/types'
+import { IListGroup, sortItems } from 'pp365-shared-library'
 
 /**
  * Groups with fewer projects than this start expanded.

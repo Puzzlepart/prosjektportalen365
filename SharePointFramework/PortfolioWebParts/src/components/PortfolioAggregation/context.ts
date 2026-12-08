@@ -1,6 +1,6 @@
 import { UnknownAction } from '@reduxjs/toolkit'
 import { createContext, Dispatch, useContext } from 'react'
-import { IListGroup } from '../List'
+import { IListGroup } from 'pp365-shared-library'
 import { IPortfolioAggregationProps, IPortfolioAggregationState } from './types'
 
 /**

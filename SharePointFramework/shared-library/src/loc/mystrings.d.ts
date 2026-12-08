@@ -153,6 +153,12 @@ declare interface ISharedLibraryStrings {
   DataGridSelectAllLabel: string
   DataGridSelectRowLabel: string
   DataGridSelectNamedRowLabel: string
+  ListSelectAllLabel: string
+  ListSelectRowLabel: string
+  ListSelectNamedRowLabel: string
+  ListSelectGroupLabel: string
+  ListCollapseAllGroupsLabel: string
+  ListExpandAllGroupsLabel: string
   ProjectPropertiesNotFoundErrorText: string
 }
 

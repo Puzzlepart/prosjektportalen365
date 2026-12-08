@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { IListGroup } from '../types'
+import { IListGroup } from './types'
 
 type Item = Record<string, any>
 
