@@ -144,6 +144,25 @@ describe('ProjectInformation', () => {
     expect(screen.queryByRole('button', { name: strings.RunProjectSetupLabel })).toBeNull()
   })
 
+  it('marks a shielded project beside its title, and not a project whose check failed', async () => {
+    // The tag's text is the library's («Skjermet» in nb-no); its strings have no typings here.
+    const service = jest.requireMock('../../data').default.portalDataService
+    try {
+      service.shieldedProjectState = 'shielded'
+      const view = renderInformation(() => initData())
+      expect(await screen.findByText('Skjermet')).toBeInTheDocument()
+      view.unmount()
+      service.shieldedProjectState = 'unresolved'
+      renderInformation(() => initData())
+      expect(
+        await screen.findByText('Prosjektinformasjon', { selector: 'span' })
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Skjermet')).toBeNull()
+    } finally {
+      delete service.shieldedProjectState
+    }
+  })
+
   it('leaves its title to a host that shows it, and still names its actions after it', async () => {
     renderInformation(() => initData(), { hideTitle: true })
     expect(await screen.findByText(strings.NoPropertiesTitle)).toBeInTheDocument()
