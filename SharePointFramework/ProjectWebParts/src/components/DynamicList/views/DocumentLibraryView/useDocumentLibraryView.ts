@@ -2,10 +2,10 @@ import * as strings from 'ProjectWebPartsStrings'
 import { useCallback, useContext, useMemo } from 'react'
 import { DynamicListContext } from '../../context'
 import { useFileUpload } from '../../hooks'
+import { IListColumn } from 'pp365-shared-library'
 import { DocumentLibraryViewMode, IFileItem } from '../../types'
-import { useColumns } from '../../useColumns'
 import { useFilteredData } from '../../useFilteredData'
-import { IListViewColumn } from '../ListView'
+import { useListColumns } from '../../useListColumns'
 import { getItemsInView } from './getItemsInView'
 
 /**
@@ -15,7 +15,7 @@ import { getItemsInView } from './getItemsInView'
  */
 export function useDocumentLibraryView() {
   const context = useContext(DynamicListContext)
-  const baseColumns = useColumns()
+  const baseColumns = useListColumns()
   const filteredItems = useFilteredData()
   const uploadFiles = useFileUpload()
 
@@ -101,12 +101,11 @@ export function useDocumentLibraryView() {
     context.setState
   ])
 
-  const columns: IListViewColumn[] = useMemo(() => {
-    return baseColumns.filter((col) => {
-      const columnId = col.columnId
-      return columnId !== 'Title'
-    })
-  }, [baseColumns])
+  // A library's rows are named by their file names: its title column is left out.
+  const columns: IListColumn[] = useMemo(
+    () => baseColumns.filter((column) => column.key !== 'Title'),
+    [baseColumns]
+  )
 
   /**
    * Opens a folder from the list. Only folders: a file opens through its name's link

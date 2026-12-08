@@ -100,7 +100,9 @@ export interface IListGridProps {
 
   /**
    * Called on a right click on a column header, as `onColumnHeaderClick`; the hub opens the column
-   * menu with both. Without it a right click is the browser's.
+   * menu with both, and the dynamic list its sort menu (`ListGridColumnMenu`) with this alone.
+   * Without it a right click is the browser's. With it the header is where the focus returns when
+   * the menu closes.
    */
   onColumnHeaderContextMenu?: (
     column: IListColumn,

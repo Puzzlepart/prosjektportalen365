@@ -2,9 +2,9 @@ import { FluentProvider, IdPrefixProvider, useId } from '@fluentui/react-compone
 import * as React from 'react'
 import { FC, useContext } from 'react'
 import { DynamicListContext } from '../../context'
-import { useColumns } from '../../useColumns'
+import { useListColumns } from '../../useListColumns'
 import styles from './SingleItemView.module.scss'
-import { customLightTheme, UserMessage } from 'pp365-shared-library'
+import { customLightTheme, renderItemColumn, UserMessage } from 'pp365-shared-library'
 import * as strings from 'ProjectWebPartsStrings'
 import { NAVIGATION_FOCUS_ATTRIBUTE } from '../../useNavigationFocus'
 
@@ -19,7 +19,7 @@ import { NAVIGATION_FOCUS_ATTRIBUTE } from '../../useNavigationFocus'
 export const SingleItemView: FC = () => {
   const context = useContext(DynamicListContext)
   const fluentProviderId = useId('fp-single-view')
-  const columns = useColumns()
+  const columns = useListColumns()
 
   const item = context.state.selectedItem || context.state.data?.listItems?.[0]
   const showTitle = context.props.showItemTitle === undefined || context.props.showItemTitle
@@ -49,20 +49,12 @@ export const SingleItemView: FC = () => {
             </div>
           )}
           <dl className={styles.fields} {...(showTitle ? {} : focusTarget)}>
-            {columns.map((column) => {
-              const cellContent = column.renderCell
-                ? column.renderCell(item)
-                : (item as any)[column.columnId]
-
-              return (
-                <div key={column.columnId} className={styles.field}>
-                  <dt className={styles.name}>
-                    {column.renderHeaderCell ? column.renderHeaderCell() : column.columnId}
-                  </dt>
-                  <dd className={styles.value}>{cellContent}</dd>
-                </div>
-              )
-            })}
+            {columns.map((column) => (
+              <div key={column.key} className={styles.field}>
+                <dt className={styles.name}>{column.name}</dt>
+                <dd className={styles.value}>{renderItemColumn(item, column)}</dd>
+              </div>
+            ))}
           </dl>
         </div>
       </FluentProvider>

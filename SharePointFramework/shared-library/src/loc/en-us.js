@@ -166,6 +166,9 @@ define([], function () {
     ListSelectGroupLabel: 'Select all in {0}',
     ListCollapseAllGroupsLabel: 'Collapse all groups',
     ListExpandAllGroupsLabel: 'Expand all groups',
+    ListSortAscendingLabel: 'Sort ascending',
+    ListSortDescendingLabel: 'Sort descending',
+    ListResizeColumnLabel: 'Resize column',
     ExcelExportErrorTitle: 'The export to Excel failed',
     ExcelExportErrorMessage:
       'No file was made. Try again, and contact your administrator if it still fails.',

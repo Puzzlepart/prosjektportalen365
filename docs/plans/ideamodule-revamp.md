@@ -940,3 +940,43 @@ Efforts are rough estimates.
   view renders its cells through `ListView`'s `useColumns`, which slice 12 replaces with the
   shared cell registry, and the item hook sits inside `useToolbarItems` with the document
   actions that slice 12 separates; moving them first would move code slice 12 deletes.
+
+### Slice 12, first part: the dynamic list on `ListGrid` (2026-12-08)
+
+- Done: the dynamic list's own table (`views/ListView`, 350 lines, and `useColumns`, 85) is
+  deleted. Its list and library views render the shared `ListGrid` through `DynamicListGrid`
+  (`views/DynamicListGrid`), and the item view shows the same columns (`useListColumns`) through
+  `renderItemColumn`. The shared library gained what the move needed: `useListGridSort` (a list
+  that sorts its own rows: by a column as its data reads, the column marked for its header's
+  arrow, a header's click ascending first and then the other way), `ListGridColumnMenu` (sort
+  ascending, sort descending, and change the width with the arrow keys, opened from state on a
+  header's right click), three strings, and in `ListGrid` a header with a right-click menu is
+  where the focus returns when the menu closes. Six strings left ProjectWebParts' bundle.
+- Kept from the old table: the selection as indexes into the list's rows, which the toolbar's
+  actions read; the first column's link (a file opens itself, an item or a folder opens in the
+  list) with its mark for `useNavigationFocus`; each row's check named by its title, or its file
+  name in a library; the sort by the first column at the start, a library's folders first; the
+  widths from the column configuration, else at least 120 and starting at 160 pixels; the count
+  a search leaves, told to screen readers; the messages without rows or columns; the header's
+  menu on a right click, Shift+F10 or the menu key.
+- Changed, to match the hub's lists: the table is a `grid` (one tab stop, the arrow keys between
+  its cells) named by the list's title, where it was «Listetabell»; the column headers stay pinned
+  while the rows scroll; Shift-click selects a range; numbers and dates sort by value, where the
+  old table sorted every column as text.
+- Found: text sorts with `sortItems`, as the hub's lists do, comparing lower-cased text by code
+  units, so «Å» comes before «Æ» and «Ø» (the Norwegian order is Æ, Ø, Å). The old table compared
+  with the browser's locale and got it right. Worth a fix in `sortAlphabetically`, for the hub's
+  lists too.
+- Verified: `rush build -t pp365-programwebparts` green; the dynamic list's whole-web-part test
+  holds with the same assertions (columns, the resize handle's name, the header menu from the
+  keyboard, the empty list, the item view, focus to an item and back, the checks' names, folders)
+  and now also sorts from a header's click; `DynamicListGrid.test.tsx` (5) covers the selection as
+  indexes under a search, folders first, the file link, the name and the messages; coverage above
+  every floor (shared-library 82.3, 85.6, 72.0, 82.3; ProjectWebParts 72.0, 75.0, 71.0, 72.0).
+- Not verified: in the browser. `list-layout` (typography, toolbar on one line), the axe baseline
+  of the dynamic list page and writing, upload and custom actions by hand need the branch on the
+  test channel or a local bundle; planned for the end of slice 12.
+- Left in slice 12: the list shell (the hub's `List` and `ListHeader`) to the shared library and
+  the dynamic list's header on it (the two place the search box differently today: the hub
+  beside the toolbar, the dynamic list as a toolbar item); the item view and the item hook to
+  the shared library; the browser round.

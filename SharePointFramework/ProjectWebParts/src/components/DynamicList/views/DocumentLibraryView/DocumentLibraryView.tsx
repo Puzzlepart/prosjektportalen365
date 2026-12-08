@@ -5,7 +5,7 @@ import {
   BreadcrumbButton
 } from '@fluentui/react-components'
 import React, { FC } from 'react'
-import { ListView } from '../ListView'
+import { DynamicListGrid } from '../DynamicListGrid'
 import { FileUploadZone } from '../../components/FileUpload'
 import styles from './DocumentLibraryView.module.scss'
 import * as strings from 'ProjectWebPartsStrings'
@@ -47,8 +47,8 @@ export const DocumentLibraryView: FC = () => {
           </Breadcrumb>
         </div>
       )}
-      <ListView
-        columns={columns as any}
+      <DynamicListGrid
+        columns={columns}
         items={items}
         total={total}
         isDocumentLibrary

@@ -1,0 +1,14 @@
+// The rows scroll inside the view, under the web part's title and toolbar; the table's own
+// container (`ListGrid`) pads them and pins its column headers at the top of this box.
+.scrollContainer {
+  overflow: auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.message {
+  padding: 0 32px;
+}

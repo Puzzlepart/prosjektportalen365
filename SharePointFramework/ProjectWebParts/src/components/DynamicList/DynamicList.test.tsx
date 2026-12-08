@@ -48,9 +48,10 @@ jest.mock('./useToolbarItems', () => ({
 }))
 jest.mock('../../data', () => ({ __esModule: true, default: { portalDataService: {}, sp: {} } }))
 // An open Fluent menu is positioned against its trigger, which costs tens of seconds under jsdom
-// (see the testing guide): the column headers' menus are a stand-in that keeps Fluent's contract.
-// With `openOnContext` the trigger's child opens the menu on `contextmenu`, which a right click,
-// Shift+F10 and the menu key all fire, and an item runs its `onClick` and closes the menu.
+// (see the testing guide): the menus are a stand-in that keeps Fluent's contract. A menu opened
+// from state (`open`, the column headers' menu) shows its items while open; with `openOnContext`
+// the trigger's child opens the menu on `contextmenu`, which a right click, Shift+F10 and the menu
+// key all fire. An item runs its `onClick` and closes the menu, telling `onOpenChange`.
 jest.mock('@fluentui/react-components', () => {
   const actual = jest.requireActual('@fluentui/react-components')
   const React = jest.requireActual('react')
@@ -59,12 +60,17 @@ jest.mock('@fluentui/react-components', () => {
     setOpen: (_open: boolean) => undefined,
     openOnContext: false
   })
-  /** Shares the menu's open state without Fluent's positioning work. */
-  const Menu = ({ openOnContext, children }: any) => {
-    const [open, setOpen] = React.useState(false)
+  /** Shares the menu's open state, its own or the caller's, without Fluent's positioning work. */
+  const Menu = ({ open: controlledOpen, onOpenChange, openOnContext, children }: any) => {
+    const [ownOpen, setOwnOpen] = React.useState(false)
+    const controlled = controlledOpen !== undefined
+    const setOpen = (open: boolean) => {
+      if (!controlled) setOwnOpen(open)
+      onOpenChange?.({}, { open })
+    }
     return React.createElement(
       MenuContext.Provider,
-      { value: { open, setOpen, openOnContext } },
+      { value: { open: controlled ? controlledOpen : ownOpen, setOpen, openOnContext } },
       children
     )
   }
@@ -117,6 +123,12 @@ import * as React from 'react'
 import { DynamicList } from './DynamicList'
 import { DynamicListMode } from './types'
 import { announced } from 'pp365-jest-config/lib/announce'
+
+/**
+ * The texts of the shared library, which names the table's checks and its column menu. Its string
+ * module has no typings in this solution.
+ */
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
 
 /**
  * The dynamic list web part as a whole: the message without a list, the title from the list,
@@ -203,20 +215,28 @@ describe('DynamicList', () => {
     renderList({ data: { listItems, listColumns, listTitle: 'Leveranser' } })
     await screen.findByText('Design av bane')
     // By its text, not by role: a role query reads the whole document's tree, slow in a large one.
+    // The right click goes to the header's button, inside the column header.
     const status = () => screen.getByText('Status').closest('[role="columnheader"]')
-    fireEvent.contextMenu(status())
+    fireEvent.contextMenu(screen.getByText('Status'))
     const menu = document.querySelector<HTMLElement>('[role="menu"]')
     expect(
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent)
     ).toEqual([
-      strings.DynamicList.SortAscending,
-      strings.DynamicList.SortDescending,
-      strings.DynamicList.ResizeColumn
+      libraryStrings.ListSortAscendingLabel,
+      libraryStrings.ListSortDescendingLabel,
+      libraryStrings.ListResizeColumnLabel
     ])
-    fireEvent.click(within(menu).getByText(strings.DynamicList.SortAscending))
-    await waitFor(() => expect(status()).toHaveAttribute('aria-sort', 'ascending'))
+    fireEvent.click(within(menu).getByText(libraryStrings.ListSortDescendingLabel))
+    await waitFor(() => expect(status()).toHaveAttribute('aria-sort', 'descending'))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    // A click on the header sorts it, ascending first and then the other way.
+    fireEvent.click(screen.getByText('Tittel'))
+    const title = screen.getByText('Tittel').closest('[role="columnheader"]')
+    await waitFor(() => expect(title).toHaveAttribute('aria-sort', 'ascending'))
+    fireEvent.click(screen.getByText('Tittel'))
+    await waitFor(() => expect(title).toHaveAttribute('aria-sort', 'descending'))
   })
 
   it('tells when the list has no rows', async () => {
@@ -257,7 +277,7 @@ describe('DynamicList', () => {
     const { unmount } = renderList({ data: { listItems, listColumns, listTitle: 'Leveranser' } })
     expect(
       await screen.findByRole('checkbox', {
-        name: format(strings.DynamicList.SelectNamedRow, 'Design av bane')
+        name: format(libraryStrings.ListSelectNamedRowLabel, 'Design av bane')
       })
     ).toBeInTheDocument()
     unmount()
@@ -267,7 +287,7 @@ describe('DynamicList', () => {
     })
     expect(
       await screen.findByRole('checkbox', {
-        name: format(strings.DynamicList.SelectNamedRow, 'Kontrakter')
+        name: format(libraryStrings.ListSelectNamedRowLabel, 'Kontrakter')
       })
     ).toBeInTheDocument()
   })

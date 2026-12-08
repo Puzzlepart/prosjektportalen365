@@ -380,9 +380,6 @@ declare interface IProjectWebPartsStrings {
   ArchiveStatusTotalCount: string
   DynamicList: {
     DefaultTitle: string
-    SelectAll: string
-    SelectRow: string
-    SelectNamedRow: string
     NoListSelected: string
     NoListSelectedMessage: string
     RefetchingData: string
@@ -458,9 +455,6 @@ declare interface IProjectWebPartsStrings {
     Close: string
     NoItemsFound: string
     ListTable: string
-    SortAscending: string
-    SortDescending: string
-    ResizeColumn: string
     FolderNavigation: string
     HiddenFromView: string
     RefreshDone: string

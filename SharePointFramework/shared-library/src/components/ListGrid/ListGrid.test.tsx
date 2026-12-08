@@ -159,6 +159,13 @@ describe('ListGrid', () => {
     )
   })
 
+  it('marks a header that sorts and has a right-click menu for the focus to come back to, without saying a click opens a menu (WCAG 2.4.3)', () => {
+    render(grid({ onColumnHeaderClick: jest.fn(), onColumnHeaderContextMenu: jest.fn() }))
+    const header = screen.getByText('Tittel').closest('[role="button"], button')
+    expect(header).not.toHaveAttribute('aria-haspopup')
+    expect(header.getAttribute('data-tabster')).toContain('"restorer"')
+  })
+
   it("hands the column menu the keyboard's way to resize the column, its handle named in the page's language (WCAG 2.1.1)", () => {
     // Only a drag on the header's edge changed a column's width, and Fluent names the handle
     // «Resize column» and its value «… pixels», in English.

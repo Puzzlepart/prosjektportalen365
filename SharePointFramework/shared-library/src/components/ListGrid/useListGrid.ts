@@ -193,11 +193,15 @@ export function useListGrid(props: IListGridProps): IListGridState {
   const arrowNavigation = useArrowNavigationGroup({ axis: 'grid' })
 
   // A header that opens the column menu says so, and is where the focus returns when the menu
-  // or a panel it opened closes: the menu opens from state, with no trigger of Fluent's.
+  // or a panel it opened closes: the menu opens from state, with no trigger of Fluent's. A header
+  // whose click sorts and whose right click opens a menu (the dynamic list's) is that place too,
+  // without saying that a click opens a menu.
   const restoreFocusTarget = useRestoreFocusTarget()
   const headerMenuProps = props.headerOpensMenu
     ? { 'aria-haspopup': 'menu' as const, ...restoreFocusTarget }
-    : {}
+    : props.onColumnHeaderContextMenu
+      ? { ...restoreFocusTarget }
+      : {}
 
   // The handle at a header's edge, named in the page's language: Fluent names it «Resize column»
   // and its value «… pixels», in English. A screen reader reads them once «Endre kolonnebredde»

@@ -1,17 +1,25 @@
-import { createTableColumn, TableColumnDefinition } from '@fluentui/react-components'
+import { IListColumn, useColumnRenderComponentRegistry } from 'pp365-shared-library'
 import { useContext, useMemo } from 'react'
 import { DynamicListContext } from './context'
-import { renderItemColumn, useColumnRenderComponentRegistry } from 'pp365-shared-library'
 
-/** Table column definition enriched with hub-configured width limits. */
-export interface IListColumn extends TableColumnDefinition<any> {
-  minWidth?: number
-  maxWidth?: number
-  defaultWidth?: number
-}
+/**
+ * A column's least width when the hub's column configuration gives it none.
+ */
+const DEFAULT_MIN_WIDTH = 120
 
-/** Builds sortable typed columns using hub sizing, hidden-field settings and configured column order. */
-export function useColumns(): IListColumn[] {
+/**
+ * A column's starting width when the hub's column configuration gives it none.
+ */
+const DEFAULT_WIDTH = 160
+
+/**
+ * The columns the list and the item view show: the view's columns, less those the web part hides
+ * and those the source view leaves out, in the web part's column order (the others after them).
+ * A column is at least as wide as the hub's column configuration says, or 120 pixels, and starts
+ * at the configuration's width, or 160 (`ListGrid` starts a column at its `maxWidth`). Registers
+ * the shared library's cell renderers, which `renderItemColumn` draws the cells with.
+ */
+export function useListColumns(): IListColumn[] {
   const context = useContext(DynamicListContext)
   useColumnRenderComponentRegistry()
 
@@ -38,10 +46,8 @@ export function useColumns(): IListColumn[] {
       })
 
       columns = [...columns].sort((a, b) => {
-        const aFieldName = a.fieldName || a.key
-        const bFieldName = b.fieldName || b.key
-        const aOrder = orderMap.get(aFieldName)
-        const bOrder = orderMap.get(bFieldName)
+        const aOrder = orderMap.get(a.fieldName || a.key)
+        const bOrder = orderMap.get(b.fieldName || b.key)
 
         if (aOrder !== undefined && bOrder !== undefined) {
           return aOrder - bOrder
@@ -56,26 +62,11 @@ export function useColumns(): IListColumn[] {
       })
     }
 
-    return columns.map((column) => {
-      const fieldName = column.fieldName || column.key
-
-      return {
-        ...createTableColumn<Record<string, any>>({
-          columnId: column.key,
-          compare: (a, b) => {
-            const aVal = a[fieldName] || ''
-            const bVal = b[fieldName] || ''
-            return aVal.toString().localeCompare(bVal.toString())
-          },
-          renderHeaderCell: () => column.name,
-          renderCell: (item) => renderItemColumn(item, column)
-        }),
-        minWidth: column.minWidth,
-        maxWidth: column.maxWidth,
-        defaultWidth: column.minWidth,
-        data: column.data
-      }
-    })
+    return columns.map((column) => ({
+      ...column,
+      minWidth: column.minWidth || DEFAULT_MIN_WIDTH,
+      maxWidth: column.maxWidth || DEFAULT_WIDTH
+    }))
   }, [
     context.state.data?.listColumns,
     context.state.data?.autoHiddenViewColumns,

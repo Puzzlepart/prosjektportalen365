@@ -485,7 +485,7 @@ checked by hand and with which reader and browser: axe finds only part of what W
   `columnSizing.getTableHeaderCellProps` returns) is named «Resize column» and its value
   «… pixels», in English, and read once the keyboard mode puts the focus on it: pass the header
   cell's props through `nameColumnResizeHandle(props, name, width)` (shared-library), which
-  names the `aside` from `SharedLibraryStrings` (`ListGrid`, the dynamic list's `ListView`).
+  names the `aside` from `SharedLibraryStrings` (`ListGrid`, which the hub and the dynamic list render).
   `enableKeyboardMode(id)` returns a handler that calls `preventDefault` and
   `nativeEvent.stopPropagation` on its event: start it from a menu item with the item's own event
   (the hub's column menus; `renderMenuItem` passed `null` until 2026-11-12).

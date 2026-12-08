@@ -165,6 +165,9 @@ define([], function () {
     ListSelectGroupLabel: 'Velg alle i {0}',
     ListCollapseAllGroupsLabel: 'Skjul alle grupper',
     ListExpandAllGroupsLabel: 'Vis alle grupper',
+    ListSortAscendingLabel: 'Sorter stigende',
+    ListSortDescendingLabel: 'Sorter synkende',
+    ListResizeColumnLabel: 'Endre kolonnebredde',
     ExcelExportErrorTitle: 'Eksporten til Excel mislyktes',
     ExcelExportErrorMessage:
       'Filen ble ikke laget. Prøv igjen, og kontakt administrator hvis det ikke lykkes.',
