@@ -2,7 +2,7 @@
 
 Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D21 are decided
 (D6 became O5); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's
-owner or the user, and T1 to T4 to be found out while building, T1 first. The requirements were read against
+owner or the user, and T1 to T5 to be found out while building, T1 and T5 first. The requirements were read against
 the sources once more the same day (see «Checked against the sources»). Nothing is built.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
@@ -416,6 +416,14 @@ The delivery:
   their own term sets rely on it today; it has not been checked here.
 - **T3** What the catalog's installer does when a package's term set already exists with the same
   ids (after an upgrade or a new installation).
+- **T5** Whether a term set from a template package gives the phase selector its properties at
+  all. The provisioning engine the catalog uses writes a term's custom properties as shared ones
+  (`SetCustomProperty` in sp-js-provisioning's `handlers/taxonomy.ts`); `ProjectPhaseModel` reads
+  the local ones, per term set. Read from the code on 2026-12-08, not yet from a tenant. If it
+  holds, a package cannot mark a decision point (P18), and the packages' own phase texts and
+  `ShowOnFrontpage` are not read today either: then either the engine writes local properties, or
+  the model reads shared ones where a local one is missing. To be read from the test tenant (a
+  term of a package's term set, with `properties` and `localProperties`) before slice 7.
 - **T4** What reading the phase term sets costs the portfolio pages (P22): how many term sets an
   installation with many templates has, and whether one cached read per page view is enough.
 
@@ -770,4 +778,23 @@ a phase's box and its point. Outside the plan's slices, and for every installati
 - Checked under a real contrast theme (`forcedColors`), dark and light: the phases are boxes with
   an edge and no arrow layer, the current one in the selection colours, which is what the smoke
   test reads; the decision points keep their shape and their focus ring.
+
+### Preparing slice 5 (2026-12-08)
+
+Nothing written to the tenant yet; what follows is what the user is asked to approve.
+
+- The term sets are made with PnP PowerShell from a small template with local custom properties
+  (`Invoke-PnPSiteTemplate -Handlers TermGroups`, signed in interactively by the user), the way
+  `Taxonomy.pnp` is applied. Not with sp-js-provisioning's local runner: it writes shared
+  properties (T5), and the phase selector would not see the mark. The template is in the ignored
+  working folder (`docs/beslutningspunkter-fasevelger/test/bp-test-1823-termsets.xml`): «BP-test
+  1823 (tre ledd)» (Fase 0, BP 1, Fase 1, with a 57 character sub text) and «BP-test 1823 (ti
+  ledd)» (Konsept to BP6), new terms with ids of their own, texts of our own.
+- A project gets a term set through a template option: two rows in the test hub's `Maloppsett`,
+  each Standardmal with one of the term sets, and a new site set up from each. This is the path
+  a customer takes, and it reads AC1 as written («in a new project»).
+- The local bundle of ProjectWebParts is served from this worktree and read in the user's Chrome
+  (the built-in browser cannot load a local bundle on a SharePoint page).
+- The session of the e2e user (`e2e/.auth/user.json` in the main checkout) is from 2026-11-18 and
+  has expired; nothing here uses it.
 
