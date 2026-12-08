@@ -1158,3 +1158,27 @@ Efforts are rough estimates.
 - Not verified yet: the browser (new, edit and delete on `DynListTest` with the dialog).
 - Left in slice 12: the item view (`SingleItemView`) and the small hooks (announcements, focus,
   notifications, permissions) to the library.
+
+### Slice 12, browser round 4: new, edit and delete with the library's dialog (2026-12-08)
+
+- On `DynListTest` (`PR1808TestA`), with the local bundle of `2a4a7d16c`:
+  - New: «Krok-test» (Antall 5), saved from the form, shows in its sorted place without a
+    reload, and SharePoint has it.
+  - Edit: the form opens with the row's values; «Krok-test endret», 6 is stored and shown, and the
+    selection is cleared.
+  - Delete asks in the library's dialog: modal, named «Bekreft sletting», described by «Er du
+    sikker på at du vil slette 1 element?» («… 2 elementer?» for two rows), the focus on the
+    dialog, then «Slett» and «Avbryt». «Avbryt» and Escape delete nothing and keep the selection.
+    «Slett» deletes in SharePoint, removes the rows, clears the selection and tells «Elementet er
+    slettet» or «2 elementer er slettet» in a toast, which the toaster's own live region speaks.
+    `window.confirm` was not called once.
+  - By keyboard (Enter on «Slett», then Escape, or Tab and Enter on the dialog's «Slett») the
+    focus goes back to the toolbar's «Slett», which keeps it when the deletion has disabled it.
+- Found: closed with the mouse, the dialog leaves the focus on the page (`body`). Fluent's focus
+  restorer (tabster) gives the focus back only after keyboard use, or once the dialog has left
+  the page, and the focus leaves it while it fades out; the browser's own dialog gave it back to
+  «Slett». A screen reader that clicks rather than sending keys may then start again at the top
+  of the page. The library's dialog could give the focus back to the control that opened it, for
+  every confirmation; not done in this part.
+- The test data is as before: the three items made in this round (ids 8 to 10) are deleted, and
+  the list has its six rows.
