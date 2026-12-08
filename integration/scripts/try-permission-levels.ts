@@ -7,7 +7,9 @@ import { authMode } from '../src/env.ts'
  * V1 in `docs/plans/ideamodule-revamp.md`: which permission levels let a user edit every row of a
  * list set to «edit own only», change the list, or delete. Runs as the e2e user, with the session
  * from `e2e/.auth/user.json` (`INTEGRATION_COOKIES_FILE` names another), never app-only: the CI app
- * is not permission-trimmed, so it would be allowed everything.
+ * is not permission-trimmed, so it would be allowed everything. On the test tenant the e2e user
+ * is the admin, an admin of every site, which makes the trial worthless: there it runs in the
+ * browser, as a test user without admin rights (`permission-levels-browser.js`).
  *
  *   npm run try-permission-levels -- whoami <site url>
  *   npm run try-permission-levels -- check <site url>

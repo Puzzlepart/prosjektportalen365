@@ -300,7 +300,7 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D18. Processors get a permission level of their own** (was O4), if the test tenant confirms
   that only Design and Full Control let a user edit every row under «edit own only» (V1). The
   template creates the level: contribute plus the right to edit everyone's ideas, and no right to
-  change the list.
+  change the list. V1 confirmed it on 2026-12-08 (slice log, «V1 run»).
 - **D19. The reporter edits their own idea until it has a recommendation, and cannot delete it**
   (was O5). The block after the recommendation is in the module, not in the list.
 - **D20. «Under vurdering» still waits** (was O6): the queues «Til anbefaling» and «Til
@@ -381,8 +381,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   user's row; that a level of our own with contribute and «override list behaviours» can, and
   cannot change the list (D18); and that a level without delete lets a member or visitor add and
   edit their own row and not delete it (P17). The first is from memory of how SharePoint works
-  and is not verified. Prepared on 2026-12-08, with the levels' masks read from the test site
-  and two scripts in `integration/scripts`; how it runs is in the slice log («V1 prepared»).
+  and is not verified. Prepared and run on 2026-12-08: all three as expected (slice log, «V1
+  prepared» and «V1 run»).
 
 ## Design
 
@@ -1279,7 +1279,8 @@ Efforts are rough estimates.
   away bits 3 and 7, delete items and delete versions (Low 1011028583).
 - How V1 is tried, as two users, so that the one tried is neither owner nor admin:
   - The owner (the user's own session in the browser) makes the trial on `PR1808TestA` with
-    `integration/scripts/permission-levels-owner.js`: two levels on the site, «V1 Idébehandler
+    `integration/scripts/permission-levels-owner.js` (now `permission-levels-browser.js`): two
+    levels on the site, «V1 Idébehandler
     (prøve)» and «V1 Idéinnmelder (prøve)», and five lists, «V1 Bidra», «V1 Rediger», «V1
     Utforme», «V1 Idébehandler» and «V1 Idéinnmelder», each set to read all and edit own only,
     with inheritance broken and nothing copied, a row «Eierens rad», and the e2e user given the
@@ -1303,3 +1304,35 @@ Efforts are rough estimates.
 - Tried without the tenant: the e2e script refuses to run without arguments, without a session
   and with the expired one, before any request; the owner's script loads, finds the site from
   the page's address and refuses a login name that is not one, before any request.
+
+### V1 run (2026-12-08)
+
+- Run at the user's word, in the browser. The e2e user of `e2e/.env` is the tenant's admin, an
+  admin of every site, so the trial ran as the test user christine, a user of the tenant without
+  admin rights, signed in in the user's Chrome with the password the browser keeps (the user's
+  way: sign out, pick the account, «Logg på»). The owner's steps ran as the admin, signed in the
+  same way; the test user's steps ran from a page of the site the user cannot open (403), on the
+  same host. The browser script holds both sides now (`permission-levels-browser.js`, renamed
+  from `permission-levels-owner.js`).
+- Set up and verified on `PR1808TestA`: five lists, each read all and edit own only, with
+  permissions of their own and one row of the owner's; on each the test user has only the level
+  the list is named after, and the admin has Full Control as the one who broke the inheritance.
+- Result, as the test user (not a site admin), all 30 steps as V1 expected:
+  - «Bidra»: reads the owner's row and cannot edit it; adds and edits its own; cannot change the
+    list; deletes its own row.
+  - «Rediger»: cannot edit the owner's row under «edit own only», so the claim from memory holds;
+    it can change the list, though, and could therefore switch «edit own only» off.
+  - «Utforme»: edits every row and changes the list.
+  - «V1 Idébehandler» (contribute and «override list behaviours»): edits the owner's row, and
+    cannot change the list.
+  - «V1 Idéinnmelder» (contribute without delete): adds and edits its own row, cannot edit the
+    owner's, cannot change the list, and cannot delete its own.
+- What it settles: D18 stands as decided. Of the built-in levels only «Utforme» and «Full
+  kontroll» edit every row, and the processors' level of our own does so without the right to
+  change the list. P17's level does what P17 proposes. And the idea list must not give members
+  «Rediger», the level a site's members have by default: with «Manage lists» a member could switch
+  «edit own only» off, and edit everyone's ideas.
+- Cleanup: the five lists are in the site's recycle bin and the two levels are deleted. The test
+  user stays in the site's users, without permissions.
+- Left before slice 3: nothing from V1. The user's word on the proposals slice 3 builds on, among
+  them P1 (the content type «Idé») and P17 (the reporters' level), is still to come.
