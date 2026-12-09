@@ -1,15 +1,15 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D23 are decided
-(D6 became O5; D22, new terms and not reused ones, and D23, the package's own checklist, are of
-2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them. Open:
-O1 to O9 for the delivery's owner or the user; O10 (after D22) and O12 (the selector's last row)
-for the user; and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the code). The requirements
-were read against the sources once more the same day (see «Checked against the sources»). Slices
-1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step (see the Slice
-log); the upgrade step is tried on the test tenant, and a project on the new term set is taken
-through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left of
-slice 6: the step inside a whole upgrade, and a new installation.
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D23 are decided (D6
+became O5; D22, new terms and not reused ones, and D23, the package's own checklist, are of
+2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them. Open: O1
+to O9 for the delivery's owner or the user; O10 (after D22) and O12 (the selector's last row) for
+the user; and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the
+code). The requirements were read against the sources once more the same day (see «Checked against
+the sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step
+(see the Slice log); the upgrade step is tried on the test tenant, and a project on the new term set
+is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left
+of slice 6: the step inside a whole upgrade, and a new installation.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
