@@ -129,12 +129,13 @@ $chevron-width: 0.25em;
     }
   }
 
-  // In a row with decision points a phase keeps a smallest width. On the project's front page the
-  // row is about 820px wide, and ten steps sharing it evenly left a phase about 105px: too narrow
-  // for its sub text, which ran out of the arrow. The row wraps instead, three phases to a row at
-  // that width, each with room for a sub text of three lines.
+  // In a row with decision points a phase keeps a smallest width, which holds a sub text in four
+  // lines: ten steps sharing a narrow row evenly left a phase too narrow for its sub text, which
+  // ran out of the arrow. With it, five phases and their decision points stand on one row from
+  // about 980px, the list's width on the project's front page in a window of 1920px zoomed to
+  // 110 %. A narrower row shows names only (below), and wraps where the names do not fit either.
   &.amongDecisionPoints {
-    min-width: 8rem;
+    min-width: 6rem;
   }
 
   // «Bruk startpil»: the first phase starts straight, with rounded corners, in place of the
@@ -221,8 +222,8 @@ $decision-point-current-color-hover: var(--phase-current-hover-color, #125c57);
 $phase-height: $arrow-height + 2 * $chevron-width;
 $decision-point-height: $phase-height * 0.5;
 $decision-point-tip: $chevron-width * 0.5;
-// Room for a name of about five characters between the notch and the point.
-$decision-point-width: 1.125em;
+// Room for a name of up to five characters between the notch and the point.
+$decision-point-width: 0.875em;
 // The step the project stands in is a fifth larger in both directions, which keeps the angle.
 $decision-point-current-scale: 1.2;
 
@@ -355,27 +356,77 @@ $decision-point-current-scale: 1.2;
 // the next one together. `$list-gap` is the gap of `.phaseList` in ProjectPhases.module.scss. The
 // phase's margin is in rem, since a phase's em is larger when the project stands in it.
 $list-gap: 8px;
-$decision-point-reach: math.div($decision-point-width - $decision-point-tip, 1em) * $arrow-font-size;
 
-.projectPhase:has(+ .decisionPoint) {
-  margin-right: calc(#{$chevron-width} + #{$list-gap} + #{$decision-point-reach});
-}
+// The rules for a decision point `$width` wide, matched by `$point`.
+@mixin keeps-decision-point($point, $width) {
+  $reach: math.div($width - $decision-point-tip, 1em) * $arrow-font-size;
 
-.projectPhase:has(+ .decisionPoint.isCurrentPhase) {
-  margin-right: calc(
-    #{$chevron-width} + #{$list-gap} + #{$decision-point-reach * $decision-point-current-scale}
-  );
-}
+  .projectPhase:has(+ #{$point}) {
+    margin-right: calc(#{$chevron-width} + #{$list-gap} + #{$reach});
+  }
 
-.projectPhase + .decisionPoint {
-  margin-left: calc(-1 * (#{$list-gap} + #{$decision-point-width}));
-
-  &.isCurrentPhase {
-    margin-left: calc(
-      -1 * (#{$list-gap} + #{$decision-point-width * $decision-point-current-scale})
+  .projectPhase:has(+ #{$point}.isCurrentPhase) {
+    margin-right: calc(
+      #{$chevron-width} + #{$list-gap} + #{$reach * $decision-point-current-scale}
     );
   }
+
+  .projectPhase + #{$point} {
+    margin-left: calc(-1 * (#{$list-gap} + #{$width}));
+
+    &.isCurrentPhase {
+      margin-left: calc(-1 * (#{$list-gap} + #{$width * $decision-point-current-scale}));
+    }
+  }
 }
+
+@include keeps-decision-point('.decisionPoint', $decision-point-width);
+
+// Names only. Where the steps of a row with decision points do not fit on one row with their sub
+// texts, each at its smallest width, the row shows them by name alone (`useNamesOnly` measures,
+// and sets the class on every step): a phase is as wide as its name needs and shares what is left
+// of the row, in smaller type, and a decision point is narrower. Ten steps then hold one row on
+// the front page of a laptop, about 820px, where they broke into two. The sub text is still in the
+// phase's popover. Names that do not fit either wrap as before, a decision point with its phase.
+$names-only-decision-point-width: 0.8125em;
+
+.projectPhase.namesOnly {
+  min-width: auto;
+  flex: 1 1 auto;
+  // The longest word, so a name of two words may take two lines; a browser without the keyword
+  // keeps the whole name's width.
+  flex-basis: min-content;
+
+  .subText {
+    display: none;
+  }
+
+  .name {
+    font-size: 14px;
+  }
+
+  &.isCurrentPhase .name {
+    font-size: 17px;
+  }
+}
+
+.decisionPoint.namesOnly {
+  width: $names-only-decision-point-width;
+
+  .name {
+    font-size: 14px;
+  }
+
+  &.isCurrentPhase {
+    width: $names-only-decision-point-width * $decision-point-current-scale;
+
+    .name {
+      font-size: 16px;
+    }
+  }
+}
+
+@include keeps-decision-point('.decisionPoint.namesOnly', $names-only-decision-point-width);
 
 // Contrast themes (Windows' high contrast, `forced-colors`). A contrast theme gives every
 // background its own colour, so the arrows would be blocks without an edge, and the current phase

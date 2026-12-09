@@ -27,7 +27,7 @@ export const PROJECT_PHASES_DEFAULT_PROPS: Partial<IProjectPhasesProps> = {
 /** Displays the project's phases and guides permitted users through a phase change. */
 export const ProjectPhases: FC<IProjectPhasesProps> = (incomingProps) => {
   const props = withDefaults(incomingProps, PROJECT_PHASES_DEFAULT_PROPS)
-  const { rootRef, context, fluentProviderId, toasterId } = useProjectPhases(props)
+  const { rootRef, listRef, context, fluentProviderId, toasterId } = useProjectPhases(props)
   return (
     <IdPrefixProvider value={fluentProviderId}>
       <FluentProvider theme={customLightTheme} className={styles.root} ref={rootRef}>
@@ -35,7 +35,11 @@ export const ProjectPhases: FC<IProjectPhasesProps> = (incomingProps) => {
           <ProjectPhasesContext.Provider value={context}>
             {context.state.isDataLoaded || !!context.state.error ? (
               <>
-                <ul className={styles.phaseList} aria-label={strings.Aria.PhaseListLabel}>
+                <ul
+                  className={styles.phaseList}
+                  aria-label={strings.Aria.PhaseListLabel}
+                  ref={listRef}
+                >
                   {context.state.data.phases
                     .filter((p) => p.isVisible)
                     .map((phase, idx, phases) => {

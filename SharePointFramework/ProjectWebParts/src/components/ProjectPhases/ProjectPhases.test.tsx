@@ -65,6 +65,10 @@ jest.mock('@fluentui/react-components', () => {
 })
 jest.mock('./useChangePhase', () => ({ useChangePhase: () => jest.fn() }))
 jest.mock('./usePhaseHooks', () => ({ usePhaseHooks: () => [jest.fn(), jest.fn()] }))
+// Whether the row shows names only is measured in the page, and jsdom lays nothing out: the
+// measuring has tests of its own (useNamesOnly.test.tsx), and here it answers what a test sets.
+const row: { namesOnly: boolean } = { namesOnly: false }
+jest.mock('./useNamesOnly', () => ({ useNamesOnly: () => row.namesOnly }))
 
 import { AriaLiveAnnouncer } from '@fluentui/react-components'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -432,6 +436,29 @@ describe('ProjectPhases', () => {
       await findPhaseName('Konsept')
       expect(item('Konsept')).not.toHaveClass('amongDecisionPoints')
       expect(item('Planlegge')).not.toHaveClass('amongDecisionPoints')
+    })
+
+    it('shows every step by its name only in a row too narrow for the sub texts', async () => {
+      row.namesOnly = true
+      try {
+        renderPhases(steps[0], { phases: steps })
+        await findPhaseName('Konsept')
+        expect(item('Konsept')).toHaveClass('namesOnly')
+        expect(item('BP2')).toHaveClass('namesOnly')
+        expect(item('Planlegge')).toHaveClass('namesOnly')
+        // The stylesheet leaves the sub text out of such a row; the phase is still named by its
+        // name, and marked when the project stands in it.
+        expect(within(item('Konsept')).getByRole('button')).toHaveAttribute('aria-current', 'step')
+      } finally {
+        row.namesOnly = false
+      }
+    })
+
+    it('shows the sub texts in a row that holds them', async () => {
+      renderPhases(steps[0], { phases: steps })
+      await findPhaseName('Konsept')
+      expect(item('Konsept')).not.toHaveClass('namesOnly')
+      expect(item('BP2')).not.toHaveClass('namesOnly')
     })
 
     it("shows a name longer than the shape holds by the term's letter, and names it in full", async () => {

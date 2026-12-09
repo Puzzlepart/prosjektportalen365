@@ -86,6 +86,8 @@ export function useProjectPhase(props: IProjectPhaseProps) {
   ).length
 
   if (isCurrentPhase) classNames.push(styles.isCurrentPhase)
+  // A row too narrow for its steps with their sub texts shows every step by its name only.
+  if (context.namesOnly) classNames.push(styles.namesOnly)
 
   // The arrows' ends and the level's colour belong to the phases, and so does a smallest width in
   // a row that has decision points, which is the row with the most steps to share its width.

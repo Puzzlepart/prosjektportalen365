@@ -7,6 +7,11 @@ export interface IProjectPhasesContext {
   state: IProjectPhasesState
   props: IProjectPhasesProps
   dispatch: Dispatch<UnknownAction>
+  /**
+   * The row shows its steps by name only: with their sub texts they do not fit on one row
+   * (`useNamesOnly`).
+   */
+  namesOnly?: boolean
 }
 
 /** Shares phase and permission state with phase details and the change dialog. */
