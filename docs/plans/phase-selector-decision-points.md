@@ -10,7 +10,9 @@ tenant, T3 from the code). The requirements were read against the sources once m
 templates and the upgrade step (see the Slice log); the upgrade step is tried on the test tenant,
 and a project on the new term set is taken through its ten steps there (AC14). Left of slice 5: a
 Teams tab and a screen reader. Left of slice 6: the step inside a whole upgrade, and a new
-installation.
+installation. Of slice 7 the package is built in the hosting repository's working tree, with a
+generator and tests here; left: the commit there, a thumbnail, the Planner tasks (for the user) and
+AC12.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -1196,3 +1198,61 @@ has no site menu, so the widths above are the list's own and not the frame's), a
 a screen reader and a contrast theme. Ten steps now show no sub texts in the row on a laptop;
 three steps need about 380 px by the styles' numbers (not measured), so a row like the delivery's
 keeps its sub texts on a front page.
+
+### Slice 7: the template package (2026-12-09)
+
+Built after D25 in the hosting repository's working tree (not committed there: the user runs git in
+that repository), with its two hub templates written from here.
+
+- **The generator.** `Templates/.tasks/generate-decision-point-package.js` (`npm run
+  generate-decision-point-package -- <the package's folder>`) reads the standard checklist's 63 rows
+  from the two content templates and the term ids from `Taxonomy.xml`, and writes the package's hub
+  template in Norwegian and in English. Each holds one list, «Fasesjekkliste (Fase og
+  beslutningspunkt)» and «Phase Checklist (Fase og beslutningspunkt)»: the phase column as the
+  list's own column bound to the new term set (the content type «Sjekkpunkt» would bring it bound to
+  «Fase»), the rows keyed on `GtSortOrder`, each tied to the phase of the same name in the new term
+  set, and the standard checklist's permissions. No term set, and nothing else. The readers of a PnP
+  template that the term set test had are now `Templates/.tasks/pnp-template.js`, shared by both.
+- **Tests.** `decision-point-package.test.js`, 13 cases: the standard checkpoints in their order in
+  both languages, each tied to the phase of the same name and none to a decision point or to a term
+  of «Fase», a key on every row, the column bound to the new term set, no term set in the template,
+  and the same term per row in both languages. `npm test` in `Templates`: 27 pass, one skips as
+  before.
+- **The package.** `packages/pp-standardmal-beslutningspunkter` («Standardmal med
+  beslutningspunkter», 1.0.0). Its manifest names the term set as the template's phase term set and
+  the checklist as list content (tied to this template, no default for others), asks for 1.16.0 and
+  holds both languages; its project template is empty, and the setup lays it over the standard
+  template. With a README and a changelog. It is marked `hidden`, so the catalog shows it to nobody
+  until that is taken off. It has no thumbnail: the catalog's are illustrations, for the user to
+  make. The name and the id are the agent's, for the user to confirm before the package is
+  published, since an id cannot change afterwards.
+- **Checked.** The hosting repository's validation passes for all 13 packages, its build made the
+  `.pppkg` (seven files) and the catalog entry, and the manifest's list content names the generated
+  lists in both languages with the rows' key among its fields.
+
+Found while building, none of it changed:
+
+- **Planner tasks.** The standard template preselects the standard Planner tasks beside the
+  checkpoints (`PostInstall.ps1` ties both to its row). The package brings the checklist alone
+  (D23). Imported, its template has the standard Planner tasks to tick in the setup, not
+  preselected. As a cloud template it offers only what the package holds, so no Planner tasks. A
+  copy of the 26 tasks in the package would close both. For the user.
+- **The standard checkpoints are still offered.** The setup lists every list content of the hub for
+  every template, so «Fasesjekkpunkter» can be ticked for this template too, and gives 63
+  checkpoints without a phase. The README warns of it. The same holds for the catalog's other
+  templates with phases of their own.
+- **A cloud template is not checked for its term set.** The setup validates the phase term set of an
+  imported template and stops where it is missing. For a cloud template it skips the validation,
+  since publishing one provisions what it depends on. This package's term set is not provisioned by
+  the package (D25), so on a hub without the term set a cloud template of it is set up unchecked.
+- **A cloud template is Norwegian only.** `CloudTemplatePackage` reads the manifest's base hub
+  template and list content, never the `localized` ones, so the English variant reaches an English
+  hub by import alone. It holds for every package with a second language.
+- **AC12 cannot be tried on the test tenant yet.** The release branch's version is 1.15.0, and the
+  catalog refuses a package whose `minPPVersion` is newer than the installed version: it takes the
+  version raised to 1.16.0, or a test copy of the package that asks for 1.15.0. The package must
+  also be within reach: pushed to the hosting repository (hidden, and shown with the catalog's flag
+  for hidden packages), or served from another catalog address.
+
+Left of slice 7: the user's commit in the hosting repository, a thumbnail, the name confirmed, the
+Planner tasks decided, and AC12.
