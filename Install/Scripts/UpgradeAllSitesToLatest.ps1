@@ -75,6 +75,7 @@ else {
 # oppgradering feilet) fra et bevisst hopp (låst nettsted, ikke et Prosjektportalen-område):
 # bare feil skal gi feilet kjøring i CI.
 $global:__SkippedSites = [System.Collections.Generic.List[object]]::new()
+$CleanupWarnings = [System.Collections.Generic.List[object]]::new()
 
 function SkipSite($Url, $Reason, [bool]$IsError = $false) {
     $global:__SkippedSites.Add([PSCustomObject]@{ Url = $Url; Reason = $Reason; IsError = $IsError })
@@ -84,7 +85,7 @@ function UpgradeSite($Url) {
     Connect-SharePoint -Url $Url -ConnectionInfo $ConnectionInfo
     # The setup wizard creates the list with the localized title (Prosjektegenskaper, en-US ProjectProperties), and its URL follows that title, so neither is the same in both languages
     $ProjectPropertiesListTitle = Get-Resource -Name "Lists_ProjectProperties_Title"
-    $ProjectPropertiesList = Get-PnPList -Identity $ProjectPropertiesListTitle -ErrorAction SilentlyContinue
+    $ProjectPropertiesList = Find-SiteList -Identity $ProjectPropertiesListTitle
     if ($null -eq $ProjectPropertiesList) {
         Write-Host "`t`tNo $ProjectPropertiesListTitle list found - this site is not a qualified Prosjektportalen site. Skipping upgrade of site $Url" -ForegroundColor Yellow
         SkipSite -Url $Url -Reason "No $ProjectPropertiesListTitle list - not a Prosjektportalen site"
@@ -259,9 +260,8 @@ try {
                 Remove-PnPSiteCollectionAdmin -Owners $UserName -ErrorAction Stop
             }
             catch {
-                # Området er oppgradert; bare oppryddingen av tilgangen feilet, så dette er ingen feil for CI
                 Write-Host "[WARNING] Failed to remove access to $($SiteUrl): $($_.Exception.Message)" -ForegroundColor Yellow
-                SkipSite -Url $SiteUrl -Reason "Failed to remove access (the site was upgraded): $($_.Exception.Message)"
+                $CleanupWarnings.Add([PSCustomObject]@{ Url = $SiteUrl; Reason = $_.Exception.Message })
             }
         }
     }
@@ -278,6 +278,12 @@ try {
         $global:__SkippedSites | ForEach-Object {
             $Color = if ($_.IsError) { "Red" } else { "Yellow" }
             Write-Host "`t$($_.Url): $($_.Reason)" -ForegroundColor $Color
+        }
+    }
+    if ($CleanupWarnings.Count -gt 0) {
+        Write-Host "Access cleanup warnings:" -ForegroundColor Yellow
+        $CleanupWarnings | ForEach-Object {
+            Write-Host "`t$($_.Url): Failed to remove access: $($_.Reason)" -ForegroundColor Yellow
         }
     }
 
