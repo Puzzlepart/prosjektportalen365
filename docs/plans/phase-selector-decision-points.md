@@ -1,9 +1,10 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D21 are decided
-(D6 became O5); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's
-owner or the user; O10 and P30 for the user, after T1; and T4, still to be found out (T1, T2 and
-T5 are answered on the test tenant, T3 from the code). The requirements were read against the
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D22 are decided
+(D6 became O5; D22, new terms and not reused ones, is of 2026-12-09 and replaces P16 and P30);
+P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's owner or the
+user; O10 and O11 for the user, after D22; and T4, still to be found out (T1, T2 and T5 are
+answered on the test tenant, T3 from the code). The requirements were read against the
 sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
 pushed (see the Slice log); of slice 5 a Teams tab and a screen reader are left.
 
@@ -259,6 +260,13 @@ selector's files, the phase model, the taxonomy or the install script.
 - **D20 The phase sequence on the customer's quality assurance page is outside this plan.** That
   web part draws its own. Chosen over a reusable row in the shared library and over the phase
   selector placed on that page.
+- **D22 The new term set has terms of its own, not the terms of «Fase» reused** (2026-12-09,
+  after T1). Each phase in «Fase og beslutningspunkt» is a new term with its own id, as in «Fase
+  (Program)» and in the catalog's packages with phases of their own. It replaces P16 and P30. The
+  two term sets then share nothing: a phase renamed or deleted in one is as it was in the other,
+  the upgrade does not depend on what an installation has done with «Fase», and no term of «Fase»
+  becomes a reused term. Its price is the standard phase checklist, whose 63 rows are tied to the
+  terms of «Fase» by id: under a phase of the new term set none of them shows (O11).
 
 ### Open, for the delivery's owner
 
@@ -291,15 +299,27 @@ selector's files, the phase model, the taxonomy or the install script.
   hexagon when the selector's shape was one. Whether it still is, now that the selector draws a
   small arrow, is asked before slice 9. The same goes for the mark in the portfolio (P23), which
   follows the selector's shape unless told otherwise.
-- **O10 The template package cannot carry the term set, for the user** (after T1). The catalog's
-  engine has no way to reuse a term: on a hub without the term set it would make the set with
-  the decision points alone, since the phases exist in «Fase» and a term found anywhere is left
-  where it is, and it writes shared properties, which the selector does not read (T5). Proposed:
-  the package holds no term set and names the one 1.16 brings, with `minPPVersion` 1.16.0 (P18
-  without its term set). A hub at 1.16 has the term set from its installation or its upgrade;
-  one installed without the taxonomy template does not, and the setup then stops on the missing
-  term set, as it does for «Fase» today. The other way is to teach the engine to reuse terms and
-  to write local properties, a change in its repository with a release of its own.
+- **O10 The template package and the term set, for the user** (after T1 and D22). With terms of
+  its own (D22) a package could make the term set as the catalog's other packages make theirs,
+  but the catalog's engine writes a term's properties as shared ones, which the selector does not
+  read (T5): the decision points would be drawn as phases, and the phases would lack their texts.
+  Proposed: the package holds no term set and names the one 1.16 brings, with `minPPVersion`
+  1.16.0 (P18 without its term set). A hub at 1.16 has the term set from its installation or its
+  upgrade; one installed without the taxonomy template does not, and the setup then stops on the
+  missing term set, as it does for «Fase» today. The other way is to let the model read a shared
+  property where a local one is missing, which would also give the catalog's other packages their
+  phase texts; the package could then carry the term set under the same ids (T3).
+- **O11 Where the new term set's checkpoints come from, for the user** (after D22). The hub's
+  phase checklist ties each of its 63 rows to a term of «Fase» by id, and the setup copies that
+  id to the project (`CopyListData`), so under a phase of the new term set none of them shows.
+  Proposed: the package brings a checklist of its own, as the catalog's packages with phases of
+  their own do: a list on the hub with the standard rows tied to the new term set's phases, named
+  as list content in the package's manifest. It costs a copy of the 63 rows in the hosting
+  repository, kept alike by hand, and a template option made by hand on the new term set gets
+  checkpoints only when that list content is chosen for it. The other way is to let the setup
+  tie a copied row to the term of the same name in the project's term set when the row's own
+  term is not in it: one checklist for both term sets, at the price of a change in the setup
+  that reaches every template whose phases share a name with «Fase».
 
 ### Proposals
 
@@ -348,8 +368,9 @@ The term set, the upgrade and the template:
 - **P15** Idé and BP1 have `ShowOnFrontpage` false, as Idé has in «Fase»: the project site is set
   up when the concept phase starts. The selector then shows five phases and five decision points,
   Konsept to BP6. Confirmed by the user (D18).
-- **P16** The phases in the new set are the terms of «Fase» reused, with the same ids in both
-  sets. This is a condition, not a nicety: the checkpoints of the standard phase checklist are
+- **P16** (Replaced by D22 on 2026-12-09: the new set gets terms of its own, and the checklist
+  is O11.) The phases in the new set were to be the terms of «Fase» reused, with the same ids in
+  both sets, as a condition and not a nicety: the checkpoints of the standard phase checklist are
   matched on the term's id, and the setup copies that id to the project, so with new terms a
   project on the new set would get no checkpoints for its phases. Whether the installation, the
   upgrade template and a template package can all provision a reused term is T1, tried first. If
@@ -357,7 +378,9 @@ The term set, the upgrade and the template:
   for the new set (as the catalog's packages with their own phases have), or a way to provision
   that can reuse. T1 found that the installation and the upgrade template can, and the package
   cannot: O10.
-- **P30** (after T1) The templates state no local properties for the reused phases. A reused
+- **P30** (after T1; falls away with D22, since no term is reused: the template states each
+  phase's texts and properties in the new term set, as P14 says.) The templates were to state no
+  local properties for the reused phases. A reused
   term starts with a copy of the local properties it has in «Fase», so the new term set's phases
   get the texts, level and colour the installation has: the product's on a new installation, and
   a customer's own where «Fase» has been changed. The phases' long texts then live in one place
@@ -431,7 +454,8 @@ The delivery:
   by a package's hub template, each with its own local properties per term set (P16). Tried first,
   on the test tenant (asked for first), before slice 6 is started, since the term set's design
   hangs on it. Answered on 2026-12-08 (see «T1: reused terms» in the Slice log): the installation
-  and the upgrade template can, a template package cannot (O10).
+  and the upgrade template can, a template package cannot (O10). D22 then chose terms of its own
+  for the new term set, so the answer is not built on.
 - **T2** How the hub's phase column takes a term from a second term set: what the portfolio
   overview shows and filters on while a project stands in a decision point (AC14). Customers with
   their own term sets rely on it today; it has not been checked here. Found in slice 5: the hub's
@@ -519,7 +543,7 @@ set in the slice, in Norwegian and English.
 
 ### The term set, the upgrade and the template
 
-- `Templates/Taxonomy/Taxonomy.xml` gets the term set of P13 to P16, and
+- `Templates/Taxonomy/Taxonomy.xml` gets the term set of P13 to P15 (its own terms, D22), and
   `Templates/Upgrade/1.16.0/1.16.0.xml` the same term set for existing installations (P17). Both
   are changes under `Templates/`, so their commits take CI's full path (no `apps-only`), and the
   `pp365-templates` skill is read first.
@@ -574,9 +598,10 @@ Slices 1 to 5 are what the delivery needs; they come first.
    the decision point, the checklist tied to all three steps (AC5), the hub's phase column (T2),
    and a project on «Fase» unchanged (AC7). The term set and the project are writes to the test
    tenant: asked for first.
-6. **The term set and the upgrade.** P13 to P17 after T1, with a new installation and an upgrade
-   tried on the test tenant (asked for first), and AC10, AC11, AC13 and AC14 checked there.
-7. **The template package.** P18 in the hosting repository, after T3, and AC12 checked by
+6. **The term set and the upgrade.** P13 to P15 and P17 with terms of its own (D22), a new
+   installation and an upgrade tried on the test tenant (asked for first), and AC10, AC11, AC13
+   and AC14 checked there.
+7. **The template package.** P18 in the hosting repository, after O10 and O11, and AC12 checked by
    installing it from the catalog.
 8. **The portfolio.** P22 to P24 after T4: the helper with unit tests, the mark with component
    tests and an axe scan, the three places that show the phase, the sort order with its upgrade
@@ -667,17 +692,12 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   none.
 - **Every upgraded installation gets a second term set** (D15), also those that never use it. It
   shows in the term store and nowhere else until a template names it.
-- **Two term sets with the same phases.** The new term set works with the standard checklist
-  only if its phases are the terms of «Fase» reused (P16). If T1 shows that one of the three ways
-  in cannot reuse a term, slice 6 stops there and the fallback goes to the user.
-- **A phase missing from «Fase».** A reused term whose source is not in the term store is left
-  out without an error or a warning (T1, trial C). An installation that has deleted a phase from
-  «Fase», or whose phases have other ids than the product's, gets the new term set without that
-  phase. The upgrade step can read the term set back and say which phases it lacks.
-- **The terms of «Fase» become reused terms** in every installation, with «Fase» as their source.
-  Their names are shared by the two term sets: a phase renamed in «Fase» is renamed in the new
-  term set too. Their local properties are not shared: a text changed in «Fase» after the upgrade
-  stays as it was in the new term set.
+- **Two term sets with the same phase names** (D22). The standard checklist is tied to the terms
+  of «Fase» and does not serve the new term set: its checkpoints are O11. A project cannot go
+  from one term set to the other and keep its phase, since the phase's term is another one; the
+  phase is chosen anew (D17 has new projects only). The hub holds a phase as text (T2), so the
+  portfolio should show «Konsept» from both term sets under one name: seen in slice 8, with
+  projects on both.
 - **A later release cannot change a term that is there.** The template engine adds terms to a term
   set that exists and sets its order, and leaves every existing term's properties alone (T1,
   trial A). A change to a decision point's text after 1.16.0 needs a script step, not a template.
@@ -947,3 +967,23 @@ on it. A term without the flags and with an id the term store has is an error.
   which is tied to «Fase», can hold it; a decision point it holds as text only (T2). To be
   checked there with a project on the new term set (AC14).
 
+
+### New terms, not reused ones (2026-12-09)
+
+After T1 the user chose terms of its own for the new term set (D22). Before it was written down,
+the code was read for what hangs on a phase having the same id in both term sets:
+
+- **The phase checklist does.** `getChecklistData` keys the checkpoints by the row's term id, and
+  `CopyListData` writes the hub row's term id to the project. The hub's «Fasesjekkliste» has 63
+  rows, each tied to a term of «Fase». O11.
+- **Nothing else found.** The hub holds a project's phase as text (T2); no search query in the
+  templates or the web parts asks for a phase by its term id; the document templates' phase is
+  read as text (`TemplateItem`); the Planner buckets come from the task rows' categories.
+- **It is how the other term sets are made.** «Fase (Program)» has «Gjennomføre» and «Avslutte»
+  as terms of its own. A catalog package with phases of its own (one was read) brings a term set
+  with new ids, also for «Idé» and «Flere faser», and a checklist of its own on the hub, named as
+  list content in its manifest.
+
+What falls away: P16, P30 and the risks of a phase missing from «Fase» and of the terms of «Fase»
+becoming reused terms. T1's findings stay above as a record of what the template engines do. The
+three trial term sets of T1 are still in the test tenant's term store.
