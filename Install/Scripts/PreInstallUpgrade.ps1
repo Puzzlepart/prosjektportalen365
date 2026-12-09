@@ -15,10 +15,12 @@ function ApplyUpgradeTemplate([string]$Version) {
 }
 
 <#
-Tells whether the tenant's term store holds a term set with the given id, in any term group.
+Tells whether the tenant's term store holds a term set with the given id, in any term group. The
+term store is taken from the taxonomy session: Get-PnPSiteCollectionTermStore returns nothing on
+the hub with PnP.PowerShell 3.2.0.
 #>
 function Test-TermSetExists([guid]$Id) {
-    $TermSet = (Get-PnPSiteCollectionTermStore).GetTermSet($Id)
+    $TermSet = (Get-PnPTaxonomySession).GetDefaultSiteCollectionTermStore().GetTermSet($Id)
     $TermSet.Context.Load($TermSet)
     Invoke-PnPQuery
     return $TermSet.ServerObjectIsNull -eq $false
