@@ -6,11 +6,16 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Forbedringer
 
-- Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1` sletter også områdene skriptet sletter fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
+- `CleanupProsjektportalenInstall.ps1` beholder nå huben og prosjektområdene som standard. Skriptet fjerner appene (også installasjonen på huben), områdedesignene, site scriptene og søkekonfigurasjonen, og gir huben en ny forside med webdelen `Områder`, som viser områdene i huben. Prosjektområdene røres ikke, og termgruppen `Prosjektportalen` beholdes. Med den nye parameteren `-FullRemoval` slettes også prosjektområdene, huben og termgruppen, etter en tydelig advarsel og en bekreftelse der hubens adresse må skrives inn
+- Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1`, sammen med `-FullRemoval`, sletter de slettede områdene fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
 
 ### Feilrettinger
 
-- Rettet en feil i `CleanupProsjektportalenInstall.ps1` hvor områdedesignet og site scriptene fra en engelsk installasjon ble liggende igjen, og det samme gjaldt site scriptene som ikke lenger brukes etter oppgradering til 1.14.0 eller nyere (innholdstypene, `Upgrade extension`, `TemplateSelectorCommandSet` og `Footer`). Skriptet sletter nå områdedesign og site scripts for begge språk og alle kanaler, også et områdedesign med eget navn når huben bruker det. I tillegg sletter det huben når den ikke er koblet til en Microsoft 365-gruppe, og meldingene om prosjektområdene viser riktig adresse
+- Rettet en feil i `CleanupProsjektportalenInstall.ps1` hvor områdedesignet og site scriptene fra en engelsk installasjon ble liggende igjen, og det samme gjaldt site scriptene som ikke lenger brukes etter oppgradering til 1.14.0 eller nyere (innholdstypene, `Upgrade extension`, `TemplateSelectorCommandSet` og `Footer`). Skriptet sletter nå områdedesign og site scripts for begge språk og alle kanaler, også et områdedesign med eget navn når huben bruker det. Med `-FullRemoval` slettes også en hub som ikke er koblet til en Microsoft 365-gruppe, og meldingene om prosjektområdene viser riktig adresse
+
+### Merk
+
+- `CleanupProsjektportalenInstall.ps1` sletter ikke lenger prosjektområdene, huben og termgruppen uten `-FullRemoval`. Rutiner som kjører skriptet for å slette alt, må legge til parameteren
 
 ## 1.15.0 - 19.11.2026
 
