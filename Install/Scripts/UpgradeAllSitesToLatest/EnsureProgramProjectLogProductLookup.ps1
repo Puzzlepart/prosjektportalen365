@@ -70,8 +70,7 @@ function Repair-ProgramProjectLogProductLookup {
     Set-PnPField -List $ProjectLog -Identity $FieldId -Values @{ Title = $FieldTitle } | Out-Null
     $Added = Get-PnPField -List $ProjectLog -Identity $FieldId -ErrorAction SilentlyContinue
     if ($null -eq $Added) {
-      Write-Host "`t`t[ERROR] SharePoint did not add $FieldName to $ProjectLogTitle" -ForegroundColor Yellow
-      return
+      throw "SharePoint did not add $FieldName to $ProjectLogTitle"
     }
     # Read back: the list it looks up and its title, not only that it exists.
     $Added.Context.Load($Added)
@@ -79,10 +78,10 @@ function Repair-ProgramProjectLogProductLookup {
     [xml]$AddedSchema = $Added.SchemaXml
     $AddedListId = [guid]::Empty
     if (-not ([guid]::TryParse($AddedSchema.DocumentElement.GetAttribute("List"), [ref]$AddedListId) -and $AddedListId -eq $ProgramDeliveries.Id)) {
-      Write-Host "`t`t[ERROR] SharePoint added $FieldName to $ProjectLogTitle, but it does not look up $ProgramDeliveriesTitle" -ForegroundColor Yellow
+      throw "SharePoint added $FieldName to $ProjectLogTitle, but it does not look up $ProgramDeliveriesTitle"
     }
     elseif ($Added.Title -ne $FieldTitle) {
-      Write-Host "`t`t[ERROR] SharePoint added $FieldName to $ProjectLogTitle, but its title is '$($Added.Title)', not '$FieldTitle'" -ForegroundColor Yellow
+      throw "SharePoint added $FieldName to $ProjectLogTitle, but its title is '$($Added.Title)', not '$FieldTitle'"
     }
     else {
       Write-Host "`t`tAdded $FieldName to $ProjectLogTitle" -ForegroundColor Green
@@ -120,8 +119,7 @@ function Repair-ProgramProjectLogProductLookup {
   }
   $Reason = if ($null -eq $Target) { "a list the site does not have ($StoredList)" } else { $ProjectDeliveriesTitle }
 
-  # Items with a value in the column. A list without items has none; a read that fails counts as
-  # values, so the column is left rather than re-pointed blind.
+  # Items with a value in the column. A failed read stops the step rather than re-pointing blind.
   $ItemCount = Get-PnPProperty -ClientObject $ProjectLog -Property ItemCount
   $WithValue = 0
   if ($ItemCount -gt 0) {
@@ -133,11 +131,11 @@ function Repair-ProgramProjectLogProductLookup {
     }
     catch {
       Write-Host "`t`t[WARN] Could not read the values of $FieldName in ${ProjectLogTitle}: $($_.Exception.Message)" -ForegroundColor Yellow
-      $WithValue = -1
+      throw
     }
   }
   if ($WithValue -ne 0) {
-    $Items = if ($WithValue -gt 0) { "$WithValue item(s) have a value in it" } else { "its values could not be read" }
+    $Items = "$WithValue item(s) have a value in it"
     Write-Host "`t`t[WARN] $FieldName in $ProjectLogTitle looks up $Reason, and $Items. Re-pointed at $ProgramDeliveriesTitle, each stored id would show the $ProgramDeliveriesTitle item with that id: leaving the column for an administrator" -ForegroundColor Yellow
     return
   }
@@ -162,7 +160,7 @@ function Repair-ProgramProjectLogProductLookup {
     Write-Host "`t`t$FieldName in $ProjectLogTitle now looks up $ProgramDeliveriesTitle" -ForegroundColor Green
   }
   else {
-    Write-Host "`t`t[ERROR] SharePoint did not re-point $FieldName in $ProjectLogTitle" -ForegroundColor Yellow
+    throw "SharePoint did not re-point $FieldName in $ProjectLogTitle"
   }
 }
 
@@ -170,6 +168,6 @@ try {
   Repair-ProgramProjectLogProductLookup
 }
 catch {
-  # Logged, not thrown: a throw would end the run for every site after this one.
   Write-Host "`t`t[ERROR] Could not check or fix GtProjectLogProductLookup in the project log: $($_.Exception.Message)" -ForegroundColor Yellow
+  throw
 }

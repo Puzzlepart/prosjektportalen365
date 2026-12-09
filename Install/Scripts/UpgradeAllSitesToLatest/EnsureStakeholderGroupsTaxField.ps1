@@ -13,7 +13,7 @@ $termSetPath = "$termGroupName|$termSetName"
 $contentTypeName = Get-Resource -Name "ContentTypes_Stakeholder_Name"
 $oldFieldNames = @("GtStakeholderGroup", "GtBAStakeholderGroup")
 
-$list = Get-PnPList -Identity $listName -ErrorAction SilentlyContinue
+$list = Find-SiteList -Identity $listName
 if ($null -eq $list) {
     return
 }
@@ -52,16 +52,16 @@ if ($null -eq $existingField) {
         }
 
         Write-Host "`t`t`tAdding GtStakeholderGroups to list '$listName'"
-        Add-PnPField -List $listName -Field "GtStakeholderGroups" -ErrorAction SilentlyContinue | Out-Null
+        Add-PnPField -List $listName -Field "GtStakeholderGroups" -ErrorAction Stop | Out-Null
 
         $contentType = Get-PnPContentType -List $listName -Identity $contentTypeName -ErrorAction SilentlyContinue
         if ($null -ne $contentType) {
-            Add-PnPFieldToContentType -Field "GtStakeholderGroups" -ContentType $contentType.Name -ErrorAction SilentlyContinue | Out-Null
+            Add-PnPFieldToContentType -Field "GtStakeholderGroups" -ContentType $contentType.Name -ErrorAction Stop | Out-Null
         }
     }
     catch {
         Write-Host "`t`t[ERROR] Could not add GtStakeholderGroups field: $($_.Exception.Message)" -ForegroundColor Yellow
-        return
+        throw
     }
 }
 else {
@@ -113,6 +113,7 @@ if ($hasOldField.Values -contains $true) {
         }
         catch {
             Write-Host "`t`t[WARN] Could not migrate item $($item.Id): $($_.Exception.Message)" -ForegroundColor Yellow
+            throw
         }
     }
 }
@@ -127,13 +128,14 @@ foreach ($oldName in $oldFieldNames) {
         }
         catch {
             Write-Host "`t`t[WARN] Could not hide field '$oldName': $($_.Exception.Message)" -ForegroundColor Yellow
+            throw
         }
     }
 }
 
 # 4. Swap legacy fields for the new field in all list views referencing them.
 try {
-    $views = Get-PnPView -List $listName -ErrorAction SilentlyContinue
+    $views = Get-PnPView -List $listName -ErrorAction Stop
     foreach ($view in $views) {
         $viewFields = @($view.ViewFields)
         if (-not ($viewFields | Where-Object { $oldFieldNames -contains $_ })) { continue }
@@ -155,4 +157,5 @@ try {
 }
 catch {
     Write-Host "`t`t[WARN] Could not update list views: $($_.Exception.Message)" -ForegroundColor Yellow
+    throw
 }
