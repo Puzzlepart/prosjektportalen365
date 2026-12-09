@@ -3,10 +3,12 @@
 Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D23 are decided
 (D6 became O5; D22, new terms and not reused ones, and D23, the package's own checklist, are of
 2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them. Open:
-O1 to O9 for the delivery's owner or the user; O10 for the user, after D22; and T4, still to be found out (T1, T2 and T5 are
-answered on the test tenant, T3 from the code). The requirements were read against the
-sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
-pushed (see the Slice log); of slice 5 a Teams tab and a screen reader are left.
+O1 to O9 for the delivery's owner or the user; O10 for the user, after D22; and T4, still to be
+found out (T1, T2 and T5 are answered on the test tenant, T3 from the code). The requirements
+were read against the sources once more the same day (see «Checked against the sources»). Slices
+1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step (see the Slice
+log). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the trial of a new
+installation and an upgrade on the test tenant, asked for first.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -363,8 +365,10 @@ The selector:
 
 The term set, the upgrade and the template:
 
-- **P13** The term set «Fase og beslutningspunkt» (English label «Phase and decision point») is in
-  the group «Prosjektportalen» in `Templates/Taxonomy/Taxonomy.xml`, with fixed ids.
+- **P13** The term set «Fase og beslutningspunkt» is in the group «Prosjektportalen» in
+  `Templates/Taxonomy/Taxonomy.xml`, with fixed ids. It has that one name in every language, as
+  the other term sets have: a template gives a term set no label per language, so the English
+  label first proposed («Phase and decision point») fell away in slice 6.
 - **P14** Its terms, in order: Idé, BP1, Konsept, BP2, Planlegge, BP3, Gjennomføre, BP4, Avslutte,
   BP5, Realisere, BP6, and «Flere faser» as in «Fase». The phases carry the texts and properties
   they have in «Fase». A decision point is named «BP1» to «BP6», with Prosjektveiviseren's title
@@ -372,6 +376,8 @@ The term set, the upgrade and the template:
   planleggingsfasen», BP3 «Beslutte overgang til gjennomføringsfasen», BP4 «Beslutte overgang til
   avslutningsfasen», BP5 «Beslutte avslutning av prosjektet», BP6 «Beslutte videre tiltak for økt
   nyttevirkning»), a short description, both in Norwegian and English, and `DecisionPoint` true.
+  Built in slice 6 with «Flere faser» last in the order, «DP1» to «DP6» as the decision points'
+  English labels, and the descriptions in the agent's wording, for the user to read through.
 - **P15** Idé and BP1 have `ShowOnFrontpage` false, as Idé has in «Fase»: the project site is set
   up when the concept phase starts. The selector then shows five phases and five decision points,
   Konsept to BP6. Confirmed by the user (D18).
@@ -397,9 +403,13 @@ The term set, the upgrade and the template:
   copies to keep alike.
 - **P17** Existing installations (D15): `Templates/Upgrade/1.16.0/1.16.0.xml` holds the term set,
   and `PreInstallUpgrade.ps1` applies it with `ApplyUpgradeTemplate "1.16.0"`, the way 1.8.1,
-  1.12.0 and 1.14.0 brought their terms. The gate is the version and the state together: an
-  apps-only upgrade logs 1.16.0 without applying templates, so the step also runs when the term
-  set is missing, and it applies nothing that is already there.
+  1.12.0 and 1.14.0 brought their terms. The gate is the state alone (changed in slice 6 from the
+  version and the state together): the template is applied while the term set is missing from
+  the term store. The version says too little, since an apps-only upgrade logs 1.16.0 without
+  applying templates and a tenant's hubs share one term store; and on a term set that is there
+  the template would put back terms a customer has removed and reset the order of the rest (T1).
+  A failure is a warning and the upgrade goes on, since no project uses the term set until a
+  template names it.
 - **P18** The ready template is a template package in the hosting repository, a copy of the
   standard template whose `projectPhaseTermSetId` is the new term set, with the term set in its
   hub template under the same ids, so it also installs on a hub that lacks the set. Its
@@ -706,6 +716,14 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   phase is chosen anew (D17 has new projects only). The hub holds a phase as text (T2), so the
   portfolio should show «Konsept» from both term sets under one name: seen in slice 8, with
   projects on both.
+- **A term set left half made.** With the state as the only gate, a template that fails midway
+  leaves a term set the next upgrade takes for whole. The step's warning says to delete it from
+  the term group and upgrade again.
+- **A term set deleted on purpose comes back** at the next upgrade with templates, since the step
+  reads only whether it is there.
+- **The upgrading account must be a term store administrator** to bring the term set; otherwise
+  the step warns and the installation is without it until an upgrade by one. Whether CI's app
+  identity is one is not known: read from the log of the first run that holds the step.
 - **A later release cannot change a term that is there.** The template engine adds terms to a term
   set that exists and sets its order, and leaves every existing term's properties alone (T1,
   trial A). A change to a decision point's text after 1.16.0 needs a script step, not a template.
@@ -995,3 +1013,44 @@ the code was read for what hangs on a phase having the same id in both term sets
 What falls away: P16, P30 and the risks of a phase missing from «Fase» and of the terms of «Fase»
 becoming reused terms. T1's findings stay above as a record of what the template engines do. The
 three trial term sets of T1 are still in the test tenant's term store.
+
+### Slice 6: the term set and the upgrade step (2026-12-09)
+
+Built after D22 and D23, without a write to the test tenant:
+
+- **The term set** «Fase og beslutningspunkt» (`34e78f98-10fe-48f2-9534-cd2cd0552f22`) in
+  `Templates/Taxonomy/Taxonomy.xml`, after «Fase»: thirteen terms with ids of their own, in the
+  order of P14 with «Flere faser» last. The six phases and «Flere faser» carry the English labels
+  and the local properties they have in «Fase», copied by a script. BP1 to BP6 carry
+  `DecisionPoint`, `ShowOnFrontpage` (false for BP1, D18), the sub text of P14 and a description,
+  each in Norwegian and English, and the English labels «DP1» to «DP6». The descriptions and the
+  English labels are the agent's wording: for the user to read through before the release, since
+  a later release cannot change a term that is there.
+- **The upgrade template** `Templates/Upgrade/1.16.0/1.16.0.xml` holds the same term set alone,
+  in its group. The release build packs every folder under `Templates/Upgrade`, so `1.16.0.pnp`
+  follows with no change to the build.
+- **The upgrade step** in `Install/Scripts/PreInstallUpgrade.ps1`: `Test-TermSetExists` looks the
+  term set up by its id in the whole term store, and `ApplyUpgradeTemplate "1.16.0"` runs while
+  it is missing (P17 as changed: the state alone). An upgrade without templates skips it and
+  says so; a failure is a warning that names the term set and what to do.
+- **A test** `Templates/.tasks/phase-term-sets.test.js` (seven cases, `npm test` in `Templates`):
+  the upgrade template holds the term set as `Taxonomy.xml` has it; the step looks for the same
+  id; the steps come in order; a phase has the labels and properties it has in «Fase», so the
+  three copies of the phase texts stay alike; only the decision points are marked; what the front
+  page hides; no term shares an id with another.
+- **The skill** `pp365-templates` got what T1 found about a template on a term set that exists,
+  and when a new term set is gated on the state.
+
+Checked here: 14 of the template project's 15 tests pass (one skips without generated project
+templates, as before); both templates are read and packed by the release's PnP PowerShell 3.2.0
+(`Read-PnPSiteTemplate`, `Convert-PnPFolderToSiteTemplate`), each with the thirteen terms, their
+labels and local properties; the upgrade script parses.
+
+`Test-TermSetExists` is not yet tried against a term store: a read-only run with PnP PowerShell
+3.2.0 (a term set that is there, one that is not) waited for the user's sign-in when this was
+written. It is tried with the trial below at the latest.
+
+Not done: the trial on the test tenant of a new installation and of an upgrade run twice and
+after an apps-only upgrade (AC10, AC11), a project on «Fase» afterwards (AC13) and one on the new
+term set taken through its steps (AC14): asked for first. The changelog and the release notes
+belong to slice 10.
