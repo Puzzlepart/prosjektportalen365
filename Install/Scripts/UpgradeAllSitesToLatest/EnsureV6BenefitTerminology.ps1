@@ -100,23 +100,37 @@ foreach ($Entry in $ListFieldRetitleMap) {
 }
 
 # --- Navigasjonstitler -------------------------------------------------------------
+# PnP.PowerShell 3.2.0 (den som følger med pakken) har ingen Set-PnPNavigationNode, så
+# tittelen settes på CSOM-noden Get-PnPNavigationNode returnerer. Analyse- og
+# oppfølgingsnodene ligger på nivå 2, under «Gevinstoversikt», og Get-PnPNavigationNode
+# gir bare nivå 1: menyene gås derfor gjennom nivå for nivå.
 $NavRetitleMap = @(
     @{ OldTitles = @("Gevinstoversikt", "Benefits Overview"); NewTitleResource = "Navigation_BenefitsOverview_Title" },
     @{ OldTitles = @("Gevinstanalyse og gevinstrealiseringsplan", "Benefits Analysis and Realization Plan"); NewTitleResource = "Navigation_BenefitsAnalysis_Title" },
     @{ OldTitles = @("Gevinstoppfølging", "Benefits Followup", "Benefits follow-up"); NewTitleResource = "Navigation_BenefitsFollowup_Title" }
 )
 try {
-    $NavNodes = @(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction SilentlyContinue) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction SilentlyContinue)
-    foreach ($Node in $NavNodes) {
-        if ($null -eq $Node) { continue }
-        $Entry = $NavRetitleMap | Where-Object { $_.OldTitles -contains $Node.Title } | Select-Object -First 1
-        if ($null -ne $Entry) {
-            $NewTitle = Get-Resource -Name $Entry.NewTitleResource
-            if ($Node.Title -ne $NewTitle) {
-                Set-PnPNavigationNode -Identity $Node.Id -Title $NewTitle >$null
-                Write-Host "`t`t[SUCCESS] Navigation node: [$($Node.Title)] -> [$NewTitle]" -ForegroundColor Green
+    $NavNodes = @(@(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction SilentlyContinue) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction SilentlyContinue) | Where-Object { $null -ne $_ })
+    while ($NavNodes.Count -gt 0) {
+        foreach ($Node in $NavNodes) {
+            $Entry = $NavRetitleMap | Where-Object { $_.OldTitles -contains $Node.Title } | Select-Object -First 1
+            if ($null -ne $Entry) {
+                $NewTitle = Get-Resource -Name $Entry.NewTitleResource
+                if ($Node.Title -ne $NewTitle) {
+                    $OldTitle = $Node.Title
+                    $Node.Title = $NewTitle
+                    $Node.Update()
+                    # Rett etter Update(): kjøres en annen PnP-cmdlet mens endringen venter,
+                    # bytter PnP ut tilkoblingens kontekst, og endringen forkastes uten feil.
+                    Invoke-PnPQuery
+                    Write-Host "`t`t[SUCCESS] Navigation node: [$OldTitle] -> [$NewTitle]" -ForegroundColor Green
+                }
             }
         }
+        # Barna til hele nivået hentes i én forespørsel.
+        foreach ($Node in $NavNodes) { $Node.Context.Load($Node.Children) }
+        Invoke-PnPQuery
+        $NavNodes = @($NavNodes | ForEach-Object { $_.Children } | Where-Object { $null -ne $_ })
     }
 }
 catch {
