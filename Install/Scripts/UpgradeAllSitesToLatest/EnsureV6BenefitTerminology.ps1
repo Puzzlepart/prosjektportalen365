@@ -42,6 +42,7 @@ foreach ($Entry in $FieldRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle field [$($Entry.InternalName)]: $($_.Exception.Message)" -ForegroundColor Yellow
+        throw
     }
 }
 
@@ -66,6 +67,7 @@ foreach ($Entry in $ListRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle list at [$($Entry.Url)]: $($_.Exception.Message)" -ForegroundColor Yellow
+        throw
     }
 }
 
@@ -96,6 +98,7 @@ foreach ($Entry in $ListFieldRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle list field [$($Entry.InternalName)]: $($_.Exception.Message)" -ForegroundColor Yellow
+        throw
     }
 }
 
@@ -106,7 +109,7 @@ $NavRetitleMap = @(
     @{ OldTitles = @("Gevinstoppfølging", "Benefits Followup", "Benefits follow-up"); NewTitleResource = "Navigation_BenefitsFollowup_Title" }
 )
 try {
-    $NavNodes = @(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction SilentlyContinue) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction SilentlyContinue)
+    $NavNodes = @(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction Stop) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction Stop)
     foreach ($Node in $NavNodes) {
         if ($null -eq $Node) { continue }
         $Entry = $NavRetitleMap | Where-Object { $_.OldTitles -contains $Node.Title } | Select-Object -First 1
@@ -121,4 +124,5 @@ try {
 }
 catch {
     Write-Host "`t`t[WARNING] Failed to retitle navigation nodes: $($_.Exception.Message)" -ForegroundColor Yellow
+    throw
 }
