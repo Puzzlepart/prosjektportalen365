@@ -1,10 +1,10 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D23 are decided (D6
-became O5; D22, new terms and not reused ones, and D23, the package's own checklist, are of
-2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them. Open: O1
-to O9 for the delivery's owner or the user; O10 (after D22) and O12 (the selector's last row) for
-the user; and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D24 are decided (D6
+became O5; D22, new terms and not reused ones, D23, the package's own checklist, and D24, one row at
+the front page's widths, are of 2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals
+that follow from them. Open: O1 to O9 for the delivery's owner or the user; O10 (after D22) for the
+user; and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the
 code). The requirements were read against the sources once more the same day (see «Checked against
 the sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step
 (see the Slice log); the upgrade step is tried on the test tenant, and a project on the new term set
@@ -276,6 +276,15 @@ selector's files, the phase model, the taxonomy or the install script.
   their own have. Chosen over a setup that ties a copied row to the term of the same name. The
   63 rows are then in two places, kept alike by hand; a template option made by hand on the new
   term set gets checkpoints only when that list content is chosen for it.
+- **D24 What ships stands on one row at the front page's widths** (2026-12-09, answering O12:
+  «Alt bør passe inn på standardbredden», and proposal C of three drawn from the real styles). In
+  a row with decision points a phase's smallest width is 6rem (8rem before) and a decision point
+  is 56 px wide (72 px before, D21's shape otherwise as it was), so five phases with their
+  decision points and sub texts hold one row from a list of about 980 px, a window of 1725 px.
+  Where the steps do not fit a row with their sub texts, the row shows names only: each phase as
+  wide as its name needs, in 14 px, a decision point 52 px wide. Ten steps then hold one row from
+  about 800 px, a window of 1500 px. The sub text is still in the phase's popover. Names that do
+  not fit either wrap as before.
 
 ### Open, for the delivery's owner
 
@@ -330,7 +339,8 @@ selector's files, the phase model, the taxonomy or the install script.
   tie a copied row to the term of the same name in the project's term set when the row's own
   term is not in it: one checklist for both term sets, at the price of a change in the setup
   that reaches every template whose phases share a name with «Fase».
-- **O12 The selector's last row, for the user** (found with the real term set, 2026-12-09). Five
+- **O12 The selector's last row, for the user** (found with the real term set, 2026-12-09;
+  answered by D24 the same day: proposal C). Five
   phases with their decision points need 1192 px to stand on one row. The front page's column
   was 1172 px in a 2527 px wide window, so «Realisere» and BP6 stood alone on a second row, the
   phase stretched across it. The user's answer the same day: what ships is to stand on one row
@@ -346,7 +356,7 @@ selector's files, the phase model, the taxonomy or the install script.
     names only, in 14 px, each phase as wide as its name needs. One row from about 1500 px, so
     also on a laptop, and with the English names («Benefits realization» on two lines). The web
     part has to measure for it (the steps' smallest widths against the list's), so it is a hook
-    and a class, not styles alone. Recommended.
+    and a class, not styles alone. Chosen (D24).
 
 ### Proposals
 
@@ -532,8 +542,9 @@ props.phase.isDecisionPoint`. Everything below hangs on that one value.
 - The `li` takes the class `decisionPoint` in place of `projectPhase`, with `flex: 0 0 auto` and a
   fixed width, so the phases share the rest of the row as today. Its arrows to the left and right
   are the neighbours' own; nothing about a phase changes.
-- The small arrow (D21) is half as high as a phase's arrow at rest (72 by 48 px against the
-  arrow's 96 px of height) and a fifth larger when current (86 by 58 px; the current phase itself
+- The small arrow (D21) is half as high as a phase's arrow at rest (56 by 48 px since D24, 72 by
+  48 px before, against the arrow's 96 px of height) and a fifth larger when current (67 by 58
+  px; the current phase itself
   grows to 120 px, as today). An arrow's point is a sixth as deep as the arrow is high; the small
   arrow's notch and point keep that proportion (8 px, and 9.6 px when current), which gives them
   the arrows' angle. It is moved to the left by the notch's depth, so the point of the step before
@@ -565,10 +576,16 @@ set in the slice, in Norwegian and English.
 
 ### Width and long names
 
-- Where a decision point is drawn, a phase has a smallest width (8rem for its text, 160 px with
-  its padding), so a narrow container wraps the row into several rows instead of pressing a long
-  name into many lines (D4). A decision point stays on the row of the phase before it: the phase
-  holds the decision point's room, so the two wrap together. Built in slice 5.
+- Where a decision point is drawn, a phase has a smallest width (6rem for its text since D24,
+  8rem in slice 5), so a narrow container wraps the row into several rows instead of pressing a
+  long name into many lines (D4). A decision point stays on the row of the phase before it: the
+  phase holds the decision point's room, so the two wrap together. Built in slice 5.
+- Before a row wraps, it shows names only (D24). `useNamesOnly` adds up what the steps need at
+  their smallest widths with their sub texts, read from the styles they have, and compares it
+  with the list's width, at first and whenever the list changes size; the steps get the class
+  `namesOnly` through the context. The width is measured while the sub texts show and kept, since
+  a row of names has no smallest widths to read, and measured anew when the steps or the current
+  step change. A row of phases alone has no smallest width and is never touched.
 - A phase's name is never cut, as today. Its sub text is cut at `subTextTruncateLength`, which
   can now reach 120.
 - Fit is checked at 1280, 1024, 480 and 360 px with two rows: three steps with a 67 character
@@ -1131,3 +1148,42 @@ row in the hub's `Prosjekter` (53). Kept until the user says delete.
   pairs and one. A narrower window gives three and two, as in slice 5.
 - Not read: the project in the portfolio overview (the search index did not have the new site
   yet; slice 8), and a screen reader.
+
+### One row at the front page's widths (2026-12-09)
+
+D24, proposal C, built on the selector:
+
+- **Styles.** A phase's smallest width among decision points is 6rem, and a decision point is
+  0.875em wide (56 px). The rules that keep a decision point with its phase are one mixin, used
+  for both widths a decision point has. A step with the class `namesOnly`: a phase without a
+  smallest width, as wide as its longest word and sharing the rest of the row, its name in 14 px
+  (17 px when current) and its sub text left out; a decision point 0.8125em wide (52 px) with its
+  name in 14 px (16 px when current).
+- **Measuring.** `useNamesOnly` (a hook of its own, with the pure `getNeededWidth`), wired through
+  `useProjectPhases`, the list's ref and the context to every step's class.
+- **Tests.** Six cases for the measuring (the sum, a row without smallest widths, the limit to a
+  pixel, narrower and wider with the measured width kept, other steps, a row of phases alone) and
+  two component cases for the class.
+
+Green: all 497 tests of ProjectWebParts (489 before), and no lint error.
+
+In the browser, with the local bundle on the test tenant:
+
+- `BP1823TestC` at the widest column (a list of 1172 px): the ten steps stand on one row with
+  their sub texts, a phase 151 px wide and a decision point 56 by 48 px, BP6 current at 67 by 58
+  px.
+- The same page in a frame made narrower and wider: one row with the sub texts at a list of
+  1034, 1000 and 996 px; names only from 960 px down, on one row at 946, 866 and 826 px (the
+  width of a 1512 px window), the names in 14 px and a decision point 52 px wide; and the sub
+  texts again when the list is wide again, with no reload. Below that the names wrap: two rows at
+  686 and 526 px, three at 406 and 306 px, a decision point always on its phase's row, no step
+  past the list and no sideways scrolling.
+- `BP1823TestA` (three steps): one row with its sub texts, BP 1 current.
+- A project on «Fase» (`PR1808TestB`): five phases of 209 px, no smallest width and none of the
+  new classes.
+
+Not checked: a real window of 1512 or 1536 px (the browser's window kept its width, and a frame
+has no site menu, so the widths above are the list's own and not the frame's), a zoom of 110 %,
+a screen reader and a contrast theme. Ten steps now show no sub texts in the row on a laptop;
+three steps need about 380 px by the styles' numbers (not measured), so a row like the delivery's
+keeps its sub texts on a front page.
