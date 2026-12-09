@@ -1,15 +1,16 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D24 are decided (D6
-became O5; D22, new terms and not reused ones, D23, the package's own checklist, and D24, one row at
-the front page's widths, are of 2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals
-that follow from them. Open: O1 to O9 for the delivery's owner or the user; O10 (after D22) for the
-user; and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the
-code). The requirements were read against the sources once more the same day (see «Checked against
-the sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step
-(see the Slice log); the upgrade step is tried on the test tenant, and a project on the new term set
-is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left
-of slice 6: the step inside a whole upgrade, and a new installation.
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D25 are decided (D6
+became O5; D22, new terms and not reused ones, D23, the package's own checklist, D24, one row at the
+front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, and D22
+replaces P16 and P30); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the
+delivery's owner or the user, and T4, still to be found out (T1, T2 and T5 are answered on the test
+tenant, T3 from the code). The requirements were read against the sources once more the same day
+(see «Checked against the sources»). Slices 1 to 5 are built and pushed, and of slice 6 the
+templates and the upgrade step (see the Slice log); the upgrade step is tried on the test tenant,
+and a project on the new term set is taken through its ten steps there (AC14). Left of slice 5: a
+Teams tab and a screen reader. Left of slice 6: the step inside a whole upgrade, and a new
+installation.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -285,6 +286,13 @@ selector's files, the phase model, the taxonomy or the install script.
   wide as its name needs, in 14 px, a decision point 52 px wide. Ten steps then hold one row from
   about 800 px, a window of 1500 px. The sub text is still in the phase's popover. Names that do
   not fit either wrap as before.
+- **D25 The package holds no term set and names the one 1.16 brings** (2026-12-09, answering O10:
+  «Ja, bruk 1.16 sitt»). Its manifest names the term set's id as the template's phase term set,
+  its hub template has no taxonomy part, and its `minPPVersion` is 1.16.0. Chosen over letting
+  the model read a shared term property where a local one is missing. Installing the package
+  then writes nothing to the term store and needs no rights to it. A hub at 1.16 that was
+  installed or upgraded without the taxonomy step lacks the term set; the setup stops on the
+  missing term set there, as it does for «Fase» today.
 
 ### Open, for the delivery's owner
 
@@ -317,16 +325,17 @@ selector's files, the phase model, the taxonomy or the install script.
   hexagon when the selector's shape was one. Whether it still is, now that the selector draws a
   small arrow, is asked before slice 9. The same goes for the mark in the portfolio (P23), which
   follows the selector's shape unless told otherwise.
-- **O10 The template package and the term set, for the user** (after T1 and D22). With terms of
-  its own (D22) a package could make the term set as the catalog's other packages make theirs,
-  but the catalog's engine writes a term's properties as shared ones, which the selector does not
-  read (T5): the decision points would be drawn as phases, and the phases would lack their texts.
-  Proposed: the package holds no term set and names the one 1.16 brings, with `minPPVersion`
-  1.16.0 (P18 without its term set). A hub at 1.16 has the term set from its installation or its
-  upgrade; one installed without the taxonomy template does not, and the setup then stops on the
-  missing term set, as it does for «Fase» today. The other way is to let the model read a shared
-  property where a local one is missing, which would also give the catalog's other packages their
-  phase texts; the package could then carry the term set under the same ids (T3).
+- **O10 The template package and the term set, for the user** (after T1 and D22; answered by D25 on
+  2026-12-09: the package holds no term set). With terms of its own (D22) a package could make the
+  term set as the catalog's other packages make theirs, but the catalog's engine writes a term's
+  properties as shared ones, which the selector does not read (T5): the decision points would be
+  drawn as phases, and the phases would lack their texts. Proposed: the package holds no term set
+  and names the one 1.16 brings, with `minPPVersion` 1.16.0 (P18 without its term set). A hub at
+  1.16 has the term set from its installation or its upgrade; one installed without the taxonomy
+  template does not, and the setup then stops on the missing term set, as it does for «Fase» today.
+  The other way is to let the model read a shared property where a local one is missing, which would
+  also give the catalog's other packages their phase texts; the package could then carry the term
+  set under the same ids (T3).
 - **O11 Where the new term set's checkpoints come from, for the user** (after D22; answered by
   D23 on 2026-12-09: the package brings them). The hub's
   phase checklist ties each of its 63 rows to a term of «Fase» by id, and the setup copies that
@@ -442,7 +451,8 @@ The term set, the upgrade and the template:
   standard template whose `projectPhaseTermSetId` is the new term set, with the term set in its
   hub template under the same ids, so it also installs on a hub that lacks the set. Its
   `minPPVersion` is 1.16.0. It is its own change in that repository, made after the ids are fixed
-  here.
+  here. Amended by D25: its hub template holds no term set, only the checklist of D23, so it
+  installs only where 1.16 has brought the term set.
 - **P19** Switching is described in the wiki: install the package from the catalog, or set the
   term set on a template option. It applies to projects set up afterwards; a project keeps the
   term set it was set up with.
@@ -653,9 +663,8 @@ Slices 1 to 5 are what the delivery needs; they come first.
 6. **The term set and the upgrade.** P13 to P15 and P17 with terms of its own (D22), a new
    installation and an upgrade tried on the test tenant (asked for first), and AC10, AC11, AC13
    and AC14 checked there.
-7. **The template package.** P18 in the hosting repository with the checklist of D23, after O10,
-   and AC12 checked by
-   installing it from the catalog.
+7. **The template package.** P18 in the hosting repository with the checklist of D23 and no term
+   set of its own (D25), and AC12 checked by installing it from the catalog.
 8. **The portfolio.** P22 to P24 after T4: the helper with unit tests, the mark with component
    tests and an axe scan, the three places that show the phase, the sort order with its upgrade
    step. AC15 and AC16 checked in the browser with projects on both term sets.
