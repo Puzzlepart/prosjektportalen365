@@ -1,10 +1,57 @@
 #Requires -Version 7.0
+<#
+.SYNOPSIS
+Removes Prosjektportalen from the tenant
+
+.DESCRIPTION
+By default the script removes what Prosjektportalen installs in the tenant and keeps the hub and the project sites:
+it removes the apps (and their installation on the hub), the site designs, the site scripts and the search
+configuration, and gives the hub a new front page that lists the sites in the hub. The project sites are not
+touched, and the term group is kept, so their managed metadata fields keep working.
+
+With -FullRemoval the script also deletes the project sites and the hub, with their Microsoft 365 groups, and the
+term group. That cannot be undone.
+
+Both modes remove the apps, site designs and site scripts of every Prosjektportalen installation in the tenant,
+in every channel and language.
+
+.PARAMETER Url
+URL of the Prosjektportalen hub
+
+.PARAMETER FullRemoval
+Also delete the project sites and the hub, with their Microsoft 365 groups, and the term group
+
+.PARAMETER Force
+Run without asking for confirmation
+
+.PARAMETER PurgeDeletedSites
+With -FullRemoval: also delete the deleted sites from the SharePoint recycle bin, so their URLs can be used again
+at once
+
+.PARAMETER PurgeTimeoutMinutes
+How long -PurgeDeletedSites waits for SharePoint to delete the sites of the deleted Microsoft 365 groups
+
+.PARAMETER ClientId
+Client ID of the Entra Id application used for interactive logins. Defaults to the multi-tenant Prosjektportalen app
+
+.EXAMPLE
+.\CleanupProsjektportalenInstall.ps1 -Url https://contoso.sharepoint.com/sites/prosjektportalen
+
+Removes Prosjektportalen and keeps the hub and the project sites.
+
+.EXAMPLE
+.\CleanupProsjektportalenInstall.ps1 -Url https://contoso.sharepoint.com/sites/prosjektportalen -FullRemoval -PurgeDeletedSites
+
+Deletes everything, the project sites and the hub included, and empties the recycle bin of them.
+#>
 Param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, HelpMessage = "URL of the Prosjektportalen hub")]
     [string]$Url,
-    [Parameter(Mandatory = $false)]
+    [Parameter(Mandatory = $false, HelpMessage = "Also delete the project sites and the hub, with their Microsoft 365 groups, and the term group. Cannot be undone")]
+    [switch]$FullRemoval,
+    [Parameter(Mandatory = $false, HelpMessage = "Run without asking for confirmation")]
     [switch]$Force,
-    [Parameter(Mandatory = $false, HelpMessage = "Also delete the deleted sites from the SharePoint recycle bin, so their URLs can be used again at once")]
+    [Parameter(Mandatory = $false, HelpMessage = "With -FullRemoval: also delete the deleted sites from the SharePoint recycle bin, so their URLs can be used again at once")]
     [switch]$PurgeDeletedSites,
     [Parameter(Mandatory = $false, HelpMessage = "How long -PurgeDeletedSites waits for SharePoint to delete the sites of the deleted Microsoft 365 groups")]
     [int]$PurgeTimeoutMinutes = 30,
@@ -55,6 +102,12 @@ $SiteScriptTitlePattern = "^($(($SiteScriptTitles | ForEach-Object { [regex]::Es
 
 # Microsoft Graph permissions the apps ask for (webApiPermissionRequests in each solution's package-solution.json)
 $GraphPermissionScopes = @("Directory.Read.All", "Group.ReadWrite.All", "User.Read.All")
+
+# The hub's new front page when the hub is kept, by the hub's language (English for any other than Norwegian)
+$FrontPages = @{
+    1044 = [pscustomobject]@{ Name = "Forside"; Title = "Forside" }
+    1033 = [pscustomobject]@{ Name = "Frontpage"; Title = "Home" }
+}
 #endregion
 
 <#
@@ -82,6 +135,14 @@ Test if a site script is one Install.ps1 creates or created in an earlier versio
 #>
 function Test-ProsjektportalenSiteScriptTitle([string]$Title) {
     return (ConvertTo-NormalizedTitle $Title) -match $SiteScriptTitlePattern
+}
+
+<#
+.SYNOPSIS
+Test if an app is one of the Prosjektportalen apps, in any channel
+#>
+function Test-ProsjektportalenApp([string]$Title) {
+    return "$Title".Contains("Prosjektportalen 365")
 }
 
 <#
@@ -168,36 +229,101 @@ function Remove-DeletedSitesFromRecycleBin {
     return $Remaining.ToArray()
 }
 
-Write-Host "This script will clean up traces of a Prosjektportalen installation"
-Write-Host "The script will perform the following"
-Write-Host "`t- Delete all projects under the $Url hub (including M365 group++)"
-Write-Host "`t- Unsubscribe $Url as hub-site"
-Write-Host "`t- Delete the hub site $Url"
-Write-Host "`t- Delete all Prosjektportalen apps from the app catalog site"
-Write-Host "`t- Delete all taxonomy terms and termsets under the Prosjektportalen-group"
-Write-Host "`t- Delete all Prosjektportalen site designs and site scripts: Norwegian and English, every channel, and those left by earlier versions"
-Write-Host "`t- Delete all default Prosjektportalen search mappings"
-if ($PurgeDeletedSites.IsPresent) {
-    Write-Host "`t- Delete the deleted sites from the SharePoint recycle bin (waits up to $PurgeTimeoutMinutes minutes)"
+<#
+.SYNOPSIS
+Give the hub a front page with the Sites web part, and make it the home page
+
+.DESCRIPTION
+Runs connected to the hub. The page is named after the hub's language. A page by that name that is already there,
+from an earlier run, is kept as it is and made the home page.
+#>
+function Set-HubFrontPage {
+    $Web = Get-PnPWeb -Includes Language
+    $FrontPage = $FrontPages[[int]$Web.Language]
+    if ($null -eq $FrontPage) {
+        $FrontPage = $FrontPages[1033]
+    }
+    $PageUrl = "SitePages/$($FrontPage.Name).aspx"
+    try {
+        $ExistingPage = Get-PnPPage -Identity $FrontPage.Name -ErrorAction Stop
+    }
+    catch {
+        $ExistingPage = $null
+    }
+    if ($null -eq $ExistingPage) {
+        Write-Host "`tCreating the page $PageUrl with the Sites web part"
+        $null = Add-PnPPage -Name $FrontPage.Name -LayoutType Article
+        # The Sites web part as it is when added from the toolbox
+        $null = Add-PnPPageWebPart -Page $FrontPage.Name -DefaultWebPartType Sites
+        $null = Set-PnPPage -Identity $FrontPage.Name -Title $FrontPage.Title -Publish
+    }
+    else {
+        Write-Host "`tThe page $PageUrl is already there, and is kept as it is"
+    }
+    Write-Host "`tMaking $PageUrl the home page of the hub"
+    Set-PnPHomePage -RootFolderRelativeUrl $PageUrl
+}
+
+if ($PurgeDeletedSites.IsPresent -and -not $FullRemoval.IsPresent) {
+    Write-Host "[ERROR] -PurgeDeletedSites only applies with -FullRemoval: without it no sites are deleted." -ForegroundColor Red
+    exit 1
+}
+
+[System.Uri]$Uri = $Url.TrimEnd('/')
+$AdminSiteUrl = (@($Uri.Scheme, "://", $Uri.Authority) -join "").Replace(".sharepoint.com", "-admin.sharepoint.com")
+
+if ($FullRemoval.IsPresent) {
+    Write-Host "This script will remove Prosjektportalen from the tenant, and DELETE the hub $Url and every project in it" -ForegroundColor Red
+    Write-Host "The script will perform the following"
+    Write-Host "`t- Delete every project and program site in the hub $Url, with their Microsoft 365 groups (Teams, Planner, mailbox and files)"
+    Write-Host "`t- Delete the hub site $Url, with its Microsoft 365 group, its status reports and every portfolio list"
+    Write-Host "`t- Delete the term group Prosjektportalen with every term set and term"
+    if ($PurgeDeletedSites.IsPresent) {
+        Write-Host "`t- Delete the deleted sites from the SharePoint recycle bin (waits up to $PurgeTimeoutMinutes minutes)"
+    }
+}
+else {
+    Write-Host "This script will remove Prosjektportalen from the tenant, and keep the hub $Url and the project sites"
+    Write-Host "The script will perform the following"
+    Write-Host "`t- Uninstall the Prosjektportalen apps from the hub $Url"
+    Write-Host "`t- Give the hub $Url a new front page that lists the sites in the hub"
+}
+Write-Host "`t- Delete every Prosjektportalen app from the app catalog site"
+Write-Host "`t- Delete every Prosjektportalen site design and site script: Norwegian and English, every channel, and those left by earlier versions"
+Write-Host "`t- Delete the Prosjektportalen search configuration"
+if (-not $FullRemoval.IsPresent) {
+    Write-Host ""
+    Write-Host "Kept: the hub and its content, the project sites with their content and Microsoft 365 groups, and the term group Prosjektportalen."
+    Write-Host "Prosjektportalen web parts and extensions stop working on the hub and the project sites. Use -FullRemoval to delete the sites as well."
 }
 Write-Host ""
-Write-Host "IMPORTANT: This operation cannot be undone. All projects under the hub $Url will be deleted." -ForegroundColor Red
-Write-Host "No other Project portal instance will work after this script has been run." -ForegroundColor Red
+if ($FullRemoval.IsPresent) {
+    Write-Host "##############################################################################################" -ForegroundColor Red
+    Write-Host "WARNING: -FullRemoval cannot be undone. The project sites and the hub are deleted with all their" -ForegroundColor Red
+    Write-Host "content, and their Microsoft 365 groups are deleted permanently and cannot be restored." -ForegroundColor Red
+    Write-Host "##############################################################################################" -ForegroundColor Red
+}
+Write-Host "No Prosjektportalen installation in this tenant, in any channel, will work after this script has been run." -ForegroundColor Red
 Write-Host ""
 
 if (-not $Force.IsPresent) {
-    $Answer = Read-Host "Are you sure you want to proceed? (y/n)"
-
-    if ($Answer.ToLower() -ne "y") {
-        Write-Host "Exiting script"
-        exit
+    if ($FullRemoval.IsPresent) {
+        $Answer = Read-Host "To delete the hub and every project in it, type the hub URL ($($Uri.AbsoluteUri))"
+        if ($Answer.Trim().TrimEnd('/') -ne $Uri.AbsoluteUri) {
+            Write-Host "The URL does not match. Exiting script"
+            exit
+        }
+    }
+    else {
+        $Answer = Read-Host "Are you sure you want to proceed? (y/n)"
+        if ($Answer.ToLower() -ne "y") {
+            Write-Host "Exiting script"
+            exit
+        }
     }
 }
 
 Write-Host "🧼 Starting cleanup process"
-
-[System.Uri]$Uri = $Url.TrimEnd('/')
-$AdminSiteUrl = (@($Uri.Scheme, "://", $Uri.Authority) -join "").Replace(".sharepoint.com", "-admin.sharepoint.com")
 
 Connect-PnPOnline -Url $AdminSiteUrl -ClientId $ClientId
 
@@ -205,60 +331,101 @@ Connect-PnPOnline -Url $AdminSiteUrl -ClientId $ClientId
 $DeletedSiteUrls = [System.Collections.Generic.List[string]]::new()
 $HubSiteDesignId = $null
 
-Write-Host "🗃️ Retrieving all sites of the Project Portal hub..."
+Write-Host "🗃️ Retrieving the Project Portal hub..."
 $ProjectsHub = Get-PnPTenantSite -Identity $Uri.AbsoluteUri -ErrorAction SilentlyContinue
-if ($null -ne $ProjectsHub -and $ProjectsHub.IsHubSite -eq $true -and $ProjectsHub.HubSiteId -ne [guid]::Empty) {
-    # Read before the hub is unregistered: it is how a site design under another name is found.
+$IsHub = $null -ne $ProjectsHub -and $ProjectsHub.IsHubSite -eq $true -and $ProjectsHub.HubSiteId -ne [guid]::Empty
+if ($null -eq $ProjectsHub) {
+    Write-Host "`t[WARNING] No site found at $($Uri.AbsoluteUri). Nothing is done on a hub or project site." -ForegroundColor Yellow
+}
+elseif (-not $IsHub) {
+    Write-Host "`t[WARNING] $($ProjectsHub.Url) is not a hub site." -ForegroundColor Yellow
+}
+
+if ($IsHub) {
+    # Read before the hub is changed: it is how a site design under another name is found.
     $HubSite = Get-PnPHubSite -Identity $ProjectsHub.Url -ErrorAction SilentlyContinue
     if ($null -ne $HubSite -and $HubSite.SiteDesignId -ne [guid]::Empty) {
         $HubSiteDesignId = $HubSite.SiteDesignId
     }
+}
 
-    $ProjectsInHub = @(Get-PnPTenantSite -Template "GROUP#0" | Where-Object { $_.HubSiteId -eq $ProjectsHub.HubSiteId -and $_.Url -ne $ProjectsHub.Url })
+if ($FullRemoval.IsPresent) {
+    if ($IsHub) {
+        $ProjectsInHub = @(Get-PnPTenantSite -Template "GROUP#0" | Where-Object { $_.HubSiteId -eq $ProjectsHub.HubSiteId -and $_.Url -ne $ProjectsHub.Url })
 
-    foreach ($Project in $ProjectsInHub) {
-        if ($null -ne $Project.GroupId -and $Project.GroupId -ne [guid]::Empty) {
-            Write-Host "`tDeleting M365 group associated with project '$($Project.Title)'"
-            if (Remove-Microsoft365GroupPermanently -GroupId $Project.GroupId -Title $Project.Title) {
-                Write-Host "`tThe SharePoint site at $($Project.Url) will be automatically deleted within 60 minutes"
-                $DeletedSiteUrls.Add($Project.Url)
+        foreach ($Project in $ProjectsInHub) {
+            if ($null -ne $Project.GroupId -and $Project.GroupId -ne [guid]::Empty) {
+                Write-Host "`tDeleting M365 group associated with project '$($Project.Title)'"
+                if (Remove-Microsoft365GroupPermanently -GroupId $Project.GroupId -Title $Project.Title) {
+                    Write-Host "`tThe SharePoint site at $($Project.Url) will be automatically deleted within 60 minutes"
+                    $DeletedSiteUrls.Add($Project.Url)
+                }
+            }
+        }
+
+        Write-Host "🌘 Unsubscribing hub site $($ProjectsHub.Url)"
+        Unregister-PnPHubSite -Site $ProjectsHub.Url -ErrorAction SilentlyContinue
+    }
+
+    if ($null -ne $ProjectsHub) {
+        if ($null -ne $ProjectsHub.GroupId -and $ProjectsHub.GroupId -ne [guid]::Empty) {
+            Write-Host "🗑️ Deleting M365 group associated with '$($ProjectsHub.Title)'"
+            if (Remove-Microsoft365GroupPermanently -GroupId $ProjectsHub.GroupId -Title $ProjectsHub.Title) {
+                Write-Host "🗃️ The SharePoint site at $($ProjectsHub.Url) will be automatically deleted within 60 minutes"
+                $DeletedSiteUrls.Add($ProjectsHub.Url)
+            }
+        }
+        else {
+            # A hub installed with -SkipSiteCreation on a site without a group has no group to take the site with it.
+            Write-Host "🗑️ Deleting the site $($ProjectsHub.Url), which has no M365 group"
+            Remove-PnPTenantSite -Url $ProjectsHub.Url -Force -SkipRecycleBin:$PurgeDeletedSites.IsPresent
+            if (-not $PurgeDeletedSites.IsPresent) {
+                $DeletedSiteUrls.Add($ProjectsHub.Url)
             }
         }
     }
-
-    Write-Host "🌘 Unsubscribing hub site $($ProjectsHub.Url)"
-    Unregister-PnPHubSite -Site $ProjectsHub.Url -ErrorAction SilentlyContinue
 }
-
-if ($null -ne $ProjectsHub) {
-    if ($null -ne $ProjectsHub.GroupId -and $ProjectsHub.GroupId -ne [guid]::Empty) {
-        Write-Host "🗑️ Deleting M365 group associated with '$($ProjectsHub.Title)'"
-        if (Remove-Microsoft365GroupPermanently -GroupId $ProjectsHub.GroupId -Title $ProjectsHub.Title) {
-            Write-Host "🗃️ The SharePoint site at $($ProjectsHub.Url) will be automatically deleted within 60 minutes"
-            $DeletedSiteUrls.Add($ProjectsHub.Url)
+elseif ($IsHub) {
+    if ($null -ne $HubSiteDesignId) {
+        # The design is deleted below, and a site that joins the hub should not look for it.
+        Write-Host "🌘 Removing the default site design of the hub $($ProjectsHub.Url)"
+        try {
+            Set-PnPHubSite -Identity $ProjectsHub.Url -SiteDesignId ([guid]::Empty) -ErrorAction Stop
+        }
+        catch {
+            Write-Host "`t[WARNING] Failed to remove the default site design of the hub: $($_.Exception.Message)" -ForegroundColor Yellow
         }
     }
-    else {
-        # A hub installed with -SkipSiteCreation on a site without a group has no group to take the site with it.
-        Write-Host "🗑️ Deleting the site $($ProjectsHub.Url), which has no M365 group"
-        Remove-PnPTenantSite -Url $ProjectsHub.Url -Force -SkipRecycleBin:$PurgeDeletedSites.IsPresent
-        if (-not $PurgeDeletedSites.IsPresent) {
-            $DeletedSiteUrls.Add($ProjectsHub.Url)
-        }
+
+    Connect-PnPOnline -Url $ProjectsHub.Url -ClientId $ClientId
+
+    Write-Host "📦 Uninstalling the Project portal apps from the hub $($ProjectsHub.Url)"
+    Get-PnPApp -Scope Tenant | Where-Object { (Test-ProsjektportalenApp $_.Title) -and $null -ne $_.InstalledVersion } | ForEach-Object {
+        Write-Host "`tUninstalling app $($_.Title)"
+        Uninstall-PnPApp -Identity $_.Id -Scope Tenant
     }
-}
-else {
-    Write-Host "`t[WARNING] No site found at $($Uri.AbsoluteUri). No projects or hub site are deleted." -ForegroundColor Yellow
+
+    Write-Host "🏠 Giving the hub $($ProjectsHub.Url) a front page that lists the sites in the hub"
+    try {
+        Set-HubFrontPage
+    }
+    catch {
+        Write-Host "`t[WARNING] Failed to give the hub a new front page: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+
+    Connect-PnPOnline -Url $AdminSiteUrl -ClientId $ClientId
 }
 
 Write-Host "📦 Retrieving all Project portal apps from the app catalog site"
-Get-PnPApp -Scope Tenant | Where-Object { $_.Title.Contains("Prosjektportalen 365") } | ForEach-Object {
+Get-PnPApp -Scope Tenant | Where-Object { Test-ProsjektportalenApp $_.Title } | ForEach-Object {
     Write-Host "`tDeleting app $($_.Title)"
     Remove-PnPApp -Identity $_.Id -Scope Tenant
 }
 
-Write-Host "🌲 Deleting all taxonomy terms and termsets under the Prosjektportalen-group"
-Remove-PnPTermGroup -Identity "Prosjektportalen" -Force -ErrorAction SilentlyContinue
+if ($FullRemoval.IsPresent) {
+    Write-Host "🌲 Deleting all taxonomy terms and termsets under the Prosjektportalen-group"
+    Remove-PnPTermGroup -Identity "Prosjektportalen" -Force -ErrorAction SilentlyContinue
+}
 
 Write-Host "📜 Retrieving all Prosjektportalen site designs and site scripts"
 $SiteDesigns = @(Get-PnPSiteDesign | Where-Object { (Test-ProsjektportalenSiteDesignTitle $_.Title) -or ($null -ne $HubSiteDesignId -and $_.Id -eq $HubSiteDesignId) })
@@ -302,6 +469,9 @@ if ($DeletedSiteUrls.Count -gt 0) {
     }
 }
 
+if (-not $FullRemoval.IsPresent) {
+    Write-Host "[INFO] The hub and the project sites are kept. Their pages show an error where a Prosjektportalen web part was, and their Prosjektportalen extensions no longer load."
+}
 Write-Host "[INFO] The Microsoft Graph permissions approved for the apps ($($GraphPermissionScopes -join ', ')) are kept, since other SharePoint Framework solutions in the tenant can use them."
 Write-Host "[INFO] To remove them, see Get-PnPTenantServicePrincipalPermissionGrants and Revoke-PnPTenantServicePrincipalPermission."
 Write-Host "🥳 Cleanup complete! Hope you're happy now." -ForegroundColor Green
