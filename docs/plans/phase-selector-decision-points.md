@@ -333,8 +333,20 @@ selector's files, the phase model, the taxonomy or the install script.
 - **O12 The selector's last row, for the user** (found with the real term set, 2026-12-09). Five
   phases with their decision points need 1192 px to stand on one row. The front page's column
   was 1172 px in a 2527 px wide window, so «Realisere» and BP6 stood alone on a second row, the
-  phase stretched across it. Ways out: let a phase's smallest width give way (7.5rem holds one
-  row from 1152 px), keep a lone phase from stretching across its row, or leave it.
+  phase stretched across it. The user's answer the same day: what ships is to stand on one row
+  at the standard width. Measured for that: the list's width on the front page is three quarters
+  of the page's canvas (the window less 332 px, at most 1648 px) less 64 px, which gives 1172 px
+  from a 1980 px window, 1127 px at 1920 px, 996 px at 1920 px zoomed to 110 %, 839 px at 1536 px
+  and 821 px at 1512 px; 16 px of it is the list's own padding. Three proposals, drawn from the
+  real styles at those widths, are with the user:
+  - A: a phase's smallest width is 100 px. One row from a window of about 1860 px.
+  - B: 96 px, and a decision point 56 px wide where it is 72 px. One row from about 1725 px, so
+    also at 1920 px zoomed to 110 %.
+  - C: as B, and where the steps with their sub texts do not fit the list, the row shows the
+    names only, in 14 px, each phase as wide as its name needs. One row from about 1500 px, so
+    also on a laptop, and with the English names («Benefits realization» on two lines). The web
+    part has to measure for it (the steps' smallest widths against the list's), so it is a hook
+    and a class, not styles alone. Recommended.
 
 ### Proposals
 
