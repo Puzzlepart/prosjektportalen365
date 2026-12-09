@@ -3,13 +3,13 @@
 Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D23 are decided
 (D6 became O5; D22, new terms and not reused ones, and D23, the package's own checklist, are of
 2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them. Open:
-O1 to O9 for the delivery's owner or the user; O10 for the user, after D22; and T4, still to be
-found out (T1, T2 and T5 are answered on the test tenant, T3 from the code). The requirements
+O1 to O9 for the delivery's owner or the user; O10 (after D22) and O12 (the selector's last row)
+for the user; and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the code). The requirements
 were read against the sources once more the same day (see «Checked against the sources»). Slices
 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step (see the Slice
-log); the upgrade step is tried on the test tenant. Left of slice 5: a Teams tab and a screen
-reader. Left of slice 6: a project on the new term set (AC14, asked for first), and the step
-inside a whole upgrade and a new installation.
+log); the upgrade step is tried on the test tenant, and a project on the new term set is taken
+through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left of
+slice 6: the step inside a whole upgrade, and a new installation.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -330,6 +330,11 @@ selector's files, the phase model, the taxonomy or the install script.
   tie a copied row to the term of the same name in the project's term set when the row's own
   term is not in it: one checklist for both term sets, at the price of a change in the setup
   that reaches every template whose phases share a name with «Fase».
+- **O12 The selector's last row, for the user** (found with the real term set, 2026-12-09). Five
+  phases with their decision points need 1192 px to stand on one row. The front page's column
+  was 1172 px in a 2527 px wide window, so «Realisere» and BP6 stood alone on a second row, the
+  phase stretched across it. Ways out: let a phase's smallest width give way (7.5rem holds one
+  row from 1152 px), keep a lone phase from stretching across its row, or leave it.
 
 ### Proposals
 
@@ -1082,3 +1087,35 @@ on «Fase» after an upgrade (AC13); and a project on the new term set taken thr
 
 The term set is now in the test tenant's term store under its real ids, for every hub there. If
 its texts are changed before the release, it is deleted there and made again.
+
+### A project on the new term set (2026-12-09)
+
+On the user's go-ahead, on the test tenant: a row in the test hub's `Maloppsett` (id 30:
+Standardmal with the new term set, and the standard checkpoints as its list content) and the site
+`BP1823TestC`, set up through the wizard of the deployed build (1.15.0, test channel), with its
+row in the hub's `Prosjekter` (53). Kept until the user says delete.
+
+- **AC14.** With the local bundle of ProjectWebParts the project was taken through all ten steps,
+  Konsept to BP6, each from the step's popover and its dialog. After every change the step was the
+  current one (`aria-current="step"`, a phase 120 px high, a decision point 86 by 58 px), the
+  project's phase was the step's term of the new term set, and the hub's row had the step's name
+  as its phase text and no term (T2). Prosjektinformasjon read «Fase: BP6» at the end. The dialog
+  for a decision point reads «Gå til BP2», «Dette vil medføre endring fra Konsept til BP2» and
+  «Vil du gå til BP2?»; for a phase «Endre til Planlegge fasen» and «Dette vil medføre endring fra
+  BP2 til Planlegge fasen».
+- **The selector with the real term set:** five phases and five decision points, Idé and BP1 not
+  shown (D18), and the term set's sub texts and descriptions in the popovers. A build without this
+  change (the deployed one) draws the same project with the decision points as phases of full
+  size.
+- **The standard checkpoints do not follow (D22, now seen).** The setup copied the hub's 63
+  checkpoints to the project's «Fasesjekkliste», and every one lost its phase: the row's term is
+  not in the term set the project's phase column is tied to, and no value was stored. A template
+  option made by hand on the new term set with the standard list content therefore gives 63
+  checkpoints tied to no step. The package's own checklist (D23) is what gives the term set its
+  checkpoints.
+- **One row needs 1192 px** (O12). A phase's smallest width is 8rem of content with 8 px of
+  padding on each side, and it holds its decision point's room: five pairs and their gaps come to
+  1192 px. The front page's column was 1172 px in a 2527 px wide window, so the row broke as four
+  pairs and one. A narrower window gives three and two, as in slice 5.
+- Not read: the project in the portfolio overview (the search index did not have the new site
+  yet; slice 8), and a screen reader.
