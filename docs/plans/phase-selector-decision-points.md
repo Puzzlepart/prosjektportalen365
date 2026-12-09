@@ -1,9 +1,9 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D22 are decided
-(D6 became O5; D22, new terms and not reused ones, is of 2026-12-09 and replaces P16 and P30);
-P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's owner or the
-user; O10 and O11 for the user, after D22; and T4, still to be found out (T1, T2 and T5 are
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D23 are decided
+(D6 became O5; D22, new terms and not reused ones, and D23, the package's own checklist, are of
+2026-12-09, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them. Open:
+O1 to O9 for the delivery's owner or the user; O10 for the user, after D22; and T4, still to be found out (T1, T2 and T5 are
 answered on the test tenant, T3 from the code). The requirements were read against the
 sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
 pushed (see the Slice log); of slice 5 a Teams tab and a screen reader are left.
@@ -266,7 +266,13 @@ selector's files, the phase model, the taxonomy or the install script.
   two term sets then share nothing: a phase renamed or deleted in one is as it was in the other,
   the upgrade does not depend on what an installation has done with «Fase», and no term of «Fase»
   becomes a reused term. Its price is the standard phase checklist, whose 63 rows are tied to the
-  terms of «Fase» by id: under a phase of the new term set none of them shows (O11).
+  terms of «Fase» by id: under a phase of the new term set none of them shows (O11, D23).
+- **D23 The package brings the new term set's checkpoints** (2026-12-09, answering O11): a
+  checklist of its own on the hub, with the standard rows tied to the new term set's phases and
+  named as list content in the package's manifest, as the catalog's packages with phases of
+  their own have. Chosen over a setup that ties a copied row to the term of the same name. The
+  63 rows are then in two places, kept alike by hand; a template option made by hand on the new
+  term set gets checkpoints only when that list content is chosen for it.
 
 ### Open, for the delivery's owner
 
@@ -309,7 +315,8 @@ selector's files, the phase model, the taxonomy or the install script.
   missing term set, as it does for «Fase» today. The other way is to let the model read a shared
   property where a local one is missing, which would also give the catalog's other packages their
   phase texts; the package could then carry the term set under the same ids (T3).
-- **O11 Where the new term set's checkpoints come from, for the user** (after D22). The hub's
+- **O11 Where the new term set's checkpoints come from, for the user** (after D22; answered by
+  D23 on 2026-12-09: the package brings them). The hub's
   phase checklist ties each of its 63 rows to a term of «Fase» by id, and the setup copies that
   id to the project (`CopyListData`), so under a phase of the new term set none of them shows.
   Proposed: the package brings a checklist of its own, as the catalog's packages with phases of
@@ -601,7 +608,8 @@ Slices 1 to 5 are what the delivery needs; they come first.
 6. **The term set and the upgrade.** P13 to P15 and P17 with terms of its own (D22), a new
    installation and an upgrade tried on the test tenant (asked for first), and AC10, AC11, AC13
    and AC14 checked there.
-7. **The template package.** P18 in the hosting repository, after O10 and O11, and AC12 checked by
+7. **The template package.** P18 in the hosting repository with the checklist of D23, after O10,
+   and AC12 checked by
    installing it from the catalog.
 8. **The portfolio.** P22 to P24 after T4: the helper with unit tests, the mark with component
    tests and an axe scan, the three places that show the phase, the sort order with its upgrade
