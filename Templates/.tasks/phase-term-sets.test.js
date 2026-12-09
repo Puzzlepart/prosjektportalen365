@@ -9,7 +9,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
-const xml2js = require('xml2js')
+const { readTermGroups } = require('./pnp-template')
 
 const TERM_SET = 'Fase og beslutningspunkt'
 const DECISION_POINTS = ['BP1', 'BP2', 'BP3', 'BP4', 'BP5', 'BP6']
@@ -17,41 +17,6 @@ const STEPS = [
     'Idé', 'BP1', 'Konsept', 'BP2', 'Planlegge', 'BP3', 'Gjennomføre', 'BP4', 'Avslutte', 'BP5',
     'Realisere', 'BP6', 'Flere faser'
 ]
-
-/** The term groups of a PnP template, each term set as plain values. */
-function readTermGroups(file) {
-    let parsed
-    new xml2js.Parser({ async: false }).parseString(
-        fs.readFileSync(path.join(__dirname, '..', file), 'utf8'),
-        (error, result) => {
-            if (error) throw error
-            parsed = result
-        }
-    )
-    const template = parsed['pnp:Provisioning']['pnp:Templates'][0]['pnp:ProvisioningTemplate'][0]
-    return template['pnp:TermGroups'][0]['pnp:TermGroup'].map(group => ({
-        id: group.$.ID,
-        name: group.$.Name,
-        termSets: group['pnp:TermSets'][0]['pnp:TermSet'].map(termSet => ({
-            id: termSet.$.ID,
-            name: termSet.$.Name,
-            description: termSet.$.Description,
-            terms: termSet['pnp:Terms'][0]['pnp:Term'].map(term => ({
-                id: term.$.ID,
-                sourceTermId: term.$.SourceTermId,
-                name: term.$.Name,
-                order: term.$.CustomSortOrder,
-                labels: (term['pnp:Labels']?.[0]['pnp:Label'] ?? []).map(label => label.$),
-                properties: Object.fromEntries(
-                    (term['pnp:LocalCustomProperties']?.[0]['pnp:Property'] ?? []).map(property => [
-                        property.$.Key,
-                        property.$.Value
-                    ])
-                )
-            }))
-        }))
-    }))
-}
 
 const [taxonomyGroup] = readTermGroups('Taxonomy/Taxonomy.xml')
 const termSet = taxonomyGroup.termSets.find(({ name }) => name === TERM_SET)
