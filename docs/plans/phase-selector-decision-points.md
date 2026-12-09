@@ -7,8 +7,9 @@ O1 to O9 for the delivery's owner or the user; O10 for the user, after D22; and 
 found out (T1, T2 and T5 are answered on the test tenant, T3 from the code). The requirements
 were read against the sources once more the same day (see «Checked against the sources»). Slices
 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step (see the Slice
-log). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the trial of a new
-installation and an upgrade on the test tenant, asked for first.
+log); the upgrade step is tried on the test tenant. Left of slice 5: a Teams tab and a screen
+reader. Left of slice 6: a project on the new term set (AC14, asked for first), and the step
+inside a whole upgrade and a new installation.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -723,7 +724,8 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   reads only whether it is there.
 - **The upgrading account must be a term store administrator** to bring the term set; otherwise
   the step warns and the installation is without it until an upgrade by one. Whether CI's app
-  identity is one is not known: read from the log of the first run that holds the step.
+  identity is one is not known, and CI will not show it: the term set is now on the tenant CI
+  upgrades, so the step finds it there and applies nothing.
 - **A later release cannot change a term that is there.** The template engine adds terms to a term
   set that exists and sets its order, and leaves every existing term's properties alone (T1,
   trial A). A change to a decision point's text after 1.16.0 needs a script step, not a template.
@@ -1046,11 +1048,37 @@ templates, as before); both templates are read and packed by the release's PnP P
 (`Read-PnPSiteTemplate`, `Convert-PnPFolderToSiteTemplate`), each with the thirteen terms, their
 labels and local properties; the upgrade script parses.
 
-`Test-TermSetExists` is not yet tried against a term store: a read-only run with PnP PowerShell
-3.2.0 (a term set that is there, one that is not) waited for the user's sign-in when this was
-written. It is tried with the trial below at the latest.
+The step was tried on the test tenant the same day: the next entry. The changelog and the
+release notes belong to slice 10.
 
-Not done: the trial on the test tenant of a new installation and of an upgrade run twice and
-after an apps-only upgrade (AC10, AC11), a project on «Fase» afterwards (AC13) and one on the new
-term set taken through its steps (AC14): asked for first. The changelog and the release notes
-belong to slice 10.
+### Slice 6 on the test tenant (2026-12-09)
+
+On the user's go-ahead the upgrade step was run against the test tenant's term store with the
+release's PnP PowerShell 3.2.0: the two functions and the gate cut out of `PreInstallUpgrade.ps1`
+as they are, with `1.16.0.pnp` packed as the release build packs it.
+
+- **A fault found before any write.** `Get-PnPSiteCollectionTermStore`, which the step first used,
+  returns nothing on the hub with 3.2.0, so the check threw, and in an upgrade the step would have
+  warned and added nothing, every time. The term store now comes from `Get-PnPTaxonomySession`
+  (`GetDefaultSiteCollectionTermStore`), probed read-only first: `GetTermSet` gives a null object
+  for an id that is not there and a term set for one that is, whatever its group.
+- **An upgrade without templates** (apps-only) skips the template and says so; the term set is
+  still missing afterwards.
+- **An upgrade with templates** adds the term set. Read back through CSOM and through the REST
+  call the selector uses, it is as the template has it, with no difference: thirteen terms in
+  order, each with its Norwegian and English label, its local properties under the term set's id,
+  `DecisionPoint` on BP1 to BP6 alone, no shared property and no reused term. The empty sub text
+  of «Flere faser» is stored as an empty value.
+- **The same upgrade again** applies nothing: the gate finds the term set. The template applied
+  once more past the gate changes nothing either.
+- **«Fase»** reads the same before and after.
+
+This is AC11 for the step, and the term set of AC10 as an upgrade makes it. Not tried: the step
+inside a whole `Install.ps1 -Upgrade` of a built package; a new installation (`Taxonomy.pnp` holds
+the same term set, which the test keeps alike, but applying it writes the order of every product
+term set on the tenant anew, so it was left); CI's app identity against the term store; a project
+on «Fase» after an upgrade (AC13); and a project on the new term set taken through its steps
+(AC14), which needs a template option and a site on the test hub: asked for first.
+
+The term set is now in the test tenant's term store under its real ids, for every hub there. If
+its texts are changed before the release, it is deleted there and made again.
