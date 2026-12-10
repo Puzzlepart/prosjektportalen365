@@ -7,10 +7,12 @@ dynamic list. On 2026-12-08 the user chose the order (D22, which settles O10). P
 design proposed on top of them. P2 and P9 became D17 and D16; P10, P18 and P19 are what D22
 builds first; and before slice 3 the user confirmed P1, P3, P4, P7 and P8 (D23 to D27), chose
 the built-in «Bidra» over P17 (D28), and settled the Konfigurasjon page, the access to «Ideer»,
-how slice 3 is tried and Prosjektdata's description (D29 to D32). The others are not confirmed. One point is open (O9). V1
-was tried on the test tenant on 2026-12-08. The Slice log says what is built.
+how slice 3 is tried and Prosjektdata's description (D29 to D32). The others are not confirmed.
+On 2026-12-10 the user took the old flow's three list commands out already in 1.16 (D33), which
+changes D8 and P16 and settles O9 and slice 3's two findings; no point is open. V1 was tried on
+the test tenant on 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
-flow is removed in the version after 1.16 (D8).
+flow's list commands leave in 1.16 (D33, which changes D8).
 
 Today an idea is registered, recommended, decided and turned into project data in two SharePoint
 lists, through three list command sets. The Idémodul web part only shows the result: it has no
@@ -35,8 +37,8 @@ No new SharePoint field is added. The work adds one content type and one list.
 
 Goal: from 1.16.0 a fresh installation has one idea list and no idea list commands, and every
 step of the idea flow is done in the Idémodul: register, edit, recommend, score, decide and create
-project data. An upgraded installation keeps working as in 1.15 until an administrator runs the
-move script, and after it works like a fresh one.
+project data. An upgraded installation keeps its ideas in the old lists, without the list commands
+(D33), until an administrator runs the move script, and after it works like a fresh one.
 
 Non-goals:
 - per-processor scores and averages (D9);
@@ -277,7 +279,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D7. The user picks the idea process in the module,** on the start page, and the choice is
   remembered. With one process there is no picker.
 - **D8. The old flow ships through 1.16** and is removed in the next version: the old lists and
-  the three list command sets keep working on upgraded hubs until the ideas are moved.
+  the three list command sets keep working on upgraded hubs until the ideas are moved. Changed by
+  D33 on 2026-12-10: the command sets leave in 1.16.
 - **D9. One shared score per idea,** as today.
 - **D10. Everyone who sees the idea sees its score and priority.**
 - **D11. The priority limits stay fixed** (over 22, 16 and 8). They are not editable in the
@@ -352,6 +355,17 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D32. Prosjektdata's description is general:** «Inneholder data som synkroniseres til
   prosjekter.», en-US «Contains data synchronized to projects.»
 
+### Confirmed by the user on 2026-12-10
+
+- **D33. The three list command sets leave in 1.16** (changes D8 and P16, settles O9). The user
+  said on 2026-12-09 that the functionality goes out of the product, and chose 1.16 the next day.
+  PortfolioExtensions ships without «Sett anbefaling», «Gå til behandling» and «Opprett
+  prosjektdata», and deletes them with their dialogs, strings, tests and manifests. The upgrade
+  removes their three custom actions. An upgraded hub keeps the old lists, their ideas, content
+  types and fields as an archive without the commands, and the module shows the process as not
+  moved until an administrator runs the move script, which the release notes tell them to do
+  right after the upgrade.
+
 ### Proposed, not confirmed
 
 - **P1. Content type «Idé».** Confirmed as D23.
@@ -380,10 +394,11 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   a field or lets everyone edit every idea (D6 makes mistakes likely).
 - **P14. The move script** copies only into an empty target, deletes nothing and leaves the old
   lists as an archive (see The move script).
-- **P15. The upgrade of the version after 1.16 warns** when a hub still has a pair that is not
-  moved.
+- **P15. The upgrade warns** when a hub still has a pair that is not moved. Proposed for the
+  version after 1.16; with D33 it belongs to 1.16, where the commands go.
 - **P16. The list command sets are left as they are in 1.16.** No shared logic is built for them;
-  they are deleted with their dialogs, strings and tests in the next version.
+  they are deleted with their dialogs, strings and tests in the next version. Replaced by D33:
+  they are deleted in 1.16.
 - **P17. A permission level without delete for those who register.** Not taken: the user chose
   the built-in «Bidra» (D28), though V1 showed the level works.
 
@@ -404,8 +419,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 ### Open, and to be tried
 
 - **O10. The order (R7).** Settled as D22 on 2026-12-08.
-- **O9. The version number after 1.16** that removes the old flow (D8). O1 to O8 are settled as
-  D14 to D21.
+- **O9. The version number after 1.16** that removes the old flow (D8). Settled by D33 on
+  2026-12-10: the commands leave in 1.16. O1 to O8 are settled as D14 to D21.
 - **V1. The permission levels, on the test tenant, before slice 3.** Three things to try on a
   list set to «edit own only»: that a user with the built-in edit level cannot edit another
   user's row; that a level of our own with contribute and «override list behaviours» can, and
@@ -609,7 +624,7 @@ stays as it is.
 | Content type «Idé» and list «Ideer» | Created | Created, empty |
 | The processors' permission level (D18) | Created | Created |
 | Old lists, content types, linking fields | Not created | Left as they are |
-| Three list custom actions | Not added | Left; removed by the move script |
+| Three list custom actions | Not added | Removed by the upgrade (D33) |
 | Idékonfigurasjon «Standard» | Names «Ideer» | Left as it is (D25) |
 | Search data sources for ideas | Not added | Left |
 | Priority formula (D12) | Written | Written, on old and new lists |
@@ -634,25 +649,29 @@ unaffected by the field leaving the template.
 - Runs only against an empty target, so a second run cannot duplicate. Writes a log of old id to
   new id.
 - Then clears `GtIdeaProcessingList` on the row and points `GtIdeaRegistrationList` at the
-  target. When no pair is left, it removes the three custom actions.
+  target. The three custom actions are gone already: the upgrade removes them (D33).
 - Deletes nothing. The old lists stay as an archive.
 - Not carried over: version history, and links with an old idea id.
 - For «Standard» the target is «Ideer», which the upgrade created. For a further pair the
   administrator makes the target list first (D6) and names it.
 
-### The old flow in 1.16 and its removal
+### The old flow in 1.16
 
-1.16 ships the three command sets unchanged (P16). The release notes say that the ideas must be
-moved before the next version. That version deletes the command sets, their dialogs, strings,
-tests and manifests, and its upgrade warns about pairs that are not moved (P15).
+1.16 deletes the three command sets with their dialogs, strings, tests and manifests, and the
+upgrade removes their custom actions (D33, slice 15). An upgraded hub keeps the old lists, their
+ideas, content types and fields as an archive, without the commands, and the module shows the
+process as not moved until an administrator runs the move script. The release notes tell the
+administrator to run it right after the upgrade, and P15 would have the upgrade say so too. The
+old lists are never deleted, in 1.16 or later.
 
 ### Usage statistics
 
 The contract ties `idea.recommended`, `idea.decided` and `idea.projectDataCreated` to the three
 command sets. Sending them from the module adds its alias (`IdeaModuleWebPart`) to those events,
-and registering and scoring are new events with `since` `'1.16.0'`. Every such change follows
-`.development-guide/spfx/bruksstatistikk.md`: the contract's two copies, the fixture and the wiki
-page change together, and the receiving side deploys first.
+and registering and scoring are new events with `since` `'1.16.0'`. From 1.16 the module is their
+only sender (D33); the command sets' aliases stay in the contract, since hubs on 1.15 still send
+them. Every such change follows `.development-guide/spfx/bruksstatistikk.md`: the contract's two
+copies, the fixture and the wiki page change together, and the receiving side deploys first.
 
 ### Strings and accessibility
 
@@ -693,8 +712,8 @@ Efforts are rough estimates.
      `Install/Scripts/PostInstall.ps1`. `ClientSidePages/Idemodul.xml` moves to slice 5, which
      defines the web part's new properties.
    - Done when, tried as D31 says: a fresh installation has one idea list with the permissions of
-     D30 and no old list; an upgraded hub keeps the old flow working; `validate-loc` in
-     `Templates` reports nothing missing.
+     D30 and no old list; an upgraded hub keeps the old lists and their ideas (D33 changed this
+     from «keeps the old flow working»); `validate-loc` in `Templates` reports nothing missing.
    - Effort: M (3 days).
 4. **Idea service and module state.**
    - Depends on: 1, 3.
@@ -747,7 +766,7 @@ Efforts are rough estimates.
       `.development-guide/spfx/testoversikt.md`, `komponentoversikt.md`, `maler/maler.md`, the
       skills that name the idea lists, `Hjelpeinnhold`, `CHANGELOG.md`, the release notes.
     - Done when: the idea flow is no longer listed as manual, and the release notes state D2,
-      D8 and D12.
+      D12 and D33.
     - Effort: M (3 days).
 12. **The list shell to the shared library, and the dynamic list on the foundation (R7).**
     - Depends on: 1, 2. Comes before 5 in the recommended order (O10).
@@ -784,6 +803,21 @@ Efforts are rough estimates.
       `edit-view-columns-drag`, `edit-view-columns-header`, `portfolio-overview-column` and
       `portfolio-overview-title-button` are green.
     - Effort: L (6 days).
+15. **The old flow's commands out of PortfolioExtensions (D33).**
+    - Depends on: 7, so the module does what the commands did, with the rules read from them,
+      before they go.
+    - Files: `PortfolioExtensions/src/extensions/{ideaRegistration,ideaProcessing,ideaProjectData}`
+      with their tests and manifests, the dialogs `IdeaApprovalDialog` and `IdeaDialog`, the
+      helpers, models and strings no other extension uses, and `config/serve.sample.json`; the
+      three ids in `channels/*.json` and in `channels/$schema.json`'s required list; an upgrade
+      step in `Install/Scripts` that removes the three web custom actions by title, as the
+      1.14.0 step in `PreInstallUpgrade.ps1` removes duplicate site settings links;
+      `komponentoversikt.md` and its copy in the guide's `README.md`.
+    - Done when: PortfolioExtensions builds, lints and tests without them, with no coverage floor
+      lowered; an upgrade removes the three custom actions on a hub that has them
+      (`IdemodulTestOppgradert`); nothing in the repository names them except the usage
+      contract and the changelog.
+    - Effort: S (1 to 2 days).
 
 ## Rules for the executing agent
 
@@ -797,7 +831,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D21. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D33. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -807,10 +841,11 @@ Efforts are rough estimates.
 
 ## Risks
 
-- **Two flows in 1.16.** Upgraded hubs run the old flow until the move. The old command sets are
-  not changed, so the risk is in the template: slice 3's upgrade check covers it.
-- **Customers who never move.** In the next version they lose the commands. Their ideas stay in
-  the old lists. The release notes of both versions and the upgrade warning (P15) say so.
+- **The upgrade stops the old flow (D33).** Ideas under way in the old lists wait until the
+  administrator runs the move script. The release notes, and the upgrade if P15 is taken, tell
+  them to run it right after the upgrade.
+- **Customers who never move.** Their ideas stay in the old lists, readable, without the commands,
+  and the module shows the process as not moved.
 - **Hand-made lists (D6)** with the wrong fields or permissions. Mitigated by the guide and the
   check (P13).
 - **Permissions (V1).** D18 rested on how SharePoint treats «edit own only». V1 confirmed it on
@@ -838,15 +873,16 @@ Efforts are rough estimates.
 
 ## Definition of done
 
-- Slices 1 to 12 are merged and green, and each has its log entry. Slices 13 and 14 are merged,
-  or moved to the next version by the user's word (O10).
+- Slices 1 to 12 and 15 are merged and green, and each has its log entry. Slices 13 and 14 are
+  merged, or moved to the next version by the user's word (O10).
 - A fresh installation has one idea list, no idea list command and no old list, and the whole
   flow, scoring included, is done in the module by a member, a visitor and a processor.
-- An upgraded hub works as in 1.15 until the move script has run, and like a fresh one after.
+- An upgraded hub keeps its old lists and ideas, without the list commands (D33), until the move
+  script has run, and works like a fresh one after.
 - The start page, the overview, the idea page, the drawer and the settings pass their axe scans
   and the pp365-a11y audit.
 - The idea flow has an e2e flow and is no longer listed as manual.
-- The release notes state D2, D8 and D12, and the guide describes the hand-made list (D6) and the
+- The release notes state D2, D12 and D33, and the guide describes the hand-made list (D6) and the
   move.
 
 ## Slice log
@@ -1494,3 +1530,29 @@ Efforts are rough estimates.
      (`Install.ps1` passes role objects to `Set-PnPGroupPermissions`, which takes names); proposed
      as a task of its own on the release branch.
 - D31 is not passed until 1 and 2 are settled.
+
+### Slice 3's findings settled, and the commands out in 1.16 (2026-12-10)
+
+- Found 1, explained from the upgrade's log on `IdemodulTestOppgradert`: the field handler
+  rewrote every site column in the template that the hub already had, 289 of them (337 writes),
+  the five included («Updating field … in site»), and pushed each to the lists that use it. The
+  site columns are not required, so the lists' field links lost the requirement. The content type
+  handler then updated every content type in the template, 34, and pushed each to its lists
+  («Update child Content Types: True»). Every upgrade has done both. Until now «Prosjektidé» was
+  in the template with `Required="true" UpdateChildren="true"` on the five fields, and its push
+  put the requirement back in the same run; it is no longer in the template, and the five field
+  definitions are unchanged on the branch. Inheritance plays no part: «Idé» derives from Item, not
+  from «Prosjektidé». «Ideer» keeps its requirement through later upgrades, since «Idé» states the
+  five with `UpdateChildren`.
+- The user said on 2026-12-09 that the old commands' functionality goes out of the product, and on
+  2026-12-10 chose 1.16 for it (D33). So:
+  - Found 1 is accepted without code: the old lists are an archive until the move.
+  - Found 2 is not pursued: «Sett anbefaling» leaves the product.
+  - D31 is passed, with slice 3's «done when» as D33 changed it: the fresh hub as logged above,
+    and the upgraded hub kept both old lists, their ideas and data, and got «Ideer».
+- Updated with D33: the status, the goal, D8, P15, P16, O9, the templates table, the move script,
+  «The old flow in 1.16», usage statistics, slices 3 and 11, the risks and the definition of done.
+  Slice 15 added: the commands out of PortfolioExtensions, after slice 7.
+- Left for the release notes, with the module: what D33 takes away and the move right after the
+  upgrade, the Konfigurasjon page's links on upgraded hubs, and the «Ikke satt» priority.
+- Slice 3 is done. Next by D22's order: slice 4.
