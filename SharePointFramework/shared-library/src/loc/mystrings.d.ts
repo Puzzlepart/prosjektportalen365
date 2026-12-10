@@ -156,6 +156,8 @@ declare interface ISharedLibraryStrings {
   ProjectPropertiesNotFoundErrorText: string
   ShieldedProjectUnresolvedErrorTitle: string
   ShieldedProjectUnresolvedErrorText: string
+  ShieldedProjectUnresolvedReadOnlyTitle: string
+  ShieldedProjectUnresolvedReadOnlyText: string
   ShieldedProjectHubListErrorText: string
   ShieldedProjectContentTypeIdErrorText: string
   ShieldedIndicatorText: string

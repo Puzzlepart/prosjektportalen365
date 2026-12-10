@@ -134,7 +134,8 @@ describe('SetupProjectInformation', () => {
       onProgress
     )
     expect(params.items.add).toHaveBeenCalled()
-    expect(params.entityService.getEntityItem).not.toHaveBeenCalled()
+    // Read for whether the project is a program or a parent project, and nothing more.
+    expect(params.entityService.getEntityItem).toHaveBeenCalledWith('group-1')
     expect(createNewEntity).not.toHaveBeenCalled()
     expect(hub.ideaUpdates).toEqual([])
     expect(warnings(onProgress)).toEqual([])
@@ -143,6 +144,48 @@ describe('SetupProjectInformation', () => {
       strings.ShieldedProjectHubWriteSkippedLogText,
       expect.anything(),
       expect.objectContaining({ level: 'info' })
+    )
+  })
+
+  it('marks a shielded project a program or a parent project as its entry on the hub does, which its own properties lacked', async () => {
+    const createNewEntity = jest.fn(() => Promise.resolve({}))
+    const params = taskParams(createNewEntity)
+    params.entityService.getEntityItem = jest.fn(() =>
+      Promise.resolve({ GtIsProgram: true, GtIsParentProject: false, Title: 'Frisbeegolfbane' })
+    )
+    await new SetupProjectInformation(setupData({ isShieldedProject: true })).execute(
+      params,
+      jest.fn()
+    )
+    expect(params.items.add).toHaveBeenCalledWith(
+      expect.objectContaining({ GtIsProgram: true, GtIsParentProject: false })
+    )
+    expect(createNewEntity).not.toHaveBeenCalled()
+  })
+
+  it("stores a shielded project's properties with the template's flags when its entry on the hub cannot be read", async () => {
+    const params = taskParams(jest.fn(() => Promise.resolve({})))
+    params.entityService.getEntityItem = jest.fn(() =>
+      Promise.reject(Object.assign(new Error('Access is denied.'), { status: 403 }))
+    )
+    const onProgress = jest.fn()
+    await new SetupProjectInformation(setupData({ isShieldedProject: true })).execute(
+      params,
+      onProgress
+    )
+    expect(params.items.add).toHaveBeenCalledWith(
+      expect.objectContaining({ GtIsProgram: false, GtIsParentProject: false })
+    )
+    expect(warnings(onProgress)).toEqual([])
+  })
+
+  it('takes no flags from the hub in a setup that does not shield the project', async () => {
+    const params = taskParams(jest.fn(() => Promise.resolve({})))
+    // The entry exists, so the setup registers nothing; its flags are the hub's own to keep.
+    params.entityService.getEntityItem = jest.fn(() => Promise.resolve({ GtIsProgram: true }))
+    await new SetupProjectInformation(setupData()).execute(params, jest.fn())
+    expect(params.items.add).toHaveBeenCalledWith(
+      expect.objectContaining({ GtIsProgram: false, GtIsParentProject: false })
     )
   })
 

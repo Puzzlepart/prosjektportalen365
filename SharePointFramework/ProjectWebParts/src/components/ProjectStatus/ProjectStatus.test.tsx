@@ -203,4 +203,23 @@ describe('ProjectStatus', () => {
     expect(screen.getByText('Kilden svarte ikke')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: strings.NewStatusReportLabel })).toBeNull()
   })
+
+  it('says that the project data is not available while it is unresolved whether the project is shielded', async () => {
+    // The title and text are the library's (nb-no); its strings have no typings here.
+    const service = jest.requireMock('../../data').default.portalDataService
+    try {
+      service.shieldedProjectState = 'unresolved'
+      // As the data fetch does then: the error `PortalDataService` throws for the report fields.
+      renderStatus(() =>
+        FETCH_DATA_ERROR({
+          error: { message: 'Kunne ikke avgjøre om prosjektet er skjermet.' } as any
+        })
+      )
+      expect(await screen.findByText('Prosjektdata er ikke tilgjengelig')).toBeInTheDocument()
+      expect(screen.queryByText(strings.ErrorTitle)).toBeNull()
+      expect(screen.queryByRole('button', { name: strings.NewStatusReportLabel })).toBeNull()
+    } finally {
+      delete service.shieldedProjectState
+    }
+  })
 })

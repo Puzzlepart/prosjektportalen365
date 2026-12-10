@@ -1,11 +1,15 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
 // Babel, so mocks are not hoisted. The data adapter reads the phase field, the phases, the project
-// and what can be archived; the phase field fails with what `adapter.fail` holds.
-const adapter: { fail: unknown } = { fail: undefined }
+// and what can be archived; the phase field fails with what `adapter.fail` holds, and
+// `adapter.shieldedProjectState` is the project's.
+const adapter: { fail: unknown; shieldedProjectState?: string } = { fail: undefined }
 jest.mock('../../data', () => ({
   __esModule: true,
   default: {
     isConfigured: true,
+    get portalDataService() {
+      return { shieldedProjectState: adapter.shieldedProjectState }
+    },
     getTermFieldContext: (fieldName: string) =>
       adapter.fail
         ? Promise.reject(adapter.fail)
@@ -95,7 +99,17 @@ async function fetchPhases(props: Record<string, any> = {}) {
 describe('useProjectPhasesDataFetch', () => {
   beforeEach(() => {
     adapter.fail = undefined
+    adapter.shieldedProjectState = undefined
     startTestTelemetry()
+  })
+
+  it('gives no permission to change the phase while it is unresolved whether the project is shielded', async () => {
+    adapter.shieldedProjectState = 'unresolved'
+    const { data, error } = await fetchPhases()
+    // The adapter would give the permission: it is not asked.
+    expect(data.userHasChangePhasePermission).toBe(false)
+    expect(data.phases.map(({ name }) => name)).toEqual(['Konsept', 'Planlegge'])
+    expect(error).toBeUndefined()
   })
 
   it('gives the web part the phases and the current one, and counts no error', async () => {

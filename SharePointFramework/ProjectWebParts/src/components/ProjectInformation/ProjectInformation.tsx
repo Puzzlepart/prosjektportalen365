@@ -3,6 +3,7 @@ import strings from 'ProjectWebPartsStrings'
 import {
   Fluent,
   ShieldedIndicator,
+  ShieldedProjectUnresolvedMessage,
   UserMessage,
   WebPartTitle,
   customLightTheme,
@@ -60,7 +61,8 @@ export const PROJECT_INFORMATION_DEFAULT_PROPS: Partial<IProjectInformationProps
  */
 export const ProjectInformation: FC<IProjectInformationProps> = (incomingProps) => {
   const props = withDefaults(incomingProps, PROJECT_INFORMATION_DEFAULT_PROPS)
-  const { fluentProviderId, context, isShieldedProject } = useProjectInformation(props)
+  const { fluentProviderId, context, isShieldedProject, isShieldingUnresolved } =
+    useProjectInformation(props)
   const showNoHubAccessMessage = context.state.hubIsAvailable === false && !context.state.error
   if (context.state.hidden) return null
 
@@ -91,6 +93,7 @@ export const ProjectInformation: FC<IProjectInformationProps> = (incomingProps) 
               intent='error'
             />
           )}
+          {isShieldingUnresolved && <ShieldedProjectUnresolvedMessage readOnly />}
           <ProjectProperties />
           <SustainabilityGoals />
           <Actions />
