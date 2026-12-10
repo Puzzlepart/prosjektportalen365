@@ -57,6 +57,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | Prosjekttidslinje (prosjektnivå) | 4 filer, 17 | Smoke: listen får plass i 1280 og 1920 px. Flows: typografi | — | Tidslinjens stolper |
 | Prosjektnyheter | 2 filer, 7 | Indirekte (prosjektets forside) | — | Å opprette en nyhetsside |
 | Dynamisk liste | 6 filer, 33 | Flows: typografi, verktøylinjen på én linje (hoppes over når siden mangler) | — | Skriving og egne handlinger |
+| Skjermede prosjekter | `ShieldedProjectService`, skjermingssteget i oppsettet, datalagets ruting til prosjektområdet, og meldingen når det er uavklart om prosjektet er skjermet | Flows mot et eget skjermet prosjekt (`E2E_SHIELDED_PROJECT_URL`): statussiden er merket, og en kladd lagres på prosjektområdet og ingenting på huben (skriver); prosjektinformasjonen er merket, og huben har ingen rad for prosjektet; tidslinjen sier at et skjermet prosjekt ikke har egne tidslinjeelementer; porteføljeoversikten viser prosjektet (hoppes over det første døgnet etter en endring, til søket har fått det med) | `shielded-project` mot et eget skjermet prosjekt (skriver) | Hvem som ikke ser prosjektet, og oppsettet av et skjermet prosjekt |
 
 ### Utvidelser (PortfolioExtensions og ProjectExtensions)
 
@@ -105,6 +106,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | `status-reports` | 1 (skriver) | Kladd i en egen rapportserie, utfylt, lest med personen og slettet |
 | `template` | 6 (5 etter full oppgradering) | Installasjonsloggen, fargene for `Status muligheter`, interessentfeltet, programmets `Prosjektloggprodukt` mot `Programleveranser` (hoppes over til `UpgradeAllSitesToLatest.ps1` har lagt den til), matrisenes datakilder, standardvisningen |
 | `project-web-parts` | 2 (1 skriver) | ProjectWebParts' synkronisering til huben, og matrisens datakilde på programmet |
+| `shielded-project` | 6 (1 skriver) | Et skjermet prosjekt reservert for testene (`INTEGRATION_SHIELDED_PROJECT_URL`): datalaget finner listen for statusrapporter, de fire listene for prosjektdata har egne tilganger (områdets grupper og lesetilgang for Porteføljeinnsyn), ingenting i hublistene med data om alle prosjekter, egenskapene på eget element med områdets ID, en rapport med vedlegg skrevet, publisert, lest og slettet på prosjektområdet (skriver), og søket finner prosjektet slik porteføljen gjør (hoppes over det første døgnet etter en endring) |
 
 ### Hull verdt å kjenne til
 

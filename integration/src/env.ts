@@ -44,6 +44,11 @@ export const env = {
   hubUrl: configured('INTEGRATION_HUB_URL'),
   programUrl: configured('INTEGRATION_PROGRAM_URL'),
   projectUrl: configured('INTEGRATION_PROJECT_URL'),
+  /**
+   * A shielded project on the test hub reserved for these tests' writes, set up with the extension
+   * «Skjerming»: it keeps its data on its own site, never on the hub.
+   */
+  shieldedProjectUrl: configured('INTEGRATION_SHIELDED_PROJECT_URL'),
   /** A second hub the program administration and the merged view read from, read only. */
   secondHubUrl: configured('INTEGRATION_SECOND_HUB_URL'),
   /** The language of the string bundles the library loads, as SPFx names them (`nb-no`). */
@@ -90,12 +95,13 @@ export function authMode(): AuthMode | undefined {
  * @param sites The sites the test needs
  */
 export function skipReason(
-  ...sites: Array<'hubUrl' | 'programUrl' | 'projectUrl' | 'secondHubUrl'>
+  ...sites: Array<'hubUrl' | 'programUrl' | 'projectUrl' | 'shieldedProjectUrl' | 'secondHubUrl'>
 ): string | undefined {
   const variables = {
     hubUrl: 'INTEGRATION_HUB_URL',
     programUrl: 'INTEGRATION_PROGRAM_URL',
     projectUrl: 'INTEGRATION_PROJECT_URL',
+    shieldedProjectUrl: 'INTEGRATION_SHIELDED_PROJECT_URL',
     secondHubUrl: 'INTEGRATION_SECOND_HUB_URL'
   }
   const missing = sites.filter((site) => !env[site]).map((site) => variables[site])
