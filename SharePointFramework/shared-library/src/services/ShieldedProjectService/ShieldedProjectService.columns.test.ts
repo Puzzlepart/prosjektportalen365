@@ -780,6 +780,53 @@ describe("ShieldedProjectService: replacing a list's own columns by site columns
     expect(backup.items[1].GtStartDate).toBe('2026-01-04T23:00:00.000Z')
     expect(Object.keys(backup.columns)).toHaveLength(REPLACED.length)
     expect(did.recycled).toEqual([BACKUP])
+    // The backup, with the start it had, goes to the recycle bin: the start set since is named.
+    expect(did.warnings).toEqual([
+      expect.stringContaining(
+        `[GtStartDate] of item 1 in [${LIST}] kept the value set since a setup stopped midway`
+      )
+    ])
+  })
+
+  it('writes back the values set since a setup stopped before it replaced the columns, not those it backed up', async () => {
+    // The stopped setup backed up the columns and stopped before it replaced any of them. The
+    // owner and the start were changed since: written back from the backup when the setup ran
+    // again, they were undone, and nothing said so.
+    const stopped = {
+      created: '2026-12-01T10:00:00.000Z',
+      listId: LIST_ID,
+      columns: Object.fromEntries(
+        REPLACED.map((name) => [
+          name,
+          { type: fieldOf(name).TypeAsString, schemaXml: fieldOf(name).SchemaXml }
+        ])
+      ),
+      items: {
+        1: {
+          GtProjectOwner: { id: 7, name: 'Kari Nordmann' },
+          GtStartDate: '2026-01-04T23:00:00.000Z'
+        }
+      }
+    }
+    site.files.set(BACKUP, JSON.stringify(stopped))
+    site.items[0].values.GtProjectOwner = { user: 15 }
+    site.items[0].values.GtStartDate = '2026-02-01T23:00:00.000Z'
+
+    expect(await replace()).toEqual(REPLACED)
+    expect(site.items[0].values).toMatchObject({
+      GtProjectOwner: { user: 15 },
+      GtStartDate: '2026-02-01T23:00:00.000Z',
+      GtProjectPhase: { term: PHASE }
+    })
+    // The backup was given the values set since before anything was changed.
+    const [backup] = did.backups
+    expect(backup.created).toBe('2026-12-01T10:00:00.000Z')
+    expect(backup.items[1]).toMatchObject({
+      GtProjectOwner: { id: 15, name: 'Per Hansen' },
+      GtStartDate: '2026-02-01T23:00:00.000Z'
+    })
+    expect(did.log[0]).toBe('backup')
+    expect(did.recycled).toEqual([BACKUP])
     expect(did.warnings).toEqual([])
   })
 

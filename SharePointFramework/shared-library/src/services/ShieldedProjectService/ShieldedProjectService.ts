@@ -811,7 +811,8 @@ export class ShieldedProjectService {
         )
       )
     }
-    // A stopped setup's backup is kept as it is, with the columns it lacks added.
+    // A stopped setup's backup gets the columns it lacks, and the values set since in the columns
+    // that are still the list's own: written back over them, its own would undo those changes.
     const items = await this._readItemValues(
       context,
       replacements.map(({ name }) => name)
@@ -844,8 +845,9 @@ export class ShieldedProjectService {
 
   /**
    * Writes back the values a setup that stopped midway backed up, into the fields that have none:
-   * a value set since is kept. A field the setup removed from the list and did not add again is
-   * added from the project site's site column.
+   * a value set since is kept, and a warning names it, since the backup, with the value it had,
+   * goes to the recycle bin when every value is back. A field the setup removed from the list and
+   * did not add again is added from the project site's site column.
    *
    * @param context The replacement
    * @param names Internal names of the backup's columns that are not to be replaced now
@@ -868,7 +870,13 @@ export class ShieldedProjectService {
         }
         await this._addSiteColumns(context, getSiteColumnUnit(field, hubSiteColumns))
       }
-      const differ = await this._writeBack(context, names, true)
+      const kept: string[] = []
+      const differ = await this._writeBack(context, names, true, kept)
+      if (kept.length > 0) {
+        warnOfReplacement(
+          `${kept.join(', ')} in [${context.listName}] kept the value set since a setup stopped midway, not the one it backed up to [${context.backupUrl}], which goes to the project site's recycle bin when every value is back.`
+        )
+      }
       if (differ.length === 0) return true
       warnOfReplacement(
         `${differ.join(', ')} in [${context.listName}] did not get back the values that a setup which stopped midway backed up to [${context.backupUrl}], so the other columns of the list's own are left as they are.`
@@ -1045,13 +1053,15 @@ export class ShieldedProjectService {
    * @param names Internal names of the columns
    * @param onlyIntoEmpty Whether only fields without a value get one: a setup that stopped
    * midway left the backup, and a value set since is kept
+   * @param kept Given the fields that kept a value set since, as `[name] of item id`
    *
    * @returns The fields that do not have their backed-up values afterwards, as `[name] of item id`
    */
   private async _writeBack(
     context: IReplacementContext,
     names: string[],
-    onlyIntoEmpty: boolean
+    onlyIntoEmpty: boolean,
+    kept?: string[]
   ): Promise<string[]> {
     const { backup, spList } = context
     const types = new Map(names.map((name) => [name, backup.columns[name].type]))
@@ -1065,7 +1075,10 @@ export class ShieldedProjectService {
         if (value == null) continue
         const current = toListColumnValue(values[name], type)
         if (getValueKey(current, type) === getValueKey(value, type)) continue
-        if (onlyIntoEmpty && current !== undefined) continue
+        if (onlyIntoEmpty && current !== undefined) {
+          kept?.push(`[${name}] of item ${id}`)
+          continue
+        }
         item = item ?? spList.getItemById(id)
         this._setValue(context, item, name, type, value)
         written.push({ id: `${id}`, name })

@@ -891,19 +891,24 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     selectFields: string[],
     fields?: IEnrichedProjectsFields
   ): Promise<any> {
-    const items = spfi(webUrl)
-      .using(SPFx(this._spfxContext))
-      .web.lists.getByTitle(resource.Lists_ProjectProperties_Title).items
+    const sp = spfi(webUrl).using(SPFx(this._spfxContext))
+    // A query of its own for each attempt: PnPjs keeps `select` and `expand` on the query they are
+    // called on, so the attempts with fewer fields sent the first attempt's fields again, and a
+    // field the list lacks took every shielded project out of the project list.
+    const items = () => sp.web.lists.getByTitle(resource.Lists_ProjectProperties_Title).items
     const userFields = [fields?.primaryUserField, fields?.secondaryUserField].filter(Boolean)
     const plainFields = selectFields.filter((field) => !userFields.some((u) => field === `${u}Id`))
     const attempts = [
       () =>
-        items
+        items()
           .select(...plainFields, ...userFields.flatMap((u) => [`${u}/Title`, `${u}/EMail`]))
           .expand(...userFields)
           .top(1)(),
-      () => items.select(...plainFields).top(1)(),
-      () => items.top(1)()
+      () =>
+        items()
+          .select(...plainFields)
+          .top(1)(),
+      () => items().top(1)()
     ]
     for (const attempt of attempts) {
       try {

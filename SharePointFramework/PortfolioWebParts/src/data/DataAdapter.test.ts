@@ -2,8 +2,9 @@
 // Babel, so mocks are not hoisted. Microsoft Graph answers no groups. Every `@pnp/*` import maps to
 // the one PnP stub, so the mock of `@pnp/core` is all of them in this file: it keeps the stub and
 // only lets `PnPClientStorage` keep what the card caches in `stored`, as localStorage keeps it
-// from one load of the page to the next.
+// from one load of the page to the next, and `spfi` give a test's project site (`pnp.spfi`).
 const stored = new Map<string, any>()
+const pnp: { spfi?: (url: string) => any } = {}
 jest.mock('msgraph-helper', () => ({
   __esModule: true,
   default: { Get: () => Promise.resolve([]) }
@@ -19,7 +20,11 @@ jest.mock('@pnp/core', () => {
     }
   }
   return new Proxy(stub, {
-    get: (target, prop) => (prop === 'PnPClientStorage' ? PnPClientStorage : target[prop])
+    get: (target, prop) => {
+      if (prop === 'PnPClientStorage') return PnPClientStorage
+      if (prop === 'spfi' && pnp.spfi) return pnp.spfi
+      return target[prop]
+    }
   })
 })
 // `clean-deep` is a function the adapter imports as a namespace. TypeScript's CommonJS output
@@ -538,6 +543,72 @@ describe('shielded projects, as search answers the queries for them', () => {
       ['Alfa', undefined, alfaUrl],
       ['Beta', shieldedUrl, undefined]
     ])
+  })
+
+  it("reads a shielded project's properties item when the list lacks a field asked for, with fewer fields each time", async () => {
+    // A project site's properties list as PnPjs reaches it: each `items` is a query of its own,
+    // and `select` and `expand` stay on the query they are called on, as PnPjs keeps them.
+    // SharePoint refuses a field the list lacks. The attempts shared one query, so the last, with
+    // no fields, sent those of the first: the project list lost every shielded project.
+    const sent: string[][] = []
+    const listFields = ['Title', 'GtSiteId', 'GtProjectOwner', 'GtProjectManager']
+    const query = () => {
+      let selected: string[] = []
+      let expanded: string[] = []
+      const invocable: any = () => {
+        sent.push(selected)
+        const missing = [...selected.map((name) => name.split('/')[0]), ...expanded].find(
+          (name) => !listFields.includes(name)
+        )
+        return missing
+          ? Promise.reject(new Error(`The field or property '${missing}' does not exist.`))
+          : Promise.resolve([{ Id: 1, Title: 'Beta', GtSiteId: BETA }])
+      }
+      invocable.select = (...names: string[]) => {
+        selected = names
+        return invocable
+      }
+      invocable.expand = (...names: string[]) => {
+        expanded = names
+        return invocable
+      }
+      invocable.top = () => invocable
+      return invocable
+    }
+    const web = {
+      lists: {
+        getByTitle: () => ({
+          get items() {
+            return query()
+          }
+        })
+      }
+    }
+    pnp.spfi = () => ({ using: () => ({ web }) })
+    try {
+      const { adapter } = adapterOnHub()
+      const item = await (adapter as any)._fetchShieldedProjectItem(
+        shieldedUrl,
+        ['Title', 'GtSiteId', 'GtProjectNumber', 'GtProjectOwnerId'],
+        CARD_FIELDS
+      )
+      expect(item).toMatchObject({ Title: 'Beta', GtSiteId: BETA })
+      expect(sent).toEqual([
+        [
+          'Title',
+          'GtSiteId',
+          'GtProjectNumber',
+          'GtProjectOwner/Title',
+          'GtProjectOwner/EMail',
+          'GtProjectManager/Title',
+          'GtProjectManager/EMail'
+        ],
+        ['Title', 'GtSiteId', 'GtProjectNumber'],
+        []
+      ])
+    } finally {
+      pnp.spfi = undefined
+    }
   })
 
   it("reads the card of a shielded project from its own site, which the hub's list has no entry for", async () => {
