@@ -527,6 +527,7 @@ export async function fetchListData(
       listItems: filteredListItems,
       listColumns: columns,
       autoHiddenViewColumns,
+      viewFieldNames: sourceViewFieldNames,
       fields: mappedFields,
       views: viewsList,
       listTitle: listInfo.Title,

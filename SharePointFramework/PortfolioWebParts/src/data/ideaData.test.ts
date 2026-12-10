@@ -13,7 +13,7 @@ jest.mock('pp365-shared-library/lib/data/listData', () => ({
 }))
 
 import { IdeaConfigurationModel } from '../models/IdeaConfigurationModel'
-import { readIdeaList, readIdeaProcesses, readLegacyIdeaLists } from './ideaData'
+import { canEditEveryIdea, readIdeaList, readIdeaProcesses, readLegacyIdeaLists } from './ideaData'
 
 /**
  * A process as its row in Idékonfigurasjon names it.
@@ -143,6 +143,26 @@ describe('readLegacyIdeaLists', () => {
     })
     expect(await readLegacyIdeaLists(web, processOn('Idéregistrering', 'Idébehandling'))).toEqual([
       { title: 'Idéregistrering', url: '/sites/hub/Lists/Ideregistrering/AllItems.aspx' }
+    ])
+  })
+})
+
+describe('canEditEveryIdea', () => {
+  it("asks the process's list, in one request, whether the user may override «edit own only»", async () => {
+    const asked: { title: string; permissions: unknown[] }[] = []
+    const web: any = {
+      lists: {
+        getByTitle: (title: string) => ({
+          currentUserHasPermissions: (...permissions: unknown[]) => {
+            asked.push({ title, permissions })
+            return Promise.resolve(true)
+          }
+        })
+      }
+    }
+    expect(await canEditEveryIdea(web, processOn('Ideer'))).toBe(true)
+    expect(asked.map(({ title, permissions }) => [title, permissions.length])).toEqual([
+      ['Ideer', 1]
     ])
   })
 })

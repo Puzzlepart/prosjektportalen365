@@ -50,39 +50,50 @@ declare interface IPortfolioWebPartsStrings {
   }
   NotSpecifiedText: string
   Idea: {
-    MenuLabel: string
     ModuleTitle: string
     ModuleLoadingText: string
-    OverviewTitle: string
-    RegistrationSectionTitle: string
-    RegisteredIdeasTitle: string
-    ProcessingSectionTitle: string
-    ProcessingIdeasTitle: string
-    NewButtonText: string
-    NewButtonDescription: string
-    EditButtonText: string
-    EditButtonDescription: string
-    ApproveButtonText: string
-    ApproveButtonDescription: string
-    DeleteButtonText: string
-    DeleteButtonDescription: string
-    NoRegisteredIdeasText: string
-    NoProcessingIdeasText: string
+    StartPageHeading: string
+    StartPageIntro: string
+    ProcessPickerHeading: string
+    ProcessPickerIntro: string
+    ProcessNotMovedDescription: string
+    ChangeProcessText: string
+    OpenInOverviewLabel: string
+    ViewMineTitle: string
+    ViewMineDescription: string
+    ViewAllTitle: string
+    ViewAllDescription: string
+    ViewRecommendTitle: string
+    ViewRecommendDescription: string
+    ViewScoreTitle: string
+    ViewScoreDescription: string
+    ViewDecideTitle: string
+    ViewDecideDescription: string
+    ViewProjectDataTitle: string
+    ViewProjectDataDescription: string
+    IdeaCountOne: string
+    IdeaCountOther: string
+    StartNavText: string
+    NoIdeasInViewTitle: string
+    NoIdeasInViewText: string
+    NoIdeasFoundText: string
+    SearchPlaceholder: string
+    GroupByLabel: string
+    GroupByNone: string
+    GroupByPhase: string
+    GroupByPriority: string
     RegisteredIdeaTitle: string
-    NoViewFoundErrorMessage: string
+    NoIdeaFoundTitle: string
     NoIdeaFoundErrorMessage: string
-    ProvisionAreaTitle: string
     NavigationMenuLabel: string
     PhasesLabel: string
     RegistrationPhaseTitle: string
     ProcessingPhaseTitle: string
     ApprovedPhaseTitle: string
+    ProvisionedPhaseTitle: string
     StatusTitle: string
-    NoIdeaFoundTitle: string
     ConfigurationListFieldLabel: string
     ConfigurationListFieldDescription: string
-    ConfigurationNameFieldLabel: string
-    ConfigurationNameFieldDescription: string
     HiddenRegistrationFieldsLabel: string
     HiddenRegistrationFieldsDescription: string
     HiddenProcessingFieldsLabel: string
@@ -97,7 +108,6 @@ declare interface IPortfolioWebPartsStrings {
     NotMovedListsLabel: string
     NotMovedAdminText: string
   }
-  NoViewFoundTitle: string
   AddColumnLabel: string
   AllProjectsHeaderText: string
   AllProjectsSearchBoxPlaceholderText: string

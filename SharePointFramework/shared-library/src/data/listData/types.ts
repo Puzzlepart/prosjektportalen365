@@ -88,6 +88,14 @@ export interface IListData {
   autoHiddenViewColumns?: string[]
 
   /**
+   * The fields of the chosen view, or else of the list's default view, in the view's order and by
+   * their internal names (`Title` for `LinkTitle`): the idea module's overview shows the default
+   * view's columns in that order and keeps every column for the idea page. Empty when the view
+   * cannot be read.
+   */
+  viewFieldNames?: string[]
+
+  /**
    * Every field of the list, for the item form.
    */
   fields?: EditableSPField[]

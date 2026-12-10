@@ -1,0 +1,11 @@
+// The overview fills the content area, which scrolls it: no box of its own scrolls, so the
+// table's column headers stay pinned at the top of the content area.
+.overview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  .message {
+    padding: 0 32px;
+  }
+}

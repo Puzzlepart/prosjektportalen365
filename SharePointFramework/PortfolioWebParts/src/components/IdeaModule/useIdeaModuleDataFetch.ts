@@ -1,28 +1,19 @@
 import { UnknownAction } from '@reduxjs/toolkit'
 import { IdeaConfigurationModel } from 'models'
 import * as strings from 'PortfolioWebPartsStrings'
-import { format, parseUrlHash } from 'pp365-shared-library'
+import { format } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { Dispatch, useEffect } from 'react'
+import { getPickableProcesses, readLocation, resolveLocation } from './ideaLocation'
+import { readChoices } from './ideaModuleStorage'
 import { DATA_FETCH_FAILED, DATA_FETCHED } from './reducer'
 import { IIdeaModuleProps, IIdeaProcessData } from './types'
 
 /**
- * The process the address names by its id, or the first.
- *
- * @param processes The processes
- */
-export function resolveSelectedProcess(
-  processes: IdeaConfigurationModel[]
-): IdeaConfigurationModel {
-  const id = parseUrlHash().get('process')
-  return processes.find((process) => process.id === id) ?? processes[0]
-}
-
-/**
  * What the module shows of one process: a process on one list is read through the shared list
- * read, a pair not moved yet only by the addresses of its old lists. A list that cannot be read
- * is marked, so the other processes still show.
+ * read, with whether the user is a processor (D34); a pair not moved yet only by the addresses of
+ * its old lists. A list that cannot be read is marked, so the other processes still show. A
+ * permission check that fails leaves the user without the queues.
  *
  * @param props The module's props, with the data adapter
  * @param process The process
@@ -37,7 +28,14 @@ async function readProcess(
     if (!process.isMoved) {
       return { legacyLists: await props.dataAdapter.getLegacyIdeaLists(process) }
     }
-    return { list: await props.dataAdapter.getIdeaProcessData(process) }
+    const [list, isProcessor] = await Promise.all([
+      props.dataAdapter.getIdeaProcessData(process),
+      props.dataAdapter.isIdeaProcessor(process).catch((error) => {
+        trackError(error)
+        return false
+      })
+    ])
+    return { list, isProcessor }
   } catch (error) {
     trackError(error)
     return { failed: true }
@@ -46,8 +44,9 @@ async function readProcess(
 
 /**
  * Read every idea process once, when the module mounts: the rows of Idékonfigurasjon, then each
- * process's list at the same time. When Idékonfigurasjon cannot be read the module says so. A
- * failed read is counted for usage statistics, once, by its error code.
+ * process's list at the same time, and what to show first, from the address and what the user
+ * chose on this device. When Idékonfigurasjon cannot be read the module says so. A failed read is
+ * counted for usage statistics, once, by its error code.
  *
  * @param props The module's props, with the data adapter
  * @param dispatch The module reducer's dispatch
@@ -79,11 +78,17 @@ export function useIdeaModuleDataFetch(props: IIdeaModuleProps, dispatch: Dispat
         )
       )
       if (!isMounted) return
+      const processData = Object.fromEntries(entries)
       dispatch(
         DATA_FETCHED({
           processes,
-          processData: Object.fromEntries(entries),
-          selectedProcessId: resolveSelectedProcess(processes)?.id
+          processData,
+          location: resolveLocation(
+            readLocation(),
+            getPickableProcesses(processes, processData),
+            readChoices(props.webAbsoluteUrl),
+            true
+          )
         })
       )
     }

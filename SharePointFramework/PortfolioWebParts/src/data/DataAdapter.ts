@@ -55,7 +55,7 @@ import {
   ProgramItem
 } from '../models'
 import * as config from './config'
-import { readIdeaList, readIdeaProcesses, readLegacyIdeaLists } from './ideaData'
+import { canEditEveryIdea, readIdeaList, readIdeaProcesses, readLegacyIdeaLists } from './ideaData'
 import { fetchMergedViewData, replaceDepartmentId } from './mergedViewData'
 import {
   GetPortfolioConfigError,
@@ -1205,5 +1205,14 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    */
   public getLegacyIdeaLists(process: IdeaConfigurationModel): Promise<ILegacyIdeaList[]> {
     return readLegacyIdeaLists(this._sp.web, process)
+  }
+
+  /**
+   * Whether the user is a processor of a process (`canEditEveryIdea`, D34).
+   *
+   * @param process The process
+   */
+  public isIdeaProcessor(process: IdeaConfigurationModel): Promise<boolean> {
+    return canEditEveryIdea(this._sp.web, process)
   }
 }

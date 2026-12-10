@@ -213,6 +213,7 @@ describe('fetchListData', () => {
     ])
     // The default view shows the title (by its alias) and the status: the others start hidden.
     expect(data.autoHiddenViewColumns).toEqual(['GtCost', 'GtOwner'])
+    expect(data.viewFieldNames).toEqual(['Title', 'GtStatus'])
     expect(data).toMatchObject({
       listTitle: 'Risikoer',
       listId: 'list-1',
@@ -248,6 +249,7 @@ describe('fetchListData', () => {
     )
     expect(columnsOf(byId).map(([name]) => name)).toEqual(['GtCost', 'Title'])
     expect(byId.autoHiddenViewColumns).toEqual(['GtStatus', 'GtOwner'])
+    expect(byId.viewFieldNames).toEqual(['GtCost', 'Title'])
     const byTitle = await fetchListData(
       { listName: 'Risikoer', viewName: 'Mine' },
       setup(list).sources

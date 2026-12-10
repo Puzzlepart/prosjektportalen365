@@ -9,8 +9,9 @@ builds first; and before slice 3 the user confirmed P1, P3, P4, P7 and P8 (D23 t
 the built-in «Bidra» over P17 (D28), and settled the Konfigurasjon page, the access to «Ideer»,
 how slice 3 is tried and Prosjektdata's description (D29 to D32). The others are not confirmed.
 On 2026-12-10 the user took the old flow's three list commands out already in 1.16 (D33), which
-changes D8 and P16 and settles O9 and slice 3's two findings; no point is open. V1 was tried on
-the test tenant on 2026-12-08. The Slice log says what is built.
+changes D8 and P16 and settles O9 and slice 3's two findings, and before slice 5 confirmed P6,
+P11 with the menu, and P5 (D34 to D36); no point is open. V1 was tried on the test tenant on
+2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
 
@@ -365,6 +366,22 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   types and fields as an archive without the commands, and the module shows the process as not
   moved until an administrator runs the move script, which the release notes tell them to do
   right after the upgrade.
+- **D34. A processor is whoever the list lets edit every idea** (was P6). The module reads it per
+  process from the user's permissions on the process's list: the right that overrides «edit own
+  only» (`CancelCheckout`, «Override list behaviours»), which the processors' level and Full
+  Control have. Owners count as processors, a process can have processors of its own, and a list
+  made by hand works the same; the group's name plays no part.
+- **D35. The start page shows cards only, and the menu follows the card** (was P11; the user
+  settled the menu before slice 5). The start page has a heading, a sentence and the cards, and
+  no menu: «Mine ideer» and «Alle ideer» for everyone and the four queues for processors, each
+  with its count. «Registrer ny idé» comes with the registration panel in slice 6. A click on a
+  card opens its overview, and the menu to the left then shows «Start», the card's name with a
+  link to its overview, and under it only the card's ideas, grouped by phase. An idea opens from
+  the menu or from the overview's table. The menu no longer lists every idea.
+- **D36. The phase is read from the two fields** (was P5), from slice 5, since the overview
+  groups by phase: an idea without an approved recommendation is Registrert, an approved
+  recommendation is I behandling, an approved decision is Godkjent, and «Godkjent og
+  synkronisert» is Prosjekt opprettet. The phase bar on the idea page follows.
 
 ### Proposed, not confirmed
 
@@ -374,20 +391,15 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **P4. The seed row turns from `Overwrite` to `Skip`.** Confirmed as D25. Otherwise each upgrade
   would point «Standard» at the new, empty list before the move (which also hides the old
   commands), and wipe what administrators save in the settings view.
-- **P5. The phase is read from the two fields:** no recommendation is Registrert; an approved
-  recommendation is I behandling; an approved decision is Godkjent; «Godkjent og synkronisert» is
-  Prosjekt opprettet. This also corrects the phase bar.
-- **P6. A processor is whoever the list lets edit every idea,** read from the user's permissions
-  on that list, not from the group's name. Processes can then have different processors, and
-  owners count as processors too. Depends on V1.
+- **P5. The phase is read from the two fields.** Confirmed as D36.
+- **P6. A processor is whoever the list lets edit every idea.** Confirmed as D34.
 - **P7. Prosjektdata stays.** Confirmed as D26. Today `updateIdeaData()` reads only the list
   titled Idébehandling, so the synced status never reaches a customer's further list pairs.
 - **P8. The overview reads the list.** Confirmed as D27.
 - **P9. The settings.** Confirmed as D16.
 - **P10. Building blocks to the shared library** (see Shared building blocks), and no import of
   the dynamic list web part into the hub.
-- **P11. The start page** shows task cards for everyone and queue cards for processors (see The
-  module).
+- **P11. The start page.** Confirmed as D35, with the menu.
 - **P12. The scoring drawer** computes score and priority while the user chooses, reads level
   texts and limits from the list, and requires a comment when the adjustment is not 0.
 - **P13. A check per process in the settings** tells an administrator when a hand-made list lacks
@@ -483,12 +495,12 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
 
 ### The module: views and navigation
 
-- **Start page (R4, P11).** A heading and one sentence, both from the settings. Cards, each a
-  real button or link:
+- **Start page (R4, D35).** A heading and one sentence, both from the settings, and no menu.
+  Cards, each a real button or link:
 
   | Card | Shown to | Leads to |
   |---|---|---|
-  | Registrer ny idé | Users who can add to the list | The registration panel |
+  | Registrer ny idé (slice 6) | Users who can add to the list | The registration panel |
   | Mine ideer (count) | Everyone | The overview, filtered on created by, `GtIdeaReporter` or `GtIdeaOwner` |
   | Alle ideer (count) | Everyone | The overview |
   | Til anbefaling (count) | Processors | Ideas without a recommendation, or under consideration (D20) |
@@ -496,9 +508,12 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
   | Til beslutning (count) | Processors | Recommended ideas without a decision, or under consideration (D20) |
   | Klar for prosjektdata (count) | Processors | Approved ideas without project data |
 
-  The counts come from the same list read as the overview. With more than one process the user
-  can read, the start page first shows one card per process, and the choice is remembered (D7).
-  «Innstillinger» sits in the header, for site administrators.
+  The counts come from the same list read as the overview. A processor is whoever the process's
+  list lets edit every idea (D34). With more than one process the user can read, the start page
+  first shows one card per process, and the choice is remembered (D7). «Innstillinger» sits in
+  the header, for site administrators.
+- **The menu (D35).** It comes with a card: «Start», the card's name with a link to its
+  overview, and the card's ideas under it, grouped by phase.
 - **The user's own choice (D15).** The start page has a switch to open straight in the overview
   from then on. The navigation keeps a «Start» entry, so the user gets back and can turn it on
   again. This choice and the chosen process (D7) are kept in the browser's local storage, per
@@ -506,7 +521,7 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
 - **Overview.** `ListGrid` from the shared library (D14) with search, filters, Excel export and
   grouping by phase or priority. Columns from the list's default view (D27), plus Score and
   Prioritet (see Scoring).
-- **Idea page.** A phase bar from P5, the idea's fields through the shared item view, the section
+- **Idea page.** A phase bar from D36, the idea's fields through the shared item view, the section
   «Vurdering», and the actions the user may take. «Rediger» shows to the reporter until the idea
   has a recommendation, and to processors throughout; nobody but processors and owners gets a
   delete action (D19).
@@ -831,7 +846,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D33. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D36. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -1603,3 +1618,73 @@ Efforts are rough estimates.
   idea data sources (D27), opens on «Ingen visning funnet» until slice 5's overview; the property
   pane's «Konfigurasjonsnavn» no longer chooses anything, and slice 5 defines the web part's
   properties.
+
+### Slice 5: the start page, the process picker and the overview (2026-12-10)
+
+- The user started slice 5 («Ja, start del 5») and, before it, confirmed P6, P11 with the menu
+  and P5 as D34 to D36, and left «Registrer ny idé» to slice 6 with the panel.
+- Done in PortfolioWebParts `components/IdeaModule`:
+  - The start page (`IdeaStartPage`, R4, D35): a heading and a sentence, from the process's
+    `GtDescription` (`startHeading`, `startIntro`, which slice 9's settings write) or else the
+    module's own, and a card per view the user has, each a link with its count, its description
+    read after its name, and no menu. Everyone has «Mine ideer» (created by, reported or owned
+    by the user, by the person fields' ids) and «Alle ideer»; a processor has the four queues as
+    the design defines them (`ideaViews.ts`, D20). Under the cards, the switch to open «Alle
+    ideer» from now on (D15) and, with several processes, «Bytt idéprosess».
+  - A processor (D34) is read per process with one request, `canEditEveryIdea` in
+    `data/ideaData.ts` (`CancelCheckout` on the process's list), beside the list read. A check
+    that fails leaves the user without the queues and is counted by its code.
+  - The process picker: with more than one process the user can pick (a list read or a pair not
+    moved; one the user cannot read is left out), a card per process with its count, or «Ideene
+    er ikke flyttet ennå». The choice is kept in the browser's local storage per hub
+    (`ideaModuleStorage.ts`, D7), with the switch of D15; nothing goes to SharePoint.
+  - The menu (D35) comes with a card: «Start», the card's name leading to its overview, and the
+    card's ideas under it by phase, each phase open, the ideas by title. Every entry is a link.
+  - The overview (`IdeaOverview`): the shared `ListHeader` and `ListGrid` (D14) in the columns of
+    the list's default view in its order (D27; the list read now gives the view's field names,
+    `viewFieldNames`), newest first; a header's click sorts and its right click opens the sort
+    menu; the title opens the idea. The search box and the filter panel (`generateFilters`,
+    `filterListItems`) narrow it, and the count left is told (`useResultsAnnouncement`); the
+    toolbar groups by phase or by priority from «Må ha» to «Ikke satt» (`ideaGroups.ts`) and
+    exports what is shown to Excel (`useExportToExcel`).
+  - The idea page moved to `IdeaPage` as it was, its phase bar on D36's names.
+  - The phase by D36 (`getIdeaPhase`): «Godkjent og synkronisert» is Prosjekt opprettet.
+  - The address (`ideaLocation.ts`): `#process=…&view=…&ideaId=…`, the process only on a hub with
+    several, and `?ideaId=` as older links have it. A bare address opens the process chosen, or
+    the picker, and «Alle ideer» for a user who chose it; a queue the user does not have opens
+    «Alle ideer». The browser's back and forward buttons follow the address.
+  - The web part reads no search configuration and has the properties the module uses:
+    `ideaConfigurationList`, `showFilters`, `showExcelExportButton` and the two lists of hidden
+    fields. `Idemodul.xml` sets the first three; the upgrade overwrites the page (it has
+    `Overwrite="true"`). The default view of «Ideer» keeps its six columns, and its comment says
+    they are the overview's. The unused command stubs (`IdeaModule/Commands`) and 21 strings the
+    old module had are gone, one of them renamed (the last phase's); 31 strings are new in both
+    bundles, and the phases' four texts are D36's names.
+- In the shared library: `parseUrlHash` reads a whole number as a number and any other value as
+  its text (with a test, it had none), and `fetchListData` gives `viewFieldNames`.
+- Found:
+  - `parseUrlHash` read every value as a number, so the portfolio overview's `groupBy` in the
+    address was lost on a reload; with the fix it groups by it again.
+  - The project setup writes «Approved and synced» (ProjectExtensions' own string) where the list's
+    choice is «Approved and Synchronized» on English hubs, so an English hub's synced idea shows
+    as Godkjent. Slice 7, which changes `updateIdeaData`, writes the list's choice.
+  - The usage contract lists no `IdeaModuleWebPart` for `excel.exported`, so the overview's export
+    is not counted, as the old module's was not. It goes into the contract with the module's
+    other events (slice 7).
+- Verified: `heft build` (type check and lint) and the module's tests: `IdeaModule` 26 (the start
+  page by role with axe, the queues' counts, a failed permission check, a card's overview with its
+  menu by phase and axe, an idea from the table and the menu and back to the start page, the
+  address, an idea not found, the two idea pages, D15, D7, the search with its announcement, a
+  filter, the grouping by phase, the export, the menu on narrow screens, and the messages),
+  `ideaViews` 9, `ideaLocation` 10, `ideaGroups` 3, `ideaModuleStorage` 4, `ideaFlow` 7,
+  `reducer` 4, `ideaData` 5, the web part 3; in the library `parseUrlHash` 4 and the list read's
+  view fields; `validate-loc` with nothing missing. `rush build -t pp365-programwebparts` green
+  (build, lint, type check and Jest for the library, ProjectWebParts, PortfolioWebParts and
+  ProgramWebParts), with coverage above every floor (statements, branches, functions, lines:
+  shared-library 82.7, 85.4, 72.4, 82.7; ProjectWebParts 72.3, 75.1, 71.0, 72.3;
+  PortfolioWebParts 84.2, 84.0, 80.4, 84.2, up from slice 4's 83.1, 83.0, 78.2, 83.1;
+  ProgramWebParts 51.7, 84.4, 82.7, 51.7).
+- Not verified: in the browser (the branch is not deployed).
+- Left: «Registrer ny idé» and editing (slice 6), the actions (slice 7), the score and priority
+  columns and the page section (slice 8), «Innstillinger» and the start page's texts in the
+  settings (slice 9).

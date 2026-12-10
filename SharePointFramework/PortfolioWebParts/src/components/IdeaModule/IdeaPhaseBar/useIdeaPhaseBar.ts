@@ -1,34 +1,27 @@
-import * as strings from 'PortfolioWebPartsStrings'
+import { FluentIconName } from 'pp365-shared-library'
 import { useIdeaModuleContext } from '../context'
+import { getPhaseName, IDEA_PHASES } from '../ideaFlow'
 import { IdeaPhase } from '../types'
 import { IIdeaPhaseStep } from './types'
 
-/**
- * The phases an idea goes through, in order.
- */
-const IDEA_PHASES: Omit<IIdeaPhaseStep, 'isCurrent'>[] = [
-  {
-    phase: IdeaPhase.Registration,
-    name: strings.Idea.RegistrationPhaseTitle,
-    iconName: 'Lightbulb'
-  },
-  { phase: IdeaPhase.Processing, name: strings.Idea.ProcessingPhaseTitle, iconName: 'Edit' },
-  {
-    phase: IdeaPhase.ApprovedForConcept,
-    name: strings.Idea.ApprovedPhaseTitle,
-    iconName: 'CheckmarkCircle'
-  },
-  { phase: IdeaPhase.Provisioned, name: strings.Idea.ProvisionAreaTitle, iconName: 'BoxToolbox' }
-]
+/** Each phase's icon in the bar. */
+const PHASE_ICONS: Record<IdeaPhase, FluentIconName> = {
+  [IdeaPhase.Registration]: 'Lightbulb',
+  [IdeaPhase.Processing]: 'Edit',
+  [IdeaPhase.ApprovedForConcept]: 'CheckmarkCircle',
+  [IdeaPhase.Provisioned]: 'BoxToolbox'
+}
 
 /**
- * Component logic hook for `IdeaPhaseBar`: the phases an idea goes through, the one the selected
- * idea is in marked as current.
+ * Component logic hook for `IdeaPhaseBar`: the phases an idea goes through, by the names the menu
+ * and the overview use, the one the open idea is in marked as current (D36).
  */
 export function useIdeaPhaseBar(): IIdeaPhaseStep[] {
   const context = useIdeaModuleContext()
-  return IDEA_PHASES.map((step) => ({
-    ...step,
-    isCurrent: context.state.selectedIdea?.phase === step.phase
+  return IDEA_PHASES.map((phase) => ({
+    phase,
+    name: getPhaseName(phase),
+    iconName: PHASE_ICONS[phase],
+    isCurrent: context.idea?.phase === phase
   }))
 }

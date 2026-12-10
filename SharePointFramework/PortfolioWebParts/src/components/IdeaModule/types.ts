@@ -1,36 +1,33 @@
-import { DataSource, IListData } from 'pp365-shared-library'
+import { IListData } from 'pp365-shared-library'
 import { IdeaConfigurationModel, ILegacyIdeaList } from 'models'
-import { Slot, MessageBarProps } from '@fluentui/react-components'
-import { IPortfolioAggregationProps } from 'components/PortfolioAggregation'
+import { IBaseComponentProps } from 'components/types'
 
-/** An idea-module error carrying its intended message-bar severity. */
-export class IdeaModuleErrorMessage extends Error {
-  constructor(
-    public message: string,
-    public type: MessageBarProps['intent']
-  ) {
-    super(message)
-  }
-}
-
-/** Idea configuration, field visibility and inherited overview options. */
-export interface IIdeaModuleProps extends IPortfolioAggregationProps {
-  ideaConfigurationList: string
-  ideaConfiguration: string
-  sortBy?: string
-  showSearchBox?: boolean
-  showRenderModeSelector?: boolean
-  showSortBy?: boolean
-  defaultRenderMode?: IdeaListRenderMode
-  listSize?: 'extra-small' | 'small' | 'medium'
-  hiddenRegFields?: string[]
-  hiddenProcFields?: string[]
+/** The idea processes to read, the overview's commands and the fields the idea page hides. */
+export interface IIdeaModuleProps extends IBaseComponentProps {
+  /**
+   * The title of the list of idea processes, Idékonfigurasjon: one row per process.
+   */
+  ideaConfigurationList?: string
 
   /**
-   * Whether the user is a site administrator, from the site context the web part passes: the
-   * message for a process not moved tells administrators how to move it.
+   * Shows the overview's filter panel button.
    */
-  isSiteAdmin?: boolean
+  showFilters?: boolean
+
+  /**
+   * Shows the overview's Excel export button.
+   */
+  showExcelExportButton?: boolean
+
+  /**
+   * Fields the idea page leaves out of the registration.
+   */
+  hiddenRegFields?: string[]
+
+  /**
+   * Fields the idea page leaves out of the processing.
+   */
+  hiddenProcFields?: string[]
 }
 
 /** What the module read of one idea process. */
@@ -39,6 +36,11 @@ export interface IIdeaProcessData {
    * The process's idea list, as the shared list read gives it: for a process on one list.
    */
   list?: IListData
+
+  /**
+   * Whether the user can edit every idea in the list, which makes the user a processor (D34).
+   */
+  isProcessor?: boolean
 
   /**
    * The old lists, for a pair not moved yet: the module links to them instead of showing ideas.
@@ -59,7 +61,7 @@ export interface IIdea {
   item: Record<string, any>
 
   /**
-   * Where the idea is in the flow, from its recommendation and decision.
+   * Where the idea is in the flow, from its recommendation and decision (D36).
    */
   phase: IdeaPhase
 }
@@ -68,6 +70,30 @@ export interface IIdea {
 export interface IIdeaModuleError {
   title: string
   message: string
+}
+
+/** The views of a process's ideas: the start page's cards. */
+export type IdeaViewKey = 'mine' | 'all' | 'recommend' | 'score' | 'decide' | 'projectData'
+
+/**
+ * What the module shows, as its address holds it (`#process=2&view=recommend&ideaId=5`): the start
+ * page without a view or an idea, the picker of processes without a process.
+ */
+export interface IIdeaModuleLocation {
+  /**
+   * The process's id.
+   */
+  processId?: number
+
+  /**
+   * The view open, and the menu's ideas.
+   */
+  view?: IdeaViewKey
+
+  /**
+   * The idea open.
+   */
+  ideaId?: number
 }
 
 /** The idea processes, what was read of each, and what is open. */
@@ -83,11 +109,6 @@ export interface IIdeaModuleState {
   loadError?: IIdeaModuleError
 
   /**
-   * An idea or a view the address names could not be found.
-   */
-  error?: IIdeaModuleError
-
-  /**
    * Every idea process: one per row in Idékonfigurasjon.
    */
   processes: IdeaConfigurationModel[]
@@ -98,33 +119,9 @@ export interface IIdeaModuleState {
   processData: Record<number, IIdeaProcessData>
 
   /**
-   * The id of the process shown.
+   * What is open: the process, the view and the idea.
    */
-  selectedProcessId?: number
-
-  /**
-   * The idea open.
-   */
-  selectedIdea?: IIdea
-
-  /**
-   * The overview's view open.
-   */
-  selectedView?: DataSource
-}
-
-/** Supported idea-list presentation modes. */
-export type IdeaListRenderMode = 'tiles' | 'list' | 'compactList'
-
-/** The process, and the idea or overview, stored in the URL fragment. */
-export interface IIdeaModuleHashState {
-  /**
-   * The process's id: the fragment's values are read as numbers (`parseUrlHash`). Left out for
-   * the first process.
-   */
-  process?: number
-  viewId?: string
-  ideaId?: string
+  location: IIdeaModuleLocation
 }
 
 /** A message shown in place of the ideas: why there are none to show, and what to do. */
@@ -142,13 +139,6 @@ export interface IIdeaModuleNotice {
    * What an administrator can do about it.
    */
   adminText?: string
-}
-
-/** An idea phase with its display name and optional icon slot. */
-export interface IIdeaPhase {
-  phase: IdeaPhase
-  name: string
-  icon?: Slot<'span'>
 }
 
 /** Stages of the idea-to-project workflow. */

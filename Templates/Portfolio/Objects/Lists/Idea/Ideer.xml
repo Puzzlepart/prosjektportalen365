@@ -2,8 +2,9 @@
     xmlns:pnp="http://schemas.dev.office.com/PnP/2022/09/ProvisioningSchema">
     <!-- The one idea list (D1, D17), one per idea process. Everyone with access reads every idea
          (ReadSecurity 1) and edits their own (WriteSecurity 2); the processors' level overrides
-         that (D18, Lists/Security/IdeaSecurity.xml). The default view's columns are the module's
-         overview's (D27); slice 5 settles them with the overview. -->
+         that (D18, Lists/Security/IdeaSecurity.xml). The default view's columns, in its order,
+         are the columns of the module's overview (D27): change them here, or in the list's
+         settings on a hub, and the overview follows. -->
     <pnp:ContentTypeBindings>
         <pnp:ContentTypeBinding ContentTypeID="0x010051B3FDFBBF5B45AFA27CB969EF363140" Default="true" />
     </pnp:ContentTypeBindings>

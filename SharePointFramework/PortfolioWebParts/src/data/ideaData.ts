@@ -1,4 +1,5 @@
 import type { IWeb } from '@pnp/sp/presets/all'
+import { PermissionKind } from '@pnp/sp/security'
 import { getAllItems } from 'pp365-shared-library/lib/data/getAllItems'
 import { fetchListData, IListData, IListReadSources } from 'pp365-shared-library/lib/data/listData'
 import {
@@ -43,6 +44,20 @@ export function readIdeaList(
     { listName: process.listTitle, useProjectContentColumnNames: false },
     sources
   )
+}
+
+/**
+ * Whether the user can edit every idea in a process's list, which makes the user a processor
+ * (D34): the right that overrides the list's «edit own only» (`CancelCheckout`, «Override list
+ * behaviours»), which the processors' level and Full Control have. One request.
+ *
+ * @param web The hub's web
+ * @param process The process
+ */
+export function canEditEveryIdea(web: IWeb, process: IdeaConfigurationModel): Promise<boolean> {
+  return web.lists
+    .getByTitle(process.listTitle)
+    .currentUserHasPermissions(PermissionKind.CancelCheckout)
 }
 
 /**

@@ -371,6 +371,11 @@ export interface IPortfolioWebPartsDataAdapter {
    * The old lists of a pair not moved yet, for the idea module's links to them.
    */
   getLegacyIdeaLists?(process: IdeaConfigurationModel): Promise<ILegacyIdeaList[]>
+
+  /**
+   * Whether the user can edit every idea in a process's list, which makes the user a processor.
+   */
+  isIdeaProcessor?(process: IdeaConfigurationModel): Promise<boolean>
 }
 
 /** Hub identity, list names and merged-view participation for a portfolio. */

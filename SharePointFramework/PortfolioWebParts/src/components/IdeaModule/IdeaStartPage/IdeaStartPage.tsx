@@ -1,0 +1,79 @@
+import { Button, Switch } from '@fluentui/react-components'
+import * as strings from 'PortfolioWebPartsStrings'
+import { getFluentIcon } from 'pp365-shared-library'
+import React, { FC } from 'react'
+import styles from './IdeaStartPage.module.scss'
+import { useIdeaStartPage } from './useIdeaStartPage'
+
+/**
+ * The module's start page (R4, D35): a heading, a sentence and large cards, each a link, with no
+ * menu. With several processes and none chosen, a card per process (D7); otherwise a card per
+ * view the user has, with its number of ideas, the queues only for processors (D34). Under the
+ * cards, the switch to open in the overview from now on (D15), and the way to another process.
+ */
+export const IdeaStartPage: FC = () => {
+  const {
+    heading,
+    intro,
+    cards,
+    isPicker,
+    canChangeProcess,
+    openInOverview,
+    setOpenInOverview,
+    changeProcess
+  } = useIdeaStartPage()
+  return (
+    <div className={styles.startPage}>
+      <div className={styles.header}>
+        <h2 className={styles.heading}>{heading}</h2>
+        <p className={styles.intro}>{intro}</p>
+      </div>
+      <ul className={styles.cards}>
+        {cards.map((card) => (
+          <li key={card.key}>
+            {/* Named by its title and count; its description is read after them, not in its
+                name, so a list of the page's links stays short. */}
+            <a
+              className={styles.card}
+              href={card.href}
+              onClick={card.onClick}
+              aria-describedby={card.description ? card.descriptionId : undefined}
+            >
+              <span className={styles.cardIcon} aria-hidden>
+                {getFluentIcon(card.iconName, { size: 40 })}
+              </span>
+              {/* Blocks, so the parts of its name are read apart: «Mine ideer 1 idé». */}
+              <div className={styles.cardText}>
+                <div className={styles.cardTitle}>{card.title}</div>
+                {card.countText && <div className={styles.cardCount}>{card.countText}</div>}
+                {card.description && (
+                  <div id={card.descriptionId} className={styles.cardDescription} aria-hidden>
+                    {card.description}
+                  </div>
+                )}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {!isPicker && (
+        <div className={styles.footer}>
+          <Switch
+            checked={openInOverview}
+            onChange={(_event, data) => setOpenInOverview(data.checked)}
+            label={strings.Idea.OpenInOverviewLabel}
+          />
+          {canChangeProcess && (
+            <Button
+              appearance='subtle'
+              icon={getFluentIcon('ArrowSync', { size: 20 })}
+              onClick={changeProcess}
+            >
+              {strings.Idea.ChangeProcessText}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,63 @@
+// One column no wider than the content area: its implicit `auto` column grew to the widest
+// content's least width, the fields' 450 px columns, and at 320 px the phase bar, the title and
+// the text ran 514 px wide in a 305 px area that scrolled sideways (WCAG 1.4.10).
+.ideaPage {
+  min-width: 0;
+  padding: 32px;
+  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: flex-start;
+
+  .ideaHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    .ideaTitle {
+      font-size: 2rem;
+      font-weight: bold;
+      line-height: normal;
+      min-height: 32px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .accordion {
+    width: fit-content;
+    padding: 0 8px;
+
+    &:hover {
+      background-color: var(--colorNeutralBackground1Hover);
+      border-radius: var(--borderRadiusLarge);
+    }
+  }
+
+  // The shared item view's fields, in line with the idea's title: the view pads itself for the
+  // dynamic list, where it stands alone, and its provider paints a background of its own, which
+  // would cover the status section's colour.
+  .fields > :global(.fui-FluentProvider) {
+    background-color: transparent;
+
+    > div {
+      padding: 0;
+    }
+  }
+
+  .statusSection {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 32px;
+    border-radius: var(--borderRadiusXLarge);
+    width: fit-content;
+
+    // An h3 under the idea's title, about the size of the h2 it was (21 px then, 20 px now).
+    .statusTitle {
+      font-size: var(--fontSizeBase500);
+      line-height: var(--lineHeightBase500);
+      font-weight: var(--fontWeightBold);
+      margin: var(--spacingVerticalL) 0;
+    }
+  }
+}

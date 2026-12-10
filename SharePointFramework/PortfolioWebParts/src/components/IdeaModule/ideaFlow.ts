@@ -1,5 +1,7 @@
 import { IListColumn } from 'pp365-shared-library'
 import { IdeaConfigurationModel } from 'models'
+import * as strings from 'PortfolioWebPartsStrings'
+import resource from 'SharedResources'
 import { IdeaPhase } from './types'
 
 /** The registration's fields, in the order of the content type «Idé». */
@@ -53,11 +55,44 @@ export const PROCESSING_FIELDS = [
 export const DECISION_FIELDS = ['GtIdeaDecision', 'GtIdeaDecisionComment']
 
 /**
- * Where an idea is in the flow, as the module read it while the idea had a row in each of the
- * two lists: an approved decision is approved for concept, an approved recommendation (which
- * copied the idea to processing) is in processing, and anything else is registered. What counts
- * as approved is the process's own choices. A decision «Godkjent og synkronisert» is not approved
- * here, as before.
+ * The five criteria of the scoring, the choice fields the priority's formula checks: an idea is
+ * fully scored when all five are set (D12).
+ */
+export const SCORING_CRITERIA = [
+  'GtIdeaStrategicValue',
+  'GtIdeaQualityBenefit',
+  'GtIdeaEconomicBenefit',
+  'GtIdeaOperationalNeed',
+  'GtIdeaRisk'
+]
+
+/** The phases in the order an idea goes through them. */
+export const IDEA_PHASES = [
+  IdeaPhase.Registration,
+  IdeaPhase.Processing,
+  IdeaPhase.ApprovedForConcept,
+  IdeaPhase.Provisioned
+]
+
+/** A process's choices of one of the two steps. */
+type Choices = IdeaConfigurationModel['registration']
+
+/**
+ * The value a choice of the process writes to the recommendation or the decision, in the
+ * process's own words.
+ *
+ * @param choices The step's choices
+ * @param key The choice: `approve`, `consideration` or `reject`
+ */
+export function choiceValue(choices: Choices, key: string): string | undefined {
+  return choices.find((choice) => choice.key === key)?.recommendation
+}
+
+/**
+ * Where an idea is in the flow, read from its recommendation and decision (D36): without an
+ * approved recommendation it is registered, with one it is in processing, with an approved
+ * decision it is approved, and once the project setup has synchronized its project data
+ * («Godkjent og synkronisert») a project is created. What approves is the process's own choices.
  *
  * @param item The idea's row
  * @param process The idea's process
@@ -66,19 +101,45 @@ export function getIdeaPhase(
   item: Record<string, any>,
   process: Pick<IdeaConfigurationModel, 'registration' | 'processing'>
 ): IdeaPhase {
-  const approvedDecision = process.processing.find(
-    (choice) => choice.key === 'approve'
-  )?.recommendation
-  const approvedRecommendation = process.registration.find(
-    (choice) => choice.key === 'approve'
-  )?.recommendation
+  if (item.GtIdeaDecision && item.GtIdeaDecision === resource.Choice_GtIdeaDecision_ApprovedSync) {
+    return IdeaPhase.Provisioned
+  }
+  const approvedDecision = choiceValue(process.processing, 'approve')
   if (approvedDecision && item.GtIdeaDecision === approvedDecision) {
     return IdeaPhase.ApprovedForConcept
   }
+  const approvedRecommendation = choiceValue(process.registration, 'approve')
   if (approvedRecommendation && item.GtIdeaRecommendation === approvedRecommendation) {
     return IdeaPhase.Processing
   }
   return IdeaPhase.Registration
+}
+
+/**
+ * A phase's name, as the phase bar, the menu and the overview's groups show it.
+ *
+ * @param phase The phase
+ */
+export function getPhaseName(phase: IdeaPhase): string {
+  switch (phase) {
+    case IdeaPhase.Processing:
+      return strings.Idea.ProcessingPhaseTitle
+    case IdeaPhase.ApprovedForConcept:
+      return strings.Idea.ApprovedPhaseTitle
+    case IdeaPhase.Provisioned:
+      return strings.Idea.ProvisionedPhaseTitle
+    default:
+      return strings.Idea.RegistrationPhaseTitle
+  }
+}
+
+/**
+ * Whether all five criteria of the scoring are set (D12).
+ *
+ * @param item The idea's row
+ */
+export function isFullyScored(item: Record<string, any>): boolean {
+  return SCORING_CRITERIA.every((fieldName) => !!item[fieldName])
 }
 
 /**

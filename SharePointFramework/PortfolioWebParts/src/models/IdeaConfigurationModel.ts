@@ -50,7 +50,18 @@ function parseJsonField(value: string): any {
 export class IdeaConfigurationModel {
   public id: number
   public title: string
-  public description: { registration: string; processing: string; projectData: string }
+
+  /**
+   * The texts of the process, from its JSON field: the dialogs' texts, and the start page's heading
+   * and sentence, which the module's own replace while they are empty.
+   */
+  public description: {
+    registration: string
+    processing: string
+    projectData: string
+    startHeading?: string
+    startIntro?: string
+  }
   public processingList: string
   public registrationList: string
   public processing: { key: string; choice: string; recommendation?: string }[] = []
