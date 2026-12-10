@@ -50,6 +50,7 @@ import { ShieldProjectData, startShielding } from '.'
 const PROJECT = 'https://contoso.sharepoint.com/sites/skjermet'
 const STATUS = '0x010022252E35737A413FB56A1BA53862F6D5'
 const ARCHIVE_LOG = '0x0100D9254F0E5237494285C0BB7BEA0A754A'
+const STANDARD_PROJECT = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C'
 const TEMPLATE_PROJECT = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C00A1B2C3D4E5F60718293A4B5C6D7E8F90'
 const TEMPLATE_STATUS = `${STATUS}00B1B2C3D4E5F60718293A4B5C6D7E8F91`
 const OTHER_PROJECT = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C00F1E2D3C4B5A6978869504A3B2C1D0E9F'
@@ -165,11 +166,12 @@ describe('ShieldProjectData', () => {
     ])
   })
 
-  it("uses the hub's status report content type when the template names none, and gives only that list the hub list's own columns", async () => {
+  it("uses the hub's project and status report content types when the template names none, and gives only the status list the hub list's own columns", async () => {
     const { params } = taskParams()
     await new ShieldProjectData(shielded()).execute(params, jest.fn())
     const [properties, , , status] = service.lists
-    expect(properties.contentTypeId).toBeUndefined()
+    // As project information syncs the list (`usePropertiesSync`).
+    expect(properties.contentTypeId).toBe(STANDARD_PROJECT)
     expect(status.contentTypeId).toBe(STATUS)
     expect(service.lists.map(({ includeHubListFields }) => !!includeHubListFields)).toEqual([
       false,
@@ -177,8 +179,13 @@ describe('ShieldProjectData', () => {
       false,
       true
     ])
-    // Without a project content type the properties item is left as it is.
-    expect(service.itemsContentType).toEqual([])
+    expect(service.itemsContentType).toEqual([
+      [
+        resource.Lists_ProjectProperties_Title,
+        `${STANDARD_PROJECT}00LISTCOPY`,
+        { GtSiteId: 'site-2', GtSiteUrl: PROJECT, GtGroupId: 'group-1' }
+      ]
+    ])
   })
 
   it("replaces the columns the properties list has of its own, and only that list's: search gives the portfolio and the program no values from them", async () => {
@@ -256,22 +263,32 @@ describe('ShieldProjectData', () => {
 
   it.each([
     ['none stored', ''],
-    ['not readable', '{"ProjectContentTypeId":']
+    ['not readable', '{"ProjectContentTypeId":'],
+    ['none of the content types stored', '{"ProvisionSiteFields":"Kolonner for Prosjektportalen"}']
   ])(
-    'without a template and without stored template parameters it can read (%s), sets up the lists as for a template that names no content types',
+    "without a template and without stored content types it can read (%s), gives the lists the hub's standard content types, and the properties item the site's ID, URL and group",
     async (_, stored) => {
+      // A project set up before its template parameters named the content types. Without one the
+      // properties list got no content type, and the item no site ID: search did not find the
+      // project for the portfolio, and the step still said it went well.
       const { params } = taskParams({}, stored)
       await new ShieldProjectData(shielded({ selectedTemplate: { id: NO_TEMPLATE_ID } })).execute(
         params,
         jest.fn()
       )
       expect(service.lists.map(({ contentTypeId }) => contentTypeId)).toEqual([
-        undefined,
+        STANDARD_PROJECT,
         ARCHIVE_LOG,
         undefined,
         STATUS
       ])
-      expect(service.itemsContentType).toEqual([])
+      expect(service.itemsContentType).toEqual([
+        [
+          resource.Lists_ProjectProperties_Title,
+          `${STANDARD_PROJECT}00LISTCOPY`,
+          { GtSiteId: 'site-2', GtSiteUrl: PROJECT, GtGroupId: 'group-1' }
+        ]
+      ])
     }
   )
 

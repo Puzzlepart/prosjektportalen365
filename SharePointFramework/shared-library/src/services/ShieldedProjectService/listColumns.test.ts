@@ -396,6 +396,63 @@ describe('addToBackup', () => {
       1: { GtProjectOwner: { id: 7, name: 'Kari' }, GtSiteId: 'site-2' }
     })
   })
+
+  it('gives a column the backup has the values set since the setup stopped, and keeps its own where an item has none', () => {
+    // The setup stopped before it replaced the column, and item 1 got a new owner since. The
+    // backed-up owner, written back over it when the setup ran again, undid that change.
+    const backup: IListColumnBackup = {
+      created: '2026-12-01T10:00:00.000Z',
+      listId: LIST_ID,
+      columns: { GtProjectOwner: { type: 'User', schemaXml: '<Field Name="GtProjectOwner"/>' } },
+      items: {
+        1: { GtProjectOwner: { id: 7, name: 'Kari' } },
+        2: { GtProjectOwner: { id: 9, name: 'Ola' } },
+        3: { GtProjectOwner: { id: 15, name: 'Per' } }
+      }
+    }
+    const changed = addToBackup(
+      backup,
+      [replacement('GtProjectOwner', 'User')],
+      [
+        {
+          id: 1,
+          values: { GtProjectOwner: { get_lookupId: () => 12, get_lookupValue: () => 'Lise' } }
+        },
+        { id: 2, values: { GtProjectOwner: null } },
+        {
+          id: 3,
+          values: { GtProjectOwner: { get_lookupId: () => 15, get_lookupValue: () => 'Per' } }
+        }
+      ]
+    )
+    expect(changed).toEqual(['GtProjectOwner'])
+    expect(backup.items).toEqual({
+      1: { GtProjectOwner: { id: 12, name: 'Lise' } },
+      2: { GtProjectOwner: { id: 9, name: 'Ola' } },
+      3: { GtProjectOwner: { id: 15, name: 'Per' } }
+    })
+  })
+
+  it('names no column when the items have the values the backup holds', () => {
+    const backup: IListColumnBackup = {
+      created: '2026-12-01T10:00:00.000Z',
+      listId: LIST_ID,
+      columns: { GtProjectOwner: { type: 'User', schemaXml: '<Field Name="GtProjectOwner"/>' } },
+      items: { 1: { GtProjectOwner: { id: 7, name: 'Kari' } } }
+    }
+    expect(
+      addToBackup(
+        backup,
+        [replacement('GtProjectOwner', 'User')],
+        [
+          {
+            id: 1,
+            values: { GtProjectOwner: { get_lookupId: () => 7, get_lookupValue: () => 'Kari' } }
+          }
+        ]
+      )
+    ).toEqual([])
+  })
 })
 
 describe('getListColumnBackupFileName', () => {

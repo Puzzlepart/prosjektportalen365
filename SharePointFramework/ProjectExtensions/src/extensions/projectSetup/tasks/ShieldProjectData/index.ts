@@ -14,6 +14,12 @@ import { ILogEntry, OnProgressCallbackFunction } from '../types'
 const STATUS_REPORT_CONTENT_TYPE_ID = '0x010022252E35737A413FB56A1BA53862F6D5'
 const ARCHIVE_LOG_CONTENT_TYPE_ID = '0x0100D9254F0E5237494285C0BB7BEA0A754A'
 
+/**
+ * The hub's project content type, when the template parameters name none: a project set up before
+ * they named it has it, and project information syncs the list with it (`usePropertiesSync`).
+ */
+const PROJECT_CONTENT_TYPE_ID = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C'
+
 /** The prefix of the service's log lines, left out of the lines in the advanced log. */
 const LOG_PREFIX = '(ShieldedProjectService)'
 
@@ -118,7 +124,7 @@ export class ShieldProjectData extends BaseTask {
       this.onProgress(...progress)
       this.logInformation('Setting up the lists for project data on the project site', {
         readerGroupNames,
-        projectContentTypeId: parameters.ProjectContentTypeId,
+        projectContentTypeId: parameters.ProjectContentTypeId || PROJECT_CONTENT_TYPE_ID,
         projectStatusContentTypeId: parameters.ProjectStatusContentTypeId,
         fromStoredTemplateParameters: isNoTemplate
       })
@@ -159,7 +165,9 @@ export class ShieldProjectData extends BaseTask {
     const properties = await service.ensureList({
       listName: resource.Lists_ProjectProperties_Title,
       template: 100,
-      contentTypeId: parameters.ProjectContentTypeId,
+      // Without it the list got no content type, and the item no site ID: search did not find the
+      // project for the portfolio, and the step still said it went well.
+      contentTypeId: parameters.ProjectContentTypeId || PROJECT_CONTENT_TYPE_ID,
       hidden: false,
       // A project set up before it was shielded has its properties in columns of the list's own,
       // whose values search does not give the portfolio, nor a program looking for its projects.

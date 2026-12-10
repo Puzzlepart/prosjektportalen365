@@ -364,39 +364,49 @@ export function getValueKey(value: ListColumnValue | undefined, type: string): s
 }
 
 /**
- * Adds the columns to the backup that it does not have, with the items' values in them. A column
- * the backup has keeps what it holds: a run that stopped midway backed it up before it was
- * changed.
+ * Adds the columns to the backup that it does not have, with the items' values in them, and gives
+ * the columns it has the values set since. A column the backup has was backed up by a run that
+ * stopped midway, and is still the list's own: an item's value now goes in over the backed-up one,
+ * which the run would otherwise write back over it, and where the item has none, the backup keeps
+ * its value, as for a column that lost its values in the stopped run.
  *
  * @param backup The backup, changed here
  * @param replacements The columns to replace
  * @param items The items, with their values in those columns
  *
- * @returns The internal names of the columns added
+ * @returns The internal names of the columns added, or given values set since
  */
 export function addToBackup(
   backup: IListColumnBackup,
   replacements: IListColumnReplacement[],
   items: IItemValues[]
 ): string[] {
-  const added: string[] = []
+  const changed: string[] = []
   for (const { field, listField, listNote } of replacements) {
     const name = field.InternalName
-    if (backup.columns[name]) continue
-    backup.columns[name] = {
-      type: field.TypeAsString,
-      schemaXml: listField.SchemaXml,
-      ...(listNote ? { noteSchemaXml: listNote.SchemaXml } : {})
+    const type = field.TypeAsString
+    const isNew = !backup.columns[name]
+    if (isNew) {
+      backup.columns[name] = {
+        type,
+        schemaXml: listField.SchemaXml,
+        ...(listNote ? { noteSchemaXml: listNote.SchemaXml } : {})
+      }
     }
+    let hasValuesSetSince = false
     for (const item of items ?? []) {
-      const value = toListColumnValue(item.values[name], field.TypeAsString)
+      const value = toListColumnValue(item.values[name], type)
       if (value === undefined) continue
       const key = `${item.id}`
+      if (!isNew && getValueKey(backup.items[key]?.[name], type) === getValueKey(value, type)) {
+        continue
+      }
       backup.items[key] = { ...backup.items[key], [name]: value }
+      if (!isNew) hasValuesSetSince = true
     }
-    added.push(name)
+    if (isNew || hasValuesSetSince) changed.push(name)
   }
-  return added
+  return changed
 }
 
 /**
