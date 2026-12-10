@@ -14,7 +14,8 @@ tried on the test tenant, and a project on the new term set is taken through its
 (AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
 upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
 tree, with a generator and tests here; left: the commit there, a thumbnail and AC12. Slice 9 has
-nothing to build (D28); slice 8 is being built after D29.
+nothing to build (D28); Of slice 8 the mark is built, pushed and seen on the test hub; left of it:
+the logical order (P24) with its upgrade step.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -1386,3 +1387,45 @@ read from the code and the templates, and the three places of slice 8 with it:
 The mark was drawn for the user in two forms, each in a table cell and on a card: A, the name in the
 small teal arrow in both; B, a small dark teal arrow before the name in the cell and a round teal
 badge with the name on the card. Asked; nothing is built.
+
+### Slice 8: the phase mark in the portfolio (2026-12-10)
+
+Built after D29, in three solutions, and pushed. The logical order (P24) is not touched yet.
+
+- **The lookup (P22, widened by D29).** `fetchPhaseAppearances` in the shared library reads «Fase»
+  and the term sets the hub's template options name, each once and under the cache the phase
+  selector uses, and `buildPhaseAppearances` gives every label of every term its appearance: the
+  step's colour at rest, black or white text by the contrast, its letter, and whether it is a
+  decision point. A name two term sets share keeps the first, «Fase» first. A term set that cannot
+  be read is left out, and a hub whose template options cannot be read has «Fase». One read per hub
+  and page, however many web parts ask.
+- **The colours are the selector's.** The default colours and the choice of text colour moved from
+  the selector's hook to the shared library (`util/phaseColors.ts`), and the selector reads them
+  from there: one definition for both.
+- **The mark (P23, widened by D29)** is `PhaseMark` with `PhaseAppearancesProvider`: the selector's
+  arrow, its point a sixth as deep as it is high, drawn behind the text so a focus ring round it is
+  not cut. In a cell a phase is 24 px high and a decision point 20; on the card 28 and 24. A
+  decision point is told by colour and size to the eye and by «BP2, beslutningspunkt» to a screen
+  reader. In a contrast theme the arrow is the theme's text colour. The sizes are the agent's, for
+  the user to judge from the screenshots.
+- **Where it is used.** The portfolio overview's phase column, found by its internal name, whatever
+  type the column is set to (the program's overview is the same component); the project list's phase
+  cell; the project card, in the list and as the web part of one card: a phase with its letter, a
+  decision point with its name where it is five characters or fewer, otherwise its letter. A name no
+  term set has, and «Ikke satt», are shown as before.
+- **Tests.** Shared library: 28 new cases (colours, lookup, the read, the mark with an axe scan),
+  and its coverage is 82 % of the lines against a floor of 78. PortfolioWebParts: seven new cases
+  and one changed (the cell, the list's cell, the card), run with the files of the overview, the
+  list and the card, not the whole suite, so its coverage is not read. The selector's 29 cases pass
+  as they were. `validate-loc` reports no missing key for the one new text.
+
+On the test hub with the local bundle (read only, the hub's front page and «Porteføljeoversikt»):
+the cards, the list view and the overview's phase column drew the arrows, the test projects in «BP
+1» and «BP6» as teal decision points and the others green or blue by their level. «BP 1» is a term
+of a test term set that only a template option names, so the read through the template options
+holds. The second page asked for no term set: the browser had them from the first.
+
+Not done: the logical order and its upgrade step (P24, AC16); the whole test suite of
+PortfolioWebParts and its coverage; the program's overview, an English hub, a screen reader and a
+contrast theme in the browser; how long the first read takes; the mark in `ProjectInformation` (P28,
+not confirmed). Group headers and the filter panel still show the phase as text.
