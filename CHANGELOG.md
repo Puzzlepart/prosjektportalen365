@@ -19,6 +19,8 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor `Gå til maloppsett` i dialogen «Prosjektet er allerede satt opp» startet oppsettet uten å fjerne alternative språk og uten språksjekken, slik at oppsettet kunne stoppe med at en liste ikke finnes på huben [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor et engelsk område som ennå ikke var koblet til en hub, fikk «Unexpected token '<' … is not valid JSON» i stedet for advarselen om at området ikke er koblet til et hubområde [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil hvor et område som ikke er koblet til et hubområde, fikk en tilfeldig adresse fra søk lagret som hubområde i nettleseren i ett år, slik at webdeler og utvidelser lette etter hubens lister på feil sted. Slike områder slår ikke lenger opp noe hubområde, og en adresse som er lagret fra før, fjernes [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
+- Rettet en feil i `Prosjektstatus` hvor redigeringsskjemaet viste et tall i stedet for termens navn i felt som peker mot et termsett. Tallet er termens nummer i områdets skjulte termliste, som SharePoint gir når rapportene leses som en liste. Navnet hentes nå fra den listen
+- Rettet en feil i `Prosjektstatus` hvor `Ny statusrapport` lagret termens nummer som navn i et termfelt som ble kopiert fra forrige rapport. Termen kopieres nå med navnet, og en term uten kjent navn kopieres ikke
 
 ---
 

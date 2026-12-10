@@ -229,6 +229,64 @@ describe('PortalDataService', () => {
       expect(reports.map(({ id }) => id)).toEqual([4])
     })
 
+    describe('a field with a term', () => {
+      // Read as a list, with the texts expanded, SharePoint gives a term field's number in the
+      // site's hidden list of terms as its text, and as its `Label`: the status form showed «7».
+      const TERM_REPORT = {
+        ...REPORT,
+        GtcArea: { Label: '7', TermGuid: '11111111-1111-4111-8111-111111111111', WssId: 7 },
+        FieldValuesAsText: { ...REPORT.FieldValuesAsText, GtcArea: '7' }
+      }
+      const HIDDEN_LIST = 'TaxonomyHiddenList'
+
+      it("gives the term's name as the field's text, from the hidden list of terms of the site that holds the reports", async () => {
+        const { service, queries } = portal({
+          [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
+          [HIDDEN_LIST]: () => [{ ID: 7, Term: 'Region nord' }]
+        })
+        const [report] = await service.getStatusReports({})
+        expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('Region nord')
+        expect(queries.find(({ list }) => list === HIDDEN_LIST).calls).toEqual([
+          ['select', 'ID', 'Term'],
+          ['filter', 'ID eq 7'],
+          ['top', 1],
+          ['using', expect.anything()]
+        ])
+      })
+
+      it("names the term in the site's language when the site is Norwegian or English", async () => {
+        const { service, queries } = portal({
+          [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
+          [HIDDEN_LIST]: () => [{ ID: 7, Term1044: 'Region nord', Term: 'North region' }]
+        })
+        ;(service as any)._configuration.spfxContext.pageContext.web = { language: 1044 }
+        const [report] = await service.getStatusReports({ useCaching: false })
+        expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('Region nord')
+        expect(queries.find(({ list }) => list === HIDDEN_LIST).calls[0]).toEqual([
+          'select',
+          'ID',
+          'Term1044',
+          'Term'
+        ])
+      })
+
+      it('reads no names for reports without a term', async () => {
+        const { service, queries } = portal({ [LISTS.PROJECT_STATUS]: () => [REPORT] })
+        await service.getStatusReports({})
+        expect(queries.map(({ list }) => list)).not.toContain(HIDDEN_LIST)
+      })
+
+      it('still gives the reports, with the texts SharePoint gave, when the names cannot be read', async () => {
+        const { service } = portal({
+          [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
+          [HIDDEN_LIST]: () => forbidden()
+        })
+        const [report] = await service.getStatusReports({})
+        expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('7')
+        expect(service.isListAvailable('PROJECT_STATUS')).toBe(true)
+      })
+    })
+
     it('gives no reports when access to the list is denied, and keeps the rest of the hub', async () => {
       const { service, queries } = portal({ [LISTS.PROJECT_STATUS]: () => forbidden() })
       expect(await service.getStatusReports({})).toEqual([])
