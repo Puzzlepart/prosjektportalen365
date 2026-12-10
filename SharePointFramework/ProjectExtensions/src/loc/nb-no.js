@@ -143,7 +143,7 @@ define([], function () {
     ShieldingExistingProjectTitle: 'Eksisterende prosjektdata blir ikke skjermet',
     ShieldingExistingProjectAboutText: 'Et skjermet prosjekt lagrer statusrapporter, prosjektegenskaper og arkiveringslogg på prosjektområdet i stedet for på porteføljeområdet. Da kan bare de som har tilgang til prosjektområdet, og gruppen {0}, se dem, også i porteføljeoversikten. Skjermingen kan ikke tas bort igjen.',
     ShieldingExistingProjectIntroText: 'Skjermingen gjelder det som lagres fra nå av. Det prosjektet allerede har på porteføljeområdet, flyttes ikke, og alle med tilgang til porteføljeområdet kan fortsatt lese det:',
-    ShieldingExistingProjectEntryText: '{0}: Prosjektets oppføring. Den oppdateres ikke lenger, og så lenge den ligger der, kan prosjektet vises to ganger i porteføljeoversikten. Når den er fjernet, vises prosjektet én gang, med prosjektinformasjonen fra prosjektområdet.',
+    ShieldingExistingProjectEntryText: '{0}: Prosjektets oppføring. Den oppdateres ikke lenger. Så lenge den ligger der, ser ikke prosjektets medlemmer prosjektet i porteføljeoversikten, og gruppen {1} ser det to ganger. Når den er fjernet, vises prosjektet én gang, med prosjektinformasjonen fra prosjektområdet.',
     ShieldingExistingProjectReportsText: '{0} og {1}: Eldre statusrapporter, utkast og øyeblikksbilder. De vises ikke lenger på prosjektets statusside.',
     ShieldingExistingProjectTimelineText: '{0}: Prosjektets tidslinjeelementer. De kan ikke lenger endres fra prosjektet.',
     ShieldingExistingProjectArchiveLogText: '{0}: Loggen over det prosjektet har arkivert.',
