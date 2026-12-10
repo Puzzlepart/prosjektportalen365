@@ -1,7 +1,7 @@
 import { Card, Skeleton, SkeletonItem, Tooltip } from '@fluentui/react-components'
 import { DismissCircle20Regular } from '@fluentui/react-icons'
 import strings from 'PortfolioWebPartsStrings'
-import { format } from 'pp365-shared-library'
+import { PhaseMark } from 'pp365-shared-library'
 import React, { FC, useContext } from 'react'
 import { ProjectCardContext } from './context'
 import styles from './ProjectCard.module.scss'
@@ -13,8 +13,7 @@ import { useProjectCard } from './useProjectCard'
 /** Show a project's phase, logo, metadata and actions, or its loading placeholder. */
 export const ProjectCard: FC = (props) => {
   const context = useContext(ProjectCardContext)
-  const { isDataLoaded, setIsImageLoaded } = useProjectCard()
-  const phase = context.project?.phase ? context.project.phase : strings.NotSet
+  const { isDataLoaded, setIsImageLoaded, phase, phaseAppearance, phaseLabel } = useProjectCard()
 
   if (!isDataLoaded) {
     return (
@@ -45,14 +44,27 @@ export const ProjectCard: FC = (props) => {
               withArrow
             >
               {/* The phase's first letter to the eye, its name to a screen reader; it takes the
-                  focus, so the tooltip with the name shows to the keyboard too (WCAG 2.1.1). */}
+                  focus, so the tooltip with the name shows to the keyboard too (WCAG 2.1.1). A
+                  step a phase term set has is the phase selector's arrow in the step's colour, a
+                  decision point with its name; another name keeps the round badge. */}
               <div
-                className={styles.phaseBadge}
+                className={phaseAppearance ? styles.phaseArrow : styles.phaseBadge}
                 role='img'
                 tabIndex={0}
-                aria-label={format(strings.NameValueLabel, strings.PhaseLabel, phase)}
+                aria-label={phaseLabel}
               >
-                {phase === strings.NotSet ? <DismissCircle20Regular /> : phase.slice(0, 1)}
+                {phaseAppearance ? (
+                  <PhaseMark
+                    name={phase}
+                    appearance={phaseAppearance}
+                    content='short'
+                    size='large'
+                  />
+                ) : phase === strings.NotSet ? (
+                  <DismissCircle20Regular />
+                ) : (
+                  phase.slice(0, 1)
+                )}
               </div>
             </Tooltip>
           )

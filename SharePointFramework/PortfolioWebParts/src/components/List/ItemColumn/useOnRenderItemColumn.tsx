@@ -5,6 +5,7 @@ import {
   ColumnRenderComponentRegistry,
   IListColumn,
   IRenderItemColumnProps,
+  PhaseMark,
   useColumnRenderComponentRegistry
 } from 'pp365-shared-library'
 import React, { ReactNode, createElement, useMemo, useEffect } from 'react'
@@ -13,6 +14,9 @@ import { TitleColumn } from './TitleColumn'
 import { StatusReportColumn } from './StatusReportColumn'
 import { ProjectInformationColumn } from './ProjectInformationColumn'
 import { HubColumn } from './HubColumn'
+
+/** The project column that holds a project's phase. */
+const PHASE_COLUMN_INTERNAL_NAME = 'GtProjectPhase'
 
 /**
  * On render item column function. First checks if the column has a custom render function,
@@ -36,6 +40,26 @@ function renderItemColumn(item: Record<string, any>, column: IListColumn): React
     return <TitleColumn item={item} />
   }
 
+  // The phase is drawn as the phase selector draws the step, whatever type the column is set to.
+  // A name no phase term set has is shown as the column's type shows it.
+  if (column['internalName'] === PHASE_COLUMN_INTERNAL_NAME && typeof columnValue === 'string') {
+    const asColumnType = renderColumnValue(item, column, columnValue, dataTypeProperties)
+    return columnValue ? <PhaseMark name={columnValue} fallback={asColumnType} /> : asColumnType
+  }
+
+  return renderColumnValue(item, column, columnValue, dataTypeProperties)
+}
+
+/**
+ * Renders a value by the column's data type: its registered renderer, the column's configured
+ * values, or the text it is.
+ */
+function renderColumnValue(
+  item: Record<string, any>,
+  column: IListColumn,
+  columnValue: any,
+  dataTypeProperties: Record<string, any>
+): ReactNode {
   const columnRenderProps: IRenderItemColumnProps = {
     item,
     column,

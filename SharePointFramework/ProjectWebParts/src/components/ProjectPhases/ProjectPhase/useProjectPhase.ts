@@ -1,5 +1,11 @@
 import { truncateString } from 'pp365-shared-library/lib/util/truncateString'
-import { format, getContrastRatio, useFocusContentProps } from 'pp365-shared-library'
+import {
+  DEFAULT_DECISION_POINT_COLORS,
+  DEFAULT_PHASE_COLORS,
+  format,
+  getPhaseTextColor,
+  useFocusContentProps
+} from 'pp365-shared-library'
 import strings from 'ProjectWebPartsStrings'
 import { HTMLProps, useContext, useEffect, useRef, useState } from 'react'
 import { ProjectPhasesContext } from '../context'
@@ -12,48 +18,10 @@ import pSBC from 'shade-blend-color'
 import { hslToHex, hexToHsl } from 'colors-convert'
 
 /**
- * The stylesheet's colours for a phase without a colour of its own, by phase level: the phase, a
- * phase under the pointer, the current phase, and the current phase under the pointer. The phases
- * are light with black text and the current phase dark with white text, each 4.5:1 or more
- * (#1788, chosen over dark phases throughout).
- */
-const DEFAULT_PHASE_COLORS: Record<string, [string, string, string, string]> = {
-  project: ['#89ce87', '#54b054', '#336f33', '#2c5f2c'],
-  portfolio: ['#9dceee', '#64addb', '#226894', '#1e597f'],
-  end: ['#f0c993', '#f09440', '#994f0c', '#83440a']
-}
-
-/**
- * The stylesheet's colours for a decision point without a colour of its own: at rest, under the
- * pointer, current, and current under the pointer. Teal, between the project phases' green and
- * the portfolio phases' blue: light with black text and dark with white text, each 4.5:1 or more.
- */
-export const DEFAULT_DECISION_POINT_COLORS: [string, string, string, string] = [
-  '#8fd6cf',
-  '#5dbfb6',
-  '#17706a',
-  '#125c57'
-]
-
-/**
  * The longest name a decision point's shape holds between its notch and its point. A longer name
  * is shown by the term's letter (`PhaseLetter`) in the shape, and in full in its popover.
  */
 const DECISION_POINT_NAME_MAX_LENGTH = 5
-
-/**
- * The text colour on a phase: white where it reads 4.5:1 on every colour the phase takes, at rest
- * and under the pointer, otherwise black or white, whichever reads better on the worst of them
- * (WCAG 1.4.3). The stylesheet uses it for the phase's name, its sub text and its focus ring.
- *
- * @param backgrounds The colours the phase takes
- */
-function phaseTextColor(backgrounds: string[]): string {
-  const worst = (color: string) =>
-    Math.min(...backgrounds.map((background) => getContrastRatio(color, background) ?? 21))
-  if (worst('#ffffff') >= 4.5) return '#ffffff'
-  return worst('#000000') >= worst('#ffffff') ? '#000000' : '#ffffff'
-}
 
 /**
  * The text of a phase's sub text, which is HTML (the selector sets it as such), for its `title`:
@@ -161,7 +129,7 @@ export function useProjectPhase(props: IProjectPhaseProps) {
     : [phaseColor ?? defaultColors[0], hoverColor ?? defaultColors[1]]
 
   const customPhaseColor = {
-    '--font-color': phaseTextColor(backgrounds),
+    '--font-color': getPhaseTextColor(backgrounds),
     '--phase-color': phaseColor,
     '--phase-hover-color': hoverColor,
     '--phase-current-color': currentColor,

@@ -5,6 +5,7 @@ jest.mock('../ProjectMenu', () => ({ ProjectMenu: () => null }))
 import { Link } from '@fluentui/react-components'
 import { renderHook } from '@testing-library/react'
 import * as strings from 'PortfolioWebPartsStrings'
+import { PhaseMark } from 'pp365-shared-library'
 import * as React from 'react'
 import { IListContext, ListContext } from './context'
 import { useColumns } from './useColumns'
@@ -147,9 +148,11 @@ describe('the project list columns', () => {
     expect((plain.props as any).children.type).toBe(React.Fragment)
   })
 
-  it('writes the phase, or nothing without one', () => {
+  it('draws the phase as a phase mark by its name, or nothing without one', () => {
     const column = columnsWith()
-    expect((column('phase').renderCell(project()) as any).props.children).toBe('Gjennomføre')
+    const mark = (column('phase').renderCell(project()) as any).props.children
+    expect(mark.type).toBe(PhaseMark)
+    expect(mark.props).toEqual({ name: 'Gjennomføre' })
     expect((column('phase').renderCell(project({ phase: undefined })) as any).props.children).toBe(
       ''
     )

@@ -7,6 +7,7 @@ import { ProjectCard as ProjectNewsCard } from '../ProjectList/ProjectCard'
 import {
   customLightTheme,
   LoadingSkeleton,
+  PhaseAppearancesProvider,
   SiteContext,
   UserMessage,
   withDefaults
@@ -67,7 +68,10 @@ export const ProjectCard: FC<IProjectCardProps> = (incomingProps) => {
         {state.error && <UserMessage intent='error' text={strings.ProjectCard.LoadErrorText} />}
         {state.isDataLoaded && (
           <ProjectCardContext.Provider value={createCardContext(state.project)}>
-            <ProjectNewsCard />
+            {/* The card draws the project's phase as the phase selector draws the step. */}
+            <PhaseAppearancesProvider web={props.sp?.web}>
+              <ProjectNewsCard />
+            </PhaseAppearancesProvider>
           </ProjectCardContext.Provider>
         )}
         <ProjectInformationPanel

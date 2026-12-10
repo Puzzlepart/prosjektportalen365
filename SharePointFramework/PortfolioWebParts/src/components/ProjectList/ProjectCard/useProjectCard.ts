@@ -1,14 +1,24 @@
 import * as strings from 'PortfolioWebPartsStrings'
+import { format, getPhaseMarkLabel, usePhaseAppearance } from 'pp365-shared-library'
 import { useContext, useState } from 'react'
 import { ProjectCardContext } from './context'
 import styles from './ProjectCard.module.scss'
 import { CardProps } from '@fluentui/react-components'
 
 /**
- * Track image readiness and derive card link and access styling.
+ * Track image readiness and derive the card's link, its access styling and its phase badge: the
+ * phase's name, how the phase selector draws the step (where a phase term set has the name), and
+ * the name the badge is read by.
  */
 export function useProjectCard() {
   const context = useContext(ProjectCardContext)
+  const phase = context.project?.phase ? context.project.phase : strings.NotSet
+  const phaseAppearance = usePhaseAppearance(context.project?.phase)
+  const phaseLabel = format(
+    strings.NameValueLabel,
+    strings.PhaseLabel,
+    getPhaseMarkLabel(phase, phaseAppearance)
+  )
   const [isImageLoaded, setIsImageLoaded] = useState(!context.project?.logo)
   const documentCardProps: Omit<CardProps, 'onClickHref'> & { onClickHref: string } = {
     title: '',
@@ -24,6 +34,9 @@ export function useProjectCard() {
   return {
     isDataLoaded: context.isDataLoaded && isImageLoaded,
     setIsImageLoaded,
-    documentCardProps
+    documentCardProps,
+    phase,
+    phaseAppearance,
+    phaseLabel
   }
 }

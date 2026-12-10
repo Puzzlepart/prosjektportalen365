@@ -3,10 +3,20 @@
 jest.mock('pp365-projectwebparts/lib/components/ProjectInformationPanel', () => ({
   ProjectInformationPanel: () => null
 }))
+// The read of the hub's phase term sets, which the card's phase badge is drawn by.
+const fetchPhaseAppearances = jest.fn()
+jest.mock('pp365-shared-library/lib/data/fetchPhaseAppearances', () => ({
+  fetchPhaseAppearances: (web: unknown) => fetchPhaseAppearances(web)
+}))
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import strings from 'PortfolioWebPartsStrings'
-import { format } from 'pp365-shared-library'
+import {
+  buildPhaseAppearances,
+  format,
+  getPhaseAppearance,
+  getPhaseMarkLabel
+} from 'pp365-shared-library'
 import { TelemetryProvider } from 'pp365-shared-library/lib/telemetry'
 import {
   countedTelemetry,
@@ -39,7 +49,103 @@ const PROJECT = {
   template: 'Standard'
 }
 
+const PHASE_TERM_SET = '11111111-1111-1111-1111-111111111111'
+
+/** A term of the phase term set, with its local properties. */
+function phaseTerm(name: string, properties: Record<string, string> = {}) {
+  return {
+    id: name,
+    labels: [{ name, languageTag: 'nb-NO', isDefault: true }],
+    localProperties: [
+      {
+        setId: PHASE_TERM_SET,
+        properties: Object.entries(properties).map(([key, value]) => ({ key, value }))
+      }
+    ]
+  } as any
+}
+
+const PHASE_APPEARANCES = buildPhaseAppearances([
+  {
+    termSetId: PHASE_TERM_SET,
+    terms: [phaseTerm('Konsept'), phaseTerm('BP2', { DecisionPoint: 'true' })]
+  }
+])
+
+/** A stand-in for the hub's `sp`, which the phase term sets are read through. */
+const sp = { web: { toUrl: () => 'https://contoso.sharepoint.com/sites/hub' } } as any
+
 describe('ProjectCard', () => {
+  beforeEach(() => fetchPhaseAppearances.mockReset())
+
+  it("draws the phase as the phase selector's arrow with the phase's letter, where a phase term set has the name", async () => {
+    fetchPhaseAppearances.mockResolvedValue(PHASE_APPEARANCES)
+    const dataAdapter = { fetchEnrichedProject: jest.fn().mockResolvedValue(PROJECT) }
+    const { container } = render(
+      <ProjectCard
+        dataAdapter={dataAdapter as any}
+        projectSiteId='site-1'
+        spfxContext={spfxContext}
+        sp={sp}
+      />
+    )
+    const badge = await screen.findByRole('img', {
+      name: format(strings.NameValueLabel, strings.PhaseLabel, 'Konsept')
+    })
+    await waitFor(() =>
+      expect(container.querySelector('[data-phase-mark="phase"]')).toBeInTheDocument()
+    )
+    expect(badge).toContainElement(container.querySelector('[data-phase-mark]'))
+    expect(badge.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^K$/)
+    // The badge still takes the focus, so its tooltip shows to the keyboard (WCAG 2.1.1).
+    expect(badge).toHaveAttribute('tabindex', '0')
+  })
+
+  it('draws a decision point as the small arrow with its name, and names it as one', async () => {
+    fetchPhaseAppearances.mockResolvedValue(PHASE_APPEARANCES)
+    const dataAdapter = {
+      fetchEnrichedProject: jest.fn().mockResolvedValue({ ...PROJECT, phase: 'BP2' })
+    }
+    const { container } = render(
+      <ProjectCard
+        dataAdapter={dataAdapter as any}
+        projectSiteId='site-1'
+        spfxContext={spfxContext}
+        sp={sp}
+      />
+    )
+    const badge = await screen.findByRole('img', {
+      name: format(
+        strings.NameValueLabel,
+        strings.PhaseLabel,
+        getPhaseMarkLabel('BP2', getPhaseAppearance(PHASE_APPEARANCES, 'BP2'))
+      )
+    })
+    expect(badge).toContainElement(container.querySelector('[data-phase-mark="decisionPoint"]'))
+    expect(badge.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^BP2$/)
+  })
+
+  it('keeps the round badge with the first letter for a phase no term set has', async () => {
+    fetchPhaseAppearances.mockResolvedValue(PHASE_APPEARANCES)
+    const dataAdapter = {
+      fetchEnrichedProject: jest.fn().mockResolvedValue({ ...PROJECT, phase: 'Forprosjekt' })
+    }
+    const { container } = render(
+      <ProjectCard
+        dataAdapter={dataAdapter as any}
+        projectSiteId='site-1'
+        spfxContext={spfxContext}
+        sp={sp}
+      />
+    )
+    const badge = await screen.findByRole('img', {
+      name: format(strings.NameValueLabel, strings.PhaseLabel, 'Forprosjekt')
+    })
+    await waitFor(() => expect(fetchPhaseAppearances).toHaveBeenCalled())
+    expect(badge).toHaveTextContent(/^F$/)
+    expect(container.querySelector('[data-phase-mark]')).toBeNull()
+  })
+
   it('fetches the project and shows its card', async () => {
     const dataAdapter = { fetchEnrichedProject: jest.fn().mockResolvedValue(PROJECT) }
     render(

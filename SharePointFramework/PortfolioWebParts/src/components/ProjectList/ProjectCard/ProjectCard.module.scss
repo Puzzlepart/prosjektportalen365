@@ -30,6 +30,20 @@
     .phaseBadge:focus-visible {
       outline: 2px solid var(--colorStrokeFocus2);
     }
+
+    // The phase selector's arrow in the badge's place. The shadow follows the arrow, and lifts it
+    // from the picture behind it as the round badge's does.
+    .phaseArrow {
+      display: flex;
+      margin: 6px;
+      border-radius: var(--borderRadiusSmall);
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+    }
+
+    .phaseArrow:focus-visible {
+      outline: 2px solid var(--colorStrokeFocus2);
+      outline-offset: 2px;
+    }
   }
 
   .card:hover {

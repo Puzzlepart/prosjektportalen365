@@ -1,0 +1,86 @@
+// The step a project stands in, as the phase selector's arrow: a notch to the left and a point to
+// the right, a sixth as deep as the arrow is high, which is the selector's angle. A decision
+// point is a lower arrow, as it is the smaller one in the selector.
+.phaseMark {
+  --phase-mark-height: 24px;
+  --phase-mark-tip: calc(var(--phase-mark-height) / 6);
+
+  display: inline-flex;
+  position: relative;
+  // The shape lies behind the text, and above whatever lies behind the mark.
+  isolation: isolate;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  height: var(--phase-mark-height);
+  padding: 0 calc(var(--phase-mark-tip) + 6px);
+  color: var(--phase-mark-text, #000000);
+  font-size: var(--fontSizeBase200, 12px);
+  line-height: var(--lineHeightBase200, 16px);
+  white-space: nowrap;
+  vertical-align: middle;
+
+  // Cut out of the mark itself, the shape would cut a focus ring round it too.
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--phase-mark-color);
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--phase-mark-tip)) 0,
+      100% 50%,
+      calc(100% - var(--phase-mark-tip)) 100%,
+      0 100%,
+      var(--phase-mark-tip) 50%
+    );
+  }
+
+  .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // Read by a screen reader in place of the text shown, where the two differ.
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &.decisionPoint {
+    --phase-mark-height: 20px;
+  }
+
+  // The project card's badge: a letter or a short name, as high as the round badge it replaces.
+  &.large {
+    --phase-mark-height: 28px;
+
+    min-width: 36px;
+    font-size: var(--fontSizeBase300, 14px);
+    font-weight: var(--fontWeightSemibold, 600);
+    line-height: var(--lineHeightBase300, 20px);
+
+    &.decisionPoint {
+      --phase-mark-height: 24px;
+
+      font-size: var(--fontSizeBase200, 12px);
+    }
+  }
+
+  // A contrast theme takes the colours: the arrow is drawn in the theme's text colour, with the
+  // theme's background for its text.
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    color: Canvas;
+
+    &::before {
+      background: CanvasText;
+    }
+  }
+}

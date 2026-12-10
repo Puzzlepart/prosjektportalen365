@@ -19,6 +19,7 @@ import { MoreHorizontalRegular } from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
 import { ProjectInformationPanel } from 'pp365-projectwebparts/lib/components/ProjectInformationPanel'
 import {
+  PhaseAppearancesProvider,
   SiteContext,
   UserMessage,
   customLightTheme,
@@ -285,7 +286,11 @@ export const ProjectList: FC<IProjectListProps> = (incomingProps) => {
               role={context.selectedTabId ? 'tabpanel' : undefined}
               aria-labelledby={context.selectedTabId}
             >
-              {renderProjects(context.projects)}
+              {/* The list and the cards draw a project's phase as the phase selector draws the
+                  step: the phase term sets are read once for them. */}
+              <PhaseAppearancesProvider web={props.sp?.web}>
+                {renderProjects(context.projects)}
+              </PhaseAppearancesProvider>
             </div>
             <ProjectInformationPanel
               {...SiteContext.create(
