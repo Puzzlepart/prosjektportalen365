@@ -1,18 +1,19 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D26 are decided (D6
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D27 are decided (D6
 became O5; D22, new terms and not reused ones, D23, the package's own checklist, D24, one row at the
 front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, D26, the
-package's Planner tasks with a task for each decision point, is of 2026-12-10, and D22 replaces P16
-and P30); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's owner or
-the user, and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the
-code). The requirements were read against the sources once more the same day (see «Checked against
-the sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step
-(see the Slice log); the upgrade step is tried on the test tenant, and a project on the new term set
-is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left
-of slice 6: the step inside a whole upgrade, and a new installation. Of slice 7 the package is built
-in the hosting repository's working tree, with a generator and tests here; left: the commit there, a
-thumbnail and AC12.
+package's Planner tasks with a task for each decision point, and D27, no new shape on the timeline,
+are of 2026-12-10, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them (P25
+and P26 are withdrawn by D27). Open: O1 to O9 for the delivery's owner or the user, and T4, still to
+be found out (T1, T2 and T5 are answered on the test tenant, T3 from the code). The requirements
+were read against the sources once more the same day (see «Checked against the sources»). Slices 1
+to 5 are built and pushed, and of slice 6 the templates and the upgrade step (see the Slice log);
+the upgrade step is tried on the test tenant, and a project on the new term set is taken through its
+ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step
+inside a whole upgrade, and a new installation. Of slice 7 the package is built in the hosting
+repository's working tree, with a generator and tests here; left: the commit there, a thumbnail and
+AC12.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -50,9 +51,10 @@ Goal:
    ordinary phases with Prosjektveiviseren's six decision points. New installations have it, an
    upgrade adds it to existing ones, and a ready template that uses it is offered through the
    template package catalog (Malpakkekatalogen).
-3. Where the portfolio shows a project's phase, a decision point is marked as one, and the
-   phases' logical order holds with decision points in it. On the timeline, the element type
-   «Beslutningspunkt» gets a shape of its own (a hexagon as decided in D16; see O9).
+3. Where the portfolio shows a project's phase, a decision point is marked as one, and the phases'
+   logical order holds with decision points in it. On the timeline the element type
+   «Beslutningspunkt» is drawn with a shape the timeline has (D27; the shape of its own that D16
+   gave it, a hexagon, was dropped).
 
 Non-goals:
 
@@ -106,7 +108,7 @@ Requirements from the source's solution text that the criteria do not spell out:
 | AC14 | A project on the new term set can be taken through every step, and the hub shows the step it stands in, a decision point included |
 | AC15 | Where the portfolio shows a project's phase (the phase column of the portfolio overview, the project list, the project card), a decision point is drawn as the teal mark of a decision point with its name, and a phase as today |
 | AC16 | Sorting and grouping on the phase by «Logisk rekkefølge» puts each decision point between its phases. Other sort orders are unchanged |
-| AC17 | On the timeline the element type «Beslutningspunkt» is drawn as a teal hexagon, on a new installation and after an upgrade where the row is as it was delivered |
+| AC17 | On the timeline the element type «Beslutningspunkt» is drawn with a shape the timeline has today (D27); which of them is O9 |
 | AC18 | The shapes the timeline has today (bar, diamond, triangle) are all still there to choose, and an element of a type that uses one is drawn as before |
 
 ## What exists today (2026-12-08)
@@ -252,9 +254,10 @@ selector's files, the phase model, the taxonomy or the install script.
     project card), a decision point is marked.
   - The phases' logical order is kept when there are decision points, so sorting and grouping are
     right. Only the logical order is touched.
-  - On the timeline the hexagon is a new shape, and the element type «Beslutningspunkt» takes it
-    in place of the shape it has. The shapes that exist stay, and can be used where one wants.
-    (The user named the triangle; the type has the diamond today. Read as: no shape is removed.)
+  - On the timeline the hexagon is a new shape, and the element type «Beslutningspunkt» takes it in
+    place of the shape it has. The shapes that exist stay, and can be used where one wants. (The
+    user named the triangle; the type has the diamond today. Read as: no shape is removed.) Amended
+    by D27: the timeline gets no new shape.
   - Not chosen: a ready portfolio view of the projects in a decision point, timeline elements
     made by a phase change, and timeline elements made from the term set at setup.
 - **D17 Switching to the new term set applies to new projects only.** A customer changes the term
@@ -306,6 +309,15 @@ selector's files, the phase model, the taxonomy or the install script.
   alphabetical order of their names, so neither would stand between the phases, and Planner groups
   and filters by label. It amends D11 and P21 for this package alone: the standard template's
   Planner tasks are untouched, and the phase checklist still has no checkpoint for a decision point.
+- **D27 The timeline gets no new shape** (2026-12-10, the user on O9: «Siden vi gikk bort i fra
+  sekskant og siden BP er pil kan det godt bare være vanlig rektangel som fasen har idag på
+  tidslinjen»). With the hexagon gone from the selector, where a decision point is an arrow as a
+  phase is, a decision point on the timeline is drawn with a shape the timeline has. The choice
+  «Sekskant» is not built: P25 is withdrawn, and so are the hexagon, the teal and the upgrade step
+  of P26. It amends the point on the timeline in D16. The type is a diamond on one date today, not a
+  rectangle, so which of the timeline's shapes the delivered type has is what is left of O9. The
+  mark in the portfolio is the selector's small arrow, as P23 says; the user sees it in the three
+  places before slice 8 is built.
 
 ### Open, for the delivery's owner
 
@@ -334,10 +346,15 @@ selector's files, the phase model, the taxonomy or the install script.
   The user chose it knowing this; the delivery's owner should be at ease with it before the
   acceptance test. A term's `PhaseColor` equal to the phases' leaves the size alone to tell them
   apart.
-- **O9 The timeline's shape, for the user.** D16 gave the element type «Beslutningspunkt» a
-  hexagon when the selector's shape was one. Whether it still is, now that the selector draws a
-  small arrow, is asked before slice 9. The same goes for the mark in the portfolio (P23), which
-  follows the selector's shape unless told otherwise.
+- **O9 The delivered shape of the timeline's type «Beslutningspunkt», for the user.** The hexagon is
+  answered by D27; what is left was asked the same day, with three drawings (the diamond as today, a
+  rectangle over a period, a rectangle of one day). The type is a diamond on one date today, the
+  element's end date. A rectangle (Bar) runs from a start date to an end date: a decision point then
+  needs both, one of a single day is 28 px wide and shows none of its name, and by the code an
+  element entered with the end date alone has no start to be drawn from, so an upgrade should not
+  change the row of an installation that has such elements. The shape is a choice on the type's row
+  in `Tidslinjekonfigurasjon`: a customer can set Bar today with nothing built. Proposed: the type
+  stays as it is, shape and colour, which leaves slice 9 with nothing to build.
 - **O10 The template package and the term set, for the user** (after T1 and D22; answered by D25 on
   2026-12-09: the package holds no term set). With terms of its own (D22) a package could make the
   term set as the catalog's other packages make theirs, but the catalog's engine writes a term's
@@ -497,12 +514,13 @@ The views in the portfolio and on the timeline:
   still holds the delivered list. A customer with a term set of its own sets its own order in the
   row, as today. No other sort order is touched.
 - **P25** The timeline gets a fourth shape: the choice «Sekskant» in `GtElementType`
-  (`TimelineConfiguration_Hexagon_ElementType` in both resx files), drawn as a third polygon
-  beside the diamond and the triangle, with the fill and edge the other two have. Bar, Diamant and
-  Trekant stay as they are (AC18).
+  (`TimelineConfiguration_Hexagon_ElementType` in both resx files), drawn as a third polygon beside
+  the diamond and the triangle, with the fill and edge the other two have. Bar, Diamant and Trekant
+  stay as they are (AC18). Withdrawn by D27.
 - **P26** The seeded type «Beslutningspunkt» takes the hexagon and the teal of D2 on a new
-  installation. On an upgrade the row is changed in `PostInstallUpgrade.ps1` only where it still
-  has the delivered shape and colour (Diamant, `#6495ed`); a row a customer has changed is left.
+  installation. On an upgrade the row is changed in `PostInstallUpgrade.ps1` only where it still has
+  the delivered shape and colour (Diamant, `#6495ed`); a row a customer has changed is left.
+  Withdrawn by D27; whether the delivered row changes at all is O9.
 - **P27** Nothing else about the timeline changes: a decision point is still an element entered
   with a date, shown on the project's, the program's and the portfolio's timeline by the type's
   settings.
@@ -641,9 +659,8 @@ set in the slice, in Norwegian and English.
   label are as today.
 - **The logical order (P24)** is data: the delivered value of the row's custom sort. No code
   changes how a custom sort is read.
-- **The timeline's hexagon (P25, P26)** is a third polygon in `Timeline.module.scss`, with the
-  inner polygon that gives the other shapes their edge, and a third case in `useItemRenderer.tsx`
-  named by the new resource key. The details popover and the filter treat the type as today.
+- **The timeline (D27)** gets nothing new: a decision point is drawn by its type's row with a shape
+  the timeline has, so `Timeline.module.scss` and `useItemRenderer.tsx` are not touched.
 
 ### What a decision point touches elsewhere
 
@@ -682,14 +699,13 @@ Slices 1 to 5 are what the delivery needs; they come first.
 8. **The portfolio.** P22 to P24 after T4: the helper with unit tests, the mark with component
    tests and an axe scan, the three places that show the phase, the sort order with its upgrade
    step. AC15 and AC16 checked in the browser with projects on both term sets.
-9. **The timeline.** P25 and P26: the shape, the seed row and its upgrade step, with a component
-   test for each shape (AC18). AC17 checked in the browser on the project's and the portfolio's
-   timeline.
-10. **Documentation.** `CHANGELOG.md` under 1.16.0, the release notes, the wiki (the term
-    property, the switch, the new term set and how to switch to it, the timeline's new shape), and
-    the rows for the phase selector, the portfolio overview and the timeline in
-    `.development-guide/spfx/tilgjengelighet.md` and `testoversikt.md`. GitHub writes are asked
-    for first.
+9. **The timeline.** No shape to build (D27). What is left depends on O9: nothing if the type stays
+   as it is delivered, the seed row of new installations if it becomes a Bar. AC17 and AC18 are then
+   read in the browser on the project's and the portfolio's timeline.
+10. **Documentation.** `CHANGELOG.md` under 1.16.0, the release notes, the wiki (the term property,
+    the switch, the new term set and how to switch to it), and the rows for the phase selector and
+    the portfolio overview in `.development-guide/spfx/tilgjengelighet.md` and `testoversikt.md`.
+    GitHub writes are asked for first.
 
 ## Verification per criterion
 
@@ -711,8 +727,8 @@ Slices 1 to 5 are what the delivery needs; they come first.
 | AC14 | A project on the new term set taken through all ten steps, the portfolio overview read after each |
 | AC15 | Component tests of the mark in the three places; browser with a project in a decision point and one in a phase |
 | AC16 | Unit test of the delivered order; browser: sorted and grouped by «Logisk rekkefølge», and by name as before |
-| AC17 | Component test of the hexagon; browser on a new installation and after an upgrade, with the row untouched and with it changed by hand first |
-| AC18 | Component tests of the bar, the diamond and the triangle; browser with an element of each |
+| AC17 | Browser: an element of the type on the project's and the portfolio's timeline, in the shape O9 ends in |
+| AC18 | The component cases the bar, the diamond and the triangle have (`Timeline.test.tsx`); nothing about the shapes is changed |
 
 ## Backlog
 
@@ -791,9 +807,9 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
 - **Matching on the name (P22).** The portfolio has only the phase's text. A decision point is
   recognised while its name is a marked term's label; a term renamed after a project went into it
   is drawn as a phase until the project changes step again.
-- **Rows a customer has changed.** The upgrade changes the sort order and the timeline type only
-  where they are as delivered (P24, P26). An installation that has changed them keeps its own, and
-  the release notes say how to set the new values by hand.
+- **Rows a customer has changed.** The upgrade changes the sort order only where it is as delivered
+  (P24). An installation that has changed it keeps its own, and the release notes say how to set the
+  new value by hand.
 - **The delivery gets a pre-release of 1.16**, with whatever else the branch holds in January
   (D5). What that is, and whether it is fit to install, is checked when the package is built.
 
@@ -805,7 +821,7 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   `validate-loc` reports no missing key.
 - The axe scans pass, and the keyboard, screen reader and contrast theme checks are recorded.
 - Changelog, release notes and the wiki describe the term property, the switch, the term set, the
-  template, the mark in the portfolio and the timeline's new shape.
+  template and the mark in the portfolio.
 
 ## Slice log
 
@@ -1302,3 +1318,29 @@ Read from the setup's code while choosing, none of it changed:
 Not tried: a project set up with these tasks, which waits with AC12. The first item of the decision
 points' checklist names «den som skal beslutte» and not the project owner, since the term set lets
 the organisation decide at BP1, BP2 and BP6.
+
+### The timeline, read for O9 (2026-12-10)
+
+The user answered O9: no hexagon, a decision point on the timeline can be «vanlig rektangel som
+fasen har idag» (D27). Read from the templates and the code before anything is changed, since the
+type is no rectangle today:
+
+- **The delivered types.** `Tidslinjekonfigurasjon` has «Beslutningspunkt» as a diamond in
+  `#6495ed`, in the category «Styring», and «Fase» as a Bar in `#2589d6`, in «Leveranse». The rows
+  are seeded with `Skip`, so an upgrade changes none that exists.
+- **A point and a rectangle are placed differently.** A diamond or a triangle stands on the
+  element's end date, 22 px wide, with no text (it is named by its title, and the form says the end
+  date is required for such types). A Bar runs from the start date to the end date with its title
+  inside, in a light tone of the type's colour, and is at least 28 px wide.
+- **A Bar needs a start date.** The content type does not require one. By the code a Bar without it
+  gets no start time on the project's timeline (`transformItems.ts`) and an invalid one on the
+  portfolio's (`useProjectTimelineDataFetch.ts`); what the calendar then draws is not tried.
+- **A day is a few pixels.** The timeline opens on thirteen months (a month back, a year ahead), so
+  a Bar of one day is drawn at the least width, 28 px, with 10 px for its name inside the edge and
+  the padding.
+- **Nothing has to be built for a rectangle.** The shape is the choice field `GtElementType` on the
+  type's row, so an installation can set Bar on «Beslutningspunkt» today.
+
+Shown to the user as three drawings of the two rows: the diamond as today, a rectangle over a period
+and a rectangle of one day. Which the delivered type has is asked (O9); proposed is to leave it.
+Nothing is changed in the code or the templates.
