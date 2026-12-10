@@ -1,19 +1,20 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D27 are decided (D6
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D28 are decided (D6
 became O5; D22, new terms and not reused ones, D23, the package's own checklist, D24, one row at the
 front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, D26, the
-package's Planner tasks with a task for each decision point, and D27, no new shape on the timeline,
-are of 2026-12-10, and D22 replaces P16 and P30); P1 to P29 are proposals that follow from them (P25
-and P26 are withdrawn by D27). Open: O1 to O9 for the delivery's owner or the user, and T4, still to
-be found out (T1, T2 and T5 are answered on the test tenant, T3 from the code). The requirements
-were read against the sources once more the same day (see «Checked against the sources»). Slices 1
-to 5 are built and pushed, and of slice 6 the templates and the upgrade step (see the Slice log);
-the upgrade step is tried on the test tenant, and a project on the new term set is taken through its
-ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step
-inside a whole upgrade, and a new installation. Of slice 7 the package is built in the hosting
-repository's working tree, with a generator and tests here; left: the commit there, a thumbnail and
-AC12.
+package's Planner tasks with a task for each decision point, D27, no new shape on the timeline, and
+D28, its type «Beslutningspunkt» as it is, are of 2026-12-10, and D22 replaces P16 and P30); P1 to
+P29 are proposals that follow from them (P25 and P26 are withdrawn by D27). Open: O1 to O8 for the
+delivery's owner, and for the user the look of the mark in the portfolio (asked 2026-12-10). T1, T2
+and T5 are answered on the test tenant, T3 and T4 from the code. The requirements were read against
+the sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
+pushed, and of slice 6 the templates and the upgrade step (see the Slice log); the upgrade step is
+tried on the test tenant, and a project on the new term set is taken through its ten steps there
+(AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
+upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
+tree, with a generator and tests here; left: the commit there, a thumbnail and AC12. Slice 9 has
+nothing to build (D28); slice 8 waits for the look of the mark.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -53,8 +54,8 @@ Goal:
    template package catalog (Malpakkekatalogen).
 3. Where the portfolio shows a project's phase, a decision point is marked as one, and the phases'
    logical order holds with decision points in it. On the timeline the element type
-   «Beslutningspunkt» is drawn with a shape the timeline has (D27; the shape of its own that D16
-   gave it, a hexagon, was dropped).
+   «Beslutningspunkt» stays the diamond it is (D27, D28; the shape of its own that D16 gave it,
+   a hexagon, was dropped).
 
 Non-goals:
 
@@ -108,7 +109,7 @@ Requirements from the source's solution text that the criteria do not spell out:
 | AC14 | A project on the new term set can be taken through every step, and the hub shows the step it stands in, a decision point included |
 | AC15 | Where the portfolio shows a project's phase (the phase column of the portfolio overview, the project list, the project card), a decision point is drawn as the teal mark of a decision point with its name, and a phase as today |
 | AC16 | Sorting and grouping on the phase by «Logisk rekkefølge» puts each decision point between its phases. Other sort orders are unchanged |
-| AC17 | On the timeline the element type «Beslutningspunkt» is drawn with a shape the timeline has today (D27); which of them is O9 |
+| AC17 | On the timeline the element type «Beslutningspunkt» is drawn as today, a diamond on one date, on a new installation and after an upgrade (D27, D28) |
 | AC18 | The shapes the timeline has today (bar, diamond, triangle) are all still there to choose, and an element of a type that uses one is drawn as before |
 
 ## What exists today (2026-12-08)
@@ -318,6 +319,12 @@ selector's files, the phase model, the taxonomy or the install script.
   rectangle, so which of the timeline's shapes the delivered type has is what is left of O9. The
   mark in the portfolio is the selector's small arrow, as P23 says; the user sees it in the three
   places before slice 8 is built.
+- **D28 The timeline's type «Beslutningspunkt» stays as it is delivered** (2026-12-10: «Behold
+  diamanten», after three drawings of the diamond, a rectangle over a period and a rectangle of one
+  day). A decision point on the timeline is a date, and the diamond stands on one; a rectangle needs
+  a start date too. Shape and colour are untouched, on new installations and on upgrade, so nothing
+  is built for the timeline. An installation that wants the rectangle sets Bar on the type's row. It
+  answers what D27 left of O9.
 
 ### Open, for the delivery's owner
 
@@ -346,15 +353,10 @@ selector's files, the phase model, the taxonomy or the install script.
   The user chose it knowing this; the delivery's owner should be at ease with it before the
   acceptance test. A term's `PhaseColor` equal to the phases' leaves the size alone to tell them
   apart.
-- **O9 The delivered shape of the timeline's type «Beslutningspunkt», for the user.** The hexagon is
-  answered by D27; what is left was asked the same day, with three drawings (the diamond as today, a
-  rectangle over a period, a rectangle of one day). The type is a diamond on one date today, the
-  element's end date. A rectangle (Bar) runs from a start date to an end date: a decision point then
-  needs both, one of a single day is 28 px wide and shows none of its name, and by the code an
-  element entered with the end date alone has no start to be drawn from, so an upgrade should not
-  change the row of an installation that has such elements. The shape is a choice on the type's row
-  in `Tidslinjekonfigurasjon`: a customer can set Bar today with nothing built. Proposed: the type
-  stays as it is, shape and colour, which leaves slice 9 with nothing to build.
+- **O9 The timeline's shape, for the user.** Answered on 2026-12-10 by D27 (no hexagon, no new
+  shape) and D28 (the type stays the diamond it is). The mark in the portfolio follows the
+  selector's small arrow (P23); how it looks in a table cell and on the project card is asked the
+  same day, with two drawings.
 - **O10 The template package and the term set, for the user** (after T1 and D22; answered by D25 on
   2026-12-09: the package holds no term set). With terms of its own (D22) a package could make the
   term set as the catalog's other packages make theirs, but the catalog's engine writes a term's
@@ -487,9 +489,9 @@ The term set, the upgrade and the template:
   term set on a template option. It applies to projects set up afterwards; a project keeps the
   term set it was set up with.
 - **P20** Three pull requests here, so the first can be reviewed and reach the delivery early: the
-  selector (slices 1 to 5), then the term set and its upgrade step (slice 6), then the views in
-  the portfolio and on the timeline (slices 8 and 9). The package is a pull request in the hosting
-  repository (slice 7).
+  selector (slices 1 to 5), then the term set and its upgrade step (slice 6), then the views in the
+  portfolio (slice 8; slice 9, the timeline, has nothing to build after D28). The package is a pull
+  request in the hosting repository (slice 7).
 - **P21** Decision points get no place in the standard project template's content: the phase
   checklist and the Planner tasks stay tied to phases (D11). Amended by D26 for the package's
   Planner tasks.
@@ -563,6 +565,10 @@ The delivery:
   Confirmed on the test tenant on 2026-12-08: see slice 5 in the Slice log.
 - **T4** What reading the phase term sets costs the portfolio pages (P22): how many term sets an
   installation with many templates has, and whether one cached read per page view is enough.
+  Answered from the code and the templates on 2026-12-10 (see the Slice log): three delivered term
+  sets with 1.16, one more for each catalog template that has its own (four today), and each is one
+  request that the browser keeps for an hour, as the phase selector's is. How long a read takes on a
+  tenant is not measured.
 
 ## Design
 
@@ -699,9 +705,8 @@ Slices 1 to 5 are what the delivery needs; they come first.
 8. **The portfolio.** P22 to P24 after T4: the helper with unit tests, the mark with component
    tests and an axe scan, the three places that show the phase, the sort order with its upgrade
    step. AC15 and AC16 checked in the browser with projects on both term sets.
-9. **The timeline.** No shape to build (D27). What is left depends on O9: nothing if the type stays
-   as it is delivered, the seed row of new installations if it becomes a Bar. AC17 and AC18 are then
-   read in the browser on the project's and the portfolio's timeline.
+9. **The timeline.** Nothing to build: no new shape (D27), and the type stays as it is delivered
+   (D28). AC17 and AC18 hold as the timeline is today.
 10. **Documentation.** `CHANGELOG.md` under 1.16.0, the release notes, the wiki (the term property,
     the switch, the new term set and how to switch to it), and the rows for the phase selector and
     the portfolio overview in `.development-guide/spfx/tilgjengelighet.md` and `testoversikt.md`.
@@ -727,7 +732,7 @@ Slices 1 to 5 are what the delivery needs; they come first.
 | AC14 | A project on the new term set taken through all ten steps, the portfolio overview read after each |
 | AC15 | Component tests of the mark in the three places; browser with a project in a decision point and one in a phase |
 | AC16 | Unit test of the delivered order; browser: sorted and grouped by «Logisk rekkefølge», and by name as before |
-| AC17 | Browser: an element of the type on the project's and the portfolio's timeline, in the shape O9 ends in |
+| AC17 | Nothing is changed: the row in `Tidslinjekonfigurasjon.xml` and the diamond's component cases in `Timeline.test.tsx` are as before |
 | AC18 | The component cases the bar, the diamond and the triangle have (`Timeline.test.tsx`); nothing about the shapes is changed |
 
 ## Backlog
@@ -1344,3 +1349,30 @@ type is no rectangle today:
 Shown to the user as three drawings of the two rows: the diamond as today, a rectangle over a period
 and a rectangle of one day. Which the delivered type has is asked (O9); proposed is to leave it.
 Nothing is changed in the code or the templates.
+
+### The diamond stays, and T4 (2026-12-10)
+
+The user chose the diamond («Behold diamanten», D28), so slice 9 has nothing to build. T4 was then
+read from the code and the templates, and the three places of slice 8 with it:
+
+- **A term set is one request, kept for an hour.** The phase selector reads
+  `termStore/sets/{id}/terms` with the local properties in one request
+  (`ProjectDataService.getPhases`) under `DefaultCaching`: the browser's local storage, sixty
+  minutes, keyed on the address. The helper of P22 can read the same way.
+- **How many term sets.** `Maloppsett` is delivered with three rows: the standard and the parent
+  template name no term set and get «Fase», the program template names «Fase (Program)». With 1.16
+  comes «Fase og beslutningspunkt». In the catalog five of thirteen packages name a term set, one of
+  them the product's new one. So an installation with every catalog template has seven, and one with
+  none has two that a template names.
+- **What a page view costs.** One read of the `Maloppsett` rows for the ids, and one request for
+  each term set, side by side, the first time in an hour in that browser; nothing after that. How
+  long a read takes on a tenant is not measured; it is read in the browser when slice 8 is tried.
+- **The three places today.** The portfolio overview's phase column is delivered as the type Text, a
+  plain text; where a customer has set Tags, `TagsColumn` draws a tag with an icon for
+  `GtProjectPhase`, so the mark must cover both. The project list has the text in a cell
+  (`ProjectList/List/useColumns.tsx`). The project card has a round badge with the first letter of
+  the phase, named by the phase to a screen reader, with a tooltip (`ProjectCard.tsx`).
+
+The mark was drawn for the user in two forms, each in a table cell and on a card: A, the name in the
+small teal arrow in both; B, a small dark teal arrow before the name in the cell and a round teal
+badge with the name on the card. Asked; nothing is built.
