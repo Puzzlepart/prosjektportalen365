@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - build/skjerming-1806
     paths:
       - 'SharePointFramework/**'
       - 'Install/**'
@@ -57,7 +58,9 @@ jobs:
           node-version-file: '.nvmrc'
 
       - name: Run Install/Build-Release.ps1 in CI mode
-        run: Install/Build-Release.ps1 -CI
+        env:
+          PP365_BUILD_NUMBER: ${{ github.run_number }}
+        run: Install/Build-Release.ps1 -CI -Channel main
         shell: pwsh
 
       - uses: actions/upload-artifact@v7
