@@ -1,20 +1,20 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D28 are decided (D6
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D29 are decided (D6
 became O5; D22, new terms and not reused ones, D23, the package's own checklist, D24, one row at the
 front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, D26, the
-package's Planner tasks with a task for each decision point, D27, no new shape on the timeline, and
-D28, its type «Beslutningspunkt» as it is, are of 2026-12-10, and D22 replaces P16 and P30); P1 to
-P29 are proposals that follow from them (P25 and P26 are withdrawn by D27). Open: O1 to O8 for the
-delivery's owner, and for the user the look of the mark in the portfolio (asked 2026-12-10). T1, T2
-and T5 are answered on the test tenant, T3 and T4 from the code. The requirements were read against
-the sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
+package's Planner tasks with a task for each decision point, D27, no new shape on the timeline, D28,
+its type «Beslutningspunkt» as it is, and D29, phases and decision points as arrows in the
+portfolio, are of 2026-12-10, and D22 replaces P16 and P30); P1 to P29 are proposals that follow
+from them (P25 and P26 are withdrawn by D27). Open: O1 to O8 for the delivery's owner. T1, T2 and T5
+are answered on the test tenant, T3 and T4 from the code. The requirements were read against the
+sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
 pushed, and of slice 6 the templates and the upgrade step (see the Slice log); the upgrade step is
 tried on the test tenant, and a project on the new term set is taken through its ten steps there
 (AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
 upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
 tree, with a generator and tests here; left: the commit there, a thumbnail and AC12. Slice 9 has
-nothing to build (D28); slice 8 waits for the look of the mark.
+nothing to build (D28); slice 8 is being built after D29.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -325,6 +325,16 @@ selector's files, the phase model, the taxonomy or the install script.
   a start date too. Shape and colour are untouched, on new installations and on upgrade, so nothing
   is built for the timeline. An installation that wants the rectangle sets Bar on the type's row. It
   answers what D27 left of O9.
+- **D29 The portfolio draws the phase as an arrow, for phases and decision points alike**
+  (2026-12-10, after two drawings of the mark: «Ønsker A, og det skal også gjelde Faser, fasefargen
+  må matche. På kortet liker jeg pilen. Ønsker at vi også gjør det samme med faser her, men kun
+  bokstaven slik vi har i sirkelen idag»). In the tables (the portfolio overview's phase column and
+  the project list) the step a project stands in is an arrow holding its name, in the colour the
+  phase selector gives that step: the level's colour or the term's own for a phase, teal for a
+  decision point. On the project card the arrow takes the round badge's place: a decision point with
+  its name, a phase with its first letter as the badge has today. It widens P22 and P23 from the
+  decision points to every step: the helper gives each name its colour, and a name it does not know
+  is drawn as today.
 
 ### Open, for the delivery's owner
 
