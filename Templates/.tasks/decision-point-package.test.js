@@ -1,7 +1,8 @@
 /**
  * Tests for the hub templates `generate-decision-point-package.js` writes for the template package
  * of «Fase og beslutningspunkt»: the standard phase checklist once more, each checkpoint tied to
- * the phase of the same name in the new term set. Run with `npm test` in `Templates`.
+ * the phase of the same name in the new term set, and the standard Planner tasks with a task more
+ * for each decision point. Run with `npm test` in `Templates`.
  */
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
@@ -14,11 +15,19 @@ const [taxonomyGroup] = readTermGroups('Taxonomy/Taxonomy.xml')
 const termSet = taxonomyGroup.termSets.find(({ name }) => name === 'Fase og beslutningspunkt')
 const phaseTermSet = taxonomyGroup.termSets.find(({ name }) => name === 'Fase')
 
-for (const [language, { content, checklistUrl }] of Object.entries(LANGUAGES)) {
+const steps = [...termSet.terms].sort((a, b) => Number(a.order) - Number(b.order))
+
+for (const [language, texts] of Object.entries(LANGUAGES)) {
+    const { content, checklistUrl, plannerUrl } = texts
     const template = buildHubTemplate(language)
-    const [checklist] = template.Lists
+    const [checklist, plannerList] = template.Lists
     const rows = checklist.DataRows.Rows
     const standardRows = readListRows(content, checklistUrl)
+    const tasks = plannerList.DataRows.Rows
+    const standardTasks = readListRows(content, plannerUrl)
+    const decisionTasks = tasks.filter(({ GtPlannerTags }) => GtPlannerTags)
+    const english = language === 'en-US'
+    const label = term => (english ? term.labels[0].Value : term.name)
 
     test(`${language}: the checklist holds the standard checkpoints, in their order`, () => {
         assert.equal(rows.length, 63)
@@ -63,9 +72,65 @@ for (const [language, { content, checklistUrl }] of Object.entries(LANGUAGES)) {
 
     test(`${language}: the template brings no term set`, () => {
         assert.deepEqual(Object.keys(template), ['Version', 'Lists'])
-        assert.equal(template.Lists.length, 1)
+        assert.equal(template.Lists.length, 2)
+    })
+
+    test(`${language}: the Planner tasks hold every standard task as it is`, () => {
+        assert.equal(standardTasks.length, 26)
+        assert.deepEqual(
+            tasks.filter(({ GtPlannerTags }) => !GtPlannerTags),
+            standardTasks.map(task => ({ ...task, GtSortOrder: Number(task.GtSortOrder) }))
+        )
+    })
+
+    test(`${language}: each decision point has one task, named and described as its term`, () => {
+        const decisionPoints = steps.filter(({ name }) => DECISION_POINTS.includes(name))
+        assert.equal(decisionTasks.length, decisionPoints.length)
+        decisionPoints.forEach((term, index) => {
+            const task = decisionTasks[index]
+            const suffix = english ? '_en-us' : ''
+            assert.equal(task.Title, `${label(term)}: ${term.properties[`PhaseSubText${suffix}`]}`)
+            assert.equal(task.GtDescription, term.properties[`PhaseDescription${suffix}`])
+            assert.equal(task.GtPlannerTags, texts.decisionLabel)
+        })
+    })
+
+    test(`${language}: a decision point's task is the last one of the phase before it`, () => {
+        for (const task of decisionTasks) {
+            const name = task.Title.split(':')[0]
+            const index = steps.findIndex(term => label(term) === name)
+            assert.equal(task.GtCategory, label(steps[index - 1]), task.Title)
+            const ofBucket = tasks.filter(({ GtCategory }) => GtCategory === task.GtCategory)
+            assert.equal(ofBucket.at(-1), task, task.Title)
+            assert.ok(ofBucket.length > 1, task.Title)
+        }
+    })
+
+    test(`${language}: the tasks come in order, each with a key and a bucket of its own tasks`, () => {
+        const keys = tasks.map(row => row[plannerList.DataRows.KeyColumn])
+        assert.deepEqual(keys, [...keys].sort((a, b) => a - b))
+        assert.equal(new Set(keys).size, keys.length)
+        const titles = tasks.map(({ GtCategory, Title }) => `${GtCategory}|${Title}`)
+        assert.equal(new Set(titles).size, titles.length)
+    })
+
+    test(`${language}: a task's checklist is within what Planner takes`, () => {
+        for (const task of decisionTasks) {
+            const items = task.GtChecklist.split(';')
+            assert.ok(items.length > 0 && items.length <= 20, task.Title)
+            assert.ok(items.every(item => item.trim() && item.length <= 100), task.Title)
+        }
     })
 }
+
+test('both languages have a task at the same places, a decision point\'s among them', () => {
+    const shape = language =>
+        buildHubTemplate(language).Lists[1].DataRows.Rows.map(task => [
+            task.GtSortOrder,
+            Boolean(task.GtPlannerTags)
+        ])
+    assert.deepEqual(shape('en-US'), shape('nb-NO'))
+})
 
 test('both languages tie a checkpoint to the same term', () => {
     const terms = language =>

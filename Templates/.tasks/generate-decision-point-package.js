@@ -4,9 +4,12 @@
  *
  * The standard phase checklist ties each checkpoint to a term of «Fase» by its id. The new term
  * set has terms of its own, so the package brings a checklist of its own: the same checkpoints,
- * each tied to the phase of the same name in «Fase og beslutningspunkt». The rows are read from
- * the content templates and the term ids from `Taxonomy/Taxonomy.xml`, so a changed checkpoint
- * reaches the package when this is run again (and the package's version is raised there).
+ * each tied to the phase of the same name in «Fase og beslutningspunkt». It also brings the
+ * standard Planner tasks, with one task more per decision point: the decision itself, last in the
+ * bucket of the phase it closes and labelled as a decision point. The rows are read from the
+ * content templates, and the term ids and the decision points' texts from `Taxonomy/Taxonomy.xml`,
+ * so a changed checkpoint or task reaches the package when this is run again (and the package's
+ * version is raised there).
  *
  * Usage, in `Templates`:
  *   npm run generate-decision-point-package -- <path to the package's folder>
@@ -28,9 +31,21 @@ const LANGUAGES = {
         file: 'hub-template.json',
         content: 'Content/Portfolio_content.no-NB/Portfolio_content.no-NB.xml',
         checklistUrl: 'Lists/FasesjekklisteV6',
+        plannerUrl: 'Lists/PlanneroppgaverV6',
         termLanguage: '1044',
+        subText: 'PhaseSubText',
+        phaseText: 'PhaseDescription',
         title: `Fasesjekkliste (${TERM_SET})`,
         description: `Sjekkpunkter per fase for prosjekter som bruker termsettet «${TERM_SET}».`,
+        plannerTitle: `Planneroppgaver (${TERM_SET})`,
+        plannerDescription: `Standardoppgaver per fase, med en oppgave for hvert beslutningspunkt, for prosjekter som bruker termsettet «${TERM_SET}».`,
+        decisionLabel: 'Beslutningspunkt',
+        decisionChecklist: [
+            'Legg frem beslutningsgrunnlaget for den som skal beslutte',
+            'Gjennomfør beslutningsmøtet',
+            'Dokumenter beslutningen og forutsetningene',
+            'Endre fase i Prosjektportalen'
+        ],
         phaseName: 'Fase',
         phaseDescription: 'Nåværende fase',
         sortOrderName: 'Sorteringsrekkefølge',
@@ -42,9 +57,21 @@ const LANGUAGES = {
         file: 'hub-template.en-US.json',
         content: 'Content/Portfolio_content.en-US/Portfolio_content.en-US.xml',
         checklistUrl: 'Lists/PhaseChecklistV6',
+        plannerUrl: 'Lists/PlannerTasksV6',
         termLanguage: ENGLISH,
+        subText: 'PhaseSubText_en-us',
+        phaseText: 'PhaseDescription_en-us',
         title: `Phase Checklist (${TERM_SET})`,
         description: `Checkpoints per phase for projects that use the term set «${TERM_SET}».`,
+        plannerTitle: `Planner Tasks (${TERM_SET})`,
+        plannerDescription: `Standard tasks per phase, with a task for each decision point, for projects that use the term set «${TERM_SET}».`,
+        decisionLabel: 'Decision point',
+        decisionChecklist: [
+            'Present the basis for the decision to those who decide',
+            'Hold the decision meeting',
+            'Document the decision and its conditions',
+            'Change the phase in Prosjektportalen'
+        ],
         phaseName: 'Phase',
         phaseDescription: 'Enter the current phase of the project.',
         sortOrderName: 'Sort order',
@@ -93,6 +120,105 @@ function buildRows(language) {
     })
 }
 
+/**
+ * The task of each decision point: the decision itself, named and described as the term set names
+ * and describes the step, in the bucket of the phase before it and after that phase's last
+ * standard task.
+ */
+function buildDecisionTasks(language, standardTasks) {
+    const texts = LANGUAGES[language]
+    const { termSet } = readPhaseTermSets()
+    const steps = [...termSet.terms].sort((a, b) => Number(a.order) - Number(b.order))
+    return steps.flatMap((term, index) => {
+        if (term.properties.DecisionPoint !== 'true') return []
+        const phase = steps
+            .slice(0, index)
+            .reverse()
+            .find(({ properties }) => properties.DecisionPoint !== 'true')
+        if (!phase) throw new Error(`${term.name} has no phase before it`)
+        const bucket = getLabel(phase, texts.termLanguage)
+        const tasksOfPhase = standardTasks.filter(({ GtCategory }) => GtCategory === bucket)
+        if (tasksOfPhase.length === 0) throw new Error(`No standard task has the bucket «${bucket}»`)
+        return [
+            {
+                Title: `${getLabel(term, texts.termLanguage)}: ${term.properties[texts.subText]}`,
+                GtDescription: term.properties[texts.phaseText],
+                GtCategory: bucket,
+                GtSortOrder: Math.max(...tasksOfPhase.map(({ GtSortOrder }) => GtSortOrder)) + 50,
+                GtChecklist: texts.decisionChecklist.join(';'),
+                GtPlannerTags: texts.decisionLabel
+            }
+        ]
+    })
+}
+
+/** The standard Planner tasks of a language with the decision points' tasks among them, in order. */
+function buildTasks(language) {
+    const { content, plannerUrl } = LANGUAGES[language]
+    const standardTasks = readListRows(content, plannerUrl).map(row => ({
+        ...row,
+        GtSortOrder: Number(row.GtSortOrder)
+    }))
+    const tasks = [...standardTasks, ...buildDecisionTasks(language, standardTasks)].sort(
+        (a, b) => a.GtSortOrder - b.GtSortOrder
+    )
+    const keys = tasks.map(({ GtSortOrder }) => GtSortOrder)
+    if (new Set(keys).size !== keys.length) throw new Error('Two Planner tasks share a sort order')
+    return tasks
+}
+
+/** The role assignments of the standard hub lists that only the hub's owners change. */
+function buildSecurity({ fullControl, read }) {
+    return {
+        BreakRoleInheritance: true,
+        CopyRoleAssignments: false,
+        ClearSubscopes: false,
+        RoleAssignments: [
+            { Principal: '{associatedownergroupid}', RoleDefinition: fullControl },
+            { Principal: '{associatedvisitorgroupid}', RoleDefinition: read },
+            { Principal: '{associatedmembergroupid}', RoleDefinition: read }
+        ]
+    }
+}
+
+/** The package's Planner task list on the hub, bound to the product's content type for a task. */
+function buildPlannerList(language) {
+    const texts = LANGUAGES[language]
+    return {
+        Title: texts.plannerTitle,
+        Description: texts.plannerDescription,
+        Template: 100,
+        ContentTypesEnabled: true,
+        RemoveExistingContentTypes: false,
+        ContentTypeBindings: [{ ContentTypeID: '0x01000F43B5C9E86B4D7D9808100EC27E844A' }],
+        AdditionalSettings: { EnableVersioning: true, EnableAttachments: false },
+        Views: [
+            {
+                Title: texts.viewTitle,
+                ViewFields: [
+                    'GtSortOrder',
+                    'Title',
+                    'GtDescription',
+                    'GtCategory',
+                    'GtChecklist',
+                    'GtPlannerTags',
+                    'GtAttachments',
+                    'GtPlannerPreviewType',
+                    'Modified'
+                ],
+                AdditionalSettings: {
+                    RowLimit: 100,
+                    Paged: true,
+                    ViewQuery: '<OrderBy><FieldRef Name="ID" Ascending="TRUE" /></OrderBy>',
+                    JSLink: 'clienttemplates.js'
+                }
+            }
+        ],
+        DataRows: { KeyColumn: 'GtSortOrder', UpdateBehavior: 'Skip', Rows: buildTasks(language) },
+        Security: buildSecurity(texts)
+    }
+}
+
 /** The phase column of the checklist: the product's column, bound to the new term set. */
 function buildPhaseField({ phaseName, phaseDescription, termLanguage }, termSetId) {
     const value = (prefix, text) =>
@@ -107,10 +233,11 @@ function buildPhaseField({ phaseName, phaseDescription, termLanguage }, termSetI
 }
 
 /**
- * The package's hub template for a language: the checklist as a list of its own on the hub, which
- * the package's list content names as its source. It holds no term set: the package uses the one
- * the installation or the upgrade brought. The list has the phase column as a column of its own,
- * bound to the new term set; the content type «Sjekkpunkt» would bring the column bound to «Fase».
+ * The package's hub template for a language: the checklist and the Planner tasks as lists of their
+ * own on the hub, which the package's list content names as its sources. It holds no term set: the
+ * package uses the one the installation or the upgrade brought. The checklist has the phase column
+ * as a column of its own, bound to the new term set; the content type «Sjekkpunkt» would bring the
+ * column bound to «Fase».
  */
 function buildHubTemplate(language) {
     const texts = LANGUAGES[language]
@@ -151,17 +278,9 @@ function buildHubTemplate(language) {
                     UpdateBehavior: 'Skip',
                     Rows: buildRows(language)
                 },
-                Security: {
-                    BreakRoleInheritance: true,
-                    CopyRoleAssignments: false,
-                    ClearSubscopes: false,
-                    RoleAssignments: [
-                        { Principal: '{associatedownergroupid}', RoleDefinition: texts.fullControl },
-                        { Principal: '{associatedvisitorgroupid}', RoleDefinition: texts.read },
-                        { Principal: '{associatedmembergroupid}', RoleDefinition: texts.read }
-                    ]
-                }
-            }
+                Security: buildSecurity(texts)
+            },
+            buildPlannerList(language)
         ]
     }
 }
