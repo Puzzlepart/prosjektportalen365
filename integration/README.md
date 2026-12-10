@@ -70,9 +70,11 @@ with that reason when the two differ.
 
 ## Writing a test
 
-- Write only to `INTEGRATION_PROJECT_URL`, a project on the test hub reserved for these tests, and
-  to hub rows the test created. Restore in `finally`, from what the test read first. Never point a
-  variable at the project in `E2E_PROJECT_URL`, which the browser suite and hand tests use.
+- Write only to `INTEGRATION_PROJECT_URL`, a project on the test hub reserved for these tests, to
+  `INTEGRATION_SHIELDED_PROJECT_URL`, a shielded project reserved for them (set up with the
+  extension «Skjerming», `tests/shielded-project.test.ts`), and to hub rows the test created.
+  Restore in `finally`, from what the test read first. Never point a variable at the project in
+  `E2E_PROJECT_URL` or `E2E_SHIELDED_PROJECT_URL`, which the browser suite and hand tests use.
 - Assert what SharePoint returned or stored, read back, not what the code sent; keep assertions
   independent of the time zone and of other projects' data. A test of a date's text runs the
   machine through the zones with `process.env.TZ`, which Node applies at once (Jest's copy of the
@@ -111,6 +113,7 @@ commit subject skips it. `tests/html-reporter.test.ts` tests the reporter offlin
 | `SP_URL_TEST` | variable | `INTEGRATION_HUB_URL` |
 | `E2E_PROGRAM_URL` | variable | `INTEGRATION_PROGRAM_URL` |
 | `INTEGRATION_PROJECT_URL` | variable | `INTEGRATION_PROJECT_URL`, the project reserved for these tests |
+| `INTEGRATION_SHIELDED_PROJECT_URL` | variable | `INTEGRATION_SHIELDED_PROJECT_URL`, the shielded project reserved for these tests |
 | `INTEGRATION_SECOND_HUB_URL` | variable | `INTEGRATION_SECOND_HUB_URL`, a second hub `AvailableProgramHubs` names, read only (`tests/multi-hub.test.ts`) |
 | `E2E_USERNAME` | secret | `INTEGRATION_USER` |
 | `CI_CERT_BASE64`, `CI_CLIENT_ID`, `CI_TENANT` | secrets | The certificate sign-in, from the workflow's `env` |

@@ -5,7 +5,8 @@ import { deleteItem, currentUserId, restGet, siteId } from './rest'
 
 /**
  * The project status page's report commands, and the clean-up of the drafts a flow creates: the
- * reports live in the hub's "Prosjektstatus" list, keyed by the project's site id.
+ * reports live in the hub's "Prosjektstatus" list, keyed by the project's site id, or, for a
+ * shielded project, in its own list of that name.
  */
 const hub = baseURL.replace(/\/+$/, '')
 
@@ -42,12 +43,20 @@ interface DraftReport {
   AuthorId: number
 }
 
-/** The project's unpublished reports, whoever wrote them: any one of them keeps "Opprett" disabled. */
-export async function draftReports(page: Page, projectUrl: string): Promise<DraftReport[]> {
+/**
+ * The project's unpublished reports, whoever wrote them: any one of them keeps "Opprett" disabled.
+ *
+ * @param reportsSiteUrl The site whose status list holds them: the hub, or a shielded project's own
+ */
+export async function draftReports(
+  page: Page,
+  projectUrl: string,
+  reportsSiteUrl = hub
+): Promise<DraftReport[]> {
   const [list, site] = await Promise.all([statusListTitle(page), siteId(page, projectUrl)])
   const response = await restGet(
     page,
-    `${hub}/_api/web/lists/getbytitle('${list}')/items?$select=Id,GtModerationStatus,Created,AuthorId&$filter=GtSiteId eq '${site}'&$orderby=Created desc&$top=500`
+    `${reportsSiteUrl}/_api/web/lists/getbytitle('${list}')/items?$select=Id,GtModerationStatus,Created,AuthorId&$filter=GtSiteId eq '${site}'&$orderby=Created desc&$top=500`
   )
   if (!response.ok())
     throw new Error(
@@ -116,15 +125,23 @@ export async function publishedSnapshots(
  * Deletes the signed-in user's unpublished reports for the project created since `since`, through
  * REST. Used before a flow (leftovers of a run that failed) and after it. Older drafts of the
  * user's own stay: outside the window they are not the flow's leftovers.
+ *
+ * @param reportsSiteUrl The site whose status list holds them: the hub, or a shielded project's own,
+ * whose users have ids of its own
  */
-export async function deleteOwnDraftReports(page: Page, projectUrl: string, since: Date) {
+export async function deleteOwnDraftReports(
+  page: Page,
+  projectUrl: string,
+  since: Date,
+  reportsSiteUrl = hub
+) {
   const [list, me, drafts] = await Promise.all([
     statusListTitle(page),
-    currentUserId(page, hub),
-    draftReports(page, projectUrl)
+    currentUserId(page, reportsSiteUrl),
+    draftReports(page, projectUrl, reportsSiteUrl)
   ])
   const own = drafts.filter((d) => d.AuthorId === me && new Date(d.Created) >= since)
-  for (const draft of own) await deleteItem(page, hub, list, draft.Id)
+  for (const draft of own) await deleteItem(page, reportsSiteUrl, list, draft.Id)
   return own.length
 }
 
@@ -132,9 +149,14 @@ export async function deleteOwnDraftReports(page: Page, projectUrl: string, sinc
  * The drafts that keep "Opprett" disabled, described for a skip message: which items, their
  * state and date, and whose they are. Undefined when there is none, so a disabled "Opprett" means
  * the user lacks the project's admin permission.
+ *
+ * @param reportsSiteUrl The site whose status list holds them: the hub, or a shielded project's own
  */
-export async function describeBlockingDrafts(page: Page, projectUrl: string) {
-  const [me, drafts] = await Promise.all([currentUserId(page, hub), draftReports(page, projectUrl)])
+export async function describeBlockingDrafts(page: Page, projectUrl: string, reportsSiteUrl = hub) {
+  const [me, drafts] = await Promise.all([
+    currentUserId(page, reportsSiteUrl),
+    draftReports(page, projectUrl, reportsSiteUrl)
+  ])
   if (drafts.length === 0) return undefined
   return drafts
     .map(
