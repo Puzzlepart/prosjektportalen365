@@ -1691,6 +1691,8 @@ Efforts are rough estimates.
   asserts the menu's trigger, and `useIdeaOverview.test.tsx` (4) reads the grouping's choices and
   what they do from the hook, with the overview's columns. The file takes 16 seconds here;
   PortfolioWebParts' whole suite is green with a clean build, coverage 84.2, 84.1, 80.4, 84.2.
+  CI's debug build of the fix, `75b01ea22` (run 48571535549), is green on Linux. pp365-testing
+  says it for a plain menu too.
 - Left: «Registrer ny idé» and editing (slice 6), the actions (slice 7), the score and priority
   columns and the page section (slice 8), «Innstillinger» and the start page's texts in the
   settings (slice 9).
