@@ -14,7 +14,6 @@ import {
   SPFI
 } from '@pnp/sp/presets/all'
 import * as cleanDeep from 'clean-deep'
-import { Idea } from 'components/IdeaModule'
 import msGraph from 'msgraph-helper'
 import * as strings from 'PortfolioWebPartsStrings'
 import {
@@ -23,28 +22,25 @@ import {
   errorWithCause,
   expandRowsPerStatusSeries,
   getAllItems,
-  getClassProperties,
-  getItemFieldValues,
   getOrFetchProjectsCache,
   getUserPhoto,
   groupLatestReportBySeries,
   parseScopedSiteId,
   IGraphGroup,
   IPortalDataServiceConfiguration,
-  ItemFieldValues,
   PortalDataService,
   PortfolioOverviewView,
   ProjectColumn,
   ProjectContentColumn,
   ProjectListModel,
   sortStatusReportsLatestFirst,
-  SPField,
   SPFxContext,
   SPProjectItem,
   SPTimelineConfigurationItem,
   TimelineConfigurationModel,
   TimelineContentModel,
-  format
+  format,
+  IListData
 } from 'pp365-shared-library'
 import resource from 'SharedResources'
 import _ from 'underscore'
@@ -55,10 +51,11 @@ import {
   BenefitMeasurement,
   BenefitMeasurementIndicator,
   IdeaConfigurationModel,
-  ProgramItem,
-  SPIdeaConfigurationItem
+  ILegacyIdeaList,
+  ProgramItem
 } from '../models'
 import * as config from './config'
+import { readIdeaList, readIdeaProcesses, readLegacyIdeaLists } from './ideaData'
 import { fetchMergedViewData, replaceDepartmentId } from './mergedViewData'
 import {
   GetPortfolioConfigError,
@@ -1176,113 +1173,37 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     }
   }
 
-  /** Read the named idea configuration, falling back to the first item or null. */
-  public async getIdeaConfiguration(
-    listName: string = resource.Lists_Idea_Configuration_Title,
-    configurationName: string = 'Standard'
-  ): Promise<IdeaConfigurationModel> {
-    try {
-      const config = await this._sp.web.lists
-        .getByTitle(listName)
-        .select(...new SPIdeaConfigurationItem().fields)
-        .items()
-
-      const configurations = config.map((item) => new IdeaConfigurationModel(item))
-      return (
-        configurations.find((item) => item.title === configurationName) ?? configurations[0] ?? null
-      )
-    } catch (error) {
-      console.error(
-        '(DataAdapter) (getIdeaConfiguration) Failed to load idea configuration:',
-        error
-      )
-      return null
-    }
+  /**
+   * Every idea process on the hub, one per row in Idékonfigurasjon (`readIdeaProcesses`).
+   *
+   * @param listName The configuration list's title
+   */
+  public getIdeaProcesses(
+    listName: string = resource.Lists_Idea_Configuration_Title
+  ): Promise<IdeaConfigurationModel[]> {
+    return readIdeaProcesses(this._sp.web, listName)
   }
 
-  /** Join registered ideas with processing items, editable fields and display columns. */
-  public async getIdeasData(configuration: IdeaConfigurationModel): Promise<Idea> {
-    if (!configuration) {
-      throw new Error('(DataAdapter) (getIdeasData) Idea configuration is missing.')
-    }
-    const getListData = async (
-      listName: string
-    ): Promise<{ items: any[]; fieldValues: ItemFieldValues[]; fields: SPField[] }> => {
-      const [listInfo] = await this._sp.web.lists.filter(`Title eq '${listName}'`).select('Id')()
-      if (!listInfo) {
-        throw new Error(`(DataAdapter) (getIdeasData) List '${listName}' not found.`)
-      }
-      const list = this._sp.web.lists.getById(listInfo.Id)
-      const items = await list.items()
-
-      const gtFieldFilter =
-        "substringof('Gt', InternalName) or InternalName eq 'Title' or InternalName eq 'Id'"
-      const fields = await list.fields.select(...getClassProperties(SPField)).filter(gtFieldFilter)<
-        SPField[]
-      >()
-
-      const userFields = fields
-        .filter((fld) => fld.TypeAsString.indexOf('User') === 0)
-        .map((fld) => fld.InternalName)
-
-      const listItems = await Promise.all(
-        items.map(async (item) => {
-          const listItem = await list.items.getById(item.Id)
-          return listItem
-        })
-      )
-
-      const allFieldValues = await Promise.all(
-        listItems.map(async (item) => {
-          const fieldValues = await getItemFieldValues(item, userFields, true)
-          return fieldValues
-        })
-      )
-
-      return {
-        items: items,
-        fieldValues: allFieldValues,
-        fields
-      }
-    }
-
-    const level = resource.Lists_DataSources_Level_Portfolio
-
-    const columns: ProjectContentColumn[] = await new Promise((resolve, reject) => {
-      this.portalDataService
-        .fetchProjectContentColumns(
-          'PROJECT_CONTENT_COLUMNS',
-          resource.Lists_DataSources_Category_IdeaModule,
-          level
-        )
-        .then(resolve)
-        .catch(reject)
+  /**
+   * The idea list of a process on one list, through the shared list read (`readIdeaList`).
+   *
+   * @param process The process
+   */
+  public getIdeaProcessData(process: IdeaConfigurationModel): Promise<IListData> {
+    return readIdeaList(process, {
+      web: this._sp.web,
+      portalDataService: this.portalDataService,
+      termStoreWeb: this._sp.web
     })
+  }
 
-    const registrationData = await getListData(configuration.registrationList)
-    const processingData = await getListData(configuration.processingList)
-
-    const itemsData = registrationData.items.map((registered) => {
-      const processing = processingData.items.find(
-        (processingItem) => processingItem.GtRegistratedIdeaId === registered.Id
-      )
-
-      return { ...registered, processing }
-    })
-
-    return {
-      data: {
-        items: itemsData,
-        fieldValues: {
-          registered: registrationData.fieldValues,
-          processing: processingData.fieldValues
-        },
-        fields: {
-          registered: registrationData.fields,
-          processing: processingData.fields
-        },
-        columns
-      }
-    }
+  /**
+   * The old lists of a pair not moved yet, for the module's links to them
+   * (`readLegacyIdeaLists`).
+   *
+   * @param process The process
+   */
+  public getLegacyIdeaLists(process: IdeaConfigurationModel): Promise<ILegacyIdeaList[]> {
+    return readLegacyIdeaLists(this._sp.web, process)
   }
 }

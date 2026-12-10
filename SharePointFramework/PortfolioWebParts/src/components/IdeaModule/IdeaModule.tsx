@@ -1,7 +1,7 @@
 import React, { FC } from 'react'
 import styles from './IdeaModule.module.scss'
 import { IdeaModuleContext } from './context'
-import { IIdeaModuleProps } from './types'
+import { IdeaPhase, IIdeaModuleProps } from './types'
 import { useIdeaModule } from './useIdeaModule'
 import * as strings from 'PortfolioWebPartsStrings'
 import {
@@ -28,7 +28,7 @@ import {
 import {
   customLightTheme,
   getFluentIcon,
-  setUrlHash,
+  ListItemView,
   UserMessage,
   withDefaults
 } from 'pp365-shared-library'
@@ -41,10 +41,8 @@ import {
   Lightbulb20Regular,
   bundleIcon
 } from '@fluentui/react-icons'
-import { IdeaField } from './IdeaField'
 import { IdeaPhaseBar } from './IdeaPhaseBar'
 import { PortfolioAggregation } from 'components'
-import _ from 'lodash'
 import resource from 'SharedResources'
 
 const Dashboard = bundleIcon(Board20Filled, Board20Regular)
@@ -64,8 +62,6 @@ const IDEA_MODULE_DEFAULT_PROPS: Partial<IIdeaModuleProps> = {
   hiddenRegFields: ['Title'],
   hiddenProcFields: [
     'Title',
-    'GtIdeaUrl',
-    'GtRegistratedIdea',
     'GtIdeaProjectData',
     'GtIdeaStrategicValue',
     'GtIdeaStrategicNumber',
@@ -84,28 +80,34 @@ const IDEA_MODULE_DEFAULT_PROPS: Partial<IIdeaModuleProps> = {
   ]
 }
 
-/** Browse idea overviews and show a selected idea's registration, processing and phase. */
+/**
+ * Browse the ideas of a process and show a selected idea's registration, processing and phase.
+ * A process whose ideas are still in the old lists, or whose list cannot be read, shows why
+ * instead.
+ */
 export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
   const props = withDefaults(incomingProps, IDEA_MODULE_DEFAULT_PROPS)
   const {
     state,
-    setState,
-    getSelectedIdea,
-    getSelectedView,
+    dispatch,
+    notice,
+    ideaGroups,
+    columns,
+    openOverview,
+    openIdea,
     renderHamburger,
     menuButtonRef,
     contentButtonRef,
     renderStatus,
     handleToggle,
-    ignoreFields,
     isOpen,
-    closeMenuOnNarrowScreen,
     openItems,
     fluentProviderId
   } = useIdeaModule(props)
+  const isInProcessing = !!state.selectedIdea && state.selectedIdea.phase !== IdeaPhase.Registration
 
   return (
-    <IdeaModuleContext.Provider value={{ props, state, setState }}>
+    <IdeaModuleContext.Provider value={{ props, state, dispatch }}>
       <IdPrefixProvider value={fluentProviderId}>
         <FluentProvider theme={customLightTheme}>
           {state.loading ? (
@@ -114,6 +116,24 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
               label={strings.Idea.ModuleLoadingText}
               size='extra-large'
             />
+          ) : notice ? (
+            <div className={styles.notice}>
+              {/* The texts name lists and processes as their rows have them: plain text here,
+                  never through the message's markdown. */}
+              <UserMessage title={notice.title} intent={notice.intent}>
+                <p className={styles.noticeText}>{notice.text}</p>
+                {notice.legacyLists?.length > 0 && (
+                  <ul className={styles.legacyLists} aria-label={strings.Idea.NotMovedListsLabel}>
+                    {notice.legacyLists.map((legacyList) => (
+                      <li key={legacyList.url}>
+                        <a href={legacyList.url}>{legacyList.title}</a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {notice.adminText && <p className={styles.noticeText}>{notice.adminText}</p>}
+              </UserMessage>
+            </div>
           ) : (
             <div className={styles.ideaModule}>
               <NavDrawer
@@ -121,13 +141,9 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                   state.selectedView ? 'overview' : `nav${state.selectedIdea?.item.Id.toString()}`
                 }
                 defaultSelectedCategoryValue={
-                  state.selectedIdea?.item?.processing?.Id ? 'processingIdeas' : 'registrationIdeas'
+                  isInProcessing ? 'processingIdeas' : 'registrationIdeas'
                 }
-                defaultOpenCategories={
-                  state.selectedIdea?.item?.processing?.Id
-                    ? ['processingIdeas']
-                    : ['registrationIdeas']
-                }
+                defaultOpenCategories={isInProcessing ? ['processingIdeas'] : ['registrationIdeas']}
                 open={isOpen}
                 type='inline'
                 size='small'
@@ -142,11 +158,7 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                     icon={<Dashboard />}
                     key='overview'
                     value='overview'
-                    onClick={() => {
-                      setUrlHash({ viewId: _.first(props.configuration.views).id })
-                      getSelectedView()
-                      closeMenuOnNarrowScreen()
-                    }}
+                    onClick={openOverview}
                   >
                     {strings.Idea.OverviewTitle}
                   </NavItem>
@@ -156,22 +168,16 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                       {strings.Idea.RegisteredIdeasTitle}
                     </NavCategoryItem>
                     <NavSubItemGroup>
-                      {state.ideas.data.items.filter((idea) => !idea.processing).length > 0 ? (
-                        state.ideas.data.items
-                          .filter((idea) => !idea.processing)
-                          .map((idea) => (
-                            <NavSubItem
-                              key={idea.Id.toString()}
-                              value={`nav${idea.Id.toString()}`}
-                              onClick={() => {
-                                setUrlHash({ ideaId: idea.Id.toString() })
-                                getSelectedIdea()
-                                closeMenuOnNarrowScreen()
-                              }}
-                            >
-                              {idea?.Title}
-                            </NavSubItem>
-                          ))
+                      {ideaGroups.registered.length > 0 ? (
+                        ideaGroups.registered.map((idea) => (
+                          <NavSubItem
+                            key={idea.Id.toString()}
+                            value={`nav${idea.Id.toString()}`}
+                            onClick={() => openIdea(idea)}
+                          >
+                            {idea?.Title}
+                          </NavSubItem>
+                        ))
                       ) : (
                         <div className={styles.noIdeas}>{strings.Idea.NoRegisteredIdeasText}</div>
                       )}
@@ -184,22 +190,16 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                       {strings.Idea.ProcessingIdeasTitle}
                     </NavCategoryItem>
                     <NavSubItemGroup>
-                      {state.ideas.data.items.filter((idea) => idea.processing).length > 0 ? (
-                        state.ideas.data.items
-                          .filter((idea) => idea.processing)
-                          .map((idea) => (
-                            <NavSubItem
-                              key={idea.Id.toString()}
-                              value={`nav${idea.Id.toString()}`}
-                              onClick={() => {
-                                setUrlHash({ ideaId: idea.Id.toString() })
-                                getSelectedIdea()
-                                closeMenuOnNarrowScreen()
-                              }}
-                            >
-                              {idea?.Title}
-                            </NavSubItem>
-                          ))
+                      {ideaGroups.inProcessing.length > 0 ? (
+                        ideaGroups.inProcessing.map((idea) => (
+                          <NavSubItem
+                            key={idea.Id.toString()}
+                            value={`nav${idea.Id.toString()}`}
+                            onClick={() => openIdea(idea)}
+                          >
+                            {idea?.Title}
+                          </NavSubItem>
+                        ))
                       ) : (
                         <div className={styles.noIdeas}>{strings.Idea.NoProcessingIdeasText}</div>
                       )}
@@ -244,17 +244,7 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                       {/* Below the page's title, as a web part's heading is (WCAG 1.3.1). */}
                       <h2 className={styles.ideaTitle}>{state.selectedIdea.item.Title}</h2>
                     </div>
-                    {!state.selectedIdea.item.processing && (
-                      <dl className={styles.idea}>
-                        {state.selectedIdea.registeredFieldValues
-                          .filter((model) => !ignoreFields.includes(model.internalName))
-                          .map((model, idx) => (
-                            <IdeaField key={idx} model={model} />
-                          ))}
-                      </dl>
-                    )}
-                    {!state.selectedIdea.item.processing && renderStatus()}
-                    {state.selectedIdea.item.processing && (
+                    {isInProcessing ? (
                       <>
                         <Accordion
                           openItems={openItems}
@@ -271,25 +261,35 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                               {strings.Idea.RegisteredIdeaTitle}
                             </AccordionHeader>
                             <AccordionPanel style={{ margin: 0 }}>
-                              <dl className={styles.idea}>
-                                {state.selectedIdea.registeredFieldValues.map((model, idx) => (
-                                  <IdeaField key={idx} model={model} />
-                                ))}
-                              </dl>
+                              <div className={styles.fields}>
+                                <ListItemView
+                                  item={state.selectedIdea.item}
+                                  columns={[...columns.registration, ...columns.recommendation]}
+                                  showTitle={false}
+                                />
+                              </div>
                             </AccordionPanel>
                           </AccordionItem>
                         </Accordion>
                         <Divider />
+                        <div className={styles.fields}>
+                          <ListItemView
+                            item={state.selectedIdea.item}
+                            columns={columns.processing}
+                            showTitle={false}
+                          />
+                        </div>
                       </>
+                    ) : (
+                      <div className={styles.fields}>
+                        <ListItemView
+                          item={state.selectedIdea.item}
+                          columns={columns.registration}
+                          showTitle={false}
+                        />
+                      </div>
                     )}
-                    <dl className={styles.idea}>
-                      {state.selectedIdea.processingFieldValues
-                        ?.filter((model) => !ignoreFields.includes(model.internalName))
-                        .map((model, idx) => (
-                          <IdeaField key={idx} model={model} />
-                        ))}
-                    </dl>
-                    {state.selectedIdea.item.processing && renderStatus()}
+                    {renderStatus()}
                   </>
                 </div>
               )}

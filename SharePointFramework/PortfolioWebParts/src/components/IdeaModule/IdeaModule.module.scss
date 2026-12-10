@@ -70,14 +70,14 @@
       }
     }
 
-    .idea {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(450px, 100%), 1fr));
-      grid-gap: 16px;
-      margin: 0 0 16px;
+    // The shared item view's fields, in line with the idea's title: the view pads itself for the
+    // dynamic list, where it stands alone, and its provider paints a background of its own, which
+    // would cover the status section's colour.
+    .fields > :global(.fui-FluentProvider) {
+      background-color: transparent;
 
-      .ideaField {
-        margin: 0;
+      > div {
+        padding: 0;
       }
     }
 
@@ -94,25 +94,6 @@
         line-height: var(--lineHeightBase500);
         font-weight: var(--fontWeightBold);
         margin: var(--spacingVerticalL) 0;
-      }
-
-      .ideaTitle {
-        font-size: 1rem;
-        font-weight: bold;
-        margin: 0;
-      }
-
-      .status {
-        display: flex;
-        justify-content: flex-start;
-        flex-wrap: wrap;
-        flex-direction: row;
-        gap: 32px;
-        margin: 0 0 16px;
-
-        .field {
-          max-width: 620px;
-        }
       }
     }
   }
@@ -135,6 +116,20 @@
 
 .loading {
   padding: 32px;
+}
+
+// Why a process shows no ideas, in from the edges as the idea page is.
+.notice {
+  padding: 32px;
+
+  .noticeText {
+    margin: 4px 0;
+  }
+
+  .legacyLists {
+    margin: 4px 0;
+    padding-left: 20px;
+  }
 }
 
 .hamburger {

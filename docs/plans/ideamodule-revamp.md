@@ -733,8 +733,8 @@ Efforts are rough estimates.
    - Effort: L (4 days).
 6. **Idea page, register and edit.**
    - Depends on: 1, 4.
-   - Done when: a user registers and edits an idea in the module and sees it without a reload;
-     `IdeaField` is gone.
+   - Done when: a user registers and edits an idea in the module and sees it without a reload.
+     (`IdeaField` went in slice 4, which reads the rows its per-row requests read.)
    - Effort: M (3 days).
 7. **Recommendation, decision and project data.**
    - Depends on: 6.
@@ -1556,3 +1556,50 @@ Efforts are rough estimates.
 - Left for the release notes, with the module: what D33 takes away and the move right after the
   upgrade, the Konfigurasjon page's links on upgraded hubs, and the «Ikke satt» priority.
 - Slice 3 is done. Next by D22's order: slice 4.
+
+### Slice 4: the idea service and the module's state (2026-12-10)
+
+- The user started slice 4 («Ja, start del 4»). It builds on no proposal: the phase keeps the rule
+  the module had, read from one row (P5 waits for slice 6, P6 for the slice that needs a role).
+- Done in PortfolioWebParts:
+  - `data/ideaData.ts`: `readIdeaProcesses` reads every row of Idékonfigurasjon, in pages, in the
+    order made; `readIdeaList` reads a process's list through the shared list read
+    (`fetchListData`), its columns named by the list's fields; `readLegacyIdeaLists` gives a
+    pair's two lists with the address of each one's default view. `DataAdapter` has
+    `getIdeaProcesses`, `getIdeaProcessData` and `getLegacyIdeaLists` over them, in place of
+    `getIdeaConfiguration` and `getIdeasData`.
+  - `IdeaConfigurationModel`: the row's id, `listTitle`, `isMoved` (no processing list, D24), and
+    a JSON field that is not valid read as empty, so one row written by hand keeps the others
+    showing.
+  - The module's state in `reducer.ts` (the house's `createReducer`), and a data fetch that reads
+    every process once when the module mounts, the lists at the same time. A list that cannot be
+    read marks its process only, and a failed read is counted by its code.
+  - What the module shows instead of ideas: for a pair not moved, the design's message (D2) with
+    links to the old lists, and for site administrators a sentence naming the move script; for a
+    list that cannot be read, for Idékonfigurasjon that cannot be read, and for no process, a
+    message each. Names from the rows are shown as text, never through the message's markdown.
+  - The menu and the idea page as before, fed from the one list: the menu's two groups by the
+    phase, and the idea page's fields through the shared item view (`ListItemView`) in the groups
+    of the content type «Idé». `IdeaField` is deleted (slice 6's «done when»), since it was fed by
+    a request per row.
+  - The process is in the address by its id (`#process=2`), left out for the first, so a hub with
+    one process keeps its addresses.
+  - Nine strings in both bundles.
+- Requests: before, each of the two lists was read with `items()` (the first 100 rows) and then
+  once per row for its field values. Now Idékonfigurasjon is read once, each process on one list
+  through the shared list read, whose requests do not grow with the number of ideas (pages of
+  2000 rows), and each pair by two small reads.
+- Found: `parseUrlHash` in the shared library reads every value as a number (`Number.isNaN` of a
+  string is always false, so `parseInt` runs on it), and a text value becomes `NaN`. Hence the
+  id in the address. Slice 5, which settles the address, decides whether the library is fixed.
+- Verified: `heft build` (type check and lint) and the module's tests (IdeaModule 15,
+  IdeaConfigurationModel 4, ideaData 4, ideaFlow 5, reducer 6); the whole PortfolioWebParts suite
+  with a clean build (`heft test --clean`), with coverage above every floor (statements, branches,
+  functions, lines: 83.1, 83.0, 78.2, 83.1; floors 67, 78, 56, 67), up from slice 1's 81.5, 81.7,
+  76.9, 81.5; `validate-loc` reports nothing missing.
+- Not verified: in the browser, since a push to `feat/**` deploys nothing; the commit carries
+  `[build-debug]`, so CI builds it on Linux with the coverage floors.
+- Left for slice 5: the overview is still the aggregation on search, so a fresh hub, which has no
+  idea data sources (D27), opens on «Ingen visning funnet» until slice 5's overview; the property
+  pane's «Konfigurasjonsnavn» no longer chooses anything, and slice 5 defines the web part's
+  properties.

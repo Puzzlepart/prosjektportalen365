@@ -87,6 +87,15 @@ declare interface IPortfolioWebPartsStrings {
     HiddenRegistrationFieldsDescription: string
     HiddenProcessingFieldsLabel: string
     HiddenProcessingFieldsDescription: string
+    NoProcessesTitle: string
+    NoProcessesText: string
+    ConfigurationErrorTitle: string
+    ProcessListErrorTitle: string
+    ListNotReadableText: string
+    NotMovedTitle: string
+    NotMovedText: string
+    NotMovedListsLabel: string
+    NotMovedAdminText: string
   }
   NoViewFoundTitle: string
   AddColumnLabel: string

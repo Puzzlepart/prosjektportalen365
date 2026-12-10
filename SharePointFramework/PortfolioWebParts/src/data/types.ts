@@ -6,6 +6,7 @@ import {
   DataSourceService,
   ErrorWithIntent,
   IGraphGroup,
+  IListData,
   PortalDataService,
   PortfolioOverviewView,
   ProjectContentColumn,
@@ -15,8 +16,7 @@ import {
   TimelineContentModel
 } from 'pp365-shared-library'
 import { IPortfolioAggregationConfiguration, IPortfolioOverviewConfiguration } from '../components'
-import { Idea } from 'components/IdeaModule'
-import { IdeaConfigurationModel } from 'models'
+import { IdeaConfigurationModel, ILegacyIdeaList } from 'models'
 import strings from 'PortfolioWebPartsStrings'
 
 /** A portfolio row identified by project, report series and optional source hub. */
@@ -358,17 +358,19 @@ export interface IPortfolioWebPartsDataAdapter {
   ): Promise<any[]>
 
   /**
-   * Read the named idea configuration, falling back to the first item or null.
+   * Every idea process on the hub, one per row in Idékonfigurasjon.
    */
-  getIdeaConfiguration?(
-    listName: string,
-    configurationName: string
-  ): Promise<IdeaConfigurationModel>
+  getIdeaProcesses?(listName?: string): Promise<IdeaConfigurationModel[]>
 
   /**
-   * Read registered and processing ideas with their editable fields and columns.
+   * The idea list of a process on one list, through the shared list read.
    */
-  getIdeasData?(configuration: IdeaConfigurationModel): Promise<Idea>
+  getIdeaProcessData?(process: IdeaConfigurationModel): Promise<IListData>
+
+  /**
+   * The old lists of a pair not moved yet, for the idea module's links to them.
+   */
+  getLegacyIdeaLists?(process: IdeaConfigurationModel): Promise<ILegacyIdeaList[]>
 }
 
 /** Hub identity, list names and merged-view participation for a portfolio. */

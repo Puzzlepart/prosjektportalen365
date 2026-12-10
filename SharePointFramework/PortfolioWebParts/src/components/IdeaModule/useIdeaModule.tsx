@@ -1,20 +1,22 @@
 import React from 'react'
 import { AccordionToggleEventHandler, Tooltip, useId, Hamburger } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { IdeaPhase, IIdeaModuleHashState, IIdeaModuleProps } from './types'
+import { IdeaPhase, IIdeaModuleHashState, IIdeaModuleNotice, IIdeaModuleProps } from './types'
 import { useIdeaModuleState } from './useIdeaModuleState'
 import { useIdeaModuleDataFetch } from './useIdeaModuleDataFetch'
-import {
-  DataSource,
-  EditableSPField,
-  ItemFieldValues,
-  parseUrlHash,
-  setUrlHash
-} from 'pp365-shared-library'
+import { DataSource, format, ListItemView, parseUrlHash, setUrlHash } from 'pp365-shared-library'
 import _ from 'lodash'
-import { RefObject, useEffect, useRef, useState } from 'react'
+import { RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './IdeaModule.module.scss'
-import { IdeaField } from './IdeaField'
+import { SELECT_IDEA, SELECT_VIEW, SET_ERROR } from './reducer'
+import {
+  DECISION_FIELDS,
+  getIdeaPhase,
+  pickColumns,
+  PROCESSING_FIELDS,
+  RECOMMENDATION_FIELDS,
+  REGISTRATION_FIELDS
+} from './ideaFlow'
 
 /** The screens on which the menu leaves the ideas no room beside it. */
 export const NARROW_SCREEN_QUERY = '(max-width: 480px)'
@@ -27,13 +29,63 @@ function isNarrowScreen() {
 }
 
 /**
- * Coordinate idea selection, URL state, responsive navigation and status rendering.
+ * Coordinate the process shown, idea selection, URL state, responsive navigation and status
+ * rendering.
  */
 export function useIdeaModule(props: IIdeaModuleProps) {
-  const { state, setState } = useIdeaModuleState(props)
+  const { state, dispatch } = useIdeaModuleState()
   const fluentProviderId = useId('fp-idea-module')
 
-  useIdeaModuleDataFetch(props, state.refetch, setState)
+  useIdeaModuleDataFetch(props, dispatch)
+
+  const process = state.processes.find((p) => p.id === state.selectedProcessId)
+  const processData = process ? state.processData[process.id] : undefined
+  const list = processData?.list
+  const ideas = list?.listItems ?? []
+  const views: DataSource[] = props.configuration?.views ?? []
+
+  /**
+   * What the module shows in place of the ideas, when it has none to show: why, and what to do.
+   */
+  const notice = useMemo<IIdeaModuleNotice>(() => {
+    if (state.loading) return null
+    if (state.loadError) {
+      return { title: state.loadError.title, text: state.loadError.message, intent: 'error' }
+    }
+    if (!process) {
+      return {
+        title: strings.Idea.NoProcessesTitle,
+        text: format(strings.Idea.NoProcessesText, props.ideaConfigurationList),
+        intent: 'info'
+      }
+    }
+    if (processData?.failed) {
+      return {
+        title: strings.Idea.ProcessListErrorTitle,
+        text: format(strings.Idea.ListNotReadableText, process.listTitle),
+        intent: 'error'
+      }
+    }
+    if (!process.isMoved) {
+      return {
+        title: strings.Idea.NotMovedTitle,
+        text: format(strings.Idea.NotMovedText, process.title),
+        intent: 'info',
+        legacyLists: processData?.legacyLists ?? [],
+        adminText: props.isSiteAdmin ? strings.Idea.NotMovedAdminText : undefined
+      }
+    }
+    return null
+  }, [state.loading, state.loadError, process, processData, props.isSiteAdmin])
+
+  /**
+   * The fragment for the process shown, with the idea or the view. The first process is left
+   * out, so a hub with one process keeps the addresses it had.
+   *
+   * @param target The idea or the view
+   */
+  const hashFor = (target: Omit<IIdeaModuleHashState, 'process'>): IIdeaModuleHashState =>
+    process && process !== state.processes[0] ? { process: process.id, ...target } : target
 
   const getSelectedView = () => {
     const hashState = parseUrlHash()
@@ -48,7 +100,6 @@ export function useIdeaModule(props: IIdeaModuleProps) {
 
     const viewIdUrlParam = new URLSearchParams(document.location.search).get('viewId')
 
-    const views: DataSource[] = props.configuration.views
     let selectedView: DataSource = null
 
     if (viewIdUrlParam) {
@@ -60,25 +111,17 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     }
 
     if (!selectedView) {
-      setState({
-        error: {
+      dispatch(
+        SET_ERROR({
           title: strings.NoViewFoundTitle,
           message: strings.Idea.NoViewFoundErrorMessage
-        }
-      })
+        })
+      )
       return
     }
 
-    const obj: IIdeaModuleHashState = {}
-    if (selectedView) obj.viewId = selectedView.id.toString()
-    setUrlHash(obj)
-
-    setState({
-      ...state,
-      selectedView: selectedView,
-      selectedIdea: null,
-      phase: null
-    })
+    setUrlHash(hashFor({ viewId: selectedView.id.toString() }))
+    dispatch(SELECT_VIEW(selectedView))
   }
 
   const getSelectedIdea = () => {
@@ -93,8 +136,7 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     }
 
     const ideaIdUrlParam = new URLSearchParams(document.location.search).get('ideaId')
-    const ideas = state.ideas.data.items
-    let selectedIdea = null
+    let selectedIdea: Record<string, any> = null
 
     if (ideaIdUrlParam) {
       selectedIdea = _.find(ideas, (idea) => idea.Id.toString() === ideaIdUrlParam)
@@ -105,82 +147,17 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     }
 
     if (!selectedIdea) {
-      setState({
-        error: {
+      dispatch(
+        SET_ERROR({
           title: strings.Idea.NoIdeaFoundTitle,
           message: strings.Idea.NoIdeaFoundErrorMessage
-        }
-      })
+        })
+      )
       return
     }
 
-    const obj: IIdeaModuleHashState = {}
-    if (selectedIdea) obj.ideaId = selectedIdea.Id.toString()
-    setUrlHash(obj)
-
-    const registeredFieldValues = state.ideas.data.fields.registered
-      .filter((field) => !props.hiddenRegFields?.includes(field.InternalName))
-      .map((field) => {
-        const fieldValues: ItemFieldValues = state.ideas.data.fieldValues.registered.find(
-          (fv) => fv.id === selectedIdea.Id
-        )
-        if (!fieldValues) return null
-        return new EditableSPField(field).init(state.ideas.data.columns).setValue(fieldValues)
-      })
-      .sort((a, b) => {
-        if (!a.column) return 1
-        if (!b.column) return -1
-        return a.column.sortOrder - b.column.sortOrder
-      })
-
-    const processingFieldValues =
-      selectedIdea.processing &&
-      state.ideas.data.fields.processing
-        .map((field) => {
-          const fieldValues: ItemFieldValues = state.ideas.data.fieldValues.processing.find(
-            (fv) => fv.get('GtRegistratedIdeaId')?.value === selectedIdea.Id
-          )
-          if (!fieldValues) return null
-          return new EditableSPField(field).init(state.ideas.data.columns).setValue(fieldValues)
-        })
-        .filter((field) => !props.hiddenProcFields?.includes(field.InternalName))
-        .sort((a, b) => {
-          if (!a.column) return 1
-          if (!b.column) return -1
-          return a.column.sortOrder - b.column.sortOrder
-        })
-
-    let ideaPhase: IdeaPhase
-    if (selectedIdea.processing) {
-      if (
-        selectedIdea.processing.GtIdeaDecision ===
-        state.configuration.processing.find((p) => p.key === 'approve')?.recommendation
-      ) {
-        ideaPhase = IdeaPhase.ApprovedForConcept
-      } else {
-        ideaPhase = IdeaPhase.Processing
-      }
-    } else {
-      if (
-        selectedIdea.GtIdeaRecommendation ===
-        state.configuration.registration.find((p) => p.key === 'approve')?.recommendation
-      ) {
-        ideaPhase = IdeaPhase.Processing
-      } else {
-        ideaPhase = IdeaPhase.Registration
-      }
-    }
-
-    setState({
-      ...state,
-      selectedIdea: {
-        item: selectedIdea,
-        registeredFieldValues,
-        processingFieldValues
-      },
-      phase: ideaPhase,
-      selectedView: null
-    })
+    setUrlHash(hashFor({ ideaId: selectedIdea.Id.toString() }))
+    dispatch(SELECT_IDEA({ item: selectedIdea, phase: getIdeaPhase(selectedIdea, process) }))
   }
 
   const [openItems, setOpenItems] = useState(['registration'])
@@ -225,16 +202,51 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     setIsOpen(false)
   }
 
+  /**
+   * Opens the overview in its first view, from the menu.
+   */
+  const openOverview = () => {
+    const view = _.first(views)
+    setUrlHash(hashFor(view ? { viewId: view.id.toString() } : {}))
+    getSelectedView()
+    closeMenuOnNarrowScreen()
+  }
+
+  /**
+   * Opens an idea, from the menu.
+   *
+   * @param idea The idea's row
+   */
+  const openIdea = (idea: Record<string, any>) => {
+    setUrlHash(hashFor({ ideaId: idea.Id.toString() }))
+    getSelectedIdea()
+    closeMenuOnNarrowScreen()
+  }
+
   const handleToggle: AccordionToggleEventHandler<string> = (event, data) => {
     setOpenItems(data.openItems)
   }
 
-  const ignoreFields = [
-    'GtIdeaRecommendation',
-    'GtIdeaRecommendationComment',
-    'GtIdeaDecision',
-    'GtIdeaDecisionComment'
-  ]
+  /** The registered ideas, and those in processing or approved, for the menu's two groups. */
+  const ideaGroups = useMemo(() => {
+    const isRegistered = (idea: Record<string, any>) =>
+      getIdeaPhase(idea, process) === IdeaPhase.Registration
+    return {
+      registered: process ? ideas.filter(isRegistered) : [],
+      inProcessing: process ? ideas.filter((idea) => !isRegistered(idea)) : []
+    }
+  }, [ideas, process])
+
+  /** The open idea's fields, in the groups the idea page shows, as the list's columns. */
+  const columns = useMemo(() => {
+    const listColumns = list?.listColumns ?? []
+    return {
+      registration: pickColumns(listColumns, REGISTRATION_FIELDS, props.hiddenRegFields),
+      processing: pickColumns(listColumns, PROCESSING_FIELDS, props.hiddenProcFields),
+      recommendation: pickColumns(listColumns, RECOMMENDATION_FIELDS),
+      decision: pickColumns(listColumns, DECISION_FIELDS)
+    }
+  }, [list, props.hiddenRegFields, props.hiddenProcFields])
 
   /**
    * The button that shows or hides the navigation menu, named by its tooltip.
@@ -257,48 +269,31 @@ export function useIdeaModule(props: IIdeaModuleProps) {
   }
 
   const renderStatus = () => {
-    const isInProcessing = state.selectedIdea.item.processing
-    const processing = state.configuration.processing
-    const registration = state.configuration.registration
-
-    const approveValue = isInProcessing
-      ? processing.find((p) => p.key === 'approve')?.recommendation
-      : registration.find((p) => p.key === 'approve')?.recommendation
-    const considerationValue = isInProcessing
-      ? processing.find((p) => p.key === 'consideration')?.recommendation
-      : registration.find((p) => p.key === 'consideration')?.recommendation
-    const rejectValue = isInProcessing
-      ? processing.find((p) => p.key === 'reject')?.recommendation
-      : registration.find((p) => p.key === 'reject')?.recommendation
+    const { item, phase } = state.selectedIdea
+    const isInProcessing = phase !== IdeaPhase.Registration
+    const choices = isInProcessing ? process.processing : process.registration
+    const valueOf = (key: string) => choices.find((choice) => choice.key === key)?.recommendation
 
     const statusStyles = {
-      [approveValue]: {
+      [valueOf('approve')]: {
         backgroundColor: 'var(--colorPaletteLightGreenBackground1)',
         borderColor: 'var(--colorPaletteLightGreenBorder1)'
       },
-      [considerationValue]: {
+      [valueOf('consideration')]: {
         backgroundColor: 'var(--colorPaletteYellowBackground1)',
         borderColor: 'var(--colorPaletteYellowBorder1)'
       },
-      [rejectValue]: {
+      [valueOf('reject')]: {
         backgroundColor: 'var(--colorPaletteRedBackground1)',
         borderColor: 'var(--colorPaletteRedBorder1)'
       }
     }
 
-    const statusValue = isInProcessing
-      ? state.selectedIdea.item.processing.GtIdeaDecision
-      : state.selectedIdea.item.GtIdeaRecommendation
+    const statusValue = isInProcessing ? item.GtIdeaDecision : item.GtIdeaRecommendation
 
     const backgroundColor =
       statusStyles[statusValue]?.backgroundColor || 'var(--colorNeutralBackground2)'
     const borderColor = statusStyles[statusValue]?.borderColor || 'var(--colorNeutralBackground4)'
-
-    const fieldValues = isInProcessing
-      ? state.selectedIdea.processingFieldValues
-      : state.selectedIdea.registeredFieldValues
-
-    const filterKey = isInProcessing ? 'GtIdeaDecision' : 'GtIdeaRecommendation'
 
     return (
       <div
@@ -306,19 +301,19 @@ export function useIdeaModule(props: IIdeaModuleProps) {
         style={{ backgroundColor, border: `1px solid ${borderColor}` }}
       >
         <h3 className={styles.statusTitle}>{strings.Idea.StatusTitle}</h3>
-        <dl className={styles.status}>
-          {fieldValues
-            .filter((model) => model.internalName.includes(filterKey))
-            .map((model, idx) => (
-              <IdeaField key={idx} className={styles.field} model={model} />
-            ))}
-        </dl>
+        <div className={styles.fields}>
+          <ListItemView
+            item={item}
+            columns={isInProcessing ? columns.decision : columns.recommendation}
+            showTitle={false}
+          />
+        </div>
       </div>
     )
   }
 
   useEffect(() => {
-    if (!state.loading) {
+    if (!state.loading && list) {
       const hashState = parseUrlHash()
 
       if (hashState.has('ideaId')) {
@@ -331,15 +326,20 @@ export function useIdeaModule(props: IIdeaModuleProps) {
 
   return {
     state,
-    setState,
+    dispatch,
+    process,
+    notice,
+    ideaGroups,
+    columns,
     getSelectedIdea,
     getSelectedView,
+    openOverview,
+    openIdea,
     renderHamburger,
     menuButtonRef,
     contentButtonRef,
     renderStatus,
     handleToggle,
-    ignoreFields,
     isOpen,
     closeMenuOnNarrowScreen,
     openItems,

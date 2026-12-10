@@ -27,5 +27,8 @@ const IDEA_PHASES: Omit<IIdeaPhaseStep, 'isCurrent'>[] = [
  */
 export function useIdeaPhaseBar(): IIdeaPhaseStep[] {
   const context = useIdeaModuleContext()
-  return IDEA_PHASES.map((step) => ({ ...step, isCurrent: context.state.phase === step.phase }))
+  return IDEA_PHASES.map((step) => ({
+    ...step,
+    isCurrent: context.state.selectedIdea?.phase === step.phase
+  }))
 }

@@ -1,11 +1,12 @@
-import { createContext, useContext } from 'react'
+import { UnknownAction } from '@reduxjs/toolkit'
+import { createContext, Dispatch, useContext } from 'react'
 import { IIdeaModuleProps, IIdeaModuleState } from './types'
 
-/** Idea configuration, selection and shared state updates for descendant components. */
+/** The module's props, its state and the dispatch of its reducer, for descendant components. */
 export interface IIdeaModuleContext {
   props: IIdeaModuleProps
   state: IIdeaModuleState
-  setState: (newState: Partial<IIdeaModuleState>) => void
+  dispatch: Dispatch<UnknownAction>
 }
 
 /** Shared state for the idea module's navigation, fields and commands. */

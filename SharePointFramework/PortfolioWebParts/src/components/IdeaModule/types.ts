@@ -1,11 +1,5 @@
-import {
-  DataSource,
-  EditableSPField,
-  ItemFieldValues,
-  ProjectContentColumn,
-  SPField
-} from 'pp365-shared-library'
-import { IdeaConfigurationModel } from 'models'
+import { DataSource, IListData } from 'pp365-shared-library'
+import { IdeaConfigurationModel, ILegacyIdeaList } from 'models'
 import { Slot, MessageBarProps } from '@fluentui/react-components'
 import { IPortfolioAggregationProps } from 'components/PortfolioAggregation'
 
@@ -31,84 +25,123 @@ export interface IIdeaModuleProps extends IPortfolioAggregationProps {
   listSize?: 'extra-small' | 'small' | 'medium'
   hiddenRegFields?: string[]
   hiddenProcFields?: string[]
+
+  /**
+   * Whether the user is a site administrator, from the site context the web part passes: the
+   * message for a process not moved tells administrators how to move it.
+   */
+  isSiteAdmin?: boolean
 }
 
-/** Loaded ideas, navigation selection and presentation state. */
+/** What the module read of one idea process. */
+export interface IIdeaProcessData {
+  /**
+   * The process's idea list, as the shared list read gives it: for a process on one list.
+   */
+  list?: IListData
+
+  /**
+   * The old lists, for a pair not moved yet: the module links to them instead of showing ideas.
+   */
+  legacyLists?: ILegacyIdeaList[]
+
+  /**
+   * The idea list could not be read: it does not exist, or the user has no access to it.
+   */
+  failed?: boolean
+}
+
+/** An idea opened in the module: its row and where it is in the flow. */
+export interface IIdea {
+  /**
+   * The row, as the shared list read gives it.
+   */
+  item: Record<string, any>
+
+  /**
+   * Where the idea is in the flow, from its recommendation and decision.
+   */
+  phase: IdeaPhase
+}
+
+/** A message shown in place of a process's ideas, and the title and text it has. */
+export interface IIdeaModuleError {
+  title: string
+  message: string
+}
+
+/** The idea processes, what was read of each, and what is open. */
 export interface IIdeaModuleState {
-  loading?: boolean
-  refetch?: number
-  isRefetching?: boolean
-  error?: { title: string; message: string }
-  configuration?: IdeaConfigurationModel
-  ideas?: Idea
+  /**
+   * The processes and their lists are being read.
+   */
+  loading: boolean
+
+  /**
+   * Idékonfigurasjon could not be read, so the module has no process to show.
+   */
+  loadError?: IIdeaModuleError
+
+  /**
+   * An idea or a view the address names could not be found.
+   */
+  error?: IIdeaModuleError
+
+  /**
+   * Every idea process: one per row in Idékonfigurasjon.
+   */
+  processes: IdeaConfigurationModel[]
+
+  /**
+   * What was read of each process, by the process's id.
+   */
+  processData: Record<number, IIdeaProcessData>
+
+  /**
+   * The id of the process shown.
+   */
+  selectedProcessId?: number
+
+  /**
+   * The idea open.
+   */
   selectedIdea?: IIdea
+
+  /**
+   * The overview's view open.
+   */
   selectedView?: DataSource
-  phase?: IdeaPhase
-  searchTerm: string
-  renderMode?: IdeaListRenderMode
-  isUserInIdeaManagerGroup?: boolean
-  sort?: { fieldName: string; isSortedDescending: boolean }
 }
 
 /** Supported idea-list presentation modes. */
 export type IdeaListRenderMode = 'tiles' | 'list' | 'compactList'
 
-/** Idea or overview selection stored in the URL fragment. */
+/** The process, and the idea or overview, stored in the URL fragment. */
 export interface IIdeaModuleHashState {
+  /**
+   * The process's id: the fragment's values are read as numbers (`parseUrlHash`). Left out for
+   * the first process.
+   */
+  process?: number
   viewId?: string
   ideaId?: string
 }
 
-/** A selected idea and its editable registration and processing fields. */
-export interface IIdea {
-  /**
-   * The item
-   */
-  item: any
+/** A message shown in place of the ideas: why there are none to show, and what to do. */
+export interface IIdeaModuleNotice {
+  title: string
+  text: string
+  intent: 'info' | 'error'
 
   /**
-   * The fieldValues for the registered fields
+   * The old lists of a process not moved yet, linked to under the text.
    */
-  registeredFieldValues?: EditableSPField[]
+  legacyLists?: ILegacyIdeaList[]
 
   /**
-   * The fieldValues for the processing fields
+   * What an administrator can do about it.
    */
-  processingFieldValues?: EditableSPField[]
-}
-
-/** Container for the idea module's joined list data. */
-export class Idea {
-  data: IIdeasData
-}
-
-/** Joined idea items, field metadata and editable values from both workflow lists. */
-export interface IIdeasData {
-  /**
-   * Registered items with their matching processing item.
-   */
-  items: any[]
-
-  /**
-   * Editable values read separately from each workflow list.
-   */
-  fieldValues?: {
-    registered: ItemFieldValues[]
-    processing: ItemFieldValues[]
-  }
-
-  /**
-   * Fields for the list
-   */
-  fields?: {
-    registered: SPField[]
-    processing: SPField[]
-  }
-
-  /**
-   * Columns from "Prosjektinnholdskolonner" list
-   */
-  columns: ProjectContentColumn[]
+  adminText?: string
 }
 
 /** An idea phase with its display name and optional icon slot. */
