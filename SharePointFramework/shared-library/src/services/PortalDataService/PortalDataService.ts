@@ -61,6 +61,7 @@ import {
 } from '../ShieldedProjectService/listFields'
 import { findSiteColumn, getProjectPropertiesListSettings } from './projectPropertiesList'
 import { hasHubId, resolveHubUrl } from './resolveHubUrl'
+import { TAXONOMY_HIDDEN_LIST_TITLE, termNumbersOf, withTermNames } from './termNames'
 import {
   GetStatusReportsOptions,
   IPortalDataServiceConfiguration,
@@ -1322,7 +1323,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
         userFields,
         useCaching
       )
-      const reports = reportItems.map((i) => {
+      const termNames = await this._getTermNames(termNumbersOf(reportItems), useCaching)
+      const reports = withTermNames(reportItems, termNames).map((i) => {
         const itemFieldValues = ItemFieldValues.create({
           fieldValues: { ...i, ...(userFieldValues.get(i.Id) ?? {}) },
           fieldValuesAsText: i.FieldValuesAsText
@@ -1343,6 +1345,46 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
       this._handleAvailabilityError(error, 'getStatusReports', 'PROJECT_STATUS')
       return []
     }
+  }
+
+  /**
+   * The names of the terms with the given numbers (`WssId`) in the hidden list of terms of the
+   * site that holds the status reports, in the site's language when it is Norwegian or English.
+   * Nothing is read without numbers. A list that cannot be read gives no names, and the reports
+   * keep the texts SharePoint gave.
+   *
+   * @param numbers The terms' numbers
+   * @param useCaching Whether the read is cached
+   */
+  private async _getTermNames(
+    numbers: number[],
+    useCaching: boolean
+  ): Promise<Map<number, string>> {
+    const names = new Map<number, string>()
+    if (numbers.length === 0) return names
+    const language = this._configuration.spfxContext?.pageContext?.web?.language
+    const nameColumns = [1033, 1044].includes(language) ? [`Term${language}`, 'Term'] : ['Term']
+    try {
+      const list = this._webFor('PROJECT_STATUS').lists.getByTitle(TAXONOMY_HIDDEN_LIST_TITLE)
+      for (let start = 0; start < numbers.length; start += 100) {
+        const batch = numbers.slice(start, start + 100)
+        let query = list.items
+          .select('ID', ...nameColumns)
+          .filter(batch.map((n) => `ID eq ${n}`).join(' or '))
+          .top(batch.length)
+        if (useCaching) query = query.using(DefaultCaching)
+        for (const row of await query<Record<string, any>[]>()) {
+          const name = nameColumns.map((column) => row[column]).find(Boolean)
+          if (name) names.set(row.ID, name)
+        }
+      }
+    } catch (error) {
+      Logger.write(
+        `(PortalDataService) (_getTermNames) Could not read the names of the terms in the status reports: ${error?.message}`,
+        LogLevel.Warning
+      )
+    }
+    return names
   }
 
   /**
