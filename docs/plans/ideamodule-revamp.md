@@ -1685,6 +1685,12 @@ Efforts are rough estimates.
   PortfolioWebParts 84.2, 84.0, 80.4, 84.2, up from slice 4's 83.1, 83.0, 78.2, 83.1;
   ProgramWebParts 51.7, 84.4, 82.7, 51.7).
 - Not verified: in the browser (the branch is not deployed).
+- CI's debug build of `3d057e429` (run 48565815790) failed on one test: the module's test opened
+  the toolbar's grouping menu, a Fluent menu, which took over its 60 seconds on the runner (the
+  file took 274 seconds there, 52 here). As pp365-testing says, the module's test now only
+  asserts the menu's trigger, and `useIdeaOverview.test.tsx` (4) reads the grouping's choices and
+  what they do from the hook, with the overview's columns. The file takes 16 seconds here;
+  PortfolioWebParts' whole suite is green with a clean build, coverage 84.2, 84.1, 80.4, 84.2.
 - Left: «Registrer ny idé» and editing (slice 6), the actions (slice 7), the score and priority
   columns and the page section (slice 8), «Innstillinger» and the start page's texts in the
   settings (slice 9).
