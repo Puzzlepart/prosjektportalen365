@@ -56,6 +56,8 @@ define([], function () {
     ShieldingExistingProjectTimelineText: '{0}: The timeline items of the project. They can no longer be changed from the project.',
     ShieldingExistingProjectArchiveLogText: '{0}: The log of what the project has archived.',
     ShieldingExistingProjectOutroText: 'Cleaning the data of the project out of these lists is recommended, so it can be read only in the project. That takes write access to the portfolio site. Earlier status reports that are to show in the project must be moved there before they are removed. The script MoveShieldedProjectData.ps1 in the release package moves them, with their attachments and the archive log, and can then clean them and the entry of the project out of the portfolio site.',
+    ShieldingUnresolvedErrorMessage: 'Could not determine whether the project is shielded',
+    ShieldingUnresolvedErrorStack: 'The setup does not start until this is clear, so that the project is neither shielded nor written to the portfolio site by mistake. Reload the page to try again. If that does not help, contact an administrator.',
     HubWriteDeniedLogText: 'The portfolio site rejected the registration of the project ({0}). The setup continues without writing to the portfolio site.',
     ProjectNotRegisteredInHubTitle: 'The project is not registered in the portfolio',
     ProjectNotRegisteredInHubMessage: 'The project site has been set up, but the project was not added to the list "{0}" on the portfolio site because you do not have write access there. The project is registered in the portfolio the first time someone with write access to the list saves changes in "Project information" or changes the phase on the project\'s front page. Until then it does not appear in the portfolio overview.',
