@@ -1,5 +1,10 @@
 import strings from 'ProjectWebPartsStrings'
-import { Fluent, UserMessage, withDefaults } from 'pp365-shared-library'
+import {
+  Fluent,
+  ShieldedProjectUnresolvedMessage,
+  UserMessage,
+  withDefaults
+} from 'pp365-shared-library'
 import React, { FC } from 'react'
 import SPDataAdapter from '../../data'
 import { Commands } from './Commands/Commands'
@@ -28,7 +33,7 @@ const PROJECT_STATUS_DEFAULT_PROPS: Partial<IProjectStatusProps> = {
 /** Displays the selected status report with its sections and report-management actions. */
 export const ProjectStatus: FC<IProjectStatusProps> = (incomingProps) => {
   const props = withDefaults(incomingProps, PROJECT_STATUS_DEFAULT_PROPS)
-  const { context } = useProjectStatus(props)
+  const { context, isShieldingUnresolved } = useProjectStatus(props)
   const showNoHubAccessMessage =
     !context.state.selectedReport && SPDataAdapter.portalDataService?.isAvailable === false
 
@@ -41,13 +46,17 @@ export const ProjectStatus: FC<IProjectStatusProps> = (incomingProps) => {
             <PublishedStatus />
           </div>
           <UserMessages />
-          {context.state.error || showNoHubAccessMessage ? (
+          {isShieldingUnresolved || context.state.error || showNoHubAccessMessage ? (
             <div className={styles.messageContainer}>
-              <UserMessage
-                title={strings.ErrorTitle}
-                text={context.state.error?.message ?? strings.ProjectStatusNoHubAccessErrorText}
-                intent='warning'
-              />
+              {isShieldingUnresolved ? (
+                <ShieldedProjectUnresolvedMessage />
+              ) : (
+                <UserMessage
+                  title={strings.ErrorTitle}
+                  text={context.state.error?.message ?? strings.ProjectStatusNoHubAccessErrorText}
+                  intent='warning'
+                />
+              )}
             </div>
           ) : (
             <>

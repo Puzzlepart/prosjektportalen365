@@ -51,7 +51,7 @@ define([], function () {
     ShieldingExistingProjectTitle: 'Existing project data is not shielded',
     ShieldingExistingProjectAboutText: 'A shielded project stores status reports, project properties and the archive log on the project site instead of on the portfolio site. Then only those with access to the project site, and the group {0}, can see them, also in the portfolio overview. Shielding cannot be removed again.',
     ShieldingExistingProjectIntroText: 'Shielding applies to what is stored from now on. What the project already has on the portfolio site is not moved, and everyone with access to the portfolio site can still read it:',
-    ShieldingExistingProjectEntryText: '{0}: The entry of the project. It is no longer updated, and as long as it is there, the project may be shown twice in the portfolio overview. Once it is removed, the project is shown once, with the project information from the project site.',
+    ShieldingExistingProjectEntryText: '{0}: The entry of the project. It is no longer updated. As long as it is there, the project\'s members do not see the project in the portfolio overview, and the group {1} sees it twice. Once it is removed, the project is shown once, with the project information from the project site.',
     ShieldingExistingProjectReportsText: '{0} and {1}: Earlier status reports, drafts and snapshots. They are no longer shown on the status page of the project.',
     ShieldingExistingProjectTimelineText: '{0}: The timeline items of the project. They can no longer be changed from the project.',
     ShieldingExistingProjectArchiveLogText: '{0}: The log of what the project has archived.',

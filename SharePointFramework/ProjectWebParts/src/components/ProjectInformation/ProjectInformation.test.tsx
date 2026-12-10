@@ -163,6 +163,23 @@ describe('ProjectInformation', () => {
     }
   })
 
+  it('says that nothing can be changed while it is unresolved whether the project is shielded, and still shows the values', async () => {
+    // The title is the library's («Kan ikke endres nå» in nb-no); its strings have no typings here.
+    const service = jest.requireMock('../../data').default.portalDataService
+    const view = renderInformation(() => initData())
+    expect(await screen.findByText(strings.NoPropertiesTitle)).toBeInTheDocument()
+    expect(screen.queryByText('Kan ikke endres nå')).toBeNull()
+    view.unmount()
+    try {
+      service.shieldedProjectState = 'unresolved'
+      renderInformation(() => initData())
+      expect(await screen.findByText('Kan ikke endres nå')).toBeInTheDocument()
+      expect(screen.getByText(strings.NoPropertiesTitle)).toBeInTheDocument()
+    } finally {
+      delete service.shieldedProjectState
+    }
+  })
+
   it('leaves its title to a host that shows it, and still names its actions after it', async () => {
     renderInformation(() => initData(), { hideTitle: true })
     expect(await screen.findByText(strings.NoPropertiesTitle)).toBeInTheDocument()

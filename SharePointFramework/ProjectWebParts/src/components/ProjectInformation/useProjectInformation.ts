@@ -27,8 +27,11 @@ export const useProjectInformation = (props: IProjectInformationProps) => {
 
   useProjectInformationDataFetch(context)
   const fluentProviderId = useId('fp-project-information')
-  // Settled before the web part renders. A project whose check failed is not marked as shielded.
+  // Settled before the web part renders. A project whose check failed is not marked as shielded,
+  // and says that nothing can be changed (the data fetch gives no permission to).
   const isShieldedProject = SPDataAdapter.portalDataService?.shieldedProjectState === 'shielded'
+  const isShieldingUnresolved =
+    SPDataAdapter.portalDataService?.shieldedProjectState === 'unresolved'
 
-  return { fluentProviderId, context, isShieldedProject }
+  return { fluentProviderId, context, isShieldedProject, isShieldingUnresolved }
 }

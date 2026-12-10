@@ -71,13 +71,19 @@ const fetchData: DataFetchFunction<IProjectPhasesProps, IProjectPhasesData> = as
       SPDataAdapter.project.getWelcomePage(),
       SPDataAdapter.project.getProjectInformationData()
     ])
+    // The phase is not changed from here while it is unresolved whether the project is shielded:
+    // the change would stay on the project site, and never reach the hub of a project that is not.
+    const isShieldingUnresolved =
+      SPDataAdapter.portalDataService?.shieldedProjectState === 'unresolved'
     const [phases, currentPhaseName, userHasChangePhasePermission] = await Promise.all([
       SPDataAdapter.project.getPhases(phaseField.termSetId, checklistData),
       SPDataAdapter.project.getCurrentPhaseName(phaseField.fieldName),
-      SPDataAdapter.checkProjectAdminPermissions(
-        ProjectAdminPermission.ChangePhase,
-        properties.fieldValues
-      )
+      isShieldingUnresolved
+        ? Promise.resolve(false)
+        : SPDataAdapter.checkProjectAdminPermissions(
+            ProjectAdminPermission.ChangePhase,
+            properties.fieldValues
+          )
     ])
     const phaseSitePages = props.useDynamicHomepage
       ? await getPhaseSitePages({ phases, sp: props.sp, web: props.pageContext?.web })

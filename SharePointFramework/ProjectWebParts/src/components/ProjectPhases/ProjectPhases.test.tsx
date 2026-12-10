@@ -284,6 +284,24 @@ describe('ProjectPhases', () => {
     expect(screen.queryByTitle(strings.ChangePhaseText)).toBeNull()
   })
 
+  it('says that nothing can be changed while it is unresolved whether the project is shielded, under the phases', async () => {
+    // The title is the library's («Kan ikke endres nå» in nb-no); its strings have no typings here.
+    const service = jest.requireMock('data/SPDataAdapter').default.portalDataService
+    renderPhases(phases[0])
+    await findPhaseName('Konsept')
+    expect(screen.queryByText('Kan ikke endres nå')).toBeNull()
+    cleanup()
+    try {
+      service.shieldedProjectState = 'unresolved'
+      // The data fetch gives no permission to change the phase then.
+      renderPhases(phases[0], { userHasChangePhasePermission: false })
+      expect(await screen.findByText('Kan ikke endres nå')).toBeInTheDocument()
+      expect(phaseName('Konsept').closest('li')).toHaveClass('isCurrentPhase')
+    } finally {
+      delete service.shieldedProjectState
+    }
+  })
+
   it('is a named list of the phases, each a button, the current one marked (WCAG 1.3.1, 4.1.2)', async () => {
     renderPhases(phases[0])
     const list = await screen.findByRole('list', { name: strings.Aria.PhaseListLabel })

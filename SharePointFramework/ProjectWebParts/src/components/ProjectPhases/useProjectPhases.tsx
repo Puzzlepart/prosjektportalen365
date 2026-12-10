@@ -43,5 +43,10 @@ export function useProjectPhases(props: IProjectPhasesProps) {
     )
   }, [state.error])
 
-  return { rootRef, context, fluentProviderId, toasterId } as const
+  // Settled before the web part renders (`BaseProjectWebPart.onInit` configures the adapter). The
+  // data fetch gives no permission to change the phase then.
+  const isShieldingUnresolved =
+    SPDataAdapter.portalDataService?.shieldedProjectState === 'unresolved'
+
+  return { rootRef, context, fluentProviderId, toasterId, isShieldingUnresolved } as const
 }

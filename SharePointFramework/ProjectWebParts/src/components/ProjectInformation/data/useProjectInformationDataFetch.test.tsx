@@ -1,9 +1,12 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
 // Babel, so mocks are not hoisted. The hook reads DEBUG, which SPFx defines at build. The data
-// adapter reads the project and the hub: `hub.isAvailable` says whether the hub is in reach, and
-// its project columns fail with what `hub.fail` holds.
+// adapter reads the project and the hub: `hub.isAvailable` says whether the hub is in reach, its
+// project columns fail with what `hub.fail` holds, and `hub.shieldedProjectState` is the project's.
 ;(globalThis as any).DEBUG = false
-const hub: { isAvailable: boolean; fail: unknown } = { isAvailable: true, fail: undefined }
+const hub: { isAvailable: boolean; fail: unknown; shieldedProjectState?: string } = {
+  isAvailable: true,
+  fail: undefined
+}
 const adapter = {
   configure: () => Promise.resolve(),
   project: {
@@ -18,6 +21,7 @@ const adapter = {
   get portalDataService() {
     return {
       isAvailable: hub.isAvailable,
+      shieldedProjectState: hub.shieldedProjectState,
       getProjectColumns: () => (hub.fail ? Promise.reject(hub.fail) : Promise.resolve([])),
       getProjectTemplate: (name: string) => Promise.resolve({ name }),
       getParentProjects: () => Promise.resolve([{ title: 'Idrettsanlegg' }]),
@@ -88,7 +92,22 @@ describe('useProjectInformationDataFetch', () => {
     jest.clearAllMocks()
     hub.isAvailable = true
     hub.fail = undefined
+    hub.shieldedProjectState = undefined
     startTestTelemetry()
+  })
+
+  it('gives no permission to change anything while it is unresolved whether the project is shielded', async () => {
+    hub.shieldedProjectState = 'unresolved'
+    const action = await fetchInformation('Frontpage')
+    expect(action.type).toBe(INIT_DATA.type)
+    expect(action.payload.state).toMatchObject({
+      userHasEditPermission: false,
+      userHasRerunSetupPermission: false,
+      data: { template: { name: 'Standardmal' } }
+    })
+    expect(adapter.checkProjectAdminPermissions).not.toHaveBeenCalled()
+    expect(adapter.sp.web.currentUserHasPermissions).not.toHaveBeenCalled()
+    expect(countedTelemetry().errors).toEqual({})
   })
 
   it('gives the web part its data, and counts no error', async () => {

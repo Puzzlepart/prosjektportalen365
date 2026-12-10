@@ -111,6 +111,9 @@ const fetchData: DataFetchFunction<
       userHasEditPermission: false,
       userHasRerunSetupPermission: false
     }
+    // Nothing is changed from here while it is unresolved whether the project is shielded: a save
+    // would stay on the project site, and never reach the hub of a project that is not shielded.
+    if (SPDataAdapter.portalDataService?.shieldedProjectState === 'unresolved') return data
     if (isFrontpage && hubIsAvailable) {
       data.userHasEditPermission = await safeCall(
         () =>
