@@ -1,8 +1,27 @@
-import { ItemFieldValues } from 'pp365-shared-library'
+import type { IWeb } from '@pnp/sp/webs'
+import { ItemFieldValues, PortalDataService } from 'pp365-shared-library'
+import SPDataAdapter from '../../../data'
 import { useProjectStatusContext } from '../context'
 import { CLOSE_PANEL } from '../reducer'
 import { useEditStatusPanelSubmit } from './useEditStatusPanelSubmit'
 import strings from 'ProjectWebPartsStrings'
+
+/**
+ * The web that holds the report list: the project site for a shielded project, otherwise the hub.
+ * The panel looks up people and terms there, so a person gets the ID that web has for them; looked
+ * up on the hub, a shielded project's report lost its people and terms, or got another person.
+ * Nothing while it is unresolved whether the project is shielded, when the panel cannot be opened.
+ *
+ * @param portalDataService The data adapter's portal data service
+ */
+export function getReportWeb(
+  portalDataService?: Pick<PortalDataService, 'shieldedProjectState' | 'getProjectDataWeb'>
+): IWeb | undefined {
+  if (!portalDataService || portalDataService.shieldedProjectState === 'unresolved') {
+    return undefined
+  }
+  return portalDataService.getProjectDataWeb()
+}
 
 /** Prepares report fields, initial values and submission state for the status editor. */
 export function useEditStatusPanel() {
@@ -23,6 +42,7 @@ export function useEditStatusPanel() {
     fieldValues,
     fields,
     submit,
-    reportListId: context.state.data?.reportListId
+    reportListId: context.state.data?.reportListId,
+    targetWeb: getReportWeb(SPDataAdapter.portalDataService)
   }
 }

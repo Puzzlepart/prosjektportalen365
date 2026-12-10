@@ -232,6 +232,16 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
         siteId: this.context.pageContext.site.id.toString(),
         webUrl: this.context.pageContext.web.absoluteUrl
       })
+      // A setup on a guess would shield an ordinary project for good, or write a shielded one to
+      // the hub. The customizer stays on a new project, so a reload asks again.
+      if (SPDataAdapter.portalDataService?.shieldedProjectState === 'unresolved') {
+        throw new ProjectSetupError(
+          'ShieldingUnresolved',
+          strings.ShieldingUnresolvedErrorMessage,
+          strings.ShieldingUnresolvedErrorStack,
+          'warning'
+        )
+      }
 
       let data = await this._fetchData()
       ListLogger.init(
@@ -254,7 +264,7 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
       data = { ...data, ...provisioningInfo }
       // Shielding cannot be removed: a project that is shielded already stays shielded.
       data.isShieldedProject =
-        SPDataAdapter.isShieldedProject ||
+        SPDataAdapter.portalDataService?.shieldedProjectState === 'shielded' ||
         (data.selectedExtensions ?? []).some((extension) => extension.shieldsProjectData)
       this._renderProgressDialog({
         progressIndicator: {

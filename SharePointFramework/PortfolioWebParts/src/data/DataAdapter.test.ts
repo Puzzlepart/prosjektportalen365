@@ -549,8 +549,45 @@ describe('shielded projects, as search answers the queries for them', () => {
       .spyOn(adapter as any, '_fetchShieldedProjectItem')
       .mockResolvedValue({ Id: 1, Title: 'Beta', GtSiteId: BETA })
     const project = await adapter.fetchEnrichedProject(BETA, undefined, CARD_FIELDS)
-    expect(readItem).toHaveBeenCalledWith(shieldedUrl, expect.any(Array))
+    expect(readItem).toHaveBeenCalledWith(shieldedUrl, expect.any(Array), CARD_FIELDS)
     expect(project.title).toBe('Beta')
     expect(project.hasUserAccess).toBe(true)
+  })
+
+  it("shows the people of a shielded project's card as its own site has them, not the hub's users with the same IDs", async () => {
+    // The card read the item without its person fields, so IDs 7 and 9, the project site's,
+    // were looked up among the hub's users: the card named the hub's Kari and Ola.
+    const projectSitePeople: Record<string, { Title: string; Email: string }> = {
+      GtProjectOwner: { Title: 'Per Prosjekteier', Email: 'per@contoso.no' },
+      GtProjectManager: { Title: 'Lise Prosjektleder', Email: 'lise@contoso.no' }
+    }
+    const { adapter } = adapterOnHub(true, false)
+    ;(adapter as any)._sp.search = searchAs(() => [
+      { Title: 'Beta', SiteId: BETA, SPWebUrl: shieldedUrl, Path: shieldedUrl }
+    ])
+    // As the read on the project site gives the item: `__users` holds the people of the person
+    // fields it is given, and none without them.
+    jest
+      .spyOn(adapter as any, '_fetchShieldedProjectItem')
+      .mockImplementation((_webUrl: string, _select: string[], fields?: any) =>
+        Promise.resolve({
+          Id: 1,
+          Title: 'Beta',
+          GtSiteId: BETA,
+          GtProjectOwnerId: 7,
+          GtProjectManagerId: 9,
+          __users: Object.fromEntries(
+            [fields?.primaryUserField, fields?.secondaryUserField]
+              .filter(Boolean)
+              .map((field: string) => [field, projectSitePeople[field]])
+          )
+        })
+      )
+    const project = await adapter.fetchEnrichedProject(BETA, undefined, CARD_FIELDS)
+    expect(project.primaryUser).toMatchObject({ name: 'Per Prosjekteier', role: 'GtProjectOwner' })
+    expect(project.secondaryUser).toMatchObject({
+      name: 'Lise Prosjektleder',
+      role: 'GtProjectManager'
+    })
   })
 })

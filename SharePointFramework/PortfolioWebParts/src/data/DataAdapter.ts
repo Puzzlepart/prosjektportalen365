@@ -1139,10 +1139,11 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       }
     })
 
-    // A shielded project has no entry in the hub: its properties item is read from its site.
+    // A shielded project has no entry in the hub: its properties item is read from its site, with
+    // its people, since their IDs are the project site's and name others among the hub's users.
     let items = hubItems
     if (items.length === 0 && sites[0]?.SPWebUrl) {
-      const item = await this._fetchShieldedProjectItem(sites[0].SPWebUrl, selectFields)
+      const item = await this._fetchShieldedProjectItem(sites[0].SPWebUrl, selectFields, fields)
       items = item ? [item] : []
     }
     const result: IProjectsData = {
