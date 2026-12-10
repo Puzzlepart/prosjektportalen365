@@ -1,18 +1,18 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D25 are decided (D6
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D26 are decided (D6
 became O5; D22, new terms and not reused ones, D23, the package's own checklist, D24, one row at the
-front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, and D22
-replaces P16 and P30); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the
-delivery's owner or the user, and T4, still to be found out (T1, T2 and T5 are answered on the test
-tenant, T3 from the code). The requirements were read against the sources once more the same day
-(see «Checked against the sources»). Slices 1 to 5 are built and pushed, and of slice 6 the
-templates and the upgrade step (see the Slice log); the upgrade step is tried on the test tenant,
-and a project on the new term set is taken through its ten steps there (AC14). Left of slice 5: a
-Teams tab and a screen reader. Left of slice 6: the step inside a whole upgrade, and a new
-installation. Of slice 7 the package is built in the hosting repository's working tree, with a
-generator and tests here; left: the commit there, a thumbnail, the Planner tasks (for the user) and
-AC12.
+front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, D26, the
+package's Planner tasks with a task for each decision point, is of 2026-12-10, and D22 replaces P16
+and P30); P1 to P29 are proposals that follow from them. Open: O1 to O9 for the delivery's owner or
+the user, and T4, still to be found out (T1, T2 and T5 are answered on the test tenant, T3 from the
+code). The requirements were read against the sources once more the same day (see «Checked against
+the sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step
+(see the Slice log); the upgrade step is tried on the test tenant, and a project on the new term set
+is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left
+of slice 6: the step inside a whole upgrade, and a new installation. Of slice 7 the package is built
+in the hosting repository's working tree, with a generator and tests here; left: the commit there, a
+thumbnail and AC12.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -237,8 +237,9 @@ selector's files, the phase model, the taxonomy or the install script.
   there. The customer's Phase 0, BP 1 and Phase 1 are the pilot's own, in a term set made for the
   customer when it is installed there.
 - **D11 What ships with it:** the term set in new installations and in existing ones (D15), and a
-  ready template offered through the template package catalog. No checkpoints or tasks written
-  for the decision points.
+  ready template offered through the template package catalog. No checkpoints or tasks written for
+  the decision points. Amended by D26: the package's Planner tasks have a task for each decision
+  point.
 - **D12 A new project's first phase** is chosen by the project manager, as today. (The agent's
   reading of the user's answer, which was about the term sets; O3 for the delivery.)
 - **D13 A GitHub issue** is drafted for the user's approval before it is created.
@@ -295,6 +296,16 @@ selector's files, the phase model, the taxonomy or the install script.
   then writes nothing to the term store and needs no rights to it. A hub at 1.16 that was
   installed or upgraded without the taxonomy step lacks the term set; the setup stops on the
   missing term set there, as it does for «Fase» today.
+- **D26 The package brings the Planner tasks too, with a task for each decision point** (2026-12-10:
+  «A: oppgave med etikett», of three placements drawn for the user). The package has a Planner task
+  list of its own on the hub: the 26 standard tasks, and one task for each decision point, the
+  decision itself, last in the bucket of the phase it closes and labelled «Beslutningspunkt». Its
+  title is the step's name and sub text and its description the step's description, both from the
+  term set; its checklist of four items is the agent's wording, for the user to read. Chosen over
+  one bucket for the decision points and over a bucket for each: the setup makes the buckets in the
+  alphabetical order of their names, so neither would stand between the phases, and Planner groups
+  and filters by label. It amends D11 and P21 for this package alone: the standard template's
+  Planner tasks are untouched, and the phase checklist still has no checkpoint for a decision point.
 
 ### Open, for the delivery's owner
 
@@ -463,7 +474,8 @@ The term set, the upgrade and the template:
   the portfolio and on the timeline (slices 8 and 9). The package is a pull request in the hosting
   repository (slice 7).
 - **P21** Decision points get no place in the standard project template's content: the phase
-  checklist and the Planner tasks stay tied to phases (D11).
+  checklist and the Planner tasks stay tied to phases (D11). Amended by D26 for the package's
+  Planner tasks.
 
 The views in the portfolio and on the timeline:
 
@@ -1254,5 +1266,39 @@ Found while building, none of it changed:
   also be within reach: pushed to the hosting repository (hidden, and shown with the catalog's flag
   for hidden packages), or served from another catalog address.
 
-Left of slice 7: the user's commit in the hosting repository, a thumbnail, the name confirmed, the
-Planner tasks decided, and AC12.
+Left of slice 7: the user's commit in the hosting repository, a thumbnail, the name confirmed, and
+AC12. The Planner tasks were decided the day after (D26, next entry).
+
+### Slice 7: the Planner tasks, with the decision points (2026-12-10)
+
+D26 built:
+
+- **The generator** writes a second list into each hub template, «Planneroppgaver (Fase og
+  beslutningspunkt)» and «Planner Tasks (Fase og beslutningspunkt)»: bound to the product's content
+  type for a Planner task, its rows keyed on `GtSortOrder`. It holds the standard tasks as they are,
+  and a task for each decision point from the term set's own texts: the title from the step's name
+  and sub text («BP2: Beslutte oppstart av planleggingsfasen»), the description from the step's
+  description, the bucket of the phase before the step, a sort order 50 after that phase's last
+  task, the label in `GtPlannerTags`, and a checklist of four items.
+- **Tests.** Eleven more cases (38 pass, one skips as before): every standard task as it is, one
+  task for each decision point named and described as its term, last in the bucket of the phase
+  before it, the keys in order and none twice, the checklist within what Planner takes (20 items of
+  100 characters), and a task at the same places in both languages.
+- **The package.** Its manifest names the list as Planner task content for the plan
+  «Prosjektoppgaver» («Project Tasks»), in both languages, and its README tells where the decision
+  points are in Planner. The hosting repository's validation and build pass, and the `.pppkg` is
+  built anew.
+
+Read from the setup's code while choosing, none of it changed:
+
+- Buckets are made in the alphabetical order of their names (`CopyListData` sorts the rows by
+  `GtCategory` before `GtSortOrder`), not in the phases' order. How Planner then shows them is not
+  looked at in a real plan.
+- The label's colour is Planner's: the setup gives the plan its labels in the order they come, so
+  one label takes the first colour.
+- By the code, a project that also gets the standard Planner tasks gets no task twice: the plan is
+  found by its title, a bucket by its name, and a task by its title in the bucket.
+
+Not tried: a project set up with these tasks, which waits with AC12. The first item of the decision
+points' checklist names «den som skal beslutte» and not the project owner, since the term set lets
+the organisation decide at BP1, BP2 and BP6.
