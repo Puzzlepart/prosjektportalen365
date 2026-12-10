@@ -105,13 +105,28 @@ describe('readIdeaProcesses', () => {
 })
 
 describe('readIdeaList', () => {
-  it("reads the process's list through the shared list read, its columns named by the list's fields", async () => {
+  it("reads the process's list through the shared list read, its columns named by the list's fields, the module's fields among them", async () => {
     listRead.result = { listItems: [{ Id: 1, Title: 'Sykkelparkering' }], listColumns: [] }
     const sources: any = { web: {}, portalDataService: {}, termStoreWeb: {} }
     const list = await readIdeaList(processOn('Ideer'), sources)
     expect(list).toBe(listRead.result)
     expect(listRead.calls).toEqual([
-      { options: { listName: 'Ideer', useProjectContentColumnNames: false }, sources }
+      {
+        options: {
+          listName: 'Ideer',
+          useProjectContentColumnNames: false,
+          alwaysShowFields: expect.arrayContaining([
+            'GtIdeaRecommendation',
+            'GtIdeaRecommendationComment',
+            'GtIdeaDecision',
+            'GtIdeaDecisionComment',
+            'GtIdeaScore',
+            'GtIdeaPriority',
+            'Created'
+          ])
+        },
+        sources
+      }
     ])
   })
 })

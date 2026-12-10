@@ -430,9 +430,13 @@ export async function fetchListData(
       fields = allFields
     }
 
-    const visibleAllFields = allFields.filter((field) =>
-      isVisibleListField(field, projectContentColumns)
-    )
+    // A field the caller names always gets a column: the list's forms may hide it, or it may be
+    // read-only, and the list still shows it in a view.
+    const alwaysShown = new Set(options.alwaysShowFields ?? [])
+    const isShown = (field: any) =>
+      alwaysShown.has(field.InternalName) || isVisibleListField(field, projectContentColumns)
+
+    const visibleAllFields = allFields.filter(isShown)
 
     const visibleFieldNameSet = new Set(visibleAllFields.map((field) => field.InternalName))
     const sourceVisibleFieldSet = new Set(
@@ -446,34 +450,32 @@ export async function fetchListData(
             .filter((fieldName) => !sourceVisibleFieldSet.has(fieldName))
         : []
 
-    let columns: IListColumn[] = fields
-      .filter((field) => isVisibleListField(field, projectContentColumns))
-      .map((field) => {
-        const dataType = mapSharePointTypeToDataType(field.TypeAsString, field.FieldTypeKind)
-        const isTaxonomyField =
-          field.TypeAsString === 'TaxonomyFieldType' ||
-          field.TypeAsString === 'TaxonomyFieldTypeMulti'
+    let columns: IListColumn[] = fields.filter(isShown).map((field) => {
+      const dataType = mapSharePointTypeToDataType(field.TypeAsString, field.FieldTypeKind)
+      const isTaxonomyField =
+        field.TypeAsString === 'TaxonomyFieldType' ||
+        field.TypeAsString === 'TaxonomyFieldTypeMulti'
 
-        const termSetId = isTaxonomyField ? taxonomyFieldMap.get(field.InternalName) : undefined
+      const termSetId = isTaxonomyField ? taxonomyFieldMap.get(field.InternalName) : undefined
 
-        return {
-          key: field.InternalName,
-          name: field.Title,
-          fieldName: field.InternalName,
-          minWidth: undefined,
-          maxWidth: undefined,
-          isResizable: true,
-          isSorted: false,
-          isSortedDescending: false,
-          dataType: dataType,
-          data: {
-            type: dataType,
-            fieldType: field.TypeAsString,
-            fieldTypeKind: field.FieldTypeKind,
-            ...(isTaxonomyField && termSetId && { termSetId })
-          }
+      return {
+        key: field.InternalName,
+        name: field.Title,
+        fieldName: field.InternalName,
+        minWidth: undefined,
+        maxWidth: undefined,
+        isResizable: true,
+        isSorted: false,
+        isSortedDescending: false,
+        dataType: dataType,
+        data: {
+          type: dataType,
+          fieldType: field.TypeAsString,
+          fieldTypeKind: field.FieldTypeKind,
+          ...(isTaxonomyField && termSetId && { termSetId })
         }
-      })
+      }
+    })
 
     columns = enrichColumnsWithConfiguration(
       columns,
@@ -640,6 +642,7 @@ export async function fetchSingleItem(
 
       columns = allFields
         .filter((field) => {
+          if (options.alwaysShowFields?.includes(field.InternalName)) return true
           const showInEditForm = field.ShowInEditForm ?? true
           const hidden = field.Hidden ?? false
           return showInEditForm && !hidden

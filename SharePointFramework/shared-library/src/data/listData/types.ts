@@ -30,6 +30,13 @@ export interface IListReadOptions {
   useProjectContentColumnNames?: boolean
 
   /**
+   * Fields that get a column whether or not the list shows them in its forms, and also when they
+   * are read-only (`Created`, a calculated field): the idea module's recommendation and decision,
+   * which its dialogs set and the list's forms hide. A field the list does not have gets none.
+   */
+  alwaysShowFields?: string[]
+
+  /**
    * Keep only the rows whose `GtSiteId` is `siteId`, for a list on the hub shared by projects.
    */
   useSiteIdFiltering?: boolean

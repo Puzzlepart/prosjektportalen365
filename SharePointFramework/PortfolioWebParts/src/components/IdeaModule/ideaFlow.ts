@@ -55,6 +55,22 @@ export const PROCESSING_FIELDS = [
 export const DECISION_FIELDS = ['GtIdeaDecision', 'GtIdeaDecisionComment']
 
 /**
+ * Every field the module shows, and those a view of the list may add: the list read gives each a
+ * column even where the list's forms hide it (the recommendation, the decision and their comments,
+ * which the dialogs set) or it is read-only (the score, the priority, `Created`).
+ */
+export const IDEA_FIELDS = [
+  ...REGISTRATION_FIELDS,
+  ...RECOMMENDATION_FIELDS,
+  ...PROCESSING_FIELDS,
+  ...DECISION_FIELDS,
+  'Created',
+  'Modified',
+  'Author',
+  'Editor'
+]
+
+/**
  * The five criteria of the scoring, the choice fields the priority's formula checks: an idea is
  * fully scored when all five are set (D12).
  */

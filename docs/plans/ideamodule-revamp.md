@@ -1684,7 +1684,7 @@ Efforts are rough estimates.
   shared-library 82.7, 85.4, 72.4, 82.7; ProjectWebParts 72.3, 75.1, 71.0, 72.3;
   PortfolioWebParts 84.2, 84.0, 80.4, 84.2, up from slice 4's 83.1, 83.0, 78.2, 83.1;
   ProgramWebParts 51.7, 84.4, 82.7, 51.7).
-- Not verified: in the browser (the branch is not deployed).
+- Not verified here: in the browser; tried with the local bundle the same day (the next section).
 - CI's debug build of `3d057e429` (run 48565815790) failed on one test: the module's test opened
   the toolbar's grouping menu, a Fluent menu, which took over its 60 seconds on the runner (the
   file took 274 seconds there, 52 here). As pp365-testing says, the module's test now only
@@ -1696,3 +1696,42 @@ Efforts are rough estimates.
 - Left: «Registrer ny idé» and editing (slice 6), the actions (slice 7), the score and priority
   columns and the page section (slice 8), «Innstillinger» and the start page's texts in the
   settings (slice 9).
+
+### Slice 5, browser round (2026-12-10)
+
+- The user asked for it («Ja, prøv nå»). The local bundle of PortfolioWebParts (`SERVE_CHANNEL=main`:
+  both test hubs' «Idémodul» pages hold the main channel's component), in the Chrome that was
+  signed in to the test tenant as its administrator, so as a site administrator and a processor.
+- Test data: six ideas «S5 …» in «Ideer» on `IdemodulTestNy` (ids 1 to 6), one in each phase and
+  queue, kept until the user says delete. A row «S5 Ny prosess» in Idékonfigurasjon on
+  `IdemodulTestOppgradert`, naming its empty «Ideer», for the picker; moved to the recycle bin
+  afterwards, so «Standard» is the hub's only process again.
+- Found and fixed: the list's forms hide the recommendation, the decision and their comments
+  (`ShowInEditForm="FALSE"`: the old flow's dialogs set them), and the shared list read gave a
+  column only to a field the forms show and that is not read-only. So the overview lacked
+  Anbefaling, Beslutning and Opprettet, and with Opprettet the newest-first sort, and the idea
+  page showed no recommendation and an empty status. Jest's stand-ins handed the module those
+  columns. The list read takes `alwaysShowFields` now, fields that get a column whatever the forms
+  say, read-only ones included, and the module names its own (`IDEA_FIELDS`) with `Created`,
+  `Modified`, `Author` and `Editor`. After the fix: the view's six columns, newest first, the
+  recommendation in the registration and the decision in the status, coloured by its choice.
+  Verified: the list read's test (a field the forms hide and a read-only one get a column only
+  when named, and a name the list lacks gets none), the idea list's read naming the module's
+  fields, and `rush build -t pp365-programwebparts` green with coverage above every floor
+  (shared-library 82.7, 85.5, 72.5, 82.7; PortfolioWebParts 84.2, 84.1, 80.4, 84.2).
+- Seen working: the start page's counts (6, 6, 2, 1, 2, 1); a card's overview and its menu by
+  phase; an idea's page with D36's phase; the browser's back button and «Start»; the search; the
+  grouping by phase and by priority from the real menu («Bør ha», «Kan ha», «Skal ikke ha», «Ikke
+  satt», as SharePoint computed them with D12's formula); a filter, with the focus back on
+  «Filtrer» after Escape; D15 across a reload; the picker with a card for the pair not moved and
+  one for the new process; the message for the pair, with its two lists, the administrator's
+  sentence and «Bytt idéprosess»; the chosen process per hub across a reload; an empty view's
+  message without the search box and the toolbar. axe (WCAG 2.0 to 2.2, A and AA) in the page:
+  nothing on the start page, and on the overview and the idea page only Fluent's Tabster guards
+  (`aria-hidden-focus`), which e2e's scans leave out. At 320 pixels the start page has one column
+  of cards, and the overview its menu closed, the toolbar under the search box and the table
+  scrolling in its own box; the page never scrolls sideways.
+- Noted, not changed: the toolbar's checkable items are `menuitemcheckbox`, where the grouping's
+  choices exclude each other; the shared toolbar does so for every list's selectors.
+- Not seen: the start page of a user who is no processor (the two cards for everyone), the export
+  (it downloads a file) and the count told after a search.

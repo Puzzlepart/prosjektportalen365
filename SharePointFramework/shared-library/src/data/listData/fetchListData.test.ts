@@ -257,6 +257,42 @@ describe('fetchListData', () => {
     expect(columnsOf(byTitle).map(([name]) => name)).toEqual(['GtOwner'])
   })
 
+  it('gives a column to a field the forms hide, or a read-only one, when the caller names it', async () => {
+    const fields = [
+      ...FIELDS,
+      field('GtDecision', 'Beslutning', 'Choice', { ShowInEditForm: false }),
+      field('Created', 'Opprettet', 'DateTime', { SchemaXml: '<Field ReadOnly="TRUE" />' })
+    ]
+    const list = { fields, rows: ROWS, viewFields: { v1: ['LinkTitle', 'GtDecision', 'Created'] } }
+    const withoutThem = await fetchListData({ listName: 'Risikoer' }, setup(list).sources)
+    expect(columnsOf(withoutThem).map(([name]) => name)).toEqual([
+      'Title',
+      'GtStatus',
+      'GtCost',
+      'GtOwner'
+    ])
+    const withThem = await fetchListData(
+      { listName: 'Risikoer', alwaysShowFields: ['GtDecision', 'Created', 'GtMissing'] },
+      setup(list).sources
+    )
+    expect(columnsOf(withThem).map(([name]) => name)).toEqual([
+      'Title',
+      'GtStatus',
+      'GtCost',
+      'GtOwner',
+      'GtDecision',
+      'Created'
+    ])
+    // The default view shows them, so they do not start hidden.
+    expect(withThem.autoHiddenViewColumns).toEqual(['GtStatus', 'GtCost', 'GtOwner'])
+    const row = await fetchSingleItem(
+      { listName: 'Risikoer', alwaysShowFields: ['GtDecision'] },
+      setup({ ...list, rows: [{ ...ROWS[0], GtDecision: 'Godkjent' }] }).sources,
+      1
+    )
+    expect(row.GtDecision).toBe('Godkjent')
+  })
+
   it('shows every visible field when the chosen view cannot be read', async () => {
     const { sources } = setup({
       fields: FIELDS,

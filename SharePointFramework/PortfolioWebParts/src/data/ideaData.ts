@@ -2,6 +2,7 @@ import type { IWeb } from '@pnp/sp/presets/all'
 import { PermissionKind } from '@pnp/sp/security'
 import { getAllItems } from 'pp365-shared-library/lib/data/getAllItems'
 import { fetchListData, IListData, IListReadSources } from 'pp365-shared-library/lib/data/listData'
+import { IDEA_FIELDS } from '../components/IdeaModule/ideaFlow'
 import {
   IdeaConfigurationModel,
   ILegacyIdeaList,
@@ -31,7 +32,8 @@ export async function readIdeaProcesses(
 /**
  * The idea list of a process on one list, through the shared list read: every row and every
  * field, in a fixed number of requests whatever the number of ideas. The columns are named by the
- * list's fields, as the list shows them, not by the hub's column configuration.
+ * list's fields, as the list shows them, not by the hub's column configuration, and the module's
+ * fields get theirs although the list's forms hide the recommendation and the decision.
  *
  * @param process The process
  * @param sources The hub's web, the portal data service and the web of the term store
@@ -41,7 +43,11 @@ export function readIdeaList(
   sources: IListReadSources
 ): Promise<IListData> {
   return fetchListData(
-    { listName: process.listTitle, useProjectContentColumnNames: false },
+    {
+      listName: process.listTitle,
+      useProjectContentColumnNames: false,
+      alwaysShowFields: IDEA_FIELDS
+    },
     sources
   )
 }
