@@ -14,6 +14,9 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Feilrettinger
 
+- Rettet en feil i `Prosjektstatus` hvor redigeringsskjemaet viste et tall i stedet for termens navn i felt som peker mot et termsett. Tallet er termens nummer i områdets skjulte termliste, som SharePoint gir når rapportene leses som en liste. Navnet hentes nå fra den listen
+- Rettet en feil i `Prosjektstatus` hvor `Ny statusrapport` lagret termens nummer som navn i et termfelt som ble kopiert fra forrige rapport. Termen kopieres nå med navnet, og en term uten kjent navn kopieres ikke
+
 ---
 
 ## 1.15.1 - 22.12.2026
