@@ -148,6 +148,8 @@ define([], function () {
     ShieldingExistingProjectTimelineText: '{0}: Prosjektets tidslinjeelementer. De kan ikke lenger endres fra prosjektet.',
     ShieldingExistingProjectArchiveLogText: '{0}: Loggen over det prosjektet har arkivert.',
     ShieldingExistingProjectOutroText: 'Det anbefales å rydde bort prosjektets data fra disse listene, så de bare kan leses i prosjektet. Det krever skrivetilgang til porteføljeområdet. Eldre statusrapporter som skal vises i prosjektet, må flyttes dit før de fjernes. Skriptet MoveShieldedProjectData.ps1 i installasjonspakken flytter dem, med vedlegg og arkiveringslogg, og kan så rydde dem og prosjektets oppføring bort fra porteføljeområdet.',
+    ShieldingUnresolvedErrorMessage: 'Kunne ikke avgjøre om prosjektet er skjermet',
+    ShieldingUnresolvedErrorStack: 'Oppsettet starter ikke før det er avklart, slik at prosjektet verken blir skjermet eller skriver til porteføljeområdet ved en feil. Last inn siden på nytt for å prøve igjen. Hjelper ikke det, kontakt en administrator.',
     HubWriteDeniedLogText: 'Porteføljeområdet avviste registreringen av prosjektet ({0}). Oppsettet fortsetter uten å skrive til porteføljeområdet.',
     ProjectNotRegisteredInHubTitle: 'Prosjektet er ikke registrert i porteføljen',
     ProjectNotRegisteredInHubMessage: 'Prosjektområdet er satt opp, men prosjektet ble ikke lagt til i listen «{0}» på porteføljeområdet fordi du mangler skrivetilgang der. Prosjektet registreres i porteføljen første gang noen med skrivetilgang til listen lagrer endringer i «Prosjektinformasjon» eller endrer fase på prosjektets forside. Til da vises det ikke i porteføljeoversikten.',

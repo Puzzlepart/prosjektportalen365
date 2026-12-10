@@ -148,6 +148,8 @@ declare interface IProjectExtensionsStrings {
   ShieldingExistingProjectTimelineText: string
   ShieldingExistingProjectArchiveLogText: string
   ShieldingExistingProjectOutroText: string
+  ShieldingUnresolvedErrorMessage: string
+  ShieldingUnresolvedErrorStack: string
   HubWriteDeniedLogText: string
   ProjectNotRegisteredInHubTitle: string
   ProjectNotRegisteredInHubMessage: string

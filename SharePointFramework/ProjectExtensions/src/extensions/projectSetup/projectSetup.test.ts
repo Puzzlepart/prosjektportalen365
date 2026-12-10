@@ -26,7 +26,12 @@ const hub = {
   /** Whether the user can add to the hub's project list; `undefined` makes the check fail. */
   canWrite: true as boolean | undefined,
   /** What usage statistics read of the hub's data service (`hubPortal`); nothing by default */
-  portal: {} as Record<string, any>
+  portal: {} as Record<string, any>,
+  /**
+   * What the adapter's data service settled about the site when configured: a project site with
+   * its own status list is `shielded`, and `unresolved` when that could not be read.
+   */
+  shieldedProjectState: 'none' as 'none' | 'shielded' | 'unresolved'
 }
 /** What the page did as the setup ended, in order: usage statistics' flush, then the navigation. */
 const leaving: string[] = []
@@ -72,6 +77,13 @@ jest.mock('data', () => ({
   SPDataAdapter: {
     configure: () => Promise.resolve(),
     portalDataService: {
+      get shieldedProjectState() {
+        return hub.shieldedProjectState
+      },
+      // As the real data service has it: a project that might be shielded counts as one.
+      get isShieldedProject() {
+        return hub.shieldedProjectState !== 'none'
+      },
       web: {
         lists: {
           getByTitle: () => ({
@@ -424,6 +436,7 @@ beforeEach(() => {
   hub.updates = []
   hub.canWrite = true
   hub.portal = {}
+  hub.shieldedProjectState = 'none'
   site.refusedUrls = []
   site.updateError = undefined
   graph.members = [{ mail: USER }]
@@ -615,6 +628,35 @@ describe('ProjectSetup', () => {
     await setUpWith()
     expect(dialogs.progress.isComplete).toBe(true)
     expect(dialogs.progress.warning).toBeUndefined()
+  })
+
+  it('stops before it asks for anything when it cannot tell whether the project is shielded, and stays for a reload', async () => {
+    // It took a project that might be shielded for a shielded one: a read that failed in the
+    // setup shielded an ordinary project for good, with no entry in the hub.
+    hub.shieldedProjectState = 'unresolved'
+    await projectSetup()
+    expect(dialogs.error.error.message).toBe(strings.ShieldingUnresolvedErrorMessage)
+    expect(dialogs.error.error.stack).toBe(strings.ShieldingUnresolvedErrorStack)
+    expect(dialogs.error.intent).toBe('warning')
+    expect(dialogs.setup).toBeUndefined()
+    expect(dialogs.progress).toBeUndefined()
+    expect(removal.deleteCustomizer).not.toHaveBeenCalled()
+  })
+
+  it('keeps a project that is shielded already shielded, though the extension is not chosen again', async () => {
+    hub.shieldedProjectState = 'shielded'
+    await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
+    await setUpWith()
+    expect(run.data.isShieldedProject).toBe(true)
+  })
+
+  it('does not shield an ordinary project when the extension that shields is not chosen', async () => {
+    hub.lists[resource.Lists_ProjectExtensions_Title] = [
+      { text: 'Skjerming', shieldsProjectData: true }
+    ]
+    await projectSetup()
+    await setUpWith()
+    expect(run.data.isShieldedProject).toBe(false)
   })
 
   it('tells the list content earlier runs added to the project', async () => {
