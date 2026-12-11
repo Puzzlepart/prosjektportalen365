@@ -34,11 +34,17 @@ function getGroupDisplayName(column: ProjectColumn, value: string) {
 }
 
 /**
- * Create groups based on `items`, `columns` and `groupBy` field.
+ * Create groups based on `items`, `columns` and `groupBy` field. The groups come by their names,
+ * or, grouped by the column a custom sort is chosen for, in that sort's order: the phases in
+ * their logical order with the decision points between them, as the rows come without groups.
  */
 function createGroups(items: any[], state: IPortfolioOverviewState) {
   if (!state.groupBy) return { items, columns: state.columns, groups: null }
   const isBooleanGroupBy = isBooleanColumn(state.groupBy)
+  const groupOrder =
+    !isBooleanGroupBy && state.sortBy?.column?.fieldName === state.groupBy.fieldName
+      ? state.sortBy.customSort?.order
+      : undefined
   // Within the groups the rows are sorted as the list sorts them without groups (`sortItems`:
   // numbers by value, a custom sort in its order). Both sorts by the group value below are
   // stable, so they make each group contiguous, which the `startIndex`/`count` based grouping
@@ -60,23 +66,28 @@ function createGroups(items: any[], state: IPortfolioOverviewState) {
         normalizeBooleanValue(get<string>(item, state.groupBy.fieldName, ''))
       )
     : sortArray(items, [state.groupBy.fieldName])
+  // A stable sort of the groups' runs: each stays whole, and the values the order does not name
+  // keep their order by name among themselves, before the others as in the list without groups.
+  if (groupOrder) {
+    items = sortItems(items, state.groupBy, !state.sortBy.column.isSortedDescending, groupOrder)
+  }
   const groupNames: string[] = items.map((g) => {
     const value = get<string>(g, state.groupBy.fieldName, strings.NotSet)
     return isBooleanGroupBy ? normalizeBooleanValue(value) : value
   })
   const uniqueGroupNames: string[] = _.uniq(groupNames)
-  const groups = uniqueGroupNames
-    .sort((a, b) => (a > b ? 1 : -1))
-    .map((name, idx) => {
-      const count = groupNames.filter((n) => n === name).length
-      const group: IListGroup = {
-        key: `Group_${idx}`,
-        name: getGroupDisplayName(state.groupBy, name),
-        startIndex: groupNames.indexOf(name, 0),
-        count
-      }
-      return group
-    })
+  const groups = (
+    groupOrder ? uniqueGroupNames : uniqueGroupNames.sort((a, b) => (a > b ? 1 : -1))
+  ).map((name, idx) => {
+    const count = groupNames.filter((n) => n === name).length
+    const group: IListGroup = {
+      key: `Group_${idx}`,
+      name: getGroupDisplayName(state.groupBy, name),
+      startIndex: groupNames.indexOf(name, 0),
+      count
+    }
+    return group
+  })
   return { items, groups } as const
 }
 

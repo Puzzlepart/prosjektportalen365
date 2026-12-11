@@ -8,6 +8,8 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Forbedringer
 
+- I `Porteføljeoversikt` kommer gruppene nå i rekkefølgen til en egendefinert sortering når listen er gruppert på samme kolonne som den er sortert på, for eksempel fasene i «Logisk rekkefølge». Før kom gruppene alltid alfabetisk [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
+
 ### Feilrettinger
 
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
