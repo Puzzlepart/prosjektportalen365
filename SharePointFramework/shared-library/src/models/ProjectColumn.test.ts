@@ -30,4 +30,45 @@ describe('ProjectColumn', () => {
     expect(column.minWidth).toBe(100)
     expect(column.maxWidth).toBeUndefined()
   })
+
+  const PHASE_COLUMN = { Title: 'Fase', GtManagedProperty: 'Phase', GtSortOrder: 40 }
+
+  it("reads the phase column's delivered order, with the decision points between the phases", () => {
+    // The values of `Lists_ProjectColumns_Fields_GtFieldCustomSort_Value` in the two languages.
+    const order = (GtFieldCustomSort: string) =>
+      new ProjectColumn({ ...PHASE_COLUMN, GtFieldCustomSort }).data.customSorts
+    expect(
+      order(
+        'Logisk rekkefølge(AllApps):BP1,Konsept,BP2,Planlegge,BP3,Gjennomføre,BP4,Avslutte,BP5,Realisere,BP6'
+      )
+    ).toEqual([
+      {
+        name: 'Logisk rekkefølge',
+        iconName: 'AllApps',
+        order: [
+          'BP1',
+          'Konsept',
+          'BP2',
+          'Planlegge',
+          'BP3',
+          'Gjennomføre',
+          'BP4',
+          'Avslutte',
+          'BP5',
+          'Realisere',
+          'BP6'
+        ]
+      }
+    ])
+    const [english] = order(
+      'Logical order (AllApps):DP1,Starting up,DP2,Initiating,DP3,Directing,DP4,Closing,DP5,Benefits realization,DP6'
+    )
+    expect(english.order).toHaveLength(11)
+    expect(english.order.slice(0, 3)).toEqual(['DP1', 'Starting up', 'DP2'])
+    expect(english.order[9]).toBe('Benefits realization')
+  })
+
+  it('has no order of its own without one in the list', () => {
+    expect(new ProjectColumn(PHASE_COLUMN).data.customSorts).toEqual([])
+  })
 })

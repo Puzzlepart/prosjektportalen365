@@ -77,6 +77,59 @@ test('the front page hides the idea phase, its decision point and «Flere faser�
     }
 })
 
+/** The value of `key` in the resource file of `language` (`no-NB`, `en-US`). */
+function readResource(language, key) {
+    const resx = fs.readFileSync(path.join(__dirname, '..', 'Portfolio', `Resources.${language}.resx`), 'utf8')
+    const match = resx.match(new RegExp(`<data name="${key}"[^>]*>\\s*<value>([^<]*)</value>`))
+    assert.ok(match, `${key} is not in Resources.${language}.resx`)
+    return match[1]
+}
+
+/** A custom sort of a project column, `Name(Icon):a,b,c`, as its name and its values. */
+function readSortOrder(value) {
+    const [name, order] = value.split(':')
+    return { name, order: order.split(',') }
+}
+
+// «Logisk rekkefølge», the phase column's custom sort in the portfolio overview. Its format holds
+// names of letters, digits and spaces (`ProjectColumn`), so «Idé» has never been in it, and
+// «Flere faser» is no step of the sequence.
+const SORT_ORDER_KEY = 'Lists_ProjectColumns_Fields_GtFieldCustomSort_Value'
+const NOT_IN_SORT_ORDER = ['Idé', 'Flere faser']
+const LANGUAGES = [
+    { language: 'no-NB', nameOf: term => term.name },
+    { language: 'en-US', nameOf: term => term.labels.find(({ Language }) => Language === '1033').Value }
+]
+
+test('«Logisk rekkefølge» lists the steps in their order, a decision point between its phases', () => {
+    const steps = [...termSet.terms]
+        .sort((a, b) => Number(a.order) - Number(b.order))
+        .filter(({ name }) => !NOT_IN_SORT_ORDER.includes(name))
+    assert.equal(steps.length, 11)
+    for (const { language, nameOf } of LANGUAGES) {
+        const { order } = readSortOrder(readResource(language, SORT_ORDER_KEY))
+        assert.deepEqual(order, steps.map(nameOf), language)
+        for (const name of order) assert.match(name, /^[\w\søæå]+$/, `${name} (${language})`)
+    }
+})
+
+test('the upgrade step knows the order the installations have: the new one without decision points', () => {
+    const script = fs.readFileSync(
+        path.join(__dirname, '..', '..', 'Install', 'Scripts', 'PostInstallUpgrade.ps1'),
+        'utf8'
+    )
+    const delivered = [...script.matchAll(/^\s+(\[System\.Uri\]::UnescapeDataString\()?"(L[^"]*\(AllApps\):[^"]*)"\)?,?$/gm)]
+        .map(match => (match[1] ? decodeURIComponent(match[2]) : match[2]))
+    const decisionPoints = termSet.terms.filter(({ name }) => DECISION_POINTS.includes(name))
+    for (const { language, nameOf } of LANGUAGES) {
+        const { name, order } = readSortOrder(readResource(language, SORT_ORDER_KEY))
+        const before = order.filter(step => !decisionPoints.map(nameOf).includes(step))
+        assert.ok(delivered.includes(`${name}:${before.join(',')}`), language)
+    }
+    assert.equal(delivered.length, LANGUAGES.length)
+    assert.ok(script.includes(`Get-Resource -Name "${SORT_ORDER_KEY}"`))
+})
+
 test('no term shares its id with another term of the template', () => {
     // The template engine looks a term up by its id in the whole term store, not in its term set.
     const ids = taxonomyGroup.termSets.flatMap(({ terms }) => terms.map(({ id }) => id))
