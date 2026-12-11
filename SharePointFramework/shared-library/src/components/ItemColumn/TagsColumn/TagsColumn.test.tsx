@@ -1,13 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import * as React from 'react'
 import { TagsColumn } from '.'
+import { PhaseArrowFilled } from '../../../icons'
 
-/** The path of the phase selector's arrow, as `PhaseArrowFilled` draws it. */
-const PHASE_ARROW = 'M2 5.5H13.5L17.5 10L13.5 14.5H2L5 10Z'
-
-/** The paths of the icons drawn in the cell. */
+/** The paths of the icons drawn in an element. */
 function iconPaths(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll('svg path')).map((path) => path.getAttribute('d'))
+}
+
+/** The path of the phase selector's arrow, as `PhaseArrowFilled` draws it. */
+function phaseArrowPath(): string {
+  const { container, unmount } = render(<PhaseArrowFilled />)
+  const [path] = iconPaths(container)
+  unmount()
+  return path
 }
 
 /**
@@ -20,7 +26,7 @@ describe('TagsColumn', () => {
       <TagsColumn column={{ internalName: 'GtProjectPhase' } as any} columnValue='BP2' />
     )
     expect(screen.getByTitle('BP2')).toBeInTheDocument()
-    expect(iconPaths(container)).toEqual([PHASE_ARROW])
+    expect(iconPaths(container)).toEqual([phaseArrowPath()])
   })
 
   it('gives another column its own icon, and a tag for each value', () => {
@@ -29,7 +35,7 @@ describe('TagsColumn', () => {
     )
     expect(screen.getByTitle('Bygg')).toBeInTheDocument()
     expect(screen.getByTitle('Anlegg')).toBeInTheDocument()
-    expect(iconPaths(container)).not.toContain(PHASE_ARROW)
+    expect(iconPaths(container)).not.toContain(phaseArrowPath())
   })
 
   it('shows nothing without a value', () => {
