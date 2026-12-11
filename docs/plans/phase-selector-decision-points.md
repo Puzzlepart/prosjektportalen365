@@ -1465,7 +1465,9 @@ pushed. The logical order (P24) is still not touched.
   Fluent's 20 px grid: the selector's arrow, a notch to the left and a point to the right, which
   Fluent has no icon of. It is sized and coloured as Fluent's own. `TagsColumn` gave the phase
   column a circle with a chevron before, so an installation that had set the column to tags gets the
-  new icon too.
+  new icon too. It has the form of the card's arrow, 36 wide to 28 high with the notch and the point
+  a sixth as deep as it is high, which is 13 by 10 px in a tag: the user's wish the same day («litt
+  høyere enn lengre»), after seeing a first one that was lower and longer, with a deeper point.
 - **The card.** `PhaseMark` is the card's badge alone: a phase's letter, or a decision point's name
   where it is five characters or fewer and otherwise its letter, 28 px high and 24 for a decision
   point. It takes its colour (`--phase-mark-color`) and its shadow (`--phase-mark-shadow`) from its
