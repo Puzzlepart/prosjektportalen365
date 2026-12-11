@@ -1,21 +1,22 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D29 are decided (D6
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D30 are decided (D6
 became O5; D22, new terms and not reused ones, D23, the package's own checklist, D24, one row at the
 front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, D26, the
 package's Planner tasks with a task for each decision point, D27, no new shape on the timeline, D28,
 its type «Beslutningspunkt» as it is, and D29, phases and decision points as arrows in the
-portfolio, are of 2026-12-10, and D22 replaces P16 and P30); P1 to P29 are proposals that follow
-from them (P25 and P26 are withdrawn by D27). Open: O1 to O8 for the delivery's owner. T1, T2 and T5
-are answered on the test tenant, T3 and T4 from the code. The requirements were read against the
-sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
-pushed, and of slice 6 the templates and the upgrade step (see the Slice log); the upgrade step is
-tried on the test tenant, and a project on the new term set is taken through its ten steps there
-(AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
-upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
-tree, with a generator and tests here; left: the commit there, a thumbnail and AC12. Slice 9 has
-nothing to build (D28); Of slice 8 the mark is built, pushed and seen on the test hub; left of it:
-the logical order (P24) with its upgrade step.
+portfolio, are of 2026-12-10, D30, the phase as a tag in the tables and the card's arrow in the
+round badge's colours, is of 2026-12-11 and amends D29, and D22 replaces P16 and P30); P1 to P29 are
+proposals that follow from them (P25 and P26 are withdrawn by D27). Open: O1 to O8 for the
+delivery's owner. T1, T2 and T5 are answered on the test tenant, T3 and T4 from the code. The
+requirements were read against the sources once more the same day (see «Checked against the
+sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step
+(see the Slice log); the upgrade step is tried on the test tenant, and a project on the new term set
+is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left
+of slice 6: the step inside a whole upgrade, and a new installation. Of slice 7 the package is built
+in the hosting repository's working tree, with a generator and tests here; left: the commit there, a
+thumbnail and AC12. Slice 9 has nothing to build (D28); Of slice 8 the mark is built as D30 has it,
+pushed and seen on the test hub; left of it: the logical order (P24) with its upgrade step.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -108,7 +109,7 @@ Requirements from the source's solution text that the criteria do not spell out:
 | AC12 | The template package catalog offers a template that uses the term set. A project set up from it shows the decision points in their own shape, with no page edited |
 | AC13 | A project on «Fase» looks and behaves as before, on a new installation and after an upgrade |
 | AC14 | A project on the new term set can be taken through every step, and the hub shows the step it stands in, a decision point included |
-| AC15 | Where the portfolio shows a project's phase (the phase column of the portfolio overview, the project list, the project card), a decision point is drawn as the teal mark of a decision point with its name, and a phase as today |
+| AC15 | Where the portfolio shows a project's phase: on the project card the step is the phase selector's arrow in the round badge's place and colours, a decision point with its name and a phase with its letter; in the tables (the phase column of the portfolio overview, the project list) it is a tag with the selector's arrow for its icon (D30) |
 | AC16 | Sorting and grouping on the phase by «Logisk rekkefølge» puts each decision point between its phases. Other sort orders are unchanged |
 | AC17 | On the timeline the element type «Beslutningspunkt» is drawn as today, a diamond on one date, on a new installation and after an upgrade (D27, D28) |
 | AC18 | The shapes the timeline has today (bar, diamond, triangle) are all still there to choose, and an element of a type that uses one is drawn as before |
@@ -335,7 +336,21 @@ selector's files, the phase model, the taxonomy or the install script.
   decision point. On the project card the arrow takes the round badge's place: a decision point with
   its name, a phase with its first letter as the badge has today. It widens P22 and P23 from the
   decision points to every step: the helper gives each name its colour, and a name it does not know
-  is drawn as today.
+  is drawn as today. Amended by D30.
+- **D30 In the tables the phase is a tag, and the card's arrow has the round badge's colours**
+  (2026-12-11, when the user had seen D29 built: «Kan vi beholde fargene vi hadde før på kortet for
+  faseindikator. Jeg syntes kanskje det kan bli rotete på listene med pilene … Jeg tror vi går
+  tilbake til tags, dersom vi har et ikon med pil som ligner på fasepilen kan vi benytte oss av det
+  på taggen», and then, from a drawing of two cards and three tags, «K1: alt som før, L2»). On the
+  project card the arrow stays, for phases and decision points alike, in the colours the round badge
+  had: see-through white, the card's text colour and the badge's shadow. A decision point is told
+  from a phase by its name in the arrow and by its lower height, not by a colour. In the tables (the
+  portfolio overview's phase column and the project list) the step is a tag as the fields beside it
+  are, with an icon in the shape of the selector's arrow, which Fluent has none of, in the tag's own
+  colour; a decision point's tag is as a phase's. Not chosen: teal for the decision point on the
+  card (K2), the circle with a chevron the tags column gave the phase before (L1), and the arrow
+  icon in the step's colour (L3). It amends D29: nothing in the portfolio is drawn in the selector's
+  colours, and the tables do not read the term sets.
 
 ### Open, for the delivery's owner
 
@@ -511,14 +526,17 @@ The views in the portfolio and on the timeline:
 
 - **P22** What is a decision point is read from the term sets, with no new field: a helper in the
   shared library reads the phase term sets the installation's template options name
-  (`GtProjectPhaseTermId`, with «Fase» as default), cached as the terms are elsewhere, and gives
-  the names of the marked terms with their colours. The portfolio has the phase as text, so the
-  match is on the name, in every language the term has a label in.
-- **P23** One shared piece draws the mark: the selector's small teal arrow with the decision point's name, in
-  the colours of D2, used by the portfolio overview's phase column, the project list's phase
-  column and the project card's badge (which shows the name's short form in place of the first
+  (`GtProjectPhaseTermId`, with «Fase» as default), cached as the terms are elsewhere, and gives the
+  names of the marked terms with their colours. The portfolio has the phase as text, so the match is
+  on the name, in every language the term has a label in. After D30 it gives a name its letter and
+  whether it is a decision point, no colours, and only the project card asks.
+- **P23** One shared piece draws the mark: the selector's small teal arrow with the decision point's
+  name, in the colours of D2, used by the portfolio overview's phase column, the project list's
+  phase column and the project card's badge (which shows the name's short form in place of the first
   letter). A phase is drawn as today in all three. The phase column is recognised by its internal
-  name, `GtProjectPhase`, so no `Prosjektkolonner` row changes for it.
+  name, `GtProjectPhase`, so no `Prosjektkolonner` row changes for it. Changed by D29 and D30: the
+  card's arrow holds a phase's letter too and has the round badge's colours, and the tables show the
+  phase as a tag.
 - **P24** «Logisk rekkefølge» gets the decision points in place: the delivered value becomes BP1,
   Konsept, BP2, Planlegge, BP3, Gjennomføre, BP4, Avslutte, BP5, Realisere, BP6 (Idé is not in the
   list today, and stays out). A project on «Fase» sorts as before, since the phases keep their
@@ -666,14 +684,16 @@ set in the slice, in Norwegian and English.
 
 ### The portfolio and the timeline
 
-- **Knowing a decision point (P22).** The helper returns, per name, that it is a decision point
-  and its colour. It reads only term sets, so a customer's own set with marked terms is covered
-  with nothing configured. A name that is a phase in one set and a decision point in another is
-  drawn as a decision point; none is known.
-- **The mark (P23)** is one component in the shared library: the small arrow as a `clip-path` shape
-  holding the name, light teal with black text, at the text's height in a table cell and at the
-  badge's size on the card. Its accessible name says «Beslutningspunkt». The card's tooltip and
-  label are as today.
+- **Knowing a decision point (P22).** The helper returns, per name, the step's letter and whether it
+  is a decision point. It reads only term sets, so a customer's own set with marked terms is covered
+  with nothing configured. A name that two term sets have is what the first set read says, «Fase»
+  first; none is known. Only the project card asks (D30).
+- **The mark (P23, D30)** on the project card is one component in the shared library, `PhaseMark`:
+  the selector's arrow as a `clip-path` shape in the round badge's place, with its colours and its
+  shadow, holding a phase's letter or a decision point's name. Its accessible name says
+  «beslutningspunkt» for a decision point. The card's tooltip is as today. In the tables the phase
+  is a tag (`OverflowTagMenu`, and `TagsColumn` in the portfolio overview) with `PhaseArrowFilled`,
+  an icon of our own in the arrow's shape.
 - **The logical order (P24)** is data: the delivered value of the row's custom sort. No code
   changes how a custom sort is read.
 - **The timeline (D27)** gets nothing new: a decision point is drawn by its type's row with a shape
@@ -741,7 +761,7 @@ Slices 1 to 5 are what the delivery needs; they come first.
 | AC12 | The package installed from the catalog, and a project set up from it |
 | AC13 | The e2e smoke test and a project on «Fase» after an installation and after an upgrade |
 | AC14 | A project on the new term set taken through all ten steps, the portfolio overview read after each |
-| AC15 | Component tests of the mark in the three places; browser with a project in a decision point and one in a phase |
+| AC15 | Component tests of the card's arrow and of the tag in the two tables; browser with a project in a decision point and one in a phase |
 | AC16 | Unit test of the delivered order; browser: sorted and grouped by «Logisk rekkefølge», and by name as before |
 | AC17 | Nothing is changed: the row in `Tidslinjekonfigurasjon.xml` and the diamond's component cases in `Timeline.test.tsx` are as before |
 | AC18 | The component cases the bar, the diamond and the triangle have (`Timeline.test.tsx`); nothing about the shapes is changed |
@@ -820,9 +840,10 @@ spreadsheet (its sheets on phase terms, the checklist for BP 1 and the tasks) an
   trial A). A change to a decision point's text after 1.16.0 needs a script step, not a template.
 - **The hub's phase column** may not take or show a term from the second set as expected (T2).
   It is checked in slice 5, before the term set is built.
-- **Matching on the name (P22).** The portfolio has only the phase's text. A decision point is
-  recognised while its name is a marked term's label; a term renamed after a project went into it
-  is drawn as a phase until the project changes step again.
+- **Matching on the name (P22).** The portfolio has only the phase's text. On the project card a
+  step is known while its name is a label of a term in a phase term set; a term renamed after a
+  project went into it has the round badge with the name's first letter until the project changes
+  step again. The tables show the name as it is, and match nothing (D30).
 - **Rows a customer has changed.** The upgrade changes the sort order only where it is as delivered
   (P24). An installation that has changed it keeps its own, and the release notes say how to set the
   new value by hand.
@@ -1429,3 +1450,48 @@ Not done: the logical order and its upgrade step (P24, AC16); the whole test sui
 PortfolioWebParts and its coverage; the program's overview, an English hub, a screen reader and a
 contrast theme in the browser; how long the first read takes; the mark in `ProjectInformation` (P28,
 not confirmed). Group headers and the filter panel still show the phase as text.
+
+### Slice 8 after D30: a tag in the tables, the badge's colours on the card (2026-12-11)
+
+Built the day after slice 8, when the user had seen the arrows of D29 and chosen again (D30), and
+pushed. The logical order (P24) is still not touched.
+
+- **The tables.** The project list's phase cell is a tag (`OverflowTagMenu`), as the fields beside
+  it are. The portfolio overview's phase column is rendered by the tags type (`TagsColumn`) also
+  where it has the type it is delivered with, text. A column given another type keeps it, and so
+  does a value the column has a configuration for (`Prosjektkolonnekonfigurasjon`); the arrow of
+  slice 8 took the place of both. The program's overview is the same component.
+- **The icon** is `PhaseArrowFilled` in the shared library, made with Fluent's `createFluentIcon` on
+  Fluent's 20 px grid: the selector's arrow, a notch to the left and a point to the right, which
+  Fluent has no icon of. It is sized and coloured as Fluent's own. `TagsColumn` gave the phase
+  column a circle with a chevron before, so an installation that had set the column to tags gets the
+  new icon too.
+- **The card.** `PhaseMark` is the card's badge alone: a phase's letter, or a decision point's name
+  where it is five characters or fewer and otherwise its letter, 28 px high and 24 for a decision
+  point. It takes its colour (`--phase-mark-color`) and its shadow (`--phase-mark-shadow`) from its
+  host, and its text colour too. The card gives it the round badge's see-through white, its hover
+  colour and its shadow. The shadow is cast by a solid arrow and cut away where the arrow is: a
+  `drop-shadow` on the see-through arrow itself showed through it, and the arrow was darker than the
+  round badge beside it.
+- **What went out.** The lookup gives a name its letter and whether it is a decision point, and no
+  colours. The selector's default colours and its choice of text colour are back in its own hook, as
+  before slice 8, and `util/phaseColors.ts` is gone from the shared library. The portfolio overview
+  no longer reads the term sets, and the project list reads them for its cards, not for its list
+  view.
+- **Tests.** Shared library: the whole suite passes, 1059 cases in 117 files; the mark has nine
+  cases, the lookup seven and the tag's icon three, and the coverage is 82 % of the lines against a
+  floor of 78. PortfolioWebParts: the whole suite passes, which slice 8 had not run: 505 cases in 70
+  files, the four cases of the overview's cell and the one of the list's cell written anew, and 82 %
+  of the lines covered against a floor of 67. The selector's 29 cases pass as they were before slice
+  8.
+
+On the test hub with the local bundle (read only, the hub's front page and «Porteføljeoversikt»):
+the cards showed «BP 1» and «BP6» as low arrows and the phases as arrows with A, K, P and I, in the
+same white as the round badge of a project without a phase beside them. The list view showed 13
+phase tags, none cut short in the column's 116 px (the widest, «Identifisere», is 93 px), and the
+overview 14, a decision point's tag as a phase's. The overview's page asked for no term set and no
+template option.
+
+Not done: the logical order and its upgrade step (P24, AC16); the program's overview, an English
+hub, a screen reader and a contrast theme in the browser; the mark in `ProjectInformation` (P28, not
+confirmed). Group headers and the filter panel show the phase as text, as before.
