@@ -15,8 +15,9 @@ sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and
 is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left
 of slice 6: the step inside a whole upgrade, and a new installation. Of slice 7 the package is built
 in the hosting repository's working tree, with a generator and tests here; left: the commit there, a
-thumbnail and AC12. Slice 9 has nothing to build (D28); Of slice 8 the mark is built as D30 has it,
-pushed and seen on the test hub; left of it: the logical order (P24) with its upgrade step.
+thumbnail and AC12. Slice 9 has nothing to build (D28); Slice 8 is built and pushed: the mark as D30
+has it, seen on the test hub, and the logical order (P24) with its upgrade step, which is tried
+against made-up rows and not yet on a hub, so AC16 is not seen in the browser.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -540,10 +541,11 @@ The views in the portfolio and on the timeline:
 - **P24** «Logisk rekkefølge» gets the decision points in place: the delivered value becomes BP1,
   Konsept, BP2, Planlegge, BP3, Gjennomføre, BP4, Avslutte, BP5, Realisere, BP6 (Idé is not in the
   list today, and stays out). A project on «Fase» sorts as before, since the phases keep their
-  order. New installations get it from the
-  template; an existing installation's row is changed in `PostInstallUpgrade.ps1` only where it
-  still holds the delivered list. A customer with a term set of its own sets its own order in the
-  row, as today. No other sort order is touched.
+  order. New installations get it from the template; an existing installation's row is changed in
+  `PostInstallUpgrade.ps1` only where it still holds the delivered list. A customer with a term set
+  of its own sets its own order in the row, as today. No other sort order is touched. Built on
+  2026-12-11, with one change of code that the proposal did not foresee: the groups of the portfolio
+  overview follow a custom sort chosen for their column (see the Slice log).
 - **P25** The timeline gets a fourth shape: the choice «Sekskant» in `GtElementType`
   (`TimelineConfiguration_Hexagon_ElementType` in both resx files), drawn as a third polygon beside
   the diamond and the triangle, with the fill and edge the other two have. Bar, Diamant and Trekant
@@ -694,8 +696,10 @@ set in the slice, in Norwegian and English.
   «beslutningspunkt» for a decision point. The card's tooltip is as today. In the tables the phase
   is a tag (`OverflowTagMenu`, and `TagsColumn` in the portfolio overview) with `PhaseArrowFilled`,
   an icon of our own in the arrow's shape.
-- **The logical order (P24)** is data: the delivered value of the row's custom sort. No code
-  changes how a custom sort is read.
+- **The logical order (P24)** is data: the delivered value of the row's custom sort, and no code
+  changes how a custom sort is read. The overview's groups came by their names whatever sort was
+  chosen, so `createGroups` now lists them in the order of a custom sort chosen for the group
+  column; grouped by another column, or sorted by name, they come by their names as before.
 - **The timeline (D27)** gets nothing new: a decision point is drawn by its type's row with a shape
   the timeline has, so `Timeline.module.scss` and `useItemRenderer.tsx` are not touched.
 
@@ -1497,3 +1501,46 @@ template option.
 Not done: the logical order and its upgrade step (P24, AC16); the program's overview, an English
 hub, a screen reader and a contrast theme in the browser; the mark in `ProjectInformation` (P28, not
 confirmed). Group headers and the filter panel show the phase as text, as before.
+
+### Slice 8: the logical order (2026-12-11)
+
+Built on the user's «Ja, gå videre», and pushed. It ends slice 8, but for what can only be seen on a
+hub.
+
+- **The delivered order (P24).** `Lists_ProjectColumns_Fields_GtFieldCustomSort_Value` is «Logisk
+  rekkefølge» with BP1, Konsept, BP2, Planlegge, BP3, Gjennomføre, BP4, Avslutte, BP5, Realisere,
+  BP6, and in English «Logical order» with DP1, Starting up, DP2 and so on: the steps of «Fase og
+  beslutningspunkt» in the term set's order. «Idé» stays out, since the order's format holds names
+  of letters, digits and spaces and never held it, and «Flere faser» is no step. A project on «Fase»
+  sorts as before. A value the order does not name comes first, as before.
+- **The groups, which the proposal did not foresee.** AC16 asks for the order in groups too, and the
+  design said no code would change. But the overview listed its groups by their names whatever sort
+  was chosen: grouped by the phase and sorted by «Logisk rekkefølge», it showed the phases
+  alphabetically, before this branch too. `createGroups` now lists the groups in the order of a
+  custom sort chosen for the group column, in the direction chosen, with the values the order does
+  not name first and by name among themselves. Grouped by another column, or sorted by name, the
+  groups come by their names as before. It reaches every custom sort, not only the phases', so it
+  has a line of its own in the changelog under «Forbedringer».
+- **The upgrade step** is in `PostInstallUpgrade.ps1`, for an upgrade from before 1.16.0: the
+  project columns are seeded once, so an existing hub's row is written there, and only where it
+  holds an order the product delivered. That is the Norwegian one of 1.9.0, which was written into
+  the template until 1.12.0 and so can stand on a hub in any language, or the English one of 1.12.0.
+  The row gets the order of the hub's language. An order somebody has changed, an empty one, and a
+  row that already has the new order are left, each with a line in the log. The delivered orders are
+  spelled in ASCII in the script, so the comparison does not depend on how the file is read.
+- **Tried.** The step was run with PowerShell 7 against made-up rows, the resources read from the
+  two resource files: the Norwegian and the English delivered order, the Norwegian one on an English
+  hub, one with a line end after it, the new order, an order of the customer's own, the delivered
+  order in other case, no order, no phase column, and an upgrade from 1.16.0. It wrote in the first
+  four and in no other.
+- **Tests.** Templates: two new cases, that the order in both languages lists the term set's steps
+  in their order, and that the step's delivered orders are the new ones without the decision points;
+  40 pass and one is skipped, as before. Shared library: two new cases for how the column model
+  reads the order; the whole suite passes, 1061 cases in 117 files. PortfolioWebParts: two new cases
+  for the groups; the whole suite passes, 507 cases in 70 files. Coverage is 82 % of the lines in
+  both, against floors of 78 and 67.
+
+Not done: the step against a hub, and AC16 in the browser (sorted and grouped by «Logisk rekkefølge»
+with projects on both term sets), which needs the row changed on the test hub and is asked for
+first; a new installation; the line in the release notes on how to set the order by hand where a
+customer has changed it (slice 10).
