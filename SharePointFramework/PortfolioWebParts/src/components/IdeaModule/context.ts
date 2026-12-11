@@ -1,6 +1,8 @@
 import { UnknownAction } from '@reduxjs/toolkit'
+import { ToastIntent } from '@fluentui/react-components'
+import type { IIdeaPermissions } from 'data/ideaData'
 import { IdeaConfigurationModel } from 'models'
-import { IListData } from 'pp365-shared-library'
+import { IListData, useListItemActions } from 'pp365-shared-library'
 import { createContext, Dispatch, useContext } from 'react'
 import { IIdeaModuleChoices } from './ideaModuleStorage'
 import { IIdeaViewEntry } from './ideaViews'
@@ -24,6 +26,26 @@ export interface IIdeaModuleContext {
    * The process's idea list, as the shared list read gives it.
    */
   list?: IListData
+
+  /**
+   * What the user may do in the process's list: add ideas, and edit every idea (D34).
+   */
+  permissions: IIdeaPermissions
+
+  /**
+   * The user's id on the hub, as the list's person fields hold it.
+   */
+  userId?: number
+
+  /**
+   * Adds, updates and deletes ideas in the process's list (the shared item hook).
+   */
+  itemActions: Pick<ReturnType<typeof useListItemActions>, 'addItem' | 'updateItem' | 'deleteItems'>
+
+  /**
+   * Tells the outcome of an action in the module's toaster.
+   */
+  notify: (intent: ToastIntent, title: string, body?: string) => void
 
   /**
    * The processes the user can pick, for the picker on the start page.

@@ -42,6 +42,9 @@
     .card {
       display: flex;
       flex: 1;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
       gap: 16px;
       align-items: flex-start;
       padding: 20px;

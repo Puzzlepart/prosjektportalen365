@@ -11,7 +11,8 @@ import {
   NavItem,
   NavSubItem,
   NavSubItemGroup,
-  Spinner
+  Spinner,
+  Toaster
 } from '@fluentui/react-components'
 import {
   ArrowLeft20Filled,
@@ -25,6 +26,7 @@ import { customLightTheme, getFluentIcon, UserMessage, withDefaults } from 'pp36
 import resource from 'SharedResources'
 import React, { FC } from 'react'
 import { IdeaModuleContext } from './context'
+import { IdeaForm } from './IdeaForm'
 import styles from './IdeaModule.module.scss'
 import { IdeaOverview } from './IdeaOverview'
 import { IdeaPage } from './IdeaPage'
@@ -64,8 +66,9 @@ export const IDEA_MODULE_DEFAULT_PROPS: Partial<IIdeaModuleProps> = {
 /**
  * The idea module: a start page with a card per view of the ideas (D35), or per process when
  * there are several (D7); once a card is opened, a menu with the card's ideas by phase beside its
- * overview or an idea's page. A process whose ideas are still in the old lists, or whose list
- * cannot be read, shows why instead.
+ * overview or an idea's page. Ideas are registered and edited in the shared form (`IdeaForm`).
+ * A process whose ideas are still in the old lists, or whose list cannot be read, shows why
+ * instead.
  */
 export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
   const props = withDefaults(incomingProps, IDEA_MODULE_DEFAULT_PROPS)
@@ -80,7 +83,9 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
     menuButtonRef,
     contentButtonRef,
     isOpen,
-    fluentProviderId
+    fluentProviderId,
+    toasterId,
+    confirmDialog
   } = useIdeaModule(props)
   const { process, view, state } = context
 
@@ -184,6 +189,9 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
               </div>
             </div>
           )}
+          {page !== 'loading' && page !== 'notice' && <IdeaForm />}
+          {confirmDialog}
+          <Toaster toasterId={toasterId} />
         </FluentProvider>
       </IdPrefixProvider>
     </IdeaModuleContext.Provider>

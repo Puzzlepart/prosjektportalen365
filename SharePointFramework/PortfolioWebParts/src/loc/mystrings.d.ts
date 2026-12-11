@@ -82,6 +82,22 @@ declare interface IPortfolioWebPartsStrings {
     GroupByNone: string
     GroupByPhase: string
     GroupByPriority: string
+    RegisterCardTitle: string
+    RegisterCardDescription: string
+    NewIdeaTitle: string
+    EditIdeaTitle: string
+    RegisterText: string
+    RegisterProgressText: string
+    SaveProgressText: string
+    RegisterFailedText: string
+    SaveFailedText: string
+    IdeaSavedTitle: string
+    ReceiptTitle: string
+    ReceiptText: string
+    ShowIdeaText: string
+    RegisterAnotherText: string
+    EditIdeaText: string
+    DeleteIdeaText: string
     RegisteredIdeaTitle: string
     NoIdeaFoundTitle: string
     NoIdeaFoundErrorMessage: string

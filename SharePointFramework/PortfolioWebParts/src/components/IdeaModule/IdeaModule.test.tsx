@@ -6,6 +6,56 @@ jest.mock('pp365-shared-library/lib/services/ExcelExportService', () => ({
   default: { configure: jest.fn(), export: jest.fn() }
 }))
 
+/** The shared item hook's actions, which the tests answer. */
+const itemActions = { addItem: jest.fn(), updateItem: jest.fn(), deleteItems: jest.fn() }
+
+/** What the stand-in form saves when its button is clicked. */
+const form: { properties: Record<string, any> } = { properties: {} }
+
+// The shared form and panel are tested in the library: here the form is a stand-in that names
+// itself, lists its fields (a required one marked) and its error, and saves `form.properties`;
+// the panel shows its title, body and footer while open; the item hook is `itemActions`.
+jest.mock('pp365-shared-library', () => {
+  const React = jest.requireActual('react')
+  return {
+    __esModule: true,
+    ...jest.requireActual('pp365-shared-library'),
+    CustomEditPanel: (props: any) =>
+      React.createElement(
+        'div',
+        { role: 'dialog', 'aria-label': props.headerText },
+        React.createElement(
+          'ul',
+          { 'aria-label': 'Felt' },
+          props.fields.map((field: any) =>
+            React.createElement(
+              'li',
+              { key: field.internalName },
+              `${field.internalName}${field.required ? ' *' : ''}`
+            )
+          )
+        ),
+        props.submit.error && React.createElement('p', null, props.submit.error),
+        React.createElement(
+          'button',
+          { onClick: () => props.submit.onSubmit({ properties: form.properties }) },
+          props.submit.text ?? 'Lagre'
+        ),
+        React.createElement('button', { onClick: props.onClose }, 'Avbryt')
+      ),
+    BasePanel: (props: any) =>
+      props.open
+        ? React.createElement(
+            'div',
+            { role: 'dialog', 'aria-label': props.headerText },
+            props.children,
+            props.footer
+          )
+        : null,
+    useListItemActions: () => ({ ...itemActions, confirmDialog: null })
+  }
+})
+
 import { AriaLiveAnnouncer } from '@fluentui/react-components'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -26,6 +76,7 @@ import {
 } from 'pp365-shared-library/lib/telemetry/__fixtures__/testFixtures'
 import * as React from 'react'
 import { IdeaModule } from './IdeaModule'
+import { PROCESSING_FORM_FIELDS, REGISTRATION_FIELDS } from './ideaFlow'
 
 /**
  * The idea module web part: the start page with a card per view by role (D34, D35), or per
@@ -128,6 +179,12 @@ const LIST = {
     }
   ],
   listColumns: COLUMNS,
+  listId: 'list-1',
+  // The form's fields, as the list read gives them, the content type's requirement marked.
+  fields: [...REGISTRATION_FIELDS, ...PROCESSING_FORM_FIELDS].map((internalName) => ({
+    internalName,
+    required: ['Title', 'GtIdeaBackground'].includes(internalName)
+  })),
   viewFieldNames: [
     'Title',
     'GtIdeaReporter',
@@ -158,13 +215,24 @@ function adapter(reads: Record<string, jest.Mock> = {}) {
       Promise.resolve(process === OTHER ? OTHER_LIST : LIST)
     ),
     getLegacyIdeaLists: jest.fn(() => Promise.resolve(LEGACY_LISTS)),
-    isIdeaProcessor: jest.fn(() => Promise.resolve(false)),
+    getIdeaPermissions: jest.fn(() => Promise.resolve({ canAdd: true, isProcessor: false })),
+    // An idea read again after a save: as it was with what the form saved, a new one the user's.
+    getIdea: jest.fn((_process: any, id: number) =>
+      Promise.resolve({
+        ...(LIST.listItems.find((item) => item.Id === id) ?? { AuthorId: 7 }),
+        Id: id,
+        ...form.properties
+      })
+    ),
     ...reads
   }
 }
 
 /** The data adapter for a processor. */
-const processorAdapter = () => adapter({ isIdeaProcessor: jest.fn(() => Promise.resolve(true)) })
+const processorAdapter = () =>
+  adapter({
+    getIdeaPermissions: jest.fn(() => Promise.resolve({ canAdd: true, isProcessor: true }))
+  })
 
 /**
  * The module on the hub, as the web part renders it, for the user with id 7.
@@ -202,6 +270,7 @@ describe('IdeaModule', () => {
     window.history.replaceState(null, '', '/')
     window.localStorage.clear()
     jest.clearAllMocks()
+    form.properties = {}
     startTestTelemetry()
   })
 
@@ -214,8 +283,8 @@ describe('IdeaModule', () => {
     expect(dataAdapter.getIdeaProcesses).toHaveBeenCalledWith('Idékonfigurasjon')
     expect(dataAdapter.getIdeaProcessData).toHaveBeenCalledTimes(1)
     expect(dataAdapter.getIdeaProcessData).toHaveBeenCalledWith(STANDARD)
-    expect(dataAdapter.isIdeaProcessor).toHaveBeenCalledTimes(1)
-    expect(dataAdapter.isIdeaProcessor).toHaveBeenCalledWith(STANDARD)
+    expect(dataAdapter.getIdeaPermissions).toHaveBeenCalledTimes(1)
+    expect(dataAdapter.getIdeaPermissions).toHaveBeenCalledWith(STANDARD)
     expect(dataAdapter.getLegacyIdeaLists).toHaveBeenCalledTimes(1)
     expect(dataAdapter.getLegacyIdeaLists).toHaveBeenCalledWith(PAIR)
     expect(countedTelemetry().errors).toEqual({})
@@ -262,13 +331,14 @@ describe('IdeaModule', () => {
     }
   })
 
-  it('leaves the queues out, and counts it once, when the permission check fails', async () => {
+  it('leaves the registration and the queues out, and counts it once, when the permission check fails', async () => {
     const error = Object.assign(new Error('Tilgang nektet'), { status: 403 })
     renderModule({
-      dataAdapter: adapter({ isIdeaProcessor: jest.fn(() => Promise.reject(error)) })
+      dataAdapter: adapter({ getIdeaPermissions: jest.fn(() => Promise.reject(error)) })
     })
     await screen.findByRole('heading', { level: 2, name: strings.Idea.StartPageHeading })
     expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(screen.queryByText(strings.Idea.RegisterCardTitle)).toBeNull()
     expect(countedTelemetry().errors).toEqual({
       [`IdeaModuleWebPart ${errorCodeFrom(error)} ${errorHttpStatusFrom(error)}`]: 1
     })
@@ -488,6 +558,111 @@ describe('IdeaModule', () => {
     expect(fileNamePart).toBe(strings.Idea.ViewAllTitle)
     // The usage contract gives the idea module no export to count, as before.
     expect(countedTelemetry().usage).toEqual({})
+  })
+
+  it('registers an idea from the start page in the shared form, with the user as its reporter, and shows the receipt in the panel (D38)', async () => {
+    const { dataAdapter } = renderModule()
+    const register = await screen.findByRole('button', { name: strings.Idea.RegisterCardTitle })
+    expect(register).toHaveAccessibleDescription(strings.Idea.RegisterCardDescription)
+    fireEvent.click(register)
+    const dialog = screen.getByRole('dialog', { name: strings.Idea.NewIdeaTitle })
+    // The registration's fields, those the content type requires marked.
+    expect(
+      within(within(dialog).getByRole('list', { name: 'Felt' }))
+        .getAllByRole('listitem')
+        .map((field) => field.textContent)
+    ).toEqual(
+      REGISTRATION_FIELDS.map((name) =>
+        ['Title', 'GtIdeaBackground'].includes(name) ? `${name} *` : name
+      )
+    )
+    itemActions.addItem.mockResolvedValueOnce(9)
+    form.properties = { Title: 'Ladestasjoner' }
+    fireEvent.click(within(dialog).getByRole('button', { name: strings.Idea.RegisterText }))
+    expect(itemActions.addItem).toHaveBeenCalledWith({
+      GtIdeaReporterId: 7,
+      Title: 'Ladestasjoner'
+    })
+    // The new idea is read again once it is added.
+    await waitFor(() => expect(dataAdapter.getIdea).toHaveBeenCalledWith(STANDARD, 9, COLUMNS))
+    const receipt = await screen.findByRole('dialog', { name: strings.Idea.ReceiptTitle })
+    expect(
+      within(receipt).getByText(format(strings.Idea.ReceiptText, 'Ladestasjoner'))
+    ).toBeInTheDocument()
+    // The start page counts the new idea without a reload.
+    expect(screen.getByRole('link', { name: 'Mine ideer 2 ideer' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: strings.Idea.NewIdeaTitle })).toBeNull()
+    fireEvent.click(within(receipt).getByRole('button', { name: strings.Idea.ShowIdeaText }))
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Ladestasjoner' })
+    ).toBeInTheDocument()
+    expect(window.location.hash).toBe('#view=mine&ideaId=9')
+  })
+
+  it('opens the form again from the receipt, and says so in the form when a registration fails', async () => {
+    renderModule()
+    fireEvent.click(await screen.findByRole('button', { name: strings.Idea.RegisterCardTitle }))
+    itemActions.addItem.mockResolvedValueOnce(9)
+    form.properties = { Title: 'Ladestasjoner' }
+    fireEvent.click(screen.getByRole('button', { name: strings.Idea.RegisterText }))
+    const receipt = await screen.findByRole('dialog', { name: strings.Idea.ReceiptTitle })
+    fireEvent.click(within(receipt).getByRole('button', { name: strings.Idea.RegisterAnotherText }))
+    const dialog = screen.getByRole('dialog', { name: strings.Idea.NewIdeaTitle })
+    expect(screen.queryByRole('dialog', { name: strings.Idea.ReceiptTitle })).toBeNull()
+    itemActions.addItem.mockRejectedValueOnce(new Error('Feil i listen'))
+    fireEvent.click(within(dialog).getByRole('button', { name: strings.Idea.RegisterText }))
+    expect(await within(dialog).findByText(strings.Idea.RegisterFailedText)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: strings.Idea.ReceiptTitle })).toBeNull()
+  })
+
+  it('lets whoever registered an idea edit it until it is recommended, its registration only (D19)', async () => {
+    window.location.hash = '#ideaId=1'
+    const { dataAdapter } = renderModule()
+    await screen.findByRole('heading', { level: 2, name: 'Sykkelparkering' })
+    expect(screen.queryByRole('button', { name: strings.Idea.DeleteIdeaText })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: strings.Idea.EditIdeaText }))
+    const dialog = screen.getByRole('dialog', { name: strings.Idea.EditIdeaTitle })
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(REGISTRATION_FIELDS.length)
+    form.properties = { Title: 'Sykkelhotell' }
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    expect(itemActions.updateItem).toHaveBeenCalledWith(1, { Title: 'Sykkelhotell' })
+    await waitFor(() => expect(dataAdapter.getIdea).toHaveBeenCalledWith(STANDARD, 1, COLUMNS))
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Sykkelhotell' })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: strings.Idea.EditIdeaTitle })).toBeNull()
+    expect(await screen.findByText(strings.Idea.IdeaSavedTitle)).toBeInTheDocument()
+  })
+
+  it('gives no edit to a user who is no processor once the idea is recommended (D19)', async () => {
+    window.location.hash = '#ideaId=2'
+    renderModule()
+    await screen.findByRole('heading', { level: 2, name: 'Solceller på taket' })
+    expect(screen.queryByRole('button', { name: strings.Idea.EditIdeaText })).toBeNull()
+    expect(screen.queryByRole('button', { name: strings.Idea.DeleteIdeaText })).toBeNull()
+  })
+
+  it('lets a processor edit the processing too, and delete an idea after the library has asked (D19, D37)', async () => {
+    // Text and label queries: a role query works out the whole page's accessibility tree, seconds
+    // a call in a tree this large on a loaded runner (pp365-testing).
+    window.location.hash = '#view=all&ideaId=2'
+    renderModule({ dataAdapter: processorAdapter() })
+    await screen.findByText('Solceller på taket', { selector: 'h2' })
+    fireEvent.click(screen.getByText(strings.Idea.EditIdeaText).closest('button'))
+    const dialog = screen.getByLabelText(strings.Idea.EditIdeaTitle)
+    expect(dialog.querySelectorAll('li')).toHaveLength(
+      REGISTRATION_FIELDS.length + PROCESSING_FORM_FIELDS.length
+    )
+    fireEvent.click(within(dialog).getByText('Avbryt'))
+    itemActions.deleteItems.mockResolvedValueOnce([2])
+    fireEvent.click(screen.getByText(strings.Idea.DeleteIdeaText).closest('button'))
+    expect(itemActions.deleteItems).toHaveBeenCalledWith([expect.objectContaining({ Id: 2 })])
+    const grid = await screen.findByLabelText(strings.Idea.ViewAllTitle, {
+      selector: '[role=grid]'
+    })
+    expect(within(grid).queryByText('Solceller på taket')).toBeNull()
+    expect(within(grid).getByText('Grønt tak')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#view=all')
   })
 
   it('lets the user pick one of several processes, remembers it on this device, and changes it (D7)', async () => {

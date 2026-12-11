@@ -1,7 +1,14 @@
 import type { IWeb } from '@pnp/sp/presets/all'
 import { PermissionKind } from '@pnp/sp/security'
 import { getAllItems } from 'pp365-shared-library/lib/data/getAllItems'
-import { fetchListData, IListData, IListReadSources } from 'pp365-shared-library/lib/data/listData'
+import {
+  fetchListData,
+  fetchSingleItem,
+  IListData,
+  IListReadOptions,
+  IListReadSources
+} from 'pp365-shared-library/lib/data/listData'
+import { IListColumn } from 'pp365-shared-library/lib/types'
 import { IDEA_FIELDS } from '../components/IdeaModule/ideaFlow'
 import {
   IdeaConfigurationModel,
@@ -30,40 +37,117 @@ export async function readIdeaProcesses(
 }
 
 /**
+ * How the module reads an idea list: its columns named by the list's fields, as the list shows
+ * them, not by the hub's column configuration, and the module's fields among them although the
+ * list's forms hide the recommendation and the decision.
+ *
+ * @param process The process
+ */
+function ideaListOptions(process: IdeaConfigurationModel): IListReadOptions {
+  return {
+    listName: process.listTitle,
+    useProjectContentColumnNames: false,
+    alwaysShowFields: IDEA_FIELDS
+  }
+}
+
+/**
+ * The fields the list's content types require. The list's own fields say only the title is,
+ * while «Idé» requires five fields of the registration too, as SharePoint's own form does. A list
+ * whose content types cannot be read keeps what its fields say.
+ *
+ * @param web The hub's web
+ * @param listTitle The list's title
+ */
+async function readRequiredFields(web: IWeb, listTitle: string): Promise<Set<string>> {
+  try {
+    const contentTypes: any[] = await web.lists
+      .getByTitle(listTitle)
+      .contentTypes.select('FieldLinks/Name', 'FieldLinks/Required')
+      .expand('FieldLinks')()
+    return new Set(
+      contentTypes.flatMap((contentType) =>
+        (contentType.FieldLinks ?? [])
+          .filter((link: any) => link.Required)
+          .map((link: any) => link.Name)
+      )
+    )
+  } catch {
+    return new Set()
+  }
+}
+
+/**
  * The idea list of a process on one list, through the shared list read: every row and every
- * field, in a fixed number of requests whatever the number of ideas. The columns are named by the
- * list's fields, as the list shows them, not by the hub's column configuration, and the module's
- * fields get theirs although the list's forms hide the recommendation and the decision.
+ * field, in a fixed number of requests whatever the number of ideas, with the fields its content
+ * type requires marked as required for the module's form.
  *
  * @param process The process
  * @param sources The hub's web, the portal data service and the web of the term store
  */
-export function readIdeaList(
+export async function readIdeaList(
   process: IdeaConfigurationModel,
   sources: IListReadSources
 ): Promise<IListData> {
-  return fetchListData(
-    {
-      listName: process.listTitle,
-      useProjectContentColumnNames: false,
-      alwaysShowFields: IDEA_FIELDS
-    },
-    sources
-  )
+  const [list, required] = await Promise.all([
+    fetchListData(ideaListOptions(process), sources),
+    readRequiredFields(sources.web, process.listTitle)
+  ])
+  for (const field of list.fields ?? []) {
+    if (required.has(field.internalName)) field.required = true
+  }
+  return list
 }
 
 /**
- * Whether the user can edit every idea in a process's list, which makes the user a processor
- * (D34): the right that overrides the list's «edit own only» (`CancelCheckout`, «Override list
- * behaviours»), which the processors' level and Full Control have. One request.
+ * One idea, read again as the list read gives its rows, after the module has saved it.
+ *
+ * @param process The process
+ * @param id The idea's id
+ * @param columns The list's columns, as the list read gave them
+ * @param sources The hub's web, the portal data service and the web of the term store
+ */
+export function readIdea(
+  process: IdeaConfigurationModel,
+  id: number,
+  columns: IListColumn[],
+  sources: IListReadSources
+): Promise<Record<string, any>> {
+  return fetchSingleItem(ideaListOptions(process), sources, id, columns)
+}
+
+/** What the user may do in a process's list. */
+export interface IIdeaPermissions {
+  /**
+   * May add ideas: the start page's «Registrer ny idé».
+   */
+  canAdd: boolean
+
+  /**
+   * May edit every idea, which makes the user a processor (D34).
+   */
+  isProcessor: boolean
+}
+
+/**
+ * What the user may do in a process's list, from the user's rights on it in one request: add
+ * ideas, and edit every idea, which makes the user a processor (D34). The right that overrides the
+ * list's «edit own only» is `CancelCheckout` («Override list behaviours»), which the processors'
+ * level and Full Control have.
  *
  * @param web The hub's web
  * @param process The process
  */
-export function canEditEveryIdea(web: IWeb, process: IdeaConfigurationModel): Promise<boolean> {
-  return web.lists
-    .getByTitle(process.listTitle)
-    .currentUserHasPermissions(PermissionKind.CancelCheckout)
+export async function readIdeaPermissions(
+  web: IWeb,
+  process: IdeaConfigurationModel
+): Promise<IIdeaPermissions> {
+  const list = web.lists.getByTitle(process.listTitle)
+  const permissions = await list.getCurrentUserEffectivePermissions()
+  return {
+    canAdd: list.hasPermissions(permissions, PermissionKind.AddListItems),
+    isProcessor: list.hasPermissions(permissions, PermissionKind.CancelCheckout)
+  }
 }
 
 /**

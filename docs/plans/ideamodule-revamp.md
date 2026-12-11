@@ -10,7 +10,8 @@ the built-in «Bidra» over P17 (D28), and settled the Konfigurasjon page, the a
 how slice 3 is tried and Prosjektdata's description (D29 to D32). The others are not confirmed.
 On 2026-12-10 the user took the old flow's three list commands out already in 1.16 (D33), which
 changes D8 and P16 and settles O9 and slice 3's two findings, and before slice 5 confirmed P6,
-P11 with the menu, and P5 (D34 to D36); no point is open. V1 was tried on the test tenant on
+P11 with the menu, and P5 (D34 to D36), and before slice 6 the fields of «Rediger» and where the
+receipt shows (D37, D38); no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -382,6 +383,17 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   groups by phase: an idea without an approved recommendation is Registrert, an approved
   recommendation is I behandling, an approved decision is Godkjent, and «Godkjent og
   synkronisert» is Prosjekt opprettet. The phase bar on the idea page follows.
+
+### Confirmed by the user on 2026-12-11
+
+- **D37. A processor edits the registration and the processing fields** once the idea is in
+  processing or later: Idéeier, the solution description, the expected gain, the approach, the
+  resource needs, the success factors and the reference. Before that, and for the reporter until
+  the recommendation (D19), «Rediger» gives the registration fields. The scoring has its drawer
+  (slice 8), the recommendation and the decision their dialogs (slice 7).
+- **D38. The receipt is shown in the panel.** After «Registrer», the form closes and the panel
+  shows the receipt with «Se idéen», «Registrer en til» and «Lukk», as Bestillingsportalen's order
+  does.
 
 ### Proposed, not confirmed
 
@@ -846,7 +858,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D36. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D38. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -1735,3 +1747,57 @@ Efforts are rough estimates.
   choices exclude each other; the shared toolbar does so for every list's selectors.
 - Not seen: the start page of a user who is no processor (the two cards for everyone), the export
   (it downloads a file) and the count told after a search.
+
+### Slice 6: register and edit in the module (2026-12-11)
+
+- The user started slice 6 («Ja, start del 6») and, before it, settled the fields of «Rediger»
+  and where the receipt shows (D37, D38).
+- Done in PortfolioWebParts `components/IdeaModule`:
+  - «Registrer ny idé» on the start page, first, for a user the list lets add (a button card, as
+    the others are links), opens the shared `CustomEditPanel` with the registration's fields.
+    «Registrer» adds the idea through the shared item hook (`useListItemActions`), with the user
+    as its reporter when the form names none, reads it again (`getIdea`, the shared
+    `fetchSingleItem`), and the panel shows the receipt (D38): «Se idéen» opens its page in «Mine
+    ideer» with the focus on its title, «Registrer en til» opens the form again, «Lukk» gives the
+    focus back to the card. The cards' counts, the menu and the overview follow without a reload.
+  - «Rediger» on the idea page for a processor always and for whoever registered the idea until
+    it has a recommendation (D19), with the registration's fields, and a processor's in processing
+    or later the processing's too (D37). The idea is read again and put in its place; a toast says
+    it is updated, and the focus goes back to «Rediger».
+  - «Slett» on the idea page for processors only (D19): the shared hook asks in the library's
+    dialog, deletes, tells it in a toast, and the module opens the view's overview.
+  - What the user may do is read per process in one request (`readIdeaPermissions`: the user's
+    rights on the list, add and `CancelCheckout`), in place of slice 5's processor check.
+  - The form marks the fields the content type requires (`readIdeaList` reads the list's content
+    types' field links with the list read): the list's own fields say only the title is required,
+    while «Idé» requires five registration fields too, as SharePoint's own form does. A save that
+    fails is told in the panel, which keeps what was typed.
+  - The form's data adapter is the shared `SPDataAdapterBase` given the hub's client and the
+    page's context, all the form asks of one (its people search and term pickers), as the dynamic
+    list hands its form one of its own.
+  - 16 strings in both bundles.
+- Verified: `heft build` (type check and lint); the module's tests: `IdeaModule` 31 (five new: the
+  registration with the user as reporter and the receipt, the form again from the receipt and a
+  failed registration told in the form, the reporter's edit before the recommendation, no edit
+  for a user who is no processor after it, and a processor's edit with the processing's fields
+  and deletion), `ideaFlow` 9, `reducer` 7, `ideaData` 8; `validate-loc` with nothing missing.
+  The module's test stands in for the shared form, panel and item hook, which have their own
+  tests in the library. Its new tests click with `fireEvent` and find by text and label, not by
+  role: the file takes 21 seconds here, no new test over 1.2. `rush build -t
+  pp365-programwebparts` green, with coverage above every floor (PortfolioWebParts 84.5, 84.3,
+  80.7, 84.5, up from slice 5's 84.2, 84.1, 80.4, 84.2; the others as before).
+- Tried in the browser the same day, on `IdemodulTestNy` as its administrator (a processor), with
+  the local bundle on port 4322 (another session's server held 4321, so a manifests copy named
+  only 4322): the form with the six required fields marked and «Registrer» off until they were
+  filled; an idea «S6 Sykkelverksted» registered, stored with the user as reporter, the receipt in
+  the panel and the start page's counts up by one without a reload; «Se idéen» to its page with
+  the focus on its title; «Rediger» with the stored values, a comment saved, shown at once, the
+  toast and the focus back on «Rediger»; «Slett» asked in the library's dialog (no browser
+  dialog), the row gone from the list, the overview and the menu, and the toast. The test idea is
+  deleted.
+- Noted, not changed: the shared form's save button keeps the title «Lagre» when its text is
+  «Registrer» (`CustomEditPanelFooter` sets the title from the library's own string).
+- Not seen in the browser: the start page and the idea page of a user who is no processor.
+- Left: the recommendation, the decision and the project data with their dialogs (slice 7), the
+  usage statistics' events for registering and the module's other actions (slice 7, with the
+  contract), the scoring (slice 8), the settings (slice 9).

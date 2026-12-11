@@ -55,6 +55,20 @@ export const PROCESSING_FIELDS = [
 export const DECISION_FIELDS = ['GtIdeaDecision', 'GtIdeaDecisionComment']
 
 /**
+ * The processing's fields a processor fills in through «Rediger» (D37): not the scoring, which
+ * has its drawer, nor the link to the project data.
+ */
+export const PROCESSING_FORM_FIELDS = [
+  'GtIdeaOwner',
+  'GtIdeaSolutionDescription',
+  'GtIdeaExpectedGain',
+  'GtIdeaExecutionPlanApproach',
+  'GtIdeaExecutionResourceNeeds',
+  'GtIdeaExecutionSuccessFactors',
+  'GtIdeaReference'
+]
+
+/**
  * Every field the module shows, and those a view of the list may add: the list read gives each a
  * column even where the list's forms hide it (the recommendation, the decision and their comments,
  * which the dialogs set) or it is read-only (the score, the priority, `Created`).
@@ -175,4 +189,35 @@ export function pickColumns(
     .filter((name) => !hiddenFieldNames.includes(name))
     .map((name) => columns.find((column) => column.fieldName === name))
     .filter(Boolean)
+}
+
+/**
+ * Whether the user may edit an idea in the module (D19): a processor always, and whoever
+ * registered it until it has a recommendation.
+ *
+ * @param item The idea's row
+ * @param isProcessor Whether the user can edit every idea in the list (D34)
+ * @param userId The user's id on the hub
+ */
+export function canEditIdea(
+  item: Record<string, any>,
+  isProcessor: boolean,
+  userId?: number
+): boolean {
+  if (isProcessor) return true
+  return !!userId && item.AuthorId === userId && !item.GtIdeaRecommendation
+}
+
+/**
+ * The fields of the idea form: the registration's, and for a processor once the idea is in
+ * processing or later the processing's too (D37).
+ *
+ * @param phase The idea's phase; none for a new idea
+ * @param isProcessor Whether the user can edit every idea in the list (D34)
+ */
+export function getFormFieldNames(phase: IdeaPhase | undefined, isProcessor: boolean): string[] {
+  const inProcessing = phase !== undefined && phase !== IdeaPhase.Registration
+  return inProcessing && isProcessor
+    ? [...REGISTRATION_FIELDS, ...PROCESSING_FORM_FIELDS]
+    : REGISTRATION_FIELDS
 }

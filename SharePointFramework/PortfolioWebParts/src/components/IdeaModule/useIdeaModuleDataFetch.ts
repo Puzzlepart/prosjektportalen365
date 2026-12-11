@@ -11,9 +11,10 @@ import { IIdeaModuleProps, IIdeaProcessData } from './types'
 
 /**
  * What the module shows of one process: a process on one list is read through the shared list
- * read, with whether the user is a processor (D34); a pair not moved yet only by the addresses of
- * its old lists. A list that cannot be read is marked, so the other processes still show. A
- * permission check that fails leaves the user without the queues.
+ * read, with what the user may do in it (add ideas; edit every idea, as a processor, D34); a pair
+ * not moved yet only by the addresses of its old lists. A list that cannot be read is marked, so
+ * the other processes still show. A permission check that fails leaves the user without the
+ * registration and the queues.
  *
  * @param props The module's props, with the data adapter
  * @param process The process
@@ -28,14 +29,14 @@ async function readProcess(
     if (!process.isMoved) {
       return { legacyLists: await props.dataAdapter.getLegacyIdeaLists(process) }
     }
-    const [list, isProcessor] = await Promise.all([
+    const [list, permissions] = await Promise.all([
       props.dataAdapter.getIdeaProcessData(process),
-      props.dataAdapter.isIdeaProcessor(process).catch((error) => {
+      props.dataAdapter.getIdeaPermissions(process).catch((error) => {
         trackError(error)
-        return false
+        return { canAdd: false, isProcessor: false }
       })
     ])
-    return { list, isProcessor }
+    return { list, permissions }
   } catch (error) {
     trackError(error)
     return { failed: true }

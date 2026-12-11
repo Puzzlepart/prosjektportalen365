@@ -1,6 +1,16 @@
 import strings from 'PortfolioWebPartsStrings'
 import resource from 'SharedResources'
-import { getIdeaPhase, getPhaseName, IDEA_PHASES, isFullyScored, pickColumns } from './ideaFlow'
+import {
+  canEditIdea,
+  getFormFieldNames,
+  getIdeaPhase,
+  getPhaseName,
+  IDEA_PHASES,
+  isFullyScored,
+  pickColumns,
+  PROCESSING_FORM_FIELDS,
+  REGISTRATION_FIELDS
+} from './ideaFlow'
 import { IdeaPhase } from './types'
 
 /** A process's choices: what approves a recommendation and a decision, in its own words. */
@@ -92,5 +102,31 @@ describe('pickColumns', () => {
         ['Title']
       )
     ).toEqual([columns[2], columns[0]])
+  })
+})
+
+describe('canEditIdea', () => {
+  it('lets a processor edit any idea, and whoever registered it until it is recommended (D19)', () => {
+    const own = { AuthorId: 7 }
+    expect(canEditIdea(own, false, 7)).toBe(true)
+    expect(canEditIdea({ ...own, GtIdeaRecommendation: 'Under vurdering' }, false, 7)).toBe(false)
+    expect(canEditIdea({ AuthorId: 3 }, false, 7)).toBe(false)
+    expect(canEditIdea({ AuthorId: 3, GtIdeaRecommendation: 'Anbefalt' }, true, 7)).toBe(true)
+    expect(canEditIdea(own, false, undefined)).toBe(false)
+  })
+})
+
+describe('getFormFieldNames', () => {
+  it("gives the registration's fields, and a processor the processing's too once the idea is in processing (D37)", () => {
+    expect(getFormFieldNames(undefined, true)).toEqual(REGISTRATION_FIELDS)
+    expect(getFormFieldNames(IdeaPhase.Registration, true)).toEqual(REGISTRATION_FIELDS)
+    expect(getFormFieldNames(IdeaPhase.Processing, false)).toEqual(REGISTRATION_FIELDS)
+    expect(getFormFieldNames(IdeaPhase.ApprovedForConcept, true)).toEqual([
+      ...REGISTRATION_FIELDS,
+      ...PROCESSING_FORM_FIELDS
+    ])
+    // Never the scoring, which has its drawer, nor the link to the project data.
+    expect(PROCESSING_FORM_FIELDS).not.toContain('GtIdeaStrategicValue')
+    expect(PROCESSING_FORM_FIELDS).not.toContain('GtIdeaProjectData')
   })
 })

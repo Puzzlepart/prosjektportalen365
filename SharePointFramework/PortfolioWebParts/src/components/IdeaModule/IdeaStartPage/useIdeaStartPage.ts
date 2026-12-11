@@ -4,9 +4,13 @@ import { FluentIconName, format } from 'pp365-shared-library'
 import { MouseEvent } from 'react'
 import { useIdeaModuleContext } from '../context'
 import { isPlainClick } from '../ideaLocation'
+import { OPEN_FORM } from '../reducer'
 import { IIdeaModuleLocation } from '../types'
 
-/** A card on the start page: a link to a view of the ideas, or to a process. */
+/**
+ * A card on the start page: a link to a view of the ideas or to a process, or the button that
+ * opens the registration.
+ */
 export interface IIdeaCard {
   key: string
   title: string
@@ -24,14 +28,14 @@ export interface IIdeaCard {
   iconName: FluentIconName
 
   /**
-   * The card's address, so it can open in a new tab too.
+   * The card's address, so it can open in a new tab too. A card without one is a button.
    */
-  href: string
+  href?: string
 
   /**
    * Opens what the card leads to, in the module, on a plain click.
    */
-  onClick: (event: MouseEvent<HTMLAnchorElement>) => void
+  onClick: (event: MouseEvent<HTMLElement>) => void
 
   /**
    * The id of the description, which describes the card's link.
@@ -51,8 +55,9 @@ export function getIdeaCountText(count: number): string {
 /**
  * Component logic hook for `IdeaStartPage`: with several processes and none chosen, a card per
  * process the user can pick, each with its number of ideas; otherwise the process's heading and
- * sentence (from its settings, else the module's own) and a card per view the user has (D35),
- * with the way to change the process and the switch to open in the overview (D15).
+ * sentence (from its settings, else the module's own), «Registrer ny idé» for a user who can add
+ * to the list, and a card per view the user has (D35), with the way to change the process and
+ * the switch to open in the overview (D15).
  */
 export function useIdeaStartPage() {
   const context = useIdeaModuleContext()
@@ -67,7 +72,7 @@ export function useIdeaStartPage() {
    */
   const linkTo = (target: IIdeaModuleLocation, open: () => void) => ({
     href: context.hrefFor(target),
-    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+    onClick: (event: MouseEvent<HTMLElement>) => {
       if (!isPlainClick(event)) return
       event.preventDefault()
       open()
@@ -107,18 +112,33 @@ export function useIdeaStartPage() {
     ...choices,
     heading: process.description?.startHeading || strings.Idea.StartPageHeading,
     intro: process.description?.startIntro || strings.Idea.StartPageIntro,
-    cards: context.views.map<IIdeaCard>(({ view, ideas }) => {
-      const target = { processId: process.id, view: view.key }
-      return {
-        key: view.key,
-        title: view.title,
-        description: view.description,
-        countText: getIdeaCountText(ideas.length),
-        iconName: view.iconName,
-        descriptionId: `${idPrefix}-${view.key}`,
-        ...linkTo(target, () => context.navigate(target))
-      }
-    }),
+    cards: [
+      // For a user who can add to the list: the registration, in the shared form (slice 6).
+      ...(context.permissions.canAdd
+        ? [
+            {
+              key: 'register',
+              title: strings.Idea.RegisterCardTitle,
+              description: strings.Idea.RegisterCardDescription,
+              iconName: 'Add',
+              descriptionId: `${idPrefix}-register`,
+              onClick: () => context.dispatch(OPEN_FORM({}))
+            } satisfies IIdeaCard
+          ]
+        : []),
+      ...context.views.map<IIdeaCard>(({ view, ideas }) => {
+        const target = { processId: process.id, view: view.key }
+        return {
+          key: view.key,
+          title: view.title,
+          description: view.description,
+          countText: getIdeaCountText(ideas.length),
+          iconName: view.iconName,
+          descriptionId: `${idPrefix}-${view.key}`,
+          ...linkTo(target, () => context.navigate(target))
+        }
+      })
+    ],
     isPicker: false,
     canChangeProcess: context.pickableProcesses.length > 1
   } as const

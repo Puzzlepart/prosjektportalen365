@@ -2,12 +2,14 @@ import { AccordionToggleEventHandler } from '@fluentui/react-components'
 import { CSSProperties, useMemo, useState } from 'react'
 import { useIdeaModuleContext } from '../context'
 import {
+  canEditIdea,
   DECISION_FIELDS,
   pickColumns,
   PROCESSING_FIELDS,
   RECOMMENDATION_FIELDS,
   REGISTRATION_FIELDS
 } from '../ideaFlow'
+import { IDEAS_DELETED, OPEN_FORM } from '../reducer'
 import { IdeaPhase } from '../types'
 
 /** The status section's colours for an approval, a consideration and a rejection. */
@@ -28,9 +30,9 @@ const STATUS_COLOURS: Record<string, Pick<CSSProperties, 'backgroundColor' | 'bo
 
 /**
  * Component logic hook for `IdeaPage`: the open idea's fields in the groups of the content type
- * «Idé», the registration folded away once the idea is in processing, and the status section's
- * fields and colour, from the recommendation while the idea is registered and from the decision
- * after.
+ * «Idé», the registration folded away once the idea is in processing, the status section's fields
+ * and colour, from the recommendation while the idea is registered and from the decision after,
+ * and the actions the user may take on it (D19).
  */
 export function useIdeaPage() {
   const context = useIdeaModuleContext()
@@ -54,6 +56,18 @@ export function useIdeaPage() {
 
   if (!idea) return { idea, columns, openItems, handleToggle } as const
 
+  const { isProcessor } = context.permissions
+
+  /**
+   * Deletes the idea after the library's dialog has asked, and opens the view's overview.
+   */
+  const removeIdea = async () => {
+    const ids = await context.itemActions.deleteItems([idea.item])
+    if (!ids.length) return
+    context.dispatch(IDEAS_DELETED({ processId: process.id, ids }))
+    context.navigate({ processId: process.id, view: context.view?.view.key })
+  }
+
   const isInProcessing = idea.phase !== IdeaPhase.Registration
   const choices = isInProcessing ? process.processing : process.registration
   const statusValue = isInProcessing ? idea.item.GtIdeaDecision : idea.item.GtIdeaRecommendation
@@ -72,6 +86,14 @@ export function useIdeaPage() {
     columns,
     openItems,
     handleToggle,
+    // «Rediger» for a processor always and for whoever registered it until it is recommended;
+    // «Slett» for processors only, and never for the reporter (D19).
+    canEdit: canEditIdea(idea.item, isProcessor, context.userId),
+    canDelete: isProcessor,
+    openEdit: () => context.dispatch(OPEN_FORM({ ideaId: idea.item.Id })),
+    deleteIdea: () => {
+      void removeIdea()
+    },
     isInProcessing,
     statusColumns: isInProcessing ? columns.decision : columns.recommendation,
     statusStyle: {

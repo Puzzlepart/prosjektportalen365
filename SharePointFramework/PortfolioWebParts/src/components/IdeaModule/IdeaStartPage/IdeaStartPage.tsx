@@ -2,6 +2,7 @@ import { Button, Switch } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
 import { getFluentIcon } from 'pp365-shared-library'
 import React, { FC } from 'react'
+import { REGISTER_FOCUS_TARGET } from '../IdeaForm/useIdeaForm'
 import styles from './IdeaStartPage.module.scss'
 import { useIdeaStartPage } from './useIdeaStartPage'
 
@@ -29,16 +30,9 @@ export const IdeaStartPage: FC = () => {
         <p className={styles.intro}>{intro}</p>
       </div>
       <ul className={styles.cards}>
-        {cards.map((card) => (
-          <li key={card.key}>
-            {/* Named by its title and count; its description is read after them, not in its
-                name, so a list of the page's links stays short. */}
-            <a
-              className={styles.card}
-              href={card.href}
-              onClick={card.onClick}
-              aria-describedby={card.description ? card.descriptionId : undefined}
-            >
+        {cards.map((card) => {
+          const content = (
+            <>
               <span className={styles.cardIcon} aria-hidden>
                 {getFluentIcon(card.iconName, { size: 40 })}
               </span>
@@ -52,9 +46,36 @@ export const IdeaStartPage: FC = () => {
                   </div>
                 )}
               </div>
-            </a>
-          </li>
-        ))}
+            </>
+          )
+          // Named by its title and count; its description is read after them, not in its name,
+          // so a list of the page's links stays short.
+          const describedBy = card.description ? card.descriptionId : undefined
+          return (
+            <li key={card.key}>
+              {card.href ? (
+                <a
+                  className={styles.card}
+                  href={card.href}
+                  onClick={card.onClick}
+                  aria-describedby={describedBy}
+                >
+                  {content}
+                </a>
+              ) : (
+                <button
+                  type='button'
+                  className={styles.card}
+                  onClick={card.onClick}
+                  aria-describedby={describedBy}
+                  {...{ [REGISTER_FOCUS_TARGET]: '' }}
+                >
+                  {content}
+                </button>
+              )}
+            </li>
+          )
+        })}
       </ul>
       {!isPicker && (
         <div className={styles.footer}>

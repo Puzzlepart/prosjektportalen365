@@ -1,6 +1,7 @@
 import { IListData } from 'pp365-shared-library'
 import { IdeaConfigurationModel, ILegacyIdeaList } from 'models'
 import { IBaseComponentProps } from 'components/types'
+import type { IIdeaPermissions } from 'data/ideaData'
 
 /** The idea processes to read, the overview's commands and the fields the idea page hides. */
 export interface IIdeaModuleProps extends IBaseComponentProps {
@@ -38,9 +39,10 @@ export interface IIdeaProcessData {
   list?: IListData
 
   /**
-   * Whether the user can edit every idea in the list, which makes the user a processor (D34).
+   * What the user may do in the list: add ideas, and edit every idea, which makes the user a
+   * processor (D34).
    */
-  isProcessor?: boolean
+  permissions?: IIdeaPermissions
 
   /**
    * The old lists, for a pair not moved yet: the module links to them instead of showing ideas.
@@ -122,6 +124,16 @@ export interface IIdeaModuleState {
    * What is open: the process, the view and the idea.
    */
   location: IIdeaModuleLocation
+
+  /**
+   * The idea form open: a new idea, or the idea with `ideaId`.
+   */
+  form?: { ideaId?: number }
+
+  /**
+   * The receipt for the idea just registered, shown in the panel (D38).
+   */
+  receipt?: { ideaId: number }
 }
 
 /** A message shown in place of the ideas: why there are none to show, and what to do. */

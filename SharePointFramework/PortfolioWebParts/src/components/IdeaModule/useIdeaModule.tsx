@@ -1,6 +1,6 @@
 import { Hamburger, Tooltip, useId } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { format, sortAlphabetically } from 'pp365-shared-library'
+import { format, sortAlphabetically, useListItemActions, useNotify } from 'pp365-shared-library'
 import React, {
   MouseEvent,
   RefObject,
@@ -67,8 +67,19 @@ export function useIdeaModule(props: IIdeaModuleProps) {
   const process = state.processes.find((p) => p.id === state.location.processId)
   const processData = process ? state.processData[process.id] : undefined
   const list = processData?.list
-  const isProcessor = !!processData?.isProcessor
+  const permissions = processData?.permissions ?? { canAdd: false, isProcessor: false }
+  const { isProcessor } = permissions
   const userId: number = props.pageContext?.legacyPageContext?.userId
+
+  // Adding, editing and deleting ideas: the shared item hook, whose deletion asks in the library's
+  // dialog and whose outcome is told in the module's toaster.
+  const toasterId = useId('idea-module-toaster')
+  const notify = useNotify(toasterId)
+  const itemActions = useListItemActions({
+    web: props.sp?.web,
+    listName: process?.listTitle,
+    notify
+  })
 
   /** The views the user has of the process, each with the ideas it holds. */
   const views = useMemo<IIdeaViewEntry[]>(() => {
@@ -296,6 +307,10 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     dispatch,
     process,
     list,
+    permissions,
+    userId,
+    itemActions,
+    notify,
     pickableProcesses,
     views,
     view,
@@ -319,6 +334,8 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     menuButtonRef,
     contentButtonRef,
     isOpen,
-    fluentProviderId
+    fluentProviderId,
+    toasterId,
+    confirmDialog: itemActions.confirmDialog
   } as const
 }

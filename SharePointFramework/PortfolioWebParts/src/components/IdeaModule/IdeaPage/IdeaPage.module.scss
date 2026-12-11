@@ -21,6 +21,17 @@
       min-height: 32px;
       margin: 0;
       overflow-wrap: anywhere;
+
+      // Focused from code only (after «Se idéen»): no ring for a heading the user cannot tab to.
+      &:focus {
+        outline: none;
+      }
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
   }
 

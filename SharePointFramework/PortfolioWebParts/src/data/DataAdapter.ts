@@ -40,6 +40,7 @@ import {
   TimelineConfigurationModel,
   TimelineContentModel,
   format,
+  IListColumn,
   IListData
 } from 'pp365-shared-library'
 import resource from 'SharedResources'
@@ -55,7 +56,14 @@ import {
   ProgramItem
 } from '../models'
 import * as config from './config'
-import { canEditEveryIdea, readIdeaList, readIdeaProcesses, readLegacyIdeaLists } from './ideaData'
+import {
+  IIdeaPermissions,
+  readIdea,
+  readIdeaList,
+  readIdeaPermissions,
+  readIdeaProcesses,
+  readLegacyIdeaLists
+} from './ideaData'
 import { fetchMergedViewData, replaceDepartmentId } from './mergedViewData'
 import {
   GetPortfolioConfigError,
@@ -1208,11 +1216,31 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
   }
 
   /**
-   * Whether the user is a processor of a process (`canEditEveryIdea`, D34).
+   * What the user may do in a process's list: add ideas, and edit every idea (`readIdeaPermissions`,
+   * D34).
    *
    * @param process The process
    */
-  public isIdeaProcessor(process: IdeaConfigurationModel): Promise<boolean> {
-    return canEditEveryIdea(this._sp.web, process)
+  public getIdeaPermissions(process: IdeaConfigurationModel): Promise<IIdeaPermissions> {
+    return readIdeaPermissions(this._sp.web, process)
+  }
+
+  /**
+   * One idea, read again after the module saved it (`readIdea`).
+   *
+   * @param process The process
+   * @param id The idea's id
+   * @param columns The list's columns, as the list read gave them
+   */
+  public getIdea(
+    process: IdeaConfigurationModel,
+    id: number,
+    columns: IListColumn[]
+  ): Promise<Record<string, any>> {
+    return readIdea(process, id, columns, {
+      web: this._sp.web,
+      portalDataService: this.portalDataService,
+      termStoreWeb: this._sp.web
+    })
   }
 }

@@ -9,11 +9,21 @@ jest.mock('pp365-shared-library/lib/data/listData', () => ({
   fetchListData: (options: any, sources: any) => {
     listRead.calls.push({ options, sources })
     return Promise.resolve(listRead.result)
+  },
+  fetchSingleItem: (options: any, sources: any, id: number, columns: any[]) => {
+    listRead.calls.push({ options, sources, id, columns } as any)
+    return Promise.resolve({ Id: id, Title: 'Sykkelparkering' })
   }
 }))
 
 import { IdeaConfigurationModel } from '../models/IdeaConfigurationModel'
-import { canEditEveryIdea, readIdeaList, readIdeaProcesses, readLegacyIdeaLists } from './ideaData'
+import {
+  readIdea,
+  readIdeaList,
+  readIdeaPermissions,
+  readIdeaProcesses,
+  readLegacyIdeaLists
+} from './ideaData'
 
 /**
  * A process as its row in Idékonfigurasjon names it.
@@ -105,9 +115,44 @@ describe('readIdeaProcesses', () => {
 })
 
 describe('readIdeaList', () => {
+  /**
+   * The hub's web as the list's content types answer: `required` names the fields the content
+   * type requires, or the read fails.
+   *
+   * @param required The fields the content type requires
+   */
+  const webWith = (required: string[] | Error) => ({
+    lists: {
+      getByTitle: () => ({
+        contentTypes: {
+          select: () => ({
+            expand: () => () =>
+              required instanceof Error
+                ? Promise.reject(required)
+                : Promise.resolve([
+                    {
+                      FieldLinks: [
+                        ...required.map((Name) => ({ Name, Required: true })),
+                        { Name: 'GtIdeaOwner', Required: false }
+                      ]
+                    }
+                  ])
+          })
+        }
+      })
+    }
+  })
+
+  /** The list's fields, as the list read gives them: none required but the title. */
+  const fields = () =>
+    ['Title', 'GtIdeaBackground', 'GtIdeaOwner'].map((internalName) => ({
+      internalName,
+      required: internalName === 'Title'
+    }))
+
   it("reads the process's list through the shared list read, its columns named by the list's fields, the module's fields among them", async () => {
     listRead.result = { listItems: [{ Id: 1, Title: 'Sykkelparkering' }], listColumns: [] }
-    const sources: any = { web: {}, portalDataService: {}, termStoreWeb: {} }
+    const sources: any = { web: webWith([]), portalDataService: {}, termStoreWeb: {} }
     const list = await readIdeaList(processOn('Ideer'), sources)
     expect(list).toBe(listRead.result)
     expect(listRead.calls).toEqual([
@@ -126,6 +171,46 @@ describe('readIdeaList', () => {
           ])
         },
         sources
+      }
+    ])
+  })
+
+  it("marks the fields the content type requires as required, which the list's fields do not say", async () => {
+    listRead.result = { listItems: [], listColumns: [], fields: fields() }
+    const sources: any = { web: webWith(['Title', 'GtIdeaBackground']), termStoreWeb: {} }
+    const list = await readIdeaList(processOn('Ideer'), sources)
+    expect(list.fields.map((field: any) => [field.internalName, field.required])).toEqual([
+      ['Title', true],
+      ['GtIdeaBackground', true],
+      ['GtIdeaOwner', false]
+    ])
+  })
+
+  it('keeps what the fields say when the content types cannot be read', async () => {
+    listRead.result = { listItems: [], listColumns: [], fields: fields() }
+    const sources: any = { web: webWith(new Error('Tilgang nektet')), termStoreWeb: {} }
+    const list = await readIdeaList(processOn('Ideer'), sources)
+    expect(list.fields.map((field: any) => field.required)).toEqual([true, false, false])
+  })
+})
+
+describe('readIdea', () => {
+  it('reads one idea again as the list read gives its rows, with the columns it was given', async () => {
+    const sources: any = { web: {}, portalDataService: {}, termStoreWeb: {} }
+    const columns: any[] = [{ key: 'Title', fieldName: 'Title' }]
+    expect(await readIdea(processOn('Ideer'), 4, columns, sources)).toEqual({
+      Id: 4,
+      Title: 'Sykkelparkering'
+    })
+    expect(listRead.calls).toEqual([
+      {
+        options: expect.objectContaining({
+          listName: 'Ideer',
+          useProjectContentColumnNames: false
+        }),
+        sources,
+        id: 4,
+        columns
       }
     ])
   })
@@ -162,22 +247,25 @@ describe('readLegacyIdeaLists', () => {
   })
 })
 
-describe('canEditEveryIdea', () => {
-  it("asks the process's list, in one request, whether the user may override «edit own only»", async () => {
-    const asked: { title: string; permissions: unknown[] }[] = []
+describe('readIdeaPermissions', () => {
+  it("asks the process's list in one request what the user may do: add ideas, and edit every idea", async () => {
+    const asked: string[] = []
+    const answers = [true, false]
     const web: any = {
       lists: {
         getByTitle: (title: string) => ({
-          currentUserHasPermissions: (...permissions: unknown[]) => {
-            asked.push({ title, permissions })
-            return Promise.resolve(true)
-          }
+          getCurrentUserEffectivePermissions: () => {
+            asked.push(title)
+            return Promise.resolve({ High: '1', Low: '2' })
+          },
+          hasPermissions: () => answers.shift()
         })
       }
     }
-    expect(await canEditEveryIdea(web, processOn('Ideer'))).toBe(true)
-    expect(asked.map(({ title, permissions }) => [title, permissions.length])).toEqual([
-      ['Ideer', 1]
-    ])
+    expect(await readIdeaPermissions(web, processOn('Ideer'))).toEqual({
+      canAdd: true,
+      isProcessor: false
+    })
+    expect(asked).toEqual(['Ideer'])
   })
 })

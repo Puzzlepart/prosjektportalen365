@@ -6,6 +6,7 @@ import {
   DataSourceService,
   ErrorWithIntent,
   IGraphGroup,
+  IListColumn,
   IListData,
   PortalDataService,
   PortfolioOverviewView,
@@ -17,6 +18,7 @@ import {
 } from 'pp365-shared-library'
 import { IPortfolioAggregationConfiguration, IPortfolioOverviewConfiguration } from '../components'
 import { IdeaConfigurationModel, ILegacyIdeaList } from 'models'
+import type { IIdeaPermissions } from './ideaData'
 import strings from 'PortfolioWebPartsStrings'
 
 /** A portfolio row identified by project, report series and optional source hub. */
@@ -373,9 +375,19 @@ export interface IPortfolioWebPartsDataAdapter {
   getLegacyIdeaLists?(process: IdeaConfigurationModel): Promise<ILegacyIdeaList[]>
 
   /**
-   * Whether the user can edit every idea in a process's list, which makes the user a processor.
+   * What the user may do in a process's list: add ideas, and edit every idea, which makes the user
+   * a processor.
    */
-  isIdeaProcessor?(process: IdeaConfigurationModel): Promise<boolean>
+  getIdeaPermissions?(process: IdeaConfigurationModel): Promise<IIdeaPermissions>
+
+  /**
+   * One idea, read again after the module saved it.
+   */
+  getIdea?(
+    process: IdeaConfigurationModel,
+    id: number,
+    columns: IListColumn[]
+  ): Promise<Record<string, any>>
 }
 
 /** Hub identity, list names and merged-view participation for a portfolio. */
