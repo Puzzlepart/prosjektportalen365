@@ -5,7 +5,6 @@ import {
   ColumnRenderComponentRegistry,
   IListColumn,
   IRenderItemColumnProps,
-  PhaseMark,
   useColumnRenderComponentRegistry
 } from 'pp365-shared-library'
 import React, { ReactNode, createElement, useMemo, useEffect } from 'react'
@@ -15,8 +14,32 @@ import { StatusReportColumn } from './StatusReportColumn'
 import { ProjectInformationColumn } from './ProjectInformationColumn'
 import { HubColumn } from './HubColumn'
 
-/** The project column that holds a project's phase. */
-const PHASE_COLUMN_INTERNAL_NAME = 'GtProjectPhase'
+/** The project column that holds a project's phase, and the data type it is delivered with. */
+const PHASE_COLUMN = { internalName: 'GtProjectPhase', dataType: 'text' }
+
+/** The data type whose renderer shows a value as tags. */
+const TAGS_DATA_TYPE = 'tags'
+
+/**
+ * The data type a cell is rendered by: the column's own, but a project's phase is shown as a tag,
+ * with the phase selector's arrow for its icon, also where the phase column has the type it is
+ * delivered with. A column given another type keeps it, and so does a value the column has a
+ * configuration for.
+ */
+function getRenderDataType(
+  column: IListColumn,
+  columnValue: unknown,
+  isConfigured: boolean
+): string {
+  const dataType = column['dataType'] as string
+  const isPhaseText =
+    column['internalName'] === PHASE_COLUMN.internalName &&
+    dataType === PHASE_COLUMN.dataType &&
+    typeof columnValue === 'string' &&
+    !!columnValue &&
+    !isConfigured
+  return isPhaseText ? TAGS_DATA_TYPE : dataType
+}
 
 /**
  * On render item column function. First checks if the column has a custom render function,
@@ -40,26 +63,6 @@ function renderItemColumn(item: Record<string, any>, column: IListColumn): React
     return <TitleColumn item={item} />
   }
 
-  // The phase is drawn as the phase selector draws the step, whatever type the column is set to.
-  // A name no phase term set has is shown as the column's type shows it.
-  if (column['internalName'] === PHASE_COLUMN_INTERNAL_NAME && typeof columnValue === 'string') {
-    const asColumnType = renderColumnValue(item, column, columnValue, dataTypeProperties)
-    return columnValue ? <PhaseMark name={columnValue} fallback={asColumnType} /> : asColumnType
-  }
-
-  return renderColumnValue(item, column, columnValue, dataTypeProperties)
-}
-
-/**
- * Renders a value by the column's data type: its registered renderer, the column's configured
- * values, or the text it is.
- */
-function renderColumnValue(
-  item: Record<string, any>,
-  column: IListColumn,
-  columnValue: any,
-  dataTypeProperties: Record<string, any>
-): ReactNode {
   const columnRenderProps: IRenderItemColumnProps = {
     item,
     column,
@@ -67,14 +70,16 @@ function renderColumnValue(
     ...dataTypeProperties
   }
 
-  const renderFunction = ColumnRenderComponentRegistry.getComponent(column['dataType'] as string)
+  const config = get<ProjectColumnConfigDictionaryItem>(column, 'data.config', null)
+  const columnConfig = config && config[columnValue]
+
+  const renderFunction = ColumnRenderComponentRegistry.getComponent(
+    getRenderDataType(column, columnValue, !!columnConfig)
+  )
 
   if (renderFunction) {
     return createElement(renderFunction, columnRenderProps)
   }
-
-  const config = get<ProjectColumnConfigDictionaryItem>(column, 'data.config', null)
-  const columnConfig = config && config[columnValue]
 
   if (columnConfig) {
     return <ConfigColumn {...columnRenderProps} {...columnConfig} />

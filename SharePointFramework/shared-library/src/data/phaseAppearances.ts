@@ -1,10 +1,9 @@
 import { ProjectPhaseModel } from '../models/ProjectPhaseModel'
 import { getLocalizedProperty } from '../taxonomy/localProperties'
 import type { ITermInfo } from '../taxonomy/types'
-import { getPhaseRestColor, getPhaseTextColor } from '../util/phaseColors'
 
 /**
- * How a step of a phase term set is drawn where only its name is known: the portfolio has a
+ * What a step of a phase term set is shown by where only its name is known: the portfolio has a
  * project's phase as text, not as a term.
  */
 export interface IPhaseAppearance {
@@ -16,12 +15,6 @@ export interface IPhaseAppearance {
 
   /** Whether the step is a decision point (`DecisionPoint` set to `true` on the term). */
   isDecisionPoint: boolean
-
-  /** The step's colour at rest, as the phase selector draws a step the project is not in. */
-  color: string
-
-  /** Black or white, whichever reads on the colour (WCAG 1.4.3). */
-  textColor: string
 }
 
 /** The terms of one phase term set, read with their local properties. */
@@ -39,9 +32,9 @@ function toKey(name: string): string {
 }
 
 /**
- * Gathers how each step of the term sets is drawn, by every label the step has, so a project's
- * phase text is found whatever language its site wrote it in. A name that two term sets share
- * keeps the first one's appearance: give the installation's default term set first.
+ * Gathers what each step of the term sets is shown by, by every label the step has, so a
+ * project's phase text is found whatever language its site wrote it in. A name that two term
+ * sets share keeps the first one's appearance: give the installation's default term set first.
  *
  * @param termSets The phase term sets, their terms read with `localProperties`
  */
@@ -49,9 +42,7 @@ export function buildPhaseAppearances(termSets: IPhaseTermSet[]): PhaseAppearanc
   const appearances = new Map<string, IPhaseAppearance>()
   for (const { termSetId, terms } of termSets ?? []) {
     for (const term of terms ?? []) {
-      const phase = new ProjectPhaseModel(term, termSetId, undefined)
-      const color = getPhaseRestColor(phase.properties, phase.isDecisionPoint)
-      const textColor = getPhaseTextColor([color])
+      const { isDecisionPoint } = new ProjectPhaseModel(term, termSetId, undefined)
       for (const label of term.labels ?? []) {
         const key = toKey(label?.name)
         if (!key || appearances.has(key)) continue
@@ -61,9 +52,7 @@ export function buildPhaseAppearances(termSets: IPhaseTermSet[]): PhaseAppearanc
           letter:
             getLocalizedProperty(term, termSetId, 'PhaseLetter', label.languageTag) ||
             name.substring(0, 1).toUpperCase(),
-          isDecisionPoint: phase.isDecisionPoint,
-          color,
-          textColor
+          isDecisionPoint
         })
       }
     }
@@ -72,7 +61,7 @@ export function buildPhaseAppearances(termSets: IPhaseTermSet[]): PhaseAppearanc
 }
 
 /**
- * How the step named `name` is drawn, or `undefined` for a name no term set has (a term renamed
+ * What the step named `name` is shown by, or `undefined` for a name no term set has (a term renamed
  * after the project went into it, a term set no template names) and while the term sets are
  * not read.
  *

@@ -1,5 +1,5 @@
 import { Skeleton, SkeletonItem } from '@fluentui/react-components'
-import { ProjectListModel } from 'pp365-shared-library'
+import { PhaseAppearancesProvider, ProjectListModel } from 'pp365-shared-library'
 import React, { FC } from 'react'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import { FixedSizeList, ListChildComponentProps } from 'react-window'
@@ -72,32 +72,36 @@ export function useProjectListRenderer({
   const renderProjects = (projects: ProjectListModel[]) => {
     switch (state.renderMode) {
       case 'tiles': {
+        // A card shows a phase by its letter and a decision point by its name: the phase term
+        // sets are read once for the cards. The list shows the phase's name, and needs none.
         return (
-          <AutoSizer disableHeight style={{ width: '100%' }}>
-            {({ width }) => {
-              const cardWidth = 242
-              const itemsPerRow = Math.max(1, Math.floor(width / cardWidth))
-              const isLoading = !state.isDataLoaded
-              const displayCount = isLoading ? SKELETON_CARD_COUNT : projects.length
-              const itemCount = Math.ceil(displayCount / itemsPerRow)
-              const listHeight = Math.ceil(itemCount * 300)
+          <PhaseAppearancesProvider web={props.sp?.web}>
+            <AutoSizer disableHeight style={{ width: '100%' }}>
+              {({ width }) => {
+                const cardWidth = 242
+                const itemsPerRow = Math.max(1, Math.floor(width / cardWidth))
+                const isLoading = !state.isDataLoaded
+                const displayCount = isLoading ? SKELETON_CARD_COUNT : projects.length
+                const itemCount = Math.ceil(displayCount / itemsPerRow)
+                const listHeight = Math.ceil(itemCount * 300)
 
-              return (
-                <FixedSizeList<IProjectRowData>
-                  className={styles.projectsSection}
-                  style={{ gap: 12 }}
-                  height={listHeight < 880 ? listHeight : 880}
-                  itemCount={itemCount}
-                  overscanCount={2}
-                  itemSize={290}
-                  width={width}
-                  itemData={{ projects, itemsPerRow, isLoading, createCardContext }}
-                >
-                  {ProjectRow}
-                </FixedSizeList>
-              )
-            }}
-          </AutoSizer>
+                return (
+                  <FixedSizeList<IProjectRowData>
+                    className={styles.projectsSection}
+                    style={{ gap: 12 }}
+                    height={listHeight < 880 ? listHeight : 880}
+                    itemCount={itemCount}
+                    overscanCount={2}
+                    itemSize={290}
+                    width={width}
+                    itemData={{ projects, itemsPerRow, isLoading, createCardContext }}
+                  >
+                    {ProjectRow}
+                  </FixedSizeList>
+                )
+              }}
+            </AutoSizer>
+          </PhaseAppearancesProvider>
         )
       }
       case 'list':

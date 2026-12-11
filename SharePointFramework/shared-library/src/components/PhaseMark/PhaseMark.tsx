@@ -4,20 +4,19 @@ import { IPhaseMarkProps } from './types'
 import { usePhaseMark } from './usePhaseMark'
 
 /**
- * The step a project stands in, where the phase is known as a text: an arrow holding the step's
- * name or its short form, in the colour the phase selector gives the step. A decision point is a
- * lower arrow in its own colour, and is named as one to a screen reader. A name that no phase
- * term set has is shown as the fallback, or as the text it is.
+ * The step a project stands in, as a badge in the shape of the phase selector's arrow: a phase by
+ * its letter, a decision point by its name as a lower arrow. The host gives the arrow's colour
+ * (`--phase-mark-color`), its shadow (`--phase-mark-shadow`) and its text colour. The step's
+ * name is what a screen reader reads, a decision point named as one.
  */
 export const PhaseMark: FC<IPhaseMarkProps> = (props) => {
-  const { appearance, text, label, className, style } = usePhaseMark(props)
-  if (!appearance) return <>{props.fallback ?? props.name ?? null}</>
+  const { text, label, className } = usePhaseMark(props)
   return (
     <span
       className={className}
-      style={style}
-      data-phase-mark={appearance.isDecisionPoint ? 'decisionPoint' : 'phase'}
+      data-phase-mark={props.appearance.isDecisionPoint ? 'decisionPoint' : 'phase'}
     >
+      <span className={styles.shadow} />
       {label === text ? (
         <span className={styles.text}>{text}</span>
       ) : (

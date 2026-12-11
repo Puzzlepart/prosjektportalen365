@@ -1,7 +1,7 @@
 import { Avatar, AvatarProps, Link, TableCellLayout } from '@fluentui/react-components'
 import { GlobeLocationFilled, TagMultipleFilled } from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
-import { OverflowTagMenu, PhaseMark, ProjectLogo } from 'pp365-shared-library'
+import { OverflowTagMenu, PhaseArrowFilled, ProjectLogo } from 'pp365-shared-library'
 import React, { useContext } from 'react'
 import _ from 'underscore'
 import { getFieldOptionKey } from '../getFieldOptionKey'
@@ -121,8 +121,13 @@ export const useColumns = (): IListColumn[] => {
       },
       renderCell: (item) => {
         return (
-          <TableCellLayout truncate title={item.phase}>
-            {item.phase ? <PhaseMark name={item.phase} /> : ''}
+          <TableCellLayout truncate content={{ className: styles.tagCell }}>
+            {/* A tag as the fields beside it, with the phase selector's arrow for its icon. */}
+            <OverflowTagMenu
+              tags={item.phase ? [item.phase] : []}
+              icon={PhaseArrowFilled}
+              hidden={!item.phase}
+            />
           </TableCellLayout>
         )
       }

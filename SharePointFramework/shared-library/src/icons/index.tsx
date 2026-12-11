@@ -200,4 +200,5 @@ export function isIconAvailable(name: string) {
 }
 
 export { fabricIconAliases } from './fabricIconAliases'
+export { PhaseArrowFilled } from './phaseArrowIcon'
 export * from './types'

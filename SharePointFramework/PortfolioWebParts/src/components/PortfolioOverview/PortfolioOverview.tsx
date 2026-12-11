@@ -1,12 +1,6 @@
 import { Toaster } from '@fluentui/react-components'
 import { WebPartContext } from '@microsoft/sp-webpart-base'
-import {
-  Fluent,
-  PhaseAppearancesProvider,
-  UserMessage,
-  format,
-  withDefaults
-} from 'pp365-shared-library'
+import { Fluent, UserMessage, format, withDefaults } from 'pp365-shared-library'
 import { EditViewColumnsPanel } from '../EditViewColumnsPanel'
 import React, { FC } from 'react'
 import { List } from '../List'
@@ -60,26 +54,23 @@ export const PortfolioOverview: FC<IPortfolioOverviewProps> = (incomingProps) =>
               )}
             />
           )}
-          {/* The phase column draws a project's phase as the phase selector draws the step. */}
-          <PhaseAppearancesProvider web={props.configuration?.web}>
-            <List
-              title={props.title}
-              enableShimmer={context.state.loading || context.state.isChangingView}
-              items={context.items}
-              columns={context.state.columns}
-              groups={context.groups}
-              searchBox={searchBox}
-              onSelectionChange={onSelectionChange}
-              onColumnContextMenu={onColumnContextMenu}
-              compact={context.state.isCompact}
-              isListLayoutModeJustified={props.isListLayoutModeJustified}
-              webPartContext={props.spfxContext as WebPartContext}
-              menuItems={menuItems}
-              filterPanelProps={filterPanelProps}
-              error={context.state.error}
-              renderTitleProjectInformationPanel
-            />
-          </PhaseAppearancesProvider>
+          <List
+            title={props.title}
+            enableShimmer={context.state.loading || context.state.isChangingView}
+            items={context.items}
+            columns={context.state.columns}
+            groups={context.groups}
+            searchBox={searchBox}
+            onSelectionChange={onSelectionChange}
+            onColumnContextMenu={onColumnContextMenu}
+            compact={context.state.isCompact}
+            isListLayoutModeJustified={props.isListLayoutModeJustified}
+            webPartContext={props.spfxContext as WebPartContext}
+            menuItems={menuItems}
+            filterPanelProps={filterPanelProps}
+            error={context.state.error}
+            renderTitleProjectInformationPanel
+          />
         </div>
         <ColumnContextMenu />
         <ColumnFormPanel />

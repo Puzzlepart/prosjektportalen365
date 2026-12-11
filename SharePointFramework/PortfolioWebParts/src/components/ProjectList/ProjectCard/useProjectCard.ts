@@ -7,8 +7,8 @@ import { CardProps } from '@fluentui/react-components'
 
 /**
  * Track image readiness and derive the card's link, its access styling and its phase badge: the
- * phase's name, how the phase selector draws the step (where a phase term set has the name), and
- * the name the badge is read by.
+ * phase's name, the step as a phase term set has it (its letter, and whether it is a decision
+ * point), and the name the badge is read by.
  */
 export function useProjectCard() {
   const context = useContext(ProjectCardContext)

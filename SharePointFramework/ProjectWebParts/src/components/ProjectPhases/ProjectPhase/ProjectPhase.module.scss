@@ -1,9 +1,8 @@
 @use 'sass:math';
 
 // Light phases with black text, the current phase dark with white text, each 4.5:1 or more in
-// every state (#1788); `DEFAULT_PHASE_COLORS` in the shared library (`util/phaseColors.ts`) holds
-// the same colours to choose the text by. A phase's own colour (PhaseColor) sets the variables
-// instead.
+// every state (#1788); `DEFAULT_PHASE_COLORS` in useProjectPhase.ts holds the same colours to
+// choose the text by. A phase's own colour (PhaseColor) sets the variables instead.
 $project-color: var(--phase-color, #89ce87);
 $project-hover-color: var(--phase-hover-color, #54b054);
 $project-current-color: var(--phase-current-color, #336f33);
@@ -210,9 +209,9 @@ $chevron-width: 0.25em;
 // after it, each at the gap two phases keep: the row reads as one sequence, with the phases
 // carrying it. When the project stands in it, it is a fifth larger. Teal, between the project
 // phases' green and the portfolio phases' blue: light with black text at rest and dark with white
-// text when current, each 4.5:1 or more in every state. `DEFAULT_DECISION_POINT_COLORS` in the
-// shared library (`util/phaseColors.ts`) holds the same colours to choose the text by. A term's
-// own colour (PhaseColor) sets the variables instead.
+// text when current, each 4.5:1 or more in every state. `DEFAULT_DECISION_POINT_COLORS` in
+// useProjectPhase.ts holds the same colours to choose the text by. A term's own colour
+// (PhaseColor) sets the variables instead.
 $decision-point-color: var(--phase-color, #8fd6cf);
 $decision-point-hover-color: var(--phase-hover-color, #5dbfb6);
 $decision-point-current-color: var(--phase-current-color, #17706a);

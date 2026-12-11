@@ -63,9 +63,9 @@ export async function fetchPhaseTermSets(hubWeb: IWeb): Promise<IPhaseTermSet[]>
 }
 
 /**
- * How each step of the installation's phase term sets is drawn, by name: what the portfolio needs
- * to draw a project's phase text as the phase selector draws the step. Read once per hub and
- * page; a read that fails is tried again by the next caller.
+ * The steps of the installation's phase term sets, by name: what the portfolio needs to show a
+ * project's phase text by the step's letter, and to tell a decision point from a phase. Read once
+ * per hub and page; a read that fails is tried again by the next caller.
  *
  * @param hubWeb The hub's web
  */

@@ -31,13 +31,20 @@
       outline: 2px solid var(--colorStrokeFocus2);
     }
 
-    // The phase selector's arrow in the badge's place. The shadow follows the arrow, and lifts it
-    // from the picture behind it as the round badge's does.
+    // The phase selector's arrow in the round badge's place, in its colours and with its shadow
+    // (`--shadow4`), which follows the arrow's shape.
     .phaseArrow {
+      --phase-mark-color: var(--colorNeutralBackgroundAlpha);
+      --phase-mark-shadow: drop-shadow(0 0 2px rgba(0, 0, 0, 0.12))
+        drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14));
+
       display: flex;
       margin: 6px;
       border-radius: var(--borderRadiusSmall);
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+    }
+
+    .phaseArrow:hover {
+      --phase-mark-color: var(--colorSubtleBackgroundLightAlphaHover);
     }
 
     .phaseArrow:focus-visible {

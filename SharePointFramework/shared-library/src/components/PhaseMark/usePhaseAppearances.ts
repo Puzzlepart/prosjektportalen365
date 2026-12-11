@@ -5,8 +5,8 @@ import { getPhaseAppearance, IPhaseAppearance, PhaseAppearances } from '../../da
 import { PhaseAppearancesContext } from './context'
 
 /**
- * Reads how each step of the installation's phase term sets is drawn. Until they are read, and
- * where they cannot be, it gives `undefined`: a phase is then shown as the text it is.
+ * Reads the steps of the installation's phase term sets. Until they are read, and where they
+ * cannot be, it gives `undefined`: no step is then known by its name.
  *
  * @param web The hub's web
  */
@@ -22,7 +22,7 @@ export function usePhaseAppearances(web: IWeb): PhaseAppearances | undefined {
         if (isCurrent) setAppearances(read)
       },
       () => {
-        // The phases stay texts, as they were before the term sets were asked for.
+        // No step is known, as before the term sets were asked for.
       }
     )
     return () => {
@@ -34,8 +34,8 @@ export function usePhaseAppearances(web: IWeb): PhaseAppearances | undefined {
 }
 
 /**
- * How the step named `name` is drawn, from the `PhaseAppearancesProvider` above, or `undefined`
- * for a name no phase term set has.
+ * The step named `name`, from the `PhaseAppearancesProvider` above, or `undefined` for a name no
+ * phase term set has.
  *
  * @param name A project's phase text
  */

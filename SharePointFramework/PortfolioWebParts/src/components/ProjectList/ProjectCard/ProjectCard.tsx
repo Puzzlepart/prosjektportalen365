@@ -45,8 +45,8 @@ export const ProjectCard: FC = (props) => {
             >
               {/* The phase's first letter to the eye, its name to a screen reader; it takes the
                   focus, so the tooltip with the name shows to the keyboard too (WCAG 2.1.1). A
-                  step a phase term set has is the phase selector's arrow in the step's colour, a
-                  decision point with its name; another name keeps the round badge. */}
+                  step a phase term set has is the phase selector's arrow in the badge's colours,
+                  a decision point with its name; another name keeps the round badge. */}
               <div
                 className={phaseAppearance ? styles.phaseArrow : styles.phaseBadge}
                 role='img'
@@ -54,12 +54,7 @@ export const ProjectCard: FC = (props) => {
                 aria-label={phaseLabel}
               >
                 {phaseAppearance ? (
-                  <PhaseMark
-                    name={phase}
-                    appearance={phaseAppearance}
-                    content='short'
-                    size='large'
-                  />
+                  <PhaseMark name={phase} appearance={phaseAppearance} />
                 ) : phase === strings.NotSet ? (
                   <DismissCircle20Regular />
                 ) : (
