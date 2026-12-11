@@ -631,7 +631,10 @@ describe('IdeaModule', () => {
       await screen.findByRole('heading', { level: 2, name: 'Sykkelhotell' })
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: strings.Idea.EditIdeaTitle })).toBeNull()
-    expect(await screen.findByText(strings.Idea.IdeaSavedTitle)).toBeInTheDocument()
+    // The toast's title: Fluent's live region may hold the same text, for screen readers.
+    expect(
+      await screen.findByText(strings.Idea.IdeaSavedTitle, { selector: '.fui-ToastTitle' })
+    ).toBeInTheDocument()
   })
 
   it('gives no edit to a user who is no processor once the idea is recommended (D19)', async () => {

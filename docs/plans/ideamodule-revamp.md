@@ -1795,6 +1795,9 @@ Efforts are rough estimates.
   toast and the focus back on «Rediger»; «Slett» asked in the library's dialog (no browser
   dialog), the row gone from the list, the overview and the menu, and the toast. The test idea is
   deleted.
+- CI's debug build of `1119bcdad` (run 48752715671) failed on one test: «Idéen er oppdatert» was
+  found twice on the runner, in the toast and in Fluent's live region for screen readers, which
+  held only a property here. The test now finds the toast's title; the file took 75 seconds there.
 - Noted, not changed: the shared form's save button keeps the title «Lagre» when its text is
   «Registrer» (`CustomEditPanelFooter` sets the title from the library's own string).
 - Not seen in the browser: the start page and the idea page of a user who is no processor.
