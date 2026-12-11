@@ -25,6 +25,12 @@ const TOASTER = 'dynamic-list-toaster'
 const LIBRARY = '/sites/alfa/Delte dokumenter'
 
 /**
+ * Finds a toast by its title. For half a second the toaster's own live region holds a toast's
+ * whole text, so a toast with only a title has that text twice.
+ */
+const TOAST_TITLE = { selector: '.fui-ToastTitle' }
+
+/**
  * The texts of the shared library, which asks before a deletion and tells its outcome. Its string
  * module has no typings in this solution.
  */
@@ -115,7 +121,7 @@ describe('useToolbarItems', () => {
     await act(() => word().onClick(undefined))
     const fileName = addUsingPath.mock.calls[0][0]
     expect(
-      await screen.findByText(format(strings.DynamicList.DocumentCreated, fileName))
+      await screen.findByText(format(strings.DynamicList.DocumentCreated, fileName), TOAST_TITLE)
     ).toBeInTheDocument()
     expect(countedTelemetry().errors).toEqual({})
     addUsingPath.mockRejectedValueOnce(httpError('Ingen tilgang', 403))
@@ -142,7 +148,9 @@ describe('useToolbarItems', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: libraryStrings.ListDeleteButton }))
     }
     await deleteSelected()
-    expect(await screen.findByText(format(libraryStrings.ListItemsDeleted, 2))).toBeInTheDocument()
+    expect(
+      await screen.findByText(format(libraryStrings.ListItemsDeleted, 2), TOAST_TITLE)
+    ).toBeInTheDocument()
     expect(setState).toHaveBeenCalledWith({
       selectedItems: [],
       data: { listItems: [], listColumns: [] }
@@ -161,11 +169,11 @@ describe('useToolbarItems', () => {
     const { addUsingPath } = renderToolbar({ isDocumentLibrary: true })
     await act(() => hook.upload([new File(['x'], 'Plan.docx')]))
     expect(
-      await screen.findByText(format(strings.DynamicList.FileUploaded, 'Plan.docx'))
+      await screen.findByText(format(strings.DynamicList.FileUploaded, 'Plan.docx'), TOAST_TITLE)
     ).toBeInTheDocument()
     await act(() => hook.upload([new File(['x'], 'A.docx'), new File(['y'], 'B.docx')]))
     expect(
-      await screen.findByText(format(strings.DynamicList.FilesUploaded, 2))
+      await screen.findByText(format(strings.DynamicList.FilesUploaded, 2), TOAST_TITLE)
     ).toBeInTheDocument()
     expect(countedTelemetry().errors).toEqual({})
     addUsingPath.mockRejectedValueOnce(httpError('Filen er for stor', 503))

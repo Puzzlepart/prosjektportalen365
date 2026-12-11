@@ -46,7 +46,10 @@ describe('useNotify', () => {
   it('shows the title alone when there is no body', async () => {
     const notify = renderToaster()
     act(() => notify()('error', 'Slettingen feilet'))
-    const toast = (await screen.findByText('Slettingen feilet')).closest('.fui-Toast')
+    // By its title: for half a second the toaster's own live region holds the same text.
+    const toast = (
+      await screen.findByText('Slettingen feilet', { selector: '.fui-ToastTitle' })
+    ).closest('.fui-Toast')
     expect(toast).not.toBeNull()
     expect(toast.querySelector('.fui-ToastBody')).toBeNull()
   })

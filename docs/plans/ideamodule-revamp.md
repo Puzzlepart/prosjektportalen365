@@ -1796,8 +1796,17 @@ Efforts are rough estimates.
   dialog), the row gone from the list, the overview and the menu, and the toast. The test idea is
   deleted.
 - CI's debug build of `1119bcdad` (run 48752715671) failed on one test: «Idéen er oppdatert» was
-  found twice on the runner, in the toast and in Fluent's live region for screen readers, which
-  held only a property here. The test now finds the toast's title; the file took 75 seconds there.
+  found twice on the runner, in the toast and in the toaster's own live region, which holds a
+  toast's whole text for half a second (Fluent's `MESSAGE_DURATION`). `findByText` retries past
+  the double for a second: here the region had emptied by then, on the runner, where the file took
+  75 seconds, it had not. The test finds the toast's title since `a1f5ee382`; the dynamic list's
+  toolbar test (four) and the library's `useNotify` test (one) do the same with their toasts with
+  only a title, which had passed CI by luck. The testing skill has the rule.
+- CI's debug build of `a1f5ee382` (run 48755833586) failed in ProjectWebParts, on a test no slice
+  has touched: the information panel's drawer had not opened ten seconds after the click
+  (`ProjectInformationPanel.test.tsx`, the focus back on close), where the run before, with the
+  same ProjectWebParts, had passed it. Taken for a flake under CI's load; the next debug build
+  runs it again.
 - Noted, not changed: the shared form's save button keeps the title «Lagre» when its text is
   «Registrer» (`CustomEditPanelFooter` sets the title from the library's own string).
 - Not seen in the browser: the start page and the idea page of a user who is no processor.
