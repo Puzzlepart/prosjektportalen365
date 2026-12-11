@@ -1807,6 +1807,8 @@ Efforts are rough estimates.
   (`ProjectInformationPanel.test.tsx`, the focus back on close), where the run before, with the
   same ProjectWebParts, had passed it. Taken for a flake under CI's load; the next debug build
   runs it again.
+- CI's debug build of `f5c974033` (run 48758590447), with the toasts found by their titles, green,
+  the information panel's test passed again: slice 6 is done.
 - Noted, not changed: the shared form's save button keeps the title «Lagre» when its text is
   «Registrer» (`CustomEditPanelFooter` sets the title from the library's own string).
 - Not seen in the browser: the start page and the idea page of a user who is no processor.
