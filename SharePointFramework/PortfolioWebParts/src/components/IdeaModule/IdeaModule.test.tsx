@@ -1,297 +1,54 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
 // Babel, so mocks are not hoisted. The workbook is the shared service's, tested there; here the
-// service records what it is handed.
+// service records what it is handed. The library's form, panel and item hook are stand-ins
+// (`__fixtures__/standIns.ts`), which this mock takes from a module that does not import the
+// library.
 jest.mock('pp365-shared-library/lib/services/ExcelExportService', () => ({
   __esModule: true,
   default: { configure: jest.fn(), export: jest.fn() }
 }))
+jest.mock('pp365-shared-library', () => ({
+  __esModule: true,
+  ...jest.requireActual('pp365-shared-library'),
+  ...jest.requireActual('./__fixtures__/standIns').sharedLibraryStandIns()
+}))
 
-/** The shared item hook's actions on the idea list, which the tests answer. */
-const itemActions = { addItem: jest.fn(), updateItem: jest.fn(), deleteItems: jest.fn() }
-
-/** The shared item hook's actions on Prosjektdata, which the tests answer. */
-const projectDataActions = { addItem: jest.fn(), updateItem: jest.fn() }
-
-/** What the stand-in form saves when its button is clicked. */
-const form: { properties: Record<string, any> } = { properties: {} }
-
-// The shared form and panel are tested in the library: here the form is a stand-in that names
-// itself, lists its fields (a required one marked) and its error, and saves `form.properties`;
-// the panel shows its title, body and footer while open; the item hook is `itemActions` on the
-// idea list and `projectDataActions` on Prosjektdata.
-jest.mock('pp365-shared-library', () => {
-  const React = jest.requireActual('react')
-  return {
-    __esModule: true,
-    ...jest.requireActual('pp365-shared-library'),
-    CustomEditPanel: (props: any) =>
-      React.createElement(
-        'div',
-        { role: 'dialog', 'aria-label': props.headerText },
-        React.createElement(
-          'ul',
-          { 'aria-label': 'Felt' },
-          props.fields.map((field: any) =>
-            React.createElement(
-              'li',
-              { key: field.internalName },
-              `${field.internalName}${field.required ? ' *' : ''}`
-            )
-          )
-        ),
-        props.submit.error && React.createElement('p', null, props.submit.error),
-        React.createElement(
-          'button',
-          { onClick: () => props.submit.onSubmit({ properties: form.properties }) },
-          props.submit.text ?? 'Lagre'
-        ),
-        React.createElement('button', { onClick: props.onClose }, 'Avbryt')
-      ),
-    BasePanel: (props: any) =>
-      props.open
-        ? React.createElement(
-            'div',
-            { role: 'dialog', 'aria-label': props.headerText },
-            props.children,
-            props.footer
-          )
-        : null,
-    useListItemActions: (options: { listName?: string }) => ({
-      ...(options.listName === 'Prosjektdata' ? projectDataActions : itemActions),
-      confirmDialog: null
-    })
-  }
-})
-
-import { AriaLiveAnnouncer } from '@fluentui/react-components'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { IdeaConfigurationModel } from 'models'
 import { announced } from 'pp365-jest-config/lib/announce'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
 import strings from 'PortfolioWebPartsStrings'
 import { format } from 'pp365-shared-library'
 import ExcelExportService from 'pp365-shared-library/lib/services/ExcelExportService'
-import {
-  errorCodeFrom,
-  errorHttpStatusFrom,
-  TelemetryProvider
-} from 'pp365-shared-library/lib/telemetry'
+import { errorCodeFrom, errorHttpStatusFrom } from 'pp365-shared-library/lib/telemetry'
 import {
   countedTelemetry,
   startTestTelemetry
 } from 'pp365-shared-library/lib/telemetry/__fixtures__/testFixtures'
-import * as React from 'react'
-import { IdeaModule } from './IdeaModule'
-import { PROCESSING_FORM_FIELDS, REGISTRATION_FIELDS } from './ideaFlow'
+import {
+  adapter,
+  LEGACY_LISTS,
+  LIST,
+  OTHER,
+  PAIR,
+  pairNamed,
+  processorAdapter,
+  renderModule,
+  STANDARD,
+  storedChoices
+} from './__fixtures__/ideaModule'
+import { resetModuleTest } from './__fixtures__/standIns'
 
 /**
  * The idea module web part: the start page with a card per view by role (D34, D35), or per
  * process (D7); a card's overview with the menu of its ideas by phase; an idea's page; the
  * address; what the user chose on this device (D7, D15); and what it shows instead when a process
- * is not moved, its list cannot be read, or there is no process.
+ * is not moved, its list cannot be read, or there is no process. What the user does to an idea is
+ * in `IdeaModule.actions.test.tsx`: one file ran its coverage data past what a string can hold.
  */
-const HUB = 'https://contoso.sharepoint.com/sites/pp365'
-
-const CHOICES = {
-  GtIdeaRegistrationChoices: JSON.stringify({
-    approve: { choice: 'Godkjenn', recommendation: 'Anbefalt' },
-    consideration: { choice: 'Vurder', recommendation: 'Under vurdering' }
-  }),
-  GtIdeaProcessingChoices: JSON.stringify({
-    approve: { choice: 'Godkjenn', recommendation: 'Godkjent' },
-    consideration: { choice: 'Vurder', recommendation: 'Til vurdering' }
-  })
-}
-
-/**
- * A process on one list.
- *
- * @param id The process's id
- * @param title The process's title
- * @param list The idea list
- */
-function processOn(id: number, title: string, list: string) {
-  return new IdeaConfigurationModel({
-    Id: id,
-    Title: title,
-    GtIdeaRegistrationList: list,
-    ...CHOICES
-  } as any)
-}
-
-/** The process on «Ideer», as a fresh installation has it. */
-const STANDARD = processOn(1, 'Standard', 'Ideer')
-
-/** A second process, on a list made by hand. */
-const OTHER = processOn(4, 'Digitalisering', 'Digitaliseringsideer')
-
-/**
- * A process whose ideas are still in the old lists.
- *
- * @param title The process's title
- */
-function pairNamed(title: string) {
-  return new IdeaConfigurationModel({
-    Id: 2,
-    Title: title,
-    GtIdeaRegistrationList: 'Idéregistrering',
-    GtIdeaProcessingList: 'Idébehandling',
-    ...CHOICES
-  } as any)
-}
-
-const PAIR = pairNamed('Gammel prosess')
-
-/** The columns of «Ideer» the ideas below fill, as the shared list read names them. */
-const COLUMNS = [
-  ['Title', 'Tittel'],
-  ['GtIdeaBackground', 'Bakgrunn'],
-  ['GtIdeaReporter', 'Innmelder'],
-  ['Created', 'Opprettet'],
-  ['GtIdeaRecommendation', 'Anbefaling'],
-  ['GtIdeaRecommendationComment', 'Kommentar til anbefaling'],
-  ['GtIdeaOwner', 'Idéeier'],
-  ['GtIdeaDecision', 'Beslutning']
-].map(([fieldName, name]) => ({ key: fieldName, fieldName, name, dataType: 'text' }))
-
-/**
- * «Ideer»: one idea the user registered, one recommended and under consideration for a decision,
- * and one approved without project data. The default view shows six of the columns.
- */
-const LIST = {
-  listItems: [
-    {
-      Id: 1,
-      Title: 'Sykkelparkering',
-      GtIdeaBackground: 'Sykler står ute i regnet',
-      AuthorId: 7,
-      Created: '2026-12-01'
-    },
-    {
-      Id: 2,
-      Title: 'Solceller på taket',
-      GtIdeaRecommendation: 'Anbefalt',
-      GtIdeaRecommendationComment: 'Sparer strøm',
-      GtIdeaOwner: 'Kari Nordmann',
-      GtIdeaDecision: 'Til vurdering',
-      Created: '2026-12-03'
-    },
-    {
-      Id: 3,
-      Title: 'Grønt tak',
-      GtIdeaRecommendation: 'Anbefalt',
-      GtIdeaDecision: 'Godkjent',
-      Created: '2026-12-02'
-    }
-  ],
-  listColumns: COLUMNS,
-  listId: 'list-1',
-  // The form's fields, as the list read gives them, the content type's requirement marked.
-  fields: [...REGISTRATION_FIELDS, ...PROCESSING_FORM_FIELDS].map((internalName) => ({
-    internalName,
-    required: ['Title', 'GtIdeaBackground'].includes(internalName)
-  })),
-  viewFieldNames: [
-    'Title',
-    'GtIdeaReporter',
-    'Created',
-    'GtIdeaRecommendation',
-    'GtIdeaOwner',
-    'GtIdeaDecision'
-  ]
-}
-
-/** The second process's list: one idea. */
-const OTHER_LIST = { ...LIST, listItems: [{ Id: 1, Title: 'Digital søknad' }] }
-
-const LEGACY_LISTS = [
-  { title: 'Idéregistrering', url: '/sites/hub/Lists/Ideregistrering/AllItems.aspx' },
-  { title: 'Idébehandling', url: '/sites/hub/Lists/Idebehandling/AllItems.aspx' }
-]
-
-/**
- * The data adapter: «Standard» on «Ideer», the user not a processor.
- *
- * @param reads Reads that answer otherwise
- */
-function adapter(reads: Record<string, jest.Mock> = {}) {
-  return {
-    getIdeaProcesses: jest.fn(() => Promise.resolve([STANDARD])),
-    getIdeaProcessData: jest.fn((process: IdeaConfigurationModel) =>
-      Promise.resolve(process === OTHER ? OTHER_LIST : LIST)
-    ),
-    getLegacyIdeaLists: jest.fn(() => Promise.resolve(LEGACY_LISTS)),
-    getIdeaPermissions: jest.fn(() => Promise.resolve({ canAdd: true, isProcessor: false })),
-    // An idea read again after a save: as it was with what was saved, a new one the user's.
-    getIdea: jest.fn((_process: any, id: number) =>
-      Promise.resolve({
-        ...(LIST.listItems.find((item) => item.Id === id) ?? { AuthorId: 7 }),
-        Id: id,
-        ...form.properties,
-        ...Object.assign(
-          {},
-          ...itemActions.updateItem.mock.calls
-            .filter(([itemId]) => itemId === id)
-            .map(([, properties]) => properties)
-        )
-      })
-    ),
-    // An idea's row in Prosjektdata, as the form edits it.
-    getProjectDataForm: jest.fn((id: number) =>
-      Promise.resolve({
-        fields: [{ internalName: 'Title' }, { internalName: 'GtProjectOwner' }],
-        item: { Id: id, Title: 'Grønt tak' },
-        listId: 'project-data'
-      })
-    ),
-    ...reads
-  }
-}
-
-/** The data adapter for a processor. */
-const processorAdapter = () =>
-  adapter({
-    getIdeaPermissions: jest.fn(() => Promise.resolve({ canAdd: true, isProcessor: true }))
-  })
-
-/**
- * The module on the hub, as the web part renders it, for the user with id 7.
- *
- * @param options The data adapter, and whether the user is a site administrator
- */
-function renderModule({
-  dataAdapter = adapter(),
-  isSiteAdmin = false
-}: { dataAdapter?: Record<string, jest.Mock>; isSiteAdmin?: boolean } = {}) {
-  const rendered = render(
-    // The web part's root has Fluent's announcer (`renderReact`), which the list's count needs.
-    <AriaLiveAnnouncer>
-      <TelemetryProvider component='IdeaModuleWebPart'>
-        <IdeaModule
-          title='Idémodul'
-          ideaConfigurationList='Idékonfigurasjon'
-          dataAdapter={dataAdapter as any}
-          webAbsoluteUrl={HUB}
-          pageContext={{ legacyPageContext: { userId: 7 } } as any}
-          isSiteAdmin={isSiteAdmin}
-        />
-      </TelemetryProvider>
-    </AriaLiveAnnouncer>
-  )
-  return { dataAdapter, ...rendered }
-}
-
-/** What the module keeps on this device for the hub. */
-const storedChoices = () =>
-  JSON.parse(window.localStorage.getItem(`pp_ideaModule_${HUB}`) ?? 'null')
-
 describe('IdeaModule', () => {
   beforeEach(() => {
-    window.history.replaceState(null, '', '/')
-    window.localStorage.clear()
-    jest.clearAllMocks()
-    form.properties = {}
+    resetModuleTest()
     startTestTelemetry()
   })
 
@@ -375,7 +132,16 @@ describe('IdeaModule', () => {
       within(grid)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
-    ).toEqual(['Tittel', 'Innmelder', 'Opprettet', 'Anbefaling', 'Idéeier', 'Beslutning'])
+    ).toEqual([
+      'Tittel',
+      'Innmelder',
+      'Opprettet',
+      'Anbefaling',
+      'Idéeier',
+      'Beslutning',
+      'Score',
+      'Prioritering'
+    ])
     expect(
       within(grid)
         .getAllByRole('link')
@@ -575,265 +341,18 @@ describe('IdeaModule', () => {
       'Grønt tak',
       'Sykkelparkering'
     ])
-    expect(columns.map((column: any) => column.fieldName)).toEqual(LIST.viewFieldNames)
+    // The view's columns, the score and the priority, and the criteria's numbers the list has.
+    expect(columns.map((column: any) => column.fieldName)).toEqual([
+      ...LIST.viewFieldNames,
+      'GtIdeaScore',
+      'GtIdeaPriority',
+      'GtIdeaStrategicNumber'
+    ])
+    // The priority without the space character SharePoint sorts on.
+    expect(items.find((item: any) => item.Id === 3).GtIdeaPriority).toBe('Bør ha')
     expect(fileNamePart).toBe(strings.Idea.ViewAllTitle)
     // Counted for the idea module since 1.16, once the usage contract lists it.
     expect(countedTelemetry().usage).toEqual({ 'IdeaModuleWebPart excel.exported': 1 })
-  })
-
-  it('registers an idea from the start page in the shared form, with the user as its reporter, and shows the receipt in the panel (D38)', async () => {
-    const { dataAdapter } = renderModule()
-    const register = await screen.findByRole('button', { name: strings.Idea.RegisterCardTitle })
-    expect(register).toHaveAccessibleDescription(strings.Idea.RegisterCardDescription)
-    fireEvent.click(register)
-    const dialog = screen.getByRole('dialog', { name: strings.Idea.NewIdeaTitle })
-    // The registration's fields, those the content type requires marked.
-    expect(
-      within(within(dialog).getByRole('list', { name: 'Felt' }))
-        .getAllByRole('listitem')
-        .map((field) => field.textContent)
-    ).toEqual(
-      REGISTRATION_FIELDS.map((name) =>
-        ['Title', 'GtIdeaBackground'].includes(name) ? `${name} *` : name
-      )
-    )
-    itemActions.addItem.mockResolvedValueOnce(9)
-    form.properties = { Title: 'Ladestasjoner' }
-    fireEvent.click(within(dialog).getByRole('button', { name: strings.Idea.RegisterText }))
-    expect(itemActions.addItem).toHaveBeenCalledWith({
-      GtIdeaReporterId: 7,
-      Title: 'Ladestasjoner'
-    })
-    // The new idea is read again once it is added.
-    await waitFor(() => expect(dataAdapter.getIdea).toHaveBeenCalledWith(STANDARD, 9, COLUMNS))
-    const receipt = await screen.findByRole('dialog', { name: strings.Idea.ReceiptTitle })
-    expect(
-      within(receipt).getByText(format(strings.Idea.ReceiptText, 'Ladestasjoner'))
-    ).toBeInTheDocument()
-    // The start page counts the new idea without a reload.
-    expect(screen.getByRole('link', { name: 'Mine ideer 2 ideer' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: strings.Idea.NewIdeaTitle })).toBeNull()
-    expect(countedTelemetry().usage).toEqual({ 'IdeaModuleWebPart idea.registered': 1 })
-    fireEvent.click(within(receipt).getByRole('button', { name: strings.Idea.ShowIdeaText }))
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Ladestasjoner' })
-    ).toBeInTheDocument()
-    expect(window.location.hash).toBe('#view=mine&ideaId=9')
-  })
-
-  it('opens the form again from the receipt, and says so in the form when a registration fails', async () => {
-    renderModule()
-    fireEvent.click(await screen.findByRole('button', { name: strings.Idea.RegisterCardTitle }))
-    itemActions.addItem.mockResolvedValueOnce(9)
-    form.properties = { Title: 'Ladestasjoner' }
-    fireEvent.click(screen.getByRole('button', { name: strings.Idea.RegisterText }))
-    const receipt = await screen.findByRole('dialog', { name: strings.Idea.ReceiptTitle })
-    fireEvent.click(within(receipt).getByRole('button', { name: strings.Idea.RegisterAnotherText }))
-    const dialog = screen.getByRole('dialog', { name: strings.Idea.NewIdeaTitle })
-    expect(screen.queryByRole('dialog', { name: strings.Idea.ReceiptTitle })).toBeNull()
-    itemActions.addItem.mockRejectedValueOnce(new Error('Feil i listen'))
-    fireEvent.click(within(dialog).getByRole('button', { name: strings.Idea.RegisterText }))
-    expect(await within(dialog).findByText(strings.Idea.RegisterFailedText)).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: strings.Idea.ReceiptTitle })).toBeNull()
-    // The registration that failed is not counted.
-    expect(countedTelemetry().usage).toEqual({ 'IdeaModuleWebPart idea.registered': 1 })
-  })
-
-  it('lets whoever registered an idea edit it until it is recommended, its registration only (D19)', async () => {
-    window.location.hash = '#ideaId=1'
-    const { dataAdapter } = renderModule()
-    await screen.findByRole('heading', { level: 2, name: 'Sykkelparkering' })
-    expect(screen.queryByRole('button', { name: strings.Idea.DeleteIdeaText })).toBeNull()
-    // The flow's steps are the processors'.
-    expect(screen.queryByText(strings.Idea.SetRecommendationText)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: strings.Idea.EditIdeaText }))
-    const dialog = screen.getByRole('dialog', { name: strings.Idea.EditIdeaTitle })
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(REGISTRATION_FIELDS.length)
-    form.properties = { Title: 'Sykkelhotell' }
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
-    expect(itemActions.updateItem).toHaveBeenCalledWith(1, { Title: 'Sykkelhotell' })
-    await waitFor(() => expect(dataAdapter.getIdea).toHaveBeenCalledWith(STANDARD, 1, COLUMNS))
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Sykkelhotell' })
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: strings.Idea.EditIdeaTitle })).toBeNull()
-    // The toast's title: Fluent's live region may hold the same text, for screen readers.
-    expect(
-      await screen.findByText(strings.Idea.IdeaSavedTitle, { selector: '.fui-ToastTitle' })
-    ).toBeInTheDocument()
-  })
-
-  it('gives no edit to a user who is no processor once the idea is recommended (D19)', async () => {
-    window.location.hash = '#ideaId=2'
-    renderModule()
-    await screen.findByRole('heading', { level: 2, name: 'Solceller på taket' })
-    expect(screen.queryByRole('button', { name: strings.Idea.EditIdeaText })).toBeNull()
-    expect(screen.queryByRole('button', { name: strings.Idea.DeleteIdeaText })).toBeNull()
-    expect(screen.queryByText(strings.Idea.SetDecisionText)).toBeNull()
-  })
-
-  it('lets a processor edit the processing too, and delete an idea after the library has asked (D19, D37)', async () => {
-    // Text and label queries: a role query works out the whole page's accessibility tree, seconds
-    // a call in a tree this large on a loaded runner (pp365-testing).
-    window.location.hash = '#view=all&ideaId=2'
-    renderModule({ dataAdapter: processorAdapter() })
-    await screen.findByText('Solceller på taket', { selector: 'h2' })
-    fireEvent.click(screen.getByText(strings.Idea.EditIdeaText).closest('button'))
-    const dialog = screen.getByLabelText(strings.Idea.EditIdeaTitle)
-    expect(dialog.querySelectorAll('li')).toHaveLength(
-      REGISTRATION_FIELDS.length + PROCESSING_FORM_FIELDS.length
-    )
-    fireEvent.click(within(dialog).getByText('Avbryt'))
-    itemActions.deleteItems.mockResolvedValueOnce([2])
-    fireEvent.click(screen.getByText(strings.Idea.DeleteIdeaText).closest('button'))
-    expect(itemActions.deleteItems).toHaveBeenCalledWith([expect.objectContaining({ Id: 2 })])
-    const grid = await screen.findByLabelText(strings.Idea.ViewAllTitle, {
-      selector: '[role=grid]'
-    })
-    expect(within(grid).queryByText('Solceller på taket')).toBeNull()
-    expect(within(grid).getByText('Grønt tak')).toBeInTheDocument()
-    expect(window.location.hash).toBe('#view=all')
-  })
-
-  it('lets a processor set the recommendation in its dialog, with a required comment; tells a save that fails in the dialog, and counts the one that goes through (D3)', async () => {
-    // Text and label queries, as above: a role query is slow in a tree this large.
-    window.location.hash = '#view=all&ideaId=1'
-    renderModule({ dataAdapter: processorAdapter() })
-    await screen.findByText('Sykkelparkering', { selector: 'h2' })
-    fireEvent.click(screen.getByText(strings.Idea.SetRecommendationText).closest('button'))
-    const dialog = (
-      await screen.findByText(strings.Idea.SetRecommendationText, { selector: 'h2' })
-    ).closest<HTMLElement>('[role=dialog]')
-    expect(
-      within(dialog).getByText(format(strings.Idea.RecommendationDialogIntro, 'Sykkelparkering'))
-    ).toBeInTheDocument()
-    // The process's own choices; the score is the decision's.
-    expect(within(dialog).getByLabelText('Godkjenn')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('Vurder')).toBeInTheDocument()
-    expect(within(dialog).queryByText(strings.Idea.NotFullyScoredText)).toBeNull()
-    const save = within(dialog).getByText(strings.SaveButtonLabel).closest('button')
-    fireEvent.click(within(dialog).getByLabelText('Godkjenn'))
-    expect(save).toBeDisabled()
-    fireEvent.change(within(dialog).getByLabelText('Kommentar til anbefaling', { exact: false }), {
-      target: { value: ' Godt forslag ' }
-    })
-    expect(save).toBeEnabled()
-    itemActions.updateItem.mockRejectedValueOnce(new Error('Feil i listen'))
-    fireEvent.click(save)
-    expect(
-      await within(dialog).findByText(strings.Idea.RecommendationFailedText)
-    ).toBeInTheDocument()
-    expect(countedTelemetry().usage).toEqual({})
-    fireEvent.click(save)
-    await waitFor(() =>
-      expect(screen.queryByText(strings.Idea.SetRecommendationText, { selector: 'h2' })).toBeNull()
-    )
-    expect(itemActions.updateItem).toHaveBeenLastCalledWith(1, {
-      GtIdeaRecommendation: 'Anbefalt',
-      GtIdeaRecommendationComment: 'Godt forslag'
-    })
-    expect(
-      await screen.findByText(strings.Idea.RecommendationSavedTitle, {
-        selector: '.fui-ToastTitle'
-      })
-    ).toBeInTheDocument()
-    // In processing now: the next step is the decision.
-    expect(screen.queryByText(strings.Idea.SetRecommendationText)).toBeNull()
-    expect(screen.getByText(strings.Idea.SetDecisionText)).toBeInTheDocument()
-    expect(countedTelemetry().usage).toEqual({ 'IdeaModuleWebPart idea.recommended approve': 1 })
-  })
-
-  it('shows the score and the priority in the decision, warns when the idea is not fully scored, and saves nothing when cancelled (D3, D12)', async () => {
-    window.location.hash = '#view=all&ideaId=2'
-    renderModule({ dataAdapter: processorAdapter() })
-    await screen.findByText('Solceller på taket', { selector: 'h2' })
-    const open = screen.getByText(strings.Idea.SetDecisionText).closest('button')
-    fireEvent.click(open)
-    let dialog = (
-      await screen.findByText(strings.Idea.SetDecisionText, { selector: 'h2' })
-    ).closest<HTMLElement>('[role=dialog]')
-    fireEvent.click(within(dialog).getByText(strings.CancelButtonLabel))
-    await waitFor(() =>
-      expect(screen.queryByText(strings.Idea.SetDecisionText, { selector: 'h2' })).toBeNull()
-    )
-    fireEvent.click(open)
-    dialog = (
-      await screen.findByText(strings.Idea.SetDecisionText, { selector: 'h2' })
-    ).closest<HTMLElement>('[role=dialog]')
-    // Not scored: neither a score nor a priority, and a warning that does not stop the decision.
-    expect(within(dialog).getAllByText(strings.NotSet)).toHaveLength(2)
-    expect(within(dialog).getByText(strings.Idea.NotFullyScoredText)).toBeInTheDocument()
-    fireEvent.click(within(dialog).getByLabelText('Vurder'))
-    fireEvent.change(within(dialog).getByLabelText('Kommentar til beslutning', { exact: false }), {
-      target: { value: 'Venter på budsjettet' }
-    })
-    fireEvent.click(within(dialog).getByText(strings.SaveButtonLabel).closest('button'))
-    expect(
-      await screen.findByText(strings.Idea.DecisionSavedTitle, { selector: '.fui-ToastTitle' })
-    ).toBeInTheDocument()
-    expect(itemActions.updateItem).toHaveBeenCalledTimes(1)
-    expect(itemActions.updateItem).toHaveBeenCalledWith(2, {
-      GtIdeaDecision: 'Til vurdering',
-      GtIdeaDecisionComment: 'Venter på budsjettet'
-    })
-    // Still under consideration, so the decision stays to be taken.
-    expect(screen.getByText(strings.Idea.SetDecisionText)).toBeInTheDocument()
-    expect(countedTelemetry().usage).toEqual({ 'IdeaModuleWebPart idea.decided consider': 1 })
-  })
-
-  it("creates an approved idea's project data and opens it in the form, links on the next try a row made but not linked, and saves the form (D39)", async () => {
-    window.location.hash = '#view=all&ideaId=3'
-    const { dataAdapter } = renderModule({ dataAdapter: processorAdapter() })
-    await screen.findByText('Grønt tak', { selector: 'h2' })
-    expect(screen.queryByText(strings.Idea.SetDecisionText)).toBeNull()
-    projectDataActions.addItem.mockResolvedValueOnce(21)
-    itemActions.updateItem.mockRejectedValueOnce(new Error('Feil i listen'))
-    fireEvent.click(screen.getByText(strings.Idea.CreateProjectDataText).closest('button'))
-    expect(
-      await screen.findByText(strings.Idea.ProjectDataCreateFailedTitle, {
-        selector: '.fui-ToastTitle'
-      })
-    ).toBeInTheDocument()
-    expect(projectDataActions.addItem).toHaveBeenCalledWith({
-      Title: 'Grønt tak',
-      GtProjectFinanceName: 'Grønt tak'
-    })
-    expect(countedTelemetry().usage).toEqual({})
-    // The button stays focusable while it works, marked disabled for screen readers.
-    await waitFor(() =>
-      expect(
-        screen.getByText(strings.Idea.CreateProjectDataText).closest('button')
-      ).not.toHaveAttribute('aria-disabled', 'true')
-    )
-    fireEvent.click(screen.getByText(strings.Idea.CreateProjectDataText).closest('button'))
-    const panel = await screen.findByLabelText(
-      format(strings.Idea.ProjectDataFormTitle, 'Grønt tak')
-    )
-    // The row made on the first try is linked, not made again.
-    expect(projectDataActions.addItem).toHaveBeenCalledTimes(1)
-    expect(itemActions.updateItem).toHaveBeenLastCalledWith(3, { GtIdeaProjectDataId: 21 })
-    expect(dataAdapter.getProjectDataForm).toHaveBeenCalledWith(21)
-    expect(Array.from(panel.querySelectorAll('li')).map((field) => field.textContent)).toEqual([
-      'Title',
-      'GtProjectOwner'
-    ])
-    expect(countedTelemetry().usage).toEqual({ 'IdeaModuleWebPart idea.projectDataCreated': 1 })
-    form.properties = { GtProjectFinanceName: 'Grønne tak' }
-    fireEvent.click(within(panel).getByText('Lagre'))
-    await waitFor(() =>
-      expect(projectDataActions.updateItem).toHaveBeenCalledWith(21, {
-        GtProjectFinanceName: 'Grønne tak'
-      })
-    )
-    expect(
-      await screen.findByText(strings.Idea.ProjectDataSavedTitle, { selector: '.fui-ToastTitle' })
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByLabelText(format(strings.Idea.ProjectDataFormTitle, 'Grønt tak'))
-    ).toBeNull()
-    // Linked now: the idea's project data is edited, not created.
-    expect(screen.queryByText(strings.Idea.CreateProjectDataText)).toBeNull()
-    expect(screen.getByText(strings.Idea.EditProjectDataText)).toBeInTheDocument()
   })
 
   it('lets the user pick one of several processes, remembers it on this device, and changes it (D7)', async () => {

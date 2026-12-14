@@ -14,9 +14,11 @@ import {
   EDIT_FOCUS_TARGET,
   PROJECT_DATA_FOCUS_TARGET,
   RECOMMEND_FOCUS_TARGET,
+  SCORE_FOCUS_TARGET,
   TITLE_FOCUS_TARGET
 } from '../focusTargets'
 import { IdeaPhaseBar } from '../IdeaPhaseBar'
+import { IdeaScoringSection } from '../IdeaScoringSection'
 import { IdeaStepDialog } from '../IdeaStepDialog'
 import { ProjectDataForm } from '../ProjectDataForm'
 import styles from './IdeaPage.module.scss'
@@ -40,6 +42,9 @@ export const IdeaPage: FC = () => {
     canDelete,
     canRecommend,
     canDecide,
+    canScore,
+    isScoringNext,
+    openScoring,
     openStep,
     projectData,
     openEdit,
@@ -71,6 +76,7 @@ export const IdeaPage: FC = () => {
           {idea.item.Title}
         </h2>
         {(canRecommend ||
+          canScore ||
           canDecide ||
           projectData.canCreate ||
           projectData.canEdit ||
@@ -87,9 +93,19 @@ export const IdeaPage: FC = () => {
                 {strings.Idea.SetRecommendationText}
               </Button>
             )}
+            {canScore && (
+              <Button
+                appearance={isScoringNext ? 'primary' : 'secondary'}
+                icon={getFluentIcon('DataBarVertical', { size: 20 })}
+                onClick={openScoring}
+                {...{ [SCORE_FOCUS_TARGET]: idea.item.Id }}
+              >
+                {strings.Idea.ScoreIdeaText}
+              </Button>
+            )}
             {canDecide && (
               <Button
-                appearance='primary'
+                appearance={isScoringNext ? 'secondary' : 'primary'}
                 icon={getFluentIcon('CheckmarkCircle', { size: 20 })}
                 onClick={() => openStep('decision')}
                 {...{ [DECIDE_FOCUS_TARGET]: '' }}
@@ -163,6 +179,7 @@ export const IdeaPage: FC = () => {
           <div className={styles.fields}>
             <ListItemView item={idea.item} columns={columns.processing} showTitle={false} />
           </div>
+          <IdeaScoringSection />
         </>
       ) : (
         <div className={styles.fields}>

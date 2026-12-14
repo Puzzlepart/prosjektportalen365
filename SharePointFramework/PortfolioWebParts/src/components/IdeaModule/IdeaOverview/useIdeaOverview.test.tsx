@@ -4,7 +4,7 @@ import strings from 'PortfolioWebPartsStrings'
 import * as React from 'react'
 import { IdeaModuleContext, IIdeaModuleContext } from '../context'
 import { IDEA_VIEWS } from '../ideaViews'
-import { getOverviewColumns, useIdeaOverview } from './useIdeaOverview'
+import { getExportColumns, getOverviewColumns, useIdeaOverview } from './useIdeaOverview'
 
 /**
  * The overview's toolbar and rows, read from the hook that builds them: the grouping's choices
@@ -137,5 +137,37 @@ describe('getOverviewColumns', () => {
     })
     expect(columns.map((column) => column.fieldName)).toEqual(['Title', 'GtIdeaDecision'])
     expect(getOverviewColumns(undefined)).toEqual([])
+  })
+
+  it("puts the score, sorted as a number, and the priority after the view's columns, unless the view has them (R5)", () => {
+    const scoring = [
+      { key: 'GtIdeaScore', fieldName: 'GtIdeaScore', name: 'Score', dataType: 'text' },
+      { key: 'GtIdeaPriority', fieldName: 'GtIdeaPriority', name: 'Prioritering', dataType: 'text' }
+    ]
+    const columns = getOverviewColumns({
+      listItems: [],
+      listColumns: [...COLUMNS, ...scoring],
+      viewFieldNames: ['Title', 'GtIdeaPriority']
+    })
+    expect(columns.map((column) => [column.fieldName, column['dataType']])).toEqual([
+      ['Title', 'text'],
+      ['GtIdeaPriority', 'text'],
+      ['GtIdeaScore', 'number']
+    ])
+  })
+})
+
+describe('getExportColumns', () => {
+  it("exports the overview's columns and the five criteria's numbers the list has (R5)", () => {
+    const number = (fieldName: string) => ({ key: fieldName, fieldName, name: fieldName })
+    const list: any = {
+      listItems: [],
+      listColumns: [...COLUMNS, number('GtIdeaStrategicNumber'), number('GtIdeaRiskNumber')]
+    }
+    expect(getExportColumns(list, [COLUMNS[0]]).map((column) => column.fieldName)).toEqual([
+      'Title',
+      'GtIdeaStrategicNumber',
+      'GtIdeaRiskNumber'
+    ])
   })
 })

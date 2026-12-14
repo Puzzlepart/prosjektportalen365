@@ -51,6 +51,37 @@ export const PROCESSING_FIELDS = [
   'GtIdeaProjectData'
 ]
 
+/**
+ * The scoring's fields: the five criteria and their numbers, the adjustment and its comment, the
+ * score and the priority. The idea page shows them in its section «Vurdering», not among the
+ * processing's fields, and the drawer «Vurder idé» edits them (R5).
+ */
+export const SCORING_FIELDS = [
+  'GtIdeaStrategicValue',
+  'GtIdeaStrategicNumber',
+  'GtIdeaQualityBenefit',
+  'GtIdeaQualityNumber',
+  'GtIdeaEconomicBenefit',
+  'GtIdeaEconomicNumber',
+  'GtIdeaOperationalNeed',
+  'GtIdeaOperationalNumber',
+  'GtIdeaRisk',
+  'GtIdeaRiskNumber',
+  'GtIdeaManualScore',
+  'GtIdeaManualComment',
+  'GtIdeaScore',
+  'GtIdeaPriority'
+]
+
+/** The five criteria's numbers, as the list computes them: the Excel export has them. */
+export const SCORING_NUMBER_FIELDS = [
+  'GtIdeaStrategicNumber',
+  'GtIdeaQualityNumber',
+  'GtIdeaEconomicNumber',
+  'GtIdeaOperationalNumber',
+  'GtIdeaRiskNumber'
+]
+
 /** The decision's fields. */
 export const DECISION_FIELDS = ['GtIdeaDecision', 'GtIdeaDecisionComment']
 

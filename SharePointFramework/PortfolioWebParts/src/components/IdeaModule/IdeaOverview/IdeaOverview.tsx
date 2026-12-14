@@ -9,13 +9,16 @@ import {
   UserMessage
 } from 'pp365-shared-library'
 import React, { FC } from 'react'
+import { PriorityBadge } from '../PriorityBadge'
 import styles from './IdeaOverview.module.scss'
+import { ScoreCell } from './ScoreCell'
 import { useIdeaOverview } from './useIdeaOverview'
 
 /**
  * The open view's ideas in a table (the shared `ListGrid`, D14), in the columns of the list's
- * default view (D27), under the shared list header: the view's name, the search box and the
- * toolbar, which groups by phase or priority, exports to Excel and opens the filters. A header's
+ * default view (D27) and the scoring's score and priority (R5), under the shared list header: the
+ * view's name, the search box and the toolbar, which groups by phase or priority, exports to
+ * Excel and opens the filters. A header's
  * click sorts, its right click opens the sort menu; the title opens the idea. Without ideas, or
  * none the search and the filters leave, the view says so.
  */
@@ -40,6 +43,8 @@ export const IdeaOverview: FC = () => {
   } = useIdeaOverview()
 
   const renderCell = (item: Record<string, any>, _index: number, column: IListColumn) => {
+    if (column.fieldName === 'GtIdeaScore') return <ScoreCell item={item} />
+    if (column.fieldName === 'GtIdeaPriority') return <PriorityBadge label={item.GtIdeaPriority} />
     const content = renderItemColumn(item, column)
     if (column.key !== linkColumnKey) return content
     return <Link {...ideaLink(item)}>{content}</Link>

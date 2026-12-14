@@ -116,6 +116,16 @@ declare interface IPortfolioWebPartsStrings {
     ProjectDataCreateFailedText: string
     ProjectDataLoadFailedText: string
     ProjectDataSaveFailedText: string
+    ScoreIdeaText: string
+    ScoringPanelTitle: string
+    ScoringSectionTitle: string
+    NotScoredText: string
+    ScoredCountText: string
+    PriorityByListText: string
+    AdjustmentInvalidText: string
+    AdjustmentCommentRequiredText: string
+    ScoringSavedTitle: string
+    ScoringFailedText: string
     RegisteredIdeaTitle: string
     NoIdeaFoundTitle: string
     NoIdeaFoundErrorMessage: string

@@ -82,6 +82,16 @@ export const PROJECT_DATA_CREATED = createAction<{ ideaId: number; projectDataId
 export const PROJECT_DATA_LINKED = createAction<{ ideaId: number }>('PROJECT_DATA_LINKED')
 
 /**
+ * Open the scoring drawer for an idea (R5, D41).
+ */
+export const OPEN_SCORING = createAction<{ ideaId: number }>('OPEN_SCORING')
+
+/**
+ * Close the scoring drawer.
+ */
+export const CLOSE_SCORING = createAction('CLOSE_SCORING')
+
+/**
  * The module before anything is read.
  */
 export const getInitialState = (): IIdeaModuleState => ({
@@ -109,8 +119,9 @@ export default createReducer(getInitialState(), (builder) => {
     })
     .addCase(NAVIGATE, (state, { payload }) => {
       state.location = payload
-      // A step's dialog belongs to the idea it was opened on.
+      // A step's dialog and the scoring drawer belong to the idea they were opened on.
       state.dialog = undefined
+      state.scoring = undefined
     })
     .addCase(IDEA_SAVED, (state, { payload }) => {
       const list = state.processData[payload.processId]?.list
@@ -152,5 +163,11 @@ export default createReducer(getInitialState(), (builder) => {
     })
     .addCase(PROJECT_DATA_LINKED, (state, { payload }) => {
       if (state.unlinkedProjectData) delete state.unlinkedProjectData[payload.ideaId]
+    })
+    .addCase(OPEN_SCORING, (state, { payload }) => {
+      state.scoring = payload
+    })
+    .addCase(CLOSE_SCORING, (state) => {
+      state.scoring = undefined
     })
 })

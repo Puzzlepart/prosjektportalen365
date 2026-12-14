@@ -27,6 +27,7 @@ import resource from 'SharedResources'
 import React, { FC } from 'react'
 import { IdeaModuleContext } from './context'
 import { IdeaForm } from './IdeaForm'
+import { IdeaScoringPanel } from './IdeaScoringPanel'
 import styles from './IdeaModule.module.scss'
 import { IdeaOverview } from './IdeaOverview'
 import { IdeaPage } from './IdeaPage'
@@ -66,7 +67,8 @@ export const IDEA_MODULE_DEFAULT_PROPS: Partial<IIdeaModuleProps> = {
 /**
  * The idea module: a start page with a card per view of the ideas (D35), or per process when
  * there are several (D7); once a card is opened, a menu with the card's ideas by phase beside its
- * overview or an idea's page. Ideas are registered and edited in the shared form (`IdeaForm`).
+ * overview or an idea's page. Ideas are registered and edited in the shared form (`IdeaForm`),
+ * and scored in the drawer «Vurder idé» (`IdeaScoringPanel`).
  * A process whose ideas are still in the old lists, or whose list cannot be read, shows why
  * instead.
  */
@@ -189,7 +191,12 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
               </div>
             </div>
           )}
-          {page !== 'loading' && page !== 'notice' && <IdeaForm />}
+          {page !== 'loading' && page !== 'notice' && (
+            <>
+              <IdeaForm />
+              <IdeaScoringPanel />
+            </>
+          )}
           {confirmDialog}
           <Toaster toasterId={toasterId} />
         </FluentProvider>

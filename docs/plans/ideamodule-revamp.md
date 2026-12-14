@@ -12,8 +12,8 @@ On 2026-12-10 the user took the old flow's three list commands out already in 1.
 changes D8 and P16 and settles O9 and slice 3's two findings, and before slice 5 confirmed P6,
 P11 with the menu, and P5 (D34 to D36), and before slice 6 the fields of «Rediger» and where the
 receipt shows (D37, D38). Before slice 7, on 2026-12-14, the user had project data open in the
-module's panel (D39) and set a project set up from an idea aside until the rest is done (D40);
-no point is open. V1 was tried on the test tenant on
+module's panel (D39) and set a project set up from an idea aside until the rest is done (D40),
+and before slice 8 confirmed P12 (D41); no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -409,6 +409,9 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   choice on English hubs (slice 5's finding) go with slice 16, and «Godkjent og synkronisert» is
   not tried. The module still reads «Godkjent og synkronisert» as Prosjekt opprettet (D36), as
   upgraded hubs have such ideas.
+- **D41. The scoring drawer as P12 proposed** (confirmed before slice 8): it computes the score
+  and the priority while the user chooses, reads the level texts and the limits from the list, and
+  requires a comment when the adjustment is not 0.
 
 ### Proposed, not confirmed
 
@@ -428,7 +431,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   the dynamic list web part into the hub.
 - **P11. The start page.** Confirmed as D35, with the menu.
 - **P12. The scoring drawer** computes score and priority while the user chooses, reads level
-  texts and limits from the list, and requires a comment when the adjustment is not 0.
+  texts and limits from the list, and requires a comment when the adjustment is not 0. Confirmed
+  as D41.
 - **P13. A check per process in the settings** tells an administrator when a hand-made list lacks
   a field or lets everyone edit every idea (D6 makes mistakes likely).
 - **P14. The move script** copies only into an empty target, deletes nothing and leaves the old
@@ -879,7 +883,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D40. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D41. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -1919,3 +1923,63 @@ Efforts are rough estimates.
 - Left: the scoring and its event (slice 8), the settings (slice 9), the commands out of
   PortfolioExtensions (slice 15, which slice 7 opens), and a project from an idea (slice 16, D40);
   before 1.16 is released, Assist's copy of the contract and the wiki page.
+
+### Slice 8: the scoring (2026-12-14)
+
+- The user started slice 8 («Ja, start del 8») and confirmed P12 before it (D41).
+- Done in PortfolioWebParts `components/IdeaModule`:
+  - The drawer «Vurder idé» (`IdeaScoringPanel`, the shared `BasePanel`), for processors, from the
+    idea page and from a row's score in the overview (R5): a radio group per criterion with the
+    levels' whole texts as the list's fields word them, so every level can be read before
+    choosing; the score and the priority follow the choices, «N av 5 vurdert» and «Ikke satt»
+    while a criterion is not set (D12), the priority by the limits read from the list's formula
+    (D11), or «Settes av listen» for a formula of another shape; the adjustment, and its comment,
+    required while the adjustment is not 0 (D41). A scoring may be saved unfinished. The save is
+    counted, the idea read again, so the module shows what SharePoint computed, and told in a
+    toast; the focus goes back to where the drawer was opened; a save that fails is told in the
+    drawer. The scoring rules are in `ideaScoring.ts`.
+  - «Vurder idé» sits with the idea page's other actions, for a processor once the idea is in
+    processing: primary while the idea is in processing and not fully scored, then «Sett
+    beslutning» is. The design had the button in the section; the actions row is where the user
+    finds the flow's other steps.
+  - The idea page's section «Vurdering» (`IdeaScoringSection`), for everyone once the idea is in
+    processing (D10): the score, or «N av 5 vurdert», the priority as a badge, each criterion with
+    its number and its level's text to open, and the adjustment with its comment; «Ikke vurdert
+    ennå» before anything is scored. The processing's fields no longer list the scoring's.
+  - The overview gets Score, sorted as a number, and Prioritering after the view's own columns
+    (R5). The score is a button that opens the drawer for a processor, named by what it shows and
+    by the idea (WCAG 2.5.3), and text for others: the design's popover with the five criteria is
+    left out, as the idea page shows them to everyone. The priority's badge has a colour by its
+    place in the formula's order, never the colour alone (WCAG 1.4.1). The Excel export adds the
+    five criteria's numbers, and writes the priority without its sort character.
+  - Usage statistics: `idea.scored` (`since` `'1.16.0'`), counted once per save that goes through.
+  - 10 strings in both bundles.
+- The module's test file was split in two (`IdeaModule.test.tsx` the views, 26 tests;
+  `IdeaModule.actions.test.tsx` what the user does to an idea, 9), with its stand-ins and fixtures
+  in `__fixtures__`: with the scoring, the one file ended in «Cannot create a string longer than
+  0x1fffffe8 characters», its tests green but its coverage data too large for a string; the
+  testing skill has the rule. The drawer, the section and the score are tested on their own
+  (`IdeaScoringPanel.test.tsx`, 10).
+- Verified: `heft build` (type check and lint); the tests `ideaScoring` 8, `IdeaScoringPanel` 10,
+  `IdeaModule` 26 and `IdeaModule.actions` 9, `reducer` 10, the overview's hook 6 and the
+  contract 12; `validate-loc` with nothing missing (420 keys); `rush build -t
+  pp365-programwebparts` green, PortfolioWebParts' 593 tests with coverage above every floor
+  (85.4, 85.0, 81.6, 85.4, up from slice 7's 84.9, 84.6, 80.9, 84.9).
+- Tried in the browser the same day on `IdemodulTestNy` as a processor (the test profile switched
+  to the tenant's administrator and back to the test user, on the user's word):
+  - The overview showed the S5 ideas' scoring as SharePoint holds it: 7 «Skal ikke ha», 14 «Kan
+    ha», 22 «Bør ha», «2 av 5 vurdert» with «Ikke satt», and «Vurder idé» where nothing is scored.
+  - Found and fixed: the drawer left the priority to the list. SharePoint keeps the formula in the
+    field's schema with bare internal names (`IF(GtIdeaScore>22,…)`), not the bracketed names the
+    install script writes, which the unit tests had assumed; both are read now, and the tests use
+    the stored shape.
+  - Then on «S7 Delebiler», all five criteria at 1 and the adjustment taking the score to 8, 9, 16,
+    17, 22 and 23: the drawer's preview equaled the score and the priority SharePoint computed
+    each time («Skal ikke ha», «Kan ha», «Kan ha», «Bør ha», «Bør ha», «Må ha»). SharePoint sends
+    the score as text («8.00000000000000»), read as a number. The partly scored «S5 Grønt tak»
+    showed «2 av 5 vurdert» and «Ikke satt», as SharePoint has it. The comment's requirement, a
+    cancel and a save giving the focus back, the page's section and «Vurder idé» as the primary
+    step in processing were seen too.
+  - «S7 Delebiler» keeps its scoring (23, «Må ha») as test data.
+- Left: the settings (slice 9), the move script (slice 10), the tests and documentation (slice 11),
+  the commands out (slice 15) and a project from an idea (slice 16).

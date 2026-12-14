@@ -6,13 +6,15 @@ import {
   canTakeStep,
   DECISION_FIELDS,
   getStepChoices,
+  isFullyScored,
   pickColumns,
   PROCESSING_FIELDS,
   RECOMMENDATION_FIELDS,
-  REGISTRATION_FIELDS
+  REGISTRATION_FIELDS,
+  SCORING_FIELDS
 } from '../ideaFlow'
 import { useProjectData } from '../ProjectDataForm'
-import { IDEAS_DELETED, OPEN_DIALOG, OPEN_FORM } from '../reducer'
+import { IDEAS_DELETED, OPEN_DIALOG, OPEN_FORM, OPEN_SCORING } from '../reducer'
 import { IdeaPhase, IdeaStep } from '../types'
 
 /** The status section's colours for an approval, a consideration and a rejection. */
@@ -36,7 +38,8 @@ const STATUS_COLOURS: Record<string, Pick<CSSProperties, 'backgroundColor' | 'bo
  * «Idé», the registration folded away once the idea is in processing, the status section's fields
  * and colour, from the recommendation while the idea is registered and from the decision after,
  * and the actions the user may take on it: «Rediger» and «Slett» (D19), and for a processor the
- * flow's next step, «Sett anbefaling», «Sett beslutning» or «Opprett prosjektdata» (D3, D39).
+ * flow's next step, «Sett anbefaling», «Vurder idé», «Sett beslutning» or «Opprett prosjektdata»
+ * (D3, R5, D39).
  */
 export function useIdeaPage() {
   const context = useIdeaModuleContext()
@@ -53,7 +56,12 @@ export function useIdeaPage() {
     const listColumns = list?.listColumns ?? []
     return {
       registration: pickColumns(listColumns, REGISTRATION_FIELDS, props.hiddenRegFields),
-      processing: pickColumns(listColumns, PROCESSING_FIELDS, props.hiddenProcFields),
+      // The scoring has its own section (R5).
+      processing: pickColumns(
+        listColumns,
+        PROCESSING_FIELDS.filter((fieldName) => !SCORING_FIELDS.includes(fieldName)),
+        props.hiddenProcFields
+      ),
       recommendation: pickColumns(listColumns, RECOMMENDATION_FIELDS),
       decision: pickColumns(listColumns, DECISION_FIELDS)
     }
@@ -104,6 +112,10 @@ export function useIdeaPage() {
     canDelete: isProcessor,
     canRecommend: canTake('recommendation'),
     canDecide: canTake('decision'),
+    // The scoring for a processor once the idea is in processing; first while it is not scored.
+    canScore: isProcessor && isInProcessing,
+    isScoringNext: idea.phase === IdeaPhase.Processing && !isFullyScored(idea.item),
+    openScoring: () => context.dispatch(OPEN_SCORING({ ideaId: idea.item.Id })),
     openStep: (step: IdeaStep) => context.dispatch(OPEN_DIALOG({ step, ideaId: idea.item.Id })),
     projectData,
     openEdit: () => context.dispatch(OPEN_FORM({ ideaId: idea.item.Id })),

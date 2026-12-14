@@ -162,6 +162,7 @@ export const TELEMETRY_EVENTS = {
   },
   'riskAction.created': { components: ['RiskActionPlanner'], variants: [], since: '1.15.0' },
   'idea.registered': { components: ['IdeaModuleWebPart'], variants: [], since: '1.16.0' },
+  'idea.scored': { components: ['IdeaModuleWebPart'], variants: [], since: '1.16.0' },
   'idea.recommended': {
     components: ['IdeaRegistration', 'IdeaModuleWebPart'],
     variants: ['approve', 'consider', 'reject', 'other'],

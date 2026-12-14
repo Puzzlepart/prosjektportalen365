@@ -96,6 +96,7 @@ describe('the usage statistics contract', () => {
         'idea.projectDataCreated',
         'idea.recommended',
         'idea.registered',
+        'idea.scored',
         'layout.toggled',
         'loaded',
         'news.created',
@@ -119,9 +120,11 @@ describe('the usage statistics contract', () => {
         'viewAll.toggled'
       ].sort()
     )
-    // The idea module's registration came in 1.16.0, the rest with the statistics in 1.15.0.
+    // The idea module's registration and scoring came in 1.16.0, the rest with the statistics in
+    // 1.15.0.
+    const since116 = ['idea.registered', 'idea.scored']
     events.forEach((event) =>
-      expect(TELEMETRY_EVENTS[event].since).toBe(event === 'idea.registered' ? '1.16.0' : '1.15.0')
+      expect(TELEMETRY_EVENTS[event].since).toBe(since116.includes(event) ? '1.16.0' : '1.15.0')
     )
   })
 
@@ -134,6 +137,7 @@ describe('the usage statistics contract', () => {
     expect(TELEMETRY_EVENTS['idea.decided'].components).toContain('IdeaProcessing')
     expect(TELEMETRY_EVENTS['idea.projectDataCreated'].components).toContain('IdeaProjectData')
     expect(TELEMETRY_EVENTS['idea.registered'].components).toEqual(['IdeaModuleWebPart'])
+    expect(TELEMETRY_EVENTS['idea.scored'].components).toEqual(['IdeaModuleWebPart'])
     expect(TELEMETRY_EVENTS['excel.exported'].components).toContain('IdeaModuleWebPart')
   })
 

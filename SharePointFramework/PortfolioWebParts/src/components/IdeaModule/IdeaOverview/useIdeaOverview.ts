@@ -17,6 +17,7 @@ import {
 } from 'pp365-shared-library'
 import { MouseEvent, useCallback, useMemo, useState } from 'react'
 import { useIdeaModuleContext } from '../context'
+import { SCORING_NUMBER_FIELDS } from '../ideaFlow'
 import { groupIdeas, IdeaGroupBy } from '../ideaGroups'
 import { isPlainClick } from '../ideaLocation'
 
@@ -26,27 +27,61 @@ const DEFAULT_MIN_WIDTH = 120
 /** A column's starting width when the list gives it none (`ListGrid` starts at `maxWidth`). */
 const DEFAULT_WIDTH = 160
 
+/** The scoring's two columns, after the view's own (R5): the score, sorted as a number, and the priority. */
+const SCORING_COLUMNS = ['GtIdeaScore', 'GtIdeaPriority']
+
 /**
- * The overview's columns: those of the list's default view, in its order (D27). Without them, the
- * list's columns less those the default view leaves out. Each at least 120 pixels wide and
- * starting at 160, unless the list says otherwise.
+ * The overview's columns: those of the list's default view, in its order (D27), then the score
+ * and the priority where the view has not got them (R5). Without the view's fields, the list's
+ * columns less those the default view leaves out. Each at least 120 pixels wide and starting at
+ * 160, unless the list says otherwise.
  *
  * @param list The idea list, as the shared list read gives it
  */
 export function getOverviewColumns(list: IListData): IListColumn[] {
   if (!list) return []
-  const columns = list.viewFieldNames?.length
+  const viewColumns = list.viewFieldNames?.length
     ? list.viewFieldNames
         .map((fieldName) => list.listColumns.find((column) => column.fieldName === fieldName))
         .filter(Boolean)
     : list.listColumns.filter(
         (column) => !(list.autoHiddenViewColumns ?? []).includes(column.fieldName)
       )
-  return columns.map((column) => ({
+  const scoringColumns = SCORING_COLUMNS.filter(
+    (fieldName) => !viewColumns.some((column) => column.fieldName === fieldName)
+  )
+    .map((fieldName) => list.listColumns.find((column) => column.fieldName === fieldName))
+    .filter(Boolean)
+  return [...viewColumns, ...scoringColumns].map((column) => ({
     ...column,
+    ...(column.fieldName === 'GtIdeaScore' ? { dataType: 'number' } : {}),
     minWidth: column.minWidth || DEFAULT_MIN_WIDTH,
     maxWidth: column.maxWidth || DEFAULT_WIDTH
   }))
+}
+
+/**
+ * The columns of the Excel export: the overview's, then the five criteria's numbers (R5).
+ *
+ * @param list The idea list, as the shared list read gives it
+ * @param columns The overview's columns
+ */
+export function getExportColumns(list: IListData, columns: IListColumn[]): IListColumn[] {
+  const numbers = SCORING_NUMBER_FIELDS.map((fieldName) =>
+    list?.listColumns.find((column) => column.fieldName === fieldName)
+  ).filter(Boolean)
+  return [...columns, ...numbers]
+}
+
+/**
+ * An idea as the Excel export writes it: the priority without the space character SharePoint
+ * sorts on.
+ *
+ * @param item The idea's row
+ */
+function forExport(item: Record<string, any>): Record<string, any> {
+  if (typeof item.GtIdeaPriority !== 'string') return item
+  return { ...item, GtIdeaPriority: item.GtIdeaPriority.trim() }
 }
 
 /**
@@ -148,9 +183,9 @@ export function useIdeaOverview() {
       }
     : undefined
 
-  /** Exports what the overview shows, in its order, under the view's name. */
+  /** Exports what the overview shows, in its order, under the view's name, with the scoring's numbers. */
   const exportToExcel = () =>
-    exportItems(() => grouped.items, columns, {
+    exportItems(() => grouped.items.map(forExport), getExportColumns(list, columns), {
       name: process.title,
       fileNamePart: view.view.title
     })

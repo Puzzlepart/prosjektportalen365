@@ -143,6 +143,10 @@ export interface IIdeaModuleState {
    * next try links the row rather than making another, as the old command did.
    */
   unlinkedProjectData?: Record<number, number>
+  /**
+   * The scoring drawer open, for the idea with `ideaId` (R5, D41).
+   */
+  scoring?: { ideaId: number }
 }
 
 /** A step a processor takes on an idea in its dialog: the recommendation or the decision (D3). */

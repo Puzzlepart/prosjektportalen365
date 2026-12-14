@@ -20,12 +20,20 @@ export const DECIDE_FOCUS_TARGET = 'data-idea-decide'
 export const PROJECT_DATA_FOCUS_TARGET = 'data-idea-project-data'
 
 /**
+ * Marks the idea page's «Vurder idé» and the score of an idea's row in the overview, by the idea's
+ * id, where the focus goes when the scoring drawer closes.
+ */
+export const SCORE_FOCUS_TARGET = 'data-idea-score'
+
+/**
  * Gives the focus to the element marked with an attribute, once the page has drawn it: a panel or
  * dialog that closes gives the focus back only after keyboard use (Fluent's restorer), and the
  * element that opened it may have been drawn anew (WCAG 2.4.3).
  *
  * @param attribute The attribute that marks the element
+ * @param value The attribute's value, when several elements are marked
  */
-export function focusMarked(attribute: string) {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[${attribute}]`)?.focus())
+export function focusMarked(attribute: string, value?: string | number) {
+  const selector = value === undefined ? `[${attribute}]` : `[${attribute}="${value}"]`
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus())
 }

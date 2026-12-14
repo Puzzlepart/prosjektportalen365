@@ -3,6 +3,7 @@ import reducer, {
   CLOSE_DIALOG,
   CLOSE_FORM,
   CLOSE_RECEIPT,
+  CLOSE_SCORING,
   DATA_FETCH_FAILED,
   DATA_FETCHED,
   getInitialState,
@@ -11,6 +12,7 @@ import reducer, {
   NAVIGATE,
   OPEN_DIALOG,
   OPEN_FORM,
+  OPEN_SCORING,
   PROJECT_DATA_CREATED,
   PROJECT_DATA_LINKED,
   SHOW_RECEIPT
@@ -134,5 +136,14 @@ describe('the idea module reducer', () => {
     expect(reducer(getInitialState(), PROJECT_DATA_LINKED({ ideaId: 1 }))).toEqual(
       getInitialState()
     )
+  })
+
+  it('opens and closes the scoring drawer, and closes it when the module goes elsewhere', () => {
+    let state = reducer(withIdeas(), OPEN_SCORING({ ideaId: 2 }))
+    expect(state.scoring).toEqual({ ideaId: 2 })
+    state = reducer(state, CLOSE_SCORING())
+    expect(state.scoring).toBeUndefined()
+    state = reducer(reducer(state, OPEN_SCORING({ ideaId: 3 })), NAVIGATE({ view: 'all' }))
+    expect(state.scoring).toBeUndefined()
   })
 })

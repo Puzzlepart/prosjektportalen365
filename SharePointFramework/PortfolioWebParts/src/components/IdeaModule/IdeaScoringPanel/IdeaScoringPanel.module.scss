@@ -1,0 +1,31 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 16px;
+
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    margin: 0;
+
+    .summaryItem {
+      dt {
+        font-size: var(--fontSizeBase200);
+        color: var(--colorNeutralForeground3);
+      }
+
+      dd {
+        margin: 0;
+        font-size: var(--fontSizeBase400);
+        font-weight: var(--fontWeightSemibold);
+      }
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+}
