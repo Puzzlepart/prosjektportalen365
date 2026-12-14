@@ -6,8 +6,13 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- **Beslutningspunkter i `Fasevelger`.** En term i fasetermsettet som er merket med den lokale egenskapen `DecisionPoint` = `true`, vises som et beslutningspunkt: en liten pil mellom fasene, i egen farge, som prosjektet kan stå i og gå til og fra med vanlig faseendring. Ny egenskap `Vis beslutningspunkter` i webdelen (på som standard) viser dem som vanlige faser når den slås av. Et termsett uten merkede termer vises som før. Se releasenotes for 1.16.0 for detaljer [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
+- Nytt fasetermsett `Fase og beslutningspunkt` ved siden av `Fase`: de vanlige fasene med Prosjektveiviserens beslutningspunkter BP1–BP6 mellom seg. Nye installasjoner har det, og en oppgradering legger det til. `Fase` er uendret, og et prosjekt beholder termsettet det ble satt opp med [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
+
 ### Forbedringer
 
+- `Prosjektutlisting` og `Prosjektkort` viser fasen på kortet som en pil i fasevelgerens form i stedet for et rundt merke: en fase med bokstaven sin, et beslutningspunkt med navnet. I listevisningen og i fasekolonnen i `Porteføljeoversikt` er fasen en etikett med et pilikon [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
+- «Logisk rekkefølge», den egendefinerte sorteringen av fasekolonnen i `Porteføljeoversikt`, har fått beslutningspunktene mellom fasene. En oppgradering oppdaterer rekkefølgen der den er slik den ble levert; en rekkefølge dere har endret, står urørt. Se releasenotes for 1.16.0 for hvordan dere setter den selv [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
 - I `Porteføljeoversikt` kommer gruppene nå i rekkefølgen til en egendefinert sortering når listen er gruppert på samme kolonne som den er sortert på, for eksempel fasene i «Logisk rekkefølge». Før kom gruppene alltid alfabetisk [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
 
 ### Feilrettinger
