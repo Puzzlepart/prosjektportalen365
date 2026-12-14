@@ -2142,6 +2142,7 @@ Efforts are rough estimates.
 - Found, left for slice 15: the description of the group Idebehandlere
   (`Security_SiteGroup_IdeaProcessors_Description`) links to `Lists/Idebehandling`, which a fresh
   installation does not have.
-- Left: CI's debug build; the wiki page published on the user's word, before 1.16 is released;
-  the tests and documentation (slice 11), the commands out (slice 15) and a project from an idea
-  (slice 16).
+- CI's debug build of `4ea72c858` (run 49353627210) green, with the scripts' 141 tests run on
+  Linux, none skipped: slice 10 is done.
+- Left: the wiki page published on the user's word, before 1.16 is released; the tests and
+  documentation (slice 11), the commands out (slice 15) and a project from an idea (slice 16).
