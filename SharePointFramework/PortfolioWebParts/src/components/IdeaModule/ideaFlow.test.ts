@@ -1,14 +1,20 @@
 import strings from 'PortfolioWebPartsStrings'
 import resource from 'SharedResources'
 import {
+  canCreateProjectData,
   canEditIdea,
+  canTakeStep,
+  choiceVariant,
   getFormFieldNames,
   getIdeaPhase,
   getPhaseName,
+  getStepChoices,
+  hasProjectData,
   IDEA_PHASES,
   isFullyScored,
   pickColumns,
   PROCESSING_FORM_FIELDS,
+  readScore,
   REGISTRATION_FIELDS
 } from './ideaFlow'
 import { IdeaPhase } from './types'
@@ -128,5 +134,73 @@ describe('getFormFieldNames', () => {
     // Never the scoring, which has its drawer, nor the link to the project data.
     expect(PROCESSING_FORM_FIELDS).not.toContain('GtIdeaStrategicValue')
     expect(PROCESSING_FORM_FIELDS).not.toContain('GtIdeaProjectData')
+  })
+})
+
+describe('getStepChoices', () => {
+  it("gives a step the process's choices that have a value to write, in their order", () => {
+    const withHandMade = {
+      ...process,
+      registration: [
+        ...process.registration,
+        { key: 'later', choice: 'Senere' },
+        { key: 'empty', choice: '', recommendation: 'Tom' }
+      ]
+    }
+    expect(getStepChoices(withHandMade, 'recommendation').map(({ key }) => key)).toEqual([
+      'approve',
+      'consideration'
+    ])
+    expect(getStepChoices(withHandMade, 'decision').map(({ key }) => key)).toEqual(['approve'])
+  })
+})
+
+describe('canTakeStep', () => {
+  it('lets a processor recommend a registered idea and decide one in processing, and no one else (D3, D36)', () => {
+    const steps = ['recommendation', 'decision'] as const
+    const allowed = (isProcessor: boolean) =>
+      IDEA_PHASES.map((phase) => steps.filter((step) => canTakeStep(step, phase, isProcessor)))
+    expect(allowed(true)).toEqual([['recommendation'], ['decision'], [], []])
+    expect(allowed(false)).toEqual([[], [], [], []])
+  })
+})
+
+describe('canCreateProjectData', () => {
+  it('lets a processor create the project data of an approved idea once', () => {
+    const create = (item: Record<string, any>, phase: IdeaPhase, isProcessor = true) =>
+      canCreateProjectData(item, phase, isProcessor)
+    expect(create({}, IdeaPhase.ApprovedForConcept)).toBe(true)
+    expect(create({}, IdeaPhase.Provisioned)).toBe(true)
+    expect(create({}, IdeaPhase.Processing)).toBe(false)
+    expect(create({ GtIdeaProjectDataId: 21 }, IdeaPhase.ApprovedForConcept)).toBe(false)
+    expect(create({}, IdeaPhase.ApprovedForConcept, false)).toBe(false)
+    expect([hasProjectData({ GtIdeaProjectDataId: 21 }), hasProjectData({})]).toEqual([true, false])
+  })
+})
+
+describe('choiceVariant', () => {
+  it("counts the configured choices by their keys, and a customer's own as other", () => {
+    expect(['approve', 'consideration', 'reject', 'later', undefined].map(choiceVariant)).toEqual([
+      'approve',
+      'consider',
+      'reject',
+      'other',
+      'other'
+    ])
+  })
+})
+
+describe('readScore', () => {
+  it('reads a score as a number, whether SharePoint sends a number or text, and nothing else', () => {
+    expect([17, '17', '16.5', 'float;#22.0000000', '', 'ikke', null, NaN].map(readScore)).toEqual([
+      17,
+      17,
+      16.5,
+      22,
+      undefined,
+      undefined,
+      undefined,
+      undefined
+    ])
   })
 })

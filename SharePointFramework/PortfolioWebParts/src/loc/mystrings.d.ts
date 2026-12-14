@@ -98,6 +98,24 @@ declare interface IPortfolioWebPartsStrings {
     RegisterAnotherText: string
     EditIdeaText: string
     DeleteIdeaText: string
+    SetRecommendationText: string
+    SetDecisionText: string
+    RecommendationDialogIntro: string
+    DecisionDialogIntro: string
+    NotFullyScoredText: string
+    RecommendationSavedTitle: string
+    DecisionSavedTitle: string
+    RecommendationFailedText: string
+    DecisionFailedText: string
+    CreateProjectDataText: string
+    CreatingProjectDataText: string
+    EditProjectDataText: string
+    ProjectDataFormTitle: string
+    ProjectDataSavedTitle: string
+    ProjectDataCreateFailedTitle: string
+    ProjectDataCreateFailedText: string
+    ProjectDataLoadFailedText: string
+    ProjectDataSaveFailedText: string
     RegisteredIdeaTitle: string
     NoIdeaFoundTitle: string
     NoIdeaFoundErrorMessage: string

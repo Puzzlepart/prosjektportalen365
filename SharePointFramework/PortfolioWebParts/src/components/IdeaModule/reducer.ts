@@ -1,6 +1,12 @@
 import { createAction, createReducer } from '@reduxjs/toolkit'
 import { IdeaConfigurationModel } from 'models'
-import { IIdeaModuleError, IIdeaModuleLocation, IIdeaModuleState, IIdeaProcessData } from './types'
+import {
+  IdeaStep,
+  IIdeaModuleError,
+  IIdeaModuleLocation,
+  IIdeaModuleState,
+  IIdeaProcessData
+} from './types'
 
 /**
  * The processes and what was read of each, and what to show first.
@@ -54,6 +60,28 @@ export const SHOW_RECEIPT = createAction<{ ideaId: number }>('SHOW_RECEIPT')
 export const CLOSE_RECEIPT = createAction('CLOSE_RECEIPT')
 
 /**
+ * Open the dialog of a step for an idea: its recommendation or its decision.
+ */
+export const OPEN_DIALOG = createAction<{ step: IdeaStep; ideaId: number }>('OPEN_DIALOG')
+
+/**
+ * Close the step's dialog.
+ */
+export const CLOSE_DIALOG = createAction('CLOSE_DIALOG')
+
+/**
+ * Keep the row made in Prosjektdata for an idea until it is linked to the idea.
+ */
+export const PROJECT_DATA_CREATED = createAction<{ ideaId: number; projectDataId: number }>(
+  'PROJECT_DATA_CREATED'
+)
+
+/**
+ * Forget the row kept for an idea: it is linked.
+ */
+export const PROJECT_DATA_LINKED = createAction<{ ideaId: number }>('PROJECT_DATA_LINKED')
+
+/**
  * The module before anything is read.
  */
 export const getInitialState = (): IIdeaModuleState => ({
@@ -81,6 +109,8 @@ export default createReducer(getInitialState(), (builder) => {
     })
     .addCase(NAVIGATE, (state, { payload }) => {
       state.location = payload
+      // A step's dialog belongs to the idea it was opened on.
+      state.dialog = undefined
     })
     .addCase(IDEA_SAVED, (state, { payload }) => {
       const list = state.processData[payload.processId]?.list
@@ -107,5 +137,20 @@ export default createReducer(getInitialState(), (builder) => {
     })
     .addCase(CLOSE_RECEIPT, (state) => {
       state.receipt = undefined
+    })
+    .addCase(OPEN_DIALOG, (state, { payload }) => {
+      state.dialog = payload
+    })
+    .addCase(CLOSE_DIALOG, (state) => {
+      state.dialog = undefined
+    })
+    .addCase(PROJECT_DATA_CREATED, (state, { payload }) => {
+      state.unlinkedProjectData = {
+        ...state.unlinkedProjectData,
+        [payload.ideaId]: payload.projectDataId
+      }
+    })
+    .addCase(PROJECT_DATA_LINKED, (state, { payload }) => {
+      if (state.unlinkedProjectData) delete state.unlinkedProjectData[payload.ideaId]
     })
 })

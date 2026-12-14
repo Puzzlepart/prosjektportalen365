@@ -9,15 +9,24 @@ import {
 import * as strings from 'PortfolioWebPartsStrings'
 import { getFluentIcon, ListItemView, UserMessage } from 'pp365-shared-library'
 import React, { FC } from 'react'
-import { EDIT_FOCUS_TARGET, TITLE_FOCUS_TARGET } from '../IdeaForm/useIdeaForm'
+import {
+  DECIDE_FOCUS_TARGET,
+  EDIT_FOCUS_TARGET,
+  PROJECT_DATA_FOCUS_TARGET,
+  RECOMMEND_FOCUS_TARGET,
+  TITLE_FOCUS_TARGET
+} from '../focusTargets'
 import { IdeaPhaseBar } from '../IdeaPhaseBar'
+import { IdeaStepDialog } from '../IdeaStepDialog'
+import { ProjectDataForm } from '../ProjectDataForm'
 import styles from './IdeaPage.module.scss'
 import { useIdeaPage } from './useIdeaPage'
 
 /**
- * An idea's page: the phase bar, the title, «Rediger» and «Slett» for those who may (D19), the
- * fields in the groups of the content type «Idé» through the shared item view, and the status
- * from the recommendation or the decision. Once the idea is in processing, its registration and
+ * An idea's page: the phase bar, the title, the actions the user may take (the flow's next step
+ * for a processor, D3 and D39; «Rediger» and «Slett», D19), the fields in the groups of the
+ * content type «Idé» through the shared item view, and the status from the recommendation or the
+ * decision. Once the idea is in processing, its registration and
  * recommendation fold away above the processing.
  * An idea the address names but the list does not have is said not to be found.
  */
@@ -29,6 +38,10 @@ export const IdeaPage: FC = () => {
     handleToggle,
     canEdit,
     canDelete,
+    canRecommend,
+    canDecide,
+    openStep,
+    projectData,
     openEdit,
     deleteIdea,
     isInProcessing,
@@ -57,8 +70,56 @@ export const IdeaPage: FC = () => {
         <h2 className={styles.ideaTitle} tabIndex={-1} {...{ [TITLE_FOCUS_TARGET]: '' }}>
           {idea.item.Title}
         </h2>
-        {(canEdit || canDelete) && (
+        {(canRecommend ||
+          canDecide ||
+          projectData.canCreate ||
+          projectData.canEdit ||
+          canEdit ||
+          canDelete) && (
           <div className={styles.actions}>
+            {canRecommend && (
+              <Button
+                appearance='primary'
+                icon={getFluentIcon('ClipboardTask', { size: 20 })}
+                onClick={() => openStep('recommendation')}
+                {...{ [RECOMMEND_FOCUS_TARGET]: '' }}
+              >
+                {strings.Idea.SetRecommendationText}
+              </Button>
+            )}
+            {canDecide && (
+              <Button
+                appearance='primary'
+                icon={getFluentIcon('CheckmarkCircle', { size: 20 })}
+                onClick={() => openStep('decision')}
+                {...{ [DECIDE_FOCUS_TARGET]: '' }}
+              >
+                {strings.Idea.SetDecisionText}
+              </Button>
+            )}
+            {projectData.canCreate && (
+              <Button
+                appearance='primary'
+                icon={getFluentIcon('Database', { size: 20 })}
+                onClick={projectData.create}
+                disabledFocusable={!!projectData.busy}
+                {...{ [PROJECT_DATA_FOCUS_TARGET]: '' }}
+              >
+                {projectData.busy === 'creating'
+                  ? strings.Idea.CreatingProjectDataText
+                  : strings.Idea.CreateProjectDataText}
+              </Button>
+            )}
+            {projectData.canEdit && (
+              <Button
+                icon={getFluentIcon('Database', { size: 20 })}
+                onClick={projectData.edit}
+                disabledFocusable={!!projectData.busy}
+                {...{ [PROJECT_DATA_FOCUS_TARGET]: '' }}
+              >
+                {strings.Idea.EditProjectDataText}
+              </Button>
+            )}
             {canEdit && (
               <Button
                 icon={getFluentIcon('Edit', { size: 20 })}
@@ -114,6 +175,8 @@ export const IdeaPage: FC = () => {
           <ListItemView item={idea.item} columns={statusColumns} showTitle={false} />
         </div>
       </div>
+      <IdeaStepDialog />
+      {projectData.form && <ProjectDataForm {...projectData.form} />}
     </div>
   )
 }

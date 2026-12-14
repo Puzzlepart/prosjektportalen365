@@ -134,7 +134,19 @@ export interface IIdeaModuleState {
    * The receipt for the idea just registered, shown in the panel (D38).
    */
   receipt?: { ideaId: number }
+  /**
+   * The dialog open on the idea page: the step a processor takes on the idea with `ideaId`.
+   */
+  dialog?: { step: IdeaStep; ideaId: number }
+  /**
+   * Rows made in Prosjektdata that could not be linked to their idea yet, by the idea's id: the
+   * next try links the row rather than making another, as the old command did.
+   */
+  unlinkedProjectData?: Record<number, number>
 }
+
+/** A step a processor takes on an idea in its dialog: the recommendation or the decision (D3). */
+export type IdeaStep = 'recommendation' | 'decision'
 
 /** A message shown in place of the ideas: why there are none to show, and what to do. */
 export interface IIdeaModuleNotice {

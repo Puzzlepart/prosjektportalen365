@@ -1,5 +1,6 @@
 import { Hamburger, Tooltip, useId } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
+import resource from 'SharedResources'
 import { format, sortAlphabetically, useListItemActions, useNotify } from 'pp365-shared-library'
 import React, {
   MouseEvent,
@@ -78,6 +79,12 @@ export function useIdeaModule(props: IIdeaModuleProps) {
   const itemActions = useListItemActions({
     web: props.sp?.web,
     listName: process?.listTitle,
+    notify
+  })
+  // An approved idea's row in Prosjektdata, made and saved through the same hook (D39).
+  const projectDataActions = useListItemActions({
+    web: props.sp?.web,
+    listName: resource.Lists_ProjectData_Title,
     notify
   })
 
@@ -310,6 +317,7 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     permissions,
     userId,
     itemActions,
+    projectDataActions,
     notify,
     pickableProcesses,
     views,

@@ -139,7 +139,7 @@ describe('useToolbarItems', () => {
   })
 
   it('counts neither for a web part the contract gives none, such as the idea module', () => {
-    // The idea module shows its ideas in an aggregated overview of its own.
+    // A web part the contract gives neither event; the idea module has an overview of its own.
     const { compact, dataSources, dispatch } = toolbar({ views: [DELIVERIES] }, 'IdeaModuleWebPart')
     dataSources[0].onClick(null)
     compact.onClick(null)

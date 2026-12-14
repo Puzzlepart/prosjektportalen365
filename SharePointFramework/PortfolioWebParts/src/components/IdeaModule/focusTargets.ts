@@ -1,0 +1,31 @@
+/** Marks the start page's «Registrer ny idé», where the focus goes when the form closes. */
+export const REGISTER_FOCUS_TARGET = 'data-idea-register'
+
+/** Marks the idea page's «Rediger», where the focus goes when the form closes. */
+export const EDIT_FOCUS_TARGET = 'data-idea-edit'
+
+/** Marks the idea page's title, where the focus goes after «Se idéen» and after a step is saved. */
+export const TITLE_FOCUS_TARGET = 'data-idea-title'
+
+/** Marks the idea page's «Sett anbefaling», where the focus goes when its dialog is cancelled. */
+export const RECOMMEND_FOCUS_TARGET = 'data-idea-recommend'
+
+/** Marks the idea page's «Sett beslutning», where the focus goes when its dialog is cancelled. */
+export const DECIDE_FOCUS_TARGET = 'data-idea-decide'
+
+/**
+ * Marks the idea page's «Opprett prosjektdata» or «Rediger prosjektdata», where the focus goes
+ * when the project data form closes.
+ */
+export const PROJECT_DATA_FOCUS_TARGET = 'data-idea-project-data'
+
+/**
+ * Gives the focus to the element marked with an attribute, once the page has drawn it: a panel or
+ * dialog that closes gives the focus back only after keyboard use (Fluent's restorer), and the
+ * element that opened it may have been drawn anew (WCAG 2.4.3).
+ *
+ * @param attribute The attribute that marks the element
+ */
+export function focusMarked(attribute: string) {
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[${attribute}]`)?.focus())
+}

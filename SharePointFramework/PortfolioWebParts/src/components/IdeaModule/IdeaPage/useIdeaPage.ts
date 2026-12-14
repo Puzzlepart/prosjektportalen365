@@ -3,14 +3,17 @@ import { CSSProperties, useMemo, useState } from 'react'
 import { useIdeaModuleContext } from '../context'
 import {
   canEditIdea,
+  canTakeStep,
   DECISION_FIELDS,
+  getStepChoices,
   pickColumns,
   PROCESSING_FIELDS,
   RECOMMENDATION_FIELDS,
   REGISTRATION_FIELDS
 } from '../ideaFlow'
-import { IDEAS_DELETED, OPEN_FORM } from '../reducer'
-import { IdeaPhase } from '../types'
+import { useProjectData } from '../ProjectDataForm'
+import { IDEAS_DELETED, OPEN_DIALOG, OPEN_FORM } from '../reducer'
+import { IdeaPhase, IdeaStep } from '../types'
 
 /** The status section's colours for an approval, a consideration and a rejection. */
 const STATUS_COLOURS: Record<string, Pick<CSSProperties, 'backgroundColor' | 'borderColor'>> = {
@@ -32,12 +35,14 @@ const STATUS_COLOURS: Record<string, Pick<CSSProperties, 'backgroundColor' | 'bo
  * Component logic hook for `IdeaPage`: the open idea's fields in the groups of the content type
  * «Idé», the registration folded away once the idea is in processing, the status section's fields
  * and colour, from the recommendation while the idea is registered and from the decision after,
- * and the actions the user may take on it (D19).
+ * and the actions the user may take on it: «Rediger» and «Slett» (D19), and for a processor the
+ * flow's next step, «Sett anbefaling», «Sett beslutning» or «Opprett prosjektdata» (D3, D39).
  */
 export function useIdeaPage() {
   const context = useIdeaModuleContext()
   const { idea, process, list, props } = context
   const [openItems, setOpenItems] = useState(['registration'])
+  const projectData = useProjectData()
 
   const handleToggle: AccordionToggleEventHandler<string> = (_event, data) => {
     setOpenItems(data.openItems as string[])
@@ -68,6 +73,13 @@ export function useIdeaPage() {
     context.navigate({ processId: process.id, view: context.view?.view.key })
   }
 
+  /**
+   * Whether the user may take a step on the idea: a processor, at the step's phase, with choices.
+   *
+   * @param step The recommendation or the decision
+   */
+  const canTake = (step: IdeaStep) =>
+    canTakeStep(step, idea.phase, isProcessor) && getStepChoices(process, step).length > 0
   const isInProcessing = idea.phase !== IdeaPhase.Registration
   const choices = isInProcessing ? process.processing : process.registration
   const statusValue = isInProcessing ? idea.item.GtIdeaDecision : idea.item.GtIdeaRecommendation
@@ -90,6 +102,10 @@ export function useIdeaPage() {
     // «Slett» for processors only, and never for the reporter (D19).
     canEdit: canEditIdea(idea.item, isProcessor, context.userId),
     canDelete: isProcessor,
+    canRecommend: canTake('recommendation'),
+    canDecide: canTake('decision'),
+    openStep: (step: IdeaStep) => context.dispatch(OPEN_DIALOG({ step, ideaId: idea.item.Id })),
+    projectData,
     openEdit: () => context.dispatch(OPEN_FORM({ ideaId: idea.item.Id })),
     deleteIdea: () => {
       void removeIdea()

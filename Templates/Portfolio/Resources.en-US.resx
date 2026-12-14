@@ -1508,7 +1508,7 @@
     <value>Associate project data with the idea to synchronize data to a project later. Once project data is created, it is important to fill in the desired metadata, then add the project URL, which ensures metadata is synchronized to the project during provisioning. The project URL can either be filled in manually after a project has received a URL or through an ordering solution.</value>
   </data>
   <data name="Lists_Idea_Configuration_GtDescription_Registration_Value" xml:space="preserve">
-    <value>If the idea is approved, a detailed idea page will be created and an item will be added to the Idea Processing list.</value>
+    <value>When the idea is recommended for approval, it moves on to processing, where it is scored and decided on.</value>
   </data>
   <data name="Lists_Idea_Configuration_GtIdeaProcessingChoices_Approve_Choice_Value" xml:space="preserve">
     <value>Approve</value>

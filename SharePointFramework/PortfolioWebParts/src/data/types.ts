@@ -18,7 +18,7 @@ import {
 } from 'pp365-shared-library'
 import { IPortfolioAggregationConfiguration, IPortfolioOverviewConfiguration } from '../components'
 import { IdeaConfigurationModel, ILegacyIdeaList } from 'models'
-import type { IIdeaPermissions } from './ideaData'
+import type { IIdeaPermissions, IProjectDataForm } from './ideaData'
 import strings from 'PortfolioWebPartsStrings'
 
 /** A portfolio row identified by project, report series and optional source hub. */
@@ -388,6 +388,11 @@ export interface IPortfolioWebPartsDataAdapter {
     id: number,
     columns: IListColumn[]
   ): Promise<Record<string, any>>
+
+  /**
+   * An idea's row in Prosjektdata, for the module's form (D39).
+   */
+  getProjectDataForm?(id: number): Promise<IProjectDataForm>
 }
 
 /** Hub identity, list names and merged-view participation for a portfolio. */

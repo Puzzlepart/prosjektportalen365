@@ -2,7 +2,7 @@ import { IListColumn } from 'pp365-shared-library'
 import { IdeaConfigurationModel } from 'models'
 import * as strings from 'PortfolioWebPartsStrings'
 import resource from 'SharedResources'
-import { IdeaPhase } from './types'
+import { IdeaPhase, IdeaStep } from './types'
 
 /** The registration's fields, in the order of the content type «Idé». */
 export const REGISTRATION_FIELDS = [
@@ -220,4 +220,92 @@ export function getFormFieldNames(phase: IdeaPhase | undefined, isProcessor: boo
   return inProcessing && isProcessor
     ? [...REGISTRATION_FIELDS, ...PROCESSING_FORM_FIELDS]
     : REGISTRATION_FIELDS
+}
+
+/**
+ * The choices a step offers: the process's own, those with a value to write. A choice written by
+ * hand without one would leave the field as it was.
+ *
+ * @param process The idea's process
+ * @param step The recommendation or the decision
+ */
+export function getStepChoices(
+  process: Pick<IdeaConfigurationModel, 'registration' | 'processing'>,
+  step: IdeaStep
+): Choices {
+  const choices = step === 'recommendation' ? process.registration : process.processing
+  return choices.filter((choice) => !!choice.choice && !!choice.recommendation)
+}
+
+/**
+ * Whether a processor may take a step on an idea, as the old commands allowed: the recommendation
+ * while the idea is registered, so until it is approved, and the decision while it is in
+ * processing, so after an approved recommendation and until it is approved itself (D3, D36).
+ *
+ * @param step The recommendation or the decision
+ * @param phase The idea's phase
+ * @param isProcessor Whether the user can edit every idea in the list (D34)
+ */
+export function canTakeStep(step: IdeaStep, phase: IdeaPhase, isProcessor: boolean): boolean {
+  if (!isProcessor) return false
+  return step === 'recommendation'
+    ? phase === IdeaPhase.Registration
+    : phase === IdeaPhase.Processing
+}
+
+/**
+ * Whether the idea is linked to its row in Prosjektdata.
+ *
+ * @param item The idea's row
+ */
+export function hasProjectData(item: Record<string, any>): boolean {
+  return !!item.GtIdeaProjectDataId
+}
+
+/**
+ * Whether a processor may create the idea's project data: once the idea is approved, and once.
+ *
+ * @param item The idea's row
+ * @param phase The idea's phase
+ * @param isProcessor Whether the user can edit every idea in the list (D34)
+ */
+export function canCreateProjectData(
+  item: Record<string, any>,
+  phase: IdeaPhase,
+  isProcessor: boolean
+): boolean {
+  const isApproved = phase === IdeaPhase.ApprovedForConcept || phase === IdeaPhase.Provisioned
+  return isProcessor && isApproved && !hasProjectData(item)
+}
+
+/**
+ * How usage statistics count a choice: by its key in the process's configuration, and a choice a
+ * customer has added as `other` (the contract's variants).
+ *
+ * @param key The choice's key
+ */
+export function choiceVariant(key?: string): 'approve' | 'consider' | 'reject' | 'other' {
+  switch (key) {
+    case 'approve':
+      return 'approve'
+    case 'consideration':
+      return 'consider'
+    case 'reject':
+      return 'reject'
+    default:
+      return 'other'
+  }
+}
+
+/**
+ * The idea's score as a number: the list read gives a calculated field's value as SharePoint
+ * sends it, which may be text.
+ *
+ * @param value The score field's value
+ */
+export function readScore(value: unknown): number | undefined {
+  if (typeof value === 'number') return isFinite(value) ? value : undefined
+  if (typeof value !== 'string' || !value.trim()) return undefined
+  const score = parseFloat(value.replace(/^\w+;#/, ''))
+  return isNaN(score) ? undefined : score
 }

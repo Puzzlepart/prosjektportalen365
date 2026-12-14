@@ -197,9 +197,9 @@ describe('useExcelExport (aggregated overview)', () => {
     })
   })
 
-  it('counts no export for a web part the contract gives none, such as the idea module', () => {
-    // The idea module shows its ideas in an aggregated overview of its own.
-    const { exported } = exportFrom({}, 'IdeaModuleWebPart')
+  it('counts no export for a web part the contract gives none', () => {
+    // A web part whose export the contract does not list (the idea module's is listed since 1.16).
+    const { exported } = exportFrom({}, 'LatestProjectsWebPart')
     expect(exported).toHaveLength(3)
     expect(countedTelemetry().usage).toEqual({})
   })

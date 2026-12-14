@@ -2,7 +2,7 @@ import { Button, Switch } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
 import { getFluentIcon } from 'pp365-shared-library'
 import React, { FC } from 'react'
-import { REGISTER_FOCUS_TARGET } from '../IdeaForm/useIdeaForm'
+import { REGISTER_FOCUS_TARGET } from '../focusTargets'
 import styles from './IdeaStartPage.module.scss'
 import { useIdeaStartPage } from './useIdeaStartPage'
 

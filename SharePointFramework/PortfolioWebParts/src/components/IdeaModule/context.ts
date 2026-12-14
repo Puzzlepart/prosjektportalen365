@@ -41,6 +41,10 @@ export interface IIdeaModuleContext {
    * Adds, updates and deletes ideas in the process's list (the shared item hook).
    */
   itemActions: Pick<ReturnType<typeof useListItemActions>, 'addItem' | 'updateItem' | 'deleteItems'>
+  /**
+   * Adds and updates rows in Prosjektdata, an approved idea's project data (D39).
+   */
+  projectDataActions: Pick<ReturnType<typeof useListItemActions>, 'addItem' | 'updateItem'>
 
   /**
    * Tells the outcome of an action in the module's toaster.

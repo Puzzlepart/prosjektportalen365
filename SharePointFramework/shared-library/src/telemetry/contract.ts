@@ -112,7 +112,8 @@ export const TELEMETRY_EVENTS = {
       'PortfolioAggregationWebPart',
       'ProgramProjectOverviewWebPart',
       'ProgramAggregationWebPart',
-      'DynamicListWebPart'
+      'DynamicListWebPart',
+      'IdeaModuleWebPart'
     ],
     variants: [],
     since: '1.15.0'
@@ -160,17 +161,22 @@ export const TELEMETRY_EVENTS = {
     since: '1.15.0'
   },
   'riskAction.created': { components: ['RiskActionPlanner'], variants: [], since: '1.15.0' },
+  'idea.registered': { components: ['IdeaModuleWebPart'], variants: [], since: '1.16.0' },
   'idea.recommended': {
-    components: ['IdeaRegistration'],
+    components: ['IdeaRegistration', 'IdeaModuleWebPart'],
     variants: ['approve', 'consider', 'reject', 'other'],
     since: '1.15.0'
   },
   'idea.decided': {
-    components: ['IdeaProcessing'],
+    components: ['IdeaProcessing', 'IdeaModuleWebPart'],
     variants: ['approve', 'consider', 'reject', 'other'],
     since: '1.15.0'
   },
-  'idea.projectDataCreated': { components: ['IdeaProjectData'], variants: [], since: '1.15.0' },
+  'idea.projectDataCreated': {
+    components: ['IdeaProjectData', 'IdeaModuleWebPart'],
+    variants: [],
+    since: '1.15.0'
+  },
   'childProjects.added': {
     components: ['ProgramAdministrationWebpart'],
     variants: [],

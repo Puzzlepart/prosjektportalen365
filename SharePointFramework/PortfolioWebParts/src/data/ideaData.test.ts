@@ -22,7 +22,8 @@ import {
   readIdeaList,
   readIdeaPermissions,
   readIdeaProcesses,
-  readLegacyIdeaLists
+  readLegacyIdeaLists,
+  readProjectDataForm
 } from './ideaData'
 
 /**
@@ -213,6 +214,54 @@ describe('readIdea', () => {
         columns
       }
     ])
+  })
+})
+
+describe('readProjectDataForm', () => {
+  it("reads an idea's row in Prosjektdata for the form: the list's fields with those its content types require marked, the row and the list's id", async () => {
+    const titles: string[] = []
+    const web: any = {
+      lists: {
+        getByTitle: (title: string) => {
+          titles.push(title)
+          return {
+            contentTypes: {
+              select: () => ({
+                expand: () => () =>
+                  Promise.resolve([{ FieldLinks: [{ Name: 'GtProjectOwner', Required: true }] }])
+              })
+            },
+            select: () => () => Promise.resolve({ Id: 'project-data' })
+          }
+        }
+      }
+    }
+    const getListFields = jest.fn(() =>
+      Promise.resolve([
+        { InternalName: 'Title', Title: 'Tittel', TypeAsString: 'Text', Required: true },
+        { InternalName: 'GtProjectOwner', Title: 'Prosjekteier', TypeAsString: 'User' },
+        { InternalName: 'GtSiteUrl', Title: 'Områdeadresse', TypeAsString: 'Text' }
+      ])
+    )
+    const sources: any = { web, portalDataService: { getListFields }, termStoreWeb: web }
+    const form = await readProjectDataForm(21, sources)
+    expect(form.fields.map((field) => [field.internalName, field.required])).toEqual([
+      ['Title', true],
+      ['GtProjectOwner', true],
+      ['GtSiteUrl', undefined]
+    ])
+    expect(form.item).toEqual({ Id: 21, Title: 'Sykkelparkering' })
+    expect(form.listId).toBe('project-data')
+    expect(getListFields).toHaveBeenCalledWith('Prosjektdata', undefined, web)
+    expect(listRead.calls).toEqual([
+      {
+        options: { listName: 'Prosjektdata', useProjectContentColumnNames: false },
+        sources,
+        id: 21,
+        columns: undefined
+      }
+    ])
+    expect(new Set(titles)).toEqual(new Set(['Prosjektdata']))
   })
 })
 

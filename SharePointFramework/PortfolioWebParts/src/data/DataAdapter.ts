@@ -58,11 +58,13 @@ import {
 import * as config from './config'
 import {
   IIdeaPermissions,
+  IProjectDataForm,
   readIdea,
   readIdeaList,
   readIdeaPermissions,
   readIdeaProcesses,
-  readLegacyIdeaLists
+  readLegacyIdeaLists,
+  readProjectDataForm
 } from './ideaData'
 import { fetchMergedViewData, replaceDepartmentId } from './mergedViewData'
 import {
@@ -1238,6 +1240,19 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     columns: IListColumn[]
   ): Promise<Record<string, any>> {
     return readIdea(process, id, columns, {
+      web: this._sp.web,
+      portalDataService: this.portalDataService,
+      termStoreWeb: this._sp.web
+    })
+  }
+
+  /**
+   * An idea's row in Prosjektdata, for the module's form (`readProjectDataForm`, D39).
+   *
+   * @param id The row's id
+   */
+  public getProjectDataForm(id: number): Promise<IProjectDataForm> {
+    return readProjectDataForm(id, {
       web: this._sp.web,
       portalDataService: this.portalDataService,
       termStoreWeb: this._sp.web

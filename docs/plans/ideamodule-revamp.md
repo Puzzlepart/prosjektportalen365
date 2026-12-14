@@ -11,7 +11,9 @@ how slice 3 is tried and Prosjektdata's description (D29 to D32). The others are
 On 2026-12-10 the user took the old flow's three list commands out already in 1.16 (D33), which
 changes D8 and P16 and settles O9 and slice 3's two findings, and before slice 5 confirmed P6,
 P11 with the menu, and P5 (D34 to D36), and before slice 6 the fields of «Rediger» and where the
-receipt shows (D37, D38); no point is open. V1 was tried on the test tenant on
+receipt shows (D37, D38). Before slice 7, on 2026-12-14, the user had project data open in the
+module's panel (D39) and set a project set up from an idea aside until the rest is done (D40);
+no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -395,6 +397,19 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   shows the receipt with «Se idéen», «Registrer en til» and «Lukk», as Bestillingsportalen's order
   does.
 
+### Confirmed by the user on 2026-12-14
+
+- **D39. «Opprett prosjektdata» opens the new row in the module's panel:** the shared form with
+  Prosjektdata's fields, as «Rediger» opens the idea. The idea page then offers «Rediger
+  prosjektdata». The module no longer leaves for SharePoint's edit form.
+- **D40. A project set up from an idea waits until the rest is done.** It depends on
+  Bestillingsportalen, and the web part that orders projects is no longer in Prosjektportalen's
+  code, so it gets a design of its own then (slice 16). Until then the flow ends at «Godkjent»:
+  slice 7 leaves `updateIdeaData` as it is, so D26's reading of every idea list and the list's own
+  choice on English hubs (slice 5's finding) go with slice 16, and «Godkjent og synkronisert» is
+  not tried. The module still reads «Godkjent og synkronisert» as Prosjekt opprettet (D36), as
+  upgraded hubs have such ideas.
+
 ### Proposed, not confirmed
 
 - **P1. Content type «Idé».** Confirmed as D23.
@@ -555,9 +570,9 @@ the list update without a page reload.
 
 - The two dialogs keep their content (the configured choices and a required comment) and are
   built in the module. A recommendation no longer copies anything: the idea stays one row.
-- «Opprett prosjektdata» adds the Prosjektdata row, links it, and opens it for editing. The retry
-  rule of the command set is kept: a row created but not linked is linked on the next try, not
-  created again.
+- «Opprett prosjektdata» adds the Prosjektdata row, links it, and opens it in the module's panel
+  (D39). The retry rule of the command set is kept: a row created but not linked is linked on the
+  next try, not created again.
 - The decision dialog shows the score and priority, and warns when an idea is decided without a
   full score.
 
@@ -765,10 +780,9 @@ Efforts are rough estimates.
    - Effort: M (3 days).
 7. **Recommendation, decision and project data.**
    - Depends on: 6.
-   - Files: the module, `shared-library` `PortalDataService.updateIdeaData` (D26), the usage
-     contract.
-   - Done when: a processor takes an idea from registered to project data in the module, and a
-     project set up from it sets «Godkjent og synkronisert» on the new list.
+   - Files: the module, the usage contract.
+   - Done when: a processor takes an idea from registered to approved with project data in the
+     module. A project set up from it waits for slice 16 (D40).
    - Effort: L (4 days).
 8. **Scoring.**
    - Depends on: 5, 6.
@@ -845,6 +859,13 @@ Efforts are rough estimates.
       (`IdemodulTestOppgradert`); nothing in the repository names them except the usage
       contract and the changelog.
     - Effort: S (1 to 2 days).
+16. **A project from an idea (D40).**
+    - Depends on: the others; designed when they are done, with Bestillingsportalen, which orders
+      the projects.
+    - Files: `shared-library` `PortalDataService.updateIdeaData` (D26), the text the setup writes
+      (ProjectExtensions' `IdeaDecisionStatusApprovedAndSynced`), and whatever the design adds.
+    - Done when: a project set up from an idea sets «Godkjent og synkronisert» on the idea's list,
+      new or old, in the list's own language.
 
 ## Rules for the executing agent
 
@@ -858,7 +879,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D38. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D40. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -1815,3 +1836,85 @@ Efforts are rough estimates.
 - Left: the recommendation, the decision and the project data with their dialogs (slice 7), the
   usage statistics' events for registering and the module's other actions (slice 7, with the
   contract), the scoring (slice 8), the settings (slice 9).
+
+### Slice 7: the recommendation, the decision and the project data (2026-12-14)
+
+- The user started slice 7 («Ja, start del 7») and, before it, had the project data open in the
+  module's panel (D39) and set a project set up from an idea aside until the rest is done (D40,
+  slice 16): the flow in the module ends at «Godkjent».
+- Done in PortfolioWebParts `components/IdeaModule`:
+  - The idea page gives a processor the flow's next step as its first, primary button: «Sett
+    anbefaling» while the idea is registered, «Sett beslutning» while it is in processing, and
+    «Opprett prosjektdata» once it is approved, then «Rediger prosjektdata» (D3, D39). The old
+    commands' rules hold: a recommendation can be changed until it approves, a decision until it
+    approves, and a step offers only the process's choices that have a value to write.
+  - The two steps' dialog (`IdeaStepDialog`) keeps the old dialogs' content: the process's text,
+    its choices (radio buttons, so all show at once) and a required comment. The decision shows
+    the score and the priority, «Ikke satt» while the idea is not fully scored (D12), with a
+    warning that does not stop it. The choice's value is written, read again and told in a toast,
+    and the focus goes to the idea's title, as the step's button may be gone; a cancel gives the
+    focus back to the button, and a click beside the dialog does not close it and lose what was
+    typed. A save that fails is told in the dialog, which keeps what was typed.
+  - «Opprett prosjektdata» adds the idea's row in Prosjektdata, named after the idea as the command
+    named it, links it, and opens it in the shared form with the list's fields, those the content
+    type requires marked (D39). A row made but not linked is kept by its idea in the module's state
+    and linked on the next try, not made again. The form's open state is kept in the idea page's
+    hook (`useProjectData`) beside the list's fields, which are no state for the reducer.
+  - Usage statistics: the contract lets `IdeaModuleWebPart` count `idea.recommended`,
+    `idea.decided`, `idea.projectDataCreated` and `excel.exported` beside the old commands, which
+    hubs on 1.15 still send, and adds `idea.registered` (`since` `'1.16.0'`). The module counts a
+    registration, a recommendation and a decision by their choice's key, and a creation of project
+    data once it is linked; the overview's export is counted now that the contract lists it.
+    Assist's copy of the contract and the wiki page Bruksstatistikk are not changed: both must
+    follow before 1.16 is released, Assist deployed first (`.development-guide/spfx/bruksstatistikk.md`).
+    The level 4 branch changes other parts of the same file.
+  - The focus markers moved to `focusTargets.ts`, and the read of an idea after a save and the
+    form's data adapter to `useIdeaReadBack` and `usePanelAdapter`, which the form, the dialog and
+    the project data share.
+  - 18 strings in both bundles; the fields' names in the dialogs are the resources' display names.
+- In Templates: the seed row's default text for the recommendation no longer says that an item is
+  made in Idébehandling, in both languages. Existing hubs keep their row's text (D25); the settings
+  view (slice 9) or the move script (slice 10) is where they get the new one.
+- Verified: `heft build` (type check and lint) in shared-library and PortfolioWebParts; the
+  contract test 12 (one new: the idea events' components and versions); the module's tests:
+  `IdeaModule` 34 (three new: the recommendation in its dialog with a save that fails and the
+  count; the decision with the score, the warning and a cancel; the project data made, linked on
+  the next try, opened and saved; and four tests got assertions: the registration and the export
+  counted once, a failed registration not, and no step for a user who is no processor),
+  `ideaFlow` 14, `reducer` 9, `ideaData` 9; `validate-loc` with nothing missing (410 keys). No new
+  test over 1.5 seconds here.
+- A full `rush build` found one test that the contract change broke: the aggregation's export test
+  took the idea module as a web part without an export, and names another now. ProjectExtensions
+  failed there too, but only in this worktree: 21 of its packages here are links into the main
+  checkout, left from serving it without an install, so its tests ran with two copies of React
+  (133 hook errors). Its code is not touched, and CI builds it from its own install. `rush build -t
+  pp365-programwebparts` then green, with coverage above every floor (PortfolioWebParts 84.9,
+  84.6, 80.9, 84.9, up from slice 6's 84.5, 84.3, 80.7, 84.5; the others as before).
+- Tried in the browser the same day on `IdemodulTestNy`, with the local bundle on port 4322 (another
+  session's server held 4321):
+  - As a user who is no processor (the test user the browser had): the start page without the
+    queues, and the idea pages without the flow's steps, «Rediger» or «Slett» (slice 6 had not seen
+    this).
+  - As a processor (the browser switched to the test tenant's administrator on the user's word, and
+    back to the test user afterwards): an idea «S7 Delebiler» registered; «Sett anbefaling» with the
+    hub's own text, choices and required comment, «Lagre» off until both were given, Escape giving
+    the focus back to the button; «Godkjenn» stored the hub's value («Godkjent for detaljering av
+    idé») with the comment, the toast came, the focus went to the title, the phase bar and the menu
+    moved the idea to I behandling and «Sett beslutning» took the button's place; the decision
+    showed «Ikke satt» twice and the warning, and «Godkjenn» stored «Godkjent for konseptutredning»,
+    the phase Godkjent, the status green and «Opprett prosjektdata» in the button's place; the
+    creation made Prosjektdata's row 1 («S7 Delebiler», its finance name too), linked it, and
+    opened the form with the list's 17 fields shown in forms (the site address not among them); a
+    project number saved, told and shown again in «Rediger prosjektdata»; the start page's counts
+    followed without a reload, the idea not among those ready for project data. No error in the
+    console.
+  - The idea «S7 Delebiler» (id 8) and its row in Prosjektdata are kept as test data, until the user
+    says delete.
+- Noted, not changed:
+  - Usage statistics are off on `IdemodulTestNy` (level 0), so the counts were seen in Jest only.
+  - The new row in Prosjektdata gets the list's defaults from SharePoint (Prosjektstatus «Aktivt»,
+    the administration role), as the old command's did.
+  - The test hub's recommendation text is the old one, as its seed row was made before this change.
+- Left: the scoring and its event (slice 8), the settings (slice 9), the commands out of
+  PortfolioExtensions (slice 15, which slice 7 opens), and a project from an idea (slice 16, D40);
+  before 1.16 is released, Assist's copy of the contract and the wiki page.

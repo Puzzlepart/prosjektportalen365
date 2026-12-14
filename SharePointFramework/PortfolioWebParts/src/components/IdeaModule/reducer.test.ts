@@ -1,5 +1,6 @@
 import { IdeaConfigurationModel } from 'models'
 import reducer, {
+  CLOSE_DIALOG,
   CLOSE_FORM,
   CLOSE_RECEIPT,
   DATA_FETCH_FAILED,
@@ -8,7 +9,10 @@ import reducer, {
   IDEA_SAVED,
   IDEAS_DELETED,
   NAVIGATE,
+  OPEN_DIALOG,
   OPEN_FORM,
+  PROJECT_DATA_CREATED,
+  PROJECT_DATA_LINKED,
   SHOW_RECEIPT
 } from './reducer'
 
@@ -108,5 +112,27 @@ describe('the idea module reducer', () => {
     expect(state.form).toBeUndefined()
     state = reducer(reducer(state, SHOW_RECEIPT({ ideaId: 3 })), CLOSE_RECEIPT())
     expect(state.receipt).toBeUndefined()
+  })
+
+  it("opens and closes a step's dialog, and closes it when the module goes elsewhere", () => {
+    let state = reducer(withIdeas(), OPEN_DIALOG({ step: 'recommendation', ideaId: 1 }))
+    expect(state.dialog).toEqual({ step: 'recommendation', ideaId: 1 })
+    state = reducer(state, CLOSE_DIALOG())
+    expect(state.dialog).toBeUndefined()
+    state = reducer(state, OPEN_DIALOG({ step: 'decision', ideaId: 3 }))
+    state = reducer(state, NAVIGATE({ processId: 3, view: 'all' }))
+    expect([state.dialog, state.location]).toEqual([undefined, { processId: 3, view: 'all' }])
+  })
+
+  it('keeps a row made in Prosjektdata by its idea until it is linked', () => {
+    let state = reducer(withIdeas(), PROJECT_DATA_CREATED({ ideaId: 1, projectDataId: 21 }))
+    state = reducer(state, PROJECT_DATA_CREATED({ ideaId: 3, projectDataId: 22 }))
+    expect(state.unlinkedProjectData).toEqual({ 1: 21, 3: 22 })
+    state = reducer(state, PROJECT_DATA_LINKED({ ideaId: 1 }))
+    expect(state.unlinkedProjectData).toEqual({ 3: 22 })
+    // An idea with no row kept leaves the state as it is.
+    expect(reducer(getInitialState(), PROJECT_DATA_LINKED({ ideaId: 1 }))).toEqual(
+      getInitialState()
+    )
   })
 })
