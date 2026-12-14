@@ -16,8 +16,8 @@ is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a 
 of slice 6: the step inside a whole upgrade, and a new installation. Of slice 7 the package is built
 in the hosting repository's working tree, with a generator and tests here; left: the commit there, a
 thumbnail and AC12. Slice 9 has nothing to build (D28); Slice 8 is built and pushed: the mark as D30
-has it, seen on the test hub, and the logical order (P24) with its upgrade step, which is tried
-against made-up rows and not yet on a hub, so AC16 is not seen in the browser.
+has it, seen on the test hub, and the logical order (P24) with its upgrade step, which is run on the
+test hub, where AC16 is seen in the browser with the project that stands in BP6.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -1544,3 +1544,35 @@ Not done: the step against a hub, and AC16 in the browser (sorted and grouped by
 with projects on both term sets), which needs the row changed on the test hub and is asked for
 first; a new installation; the line in the release notes on how to set the order by hand where a
 customer has changed it (slice 10).
+
+### The logical order on the test hub (2026-12-14)
+
+Run on the user's «Ja, kjør det»: one value written on the test hub, the custom sort of the phase
+row in the project columns.
+
+- **The step** was taken out of `PostInstallUpgrade.ps1` as it is and run with the release's PnP
+  PowerShell 3.2.0. The hub is Norwegian and was last installed with 1.15.0, and its row held the
+  Norwegian order as delivered. The first run wrote the new order; the second wrote nothing, said
+  the row already had the decision points, and left the row's time of change as it was. What the row
+  held before is saved beside the trial script, outside git.
+- **Sorted (AC16),** in «Porteføljeoversikt» with the local bundle: by «Logisk rekkefølge» the
+  project in BP6 came last, after the two in «Avslutte»; under the old order it came first, among
+  the values the order does not name. Those values came first as before: «Detaljprosjektering», the
+  projects without a phase, «Identifisere», and «BP 1», which with its space is a step of a test
+  term set and not the product's BP1. A customer's own steps sort so until the customer names them
+  in the row.
+- **Grouped (AC16):** grouped by the phase and sorted by «Logisk rekkefølge», the groups were BP 1,
+  Detaljprosjektering, Identifisere and «Ikke satt», the values not named, by name, and then
+  Konsept, Planlegge, Avslutte and BP6. Sorted the other way they were BP6, Avslutte, Planlegge,
+  Konsept and then the four not named. Sorted «A til Å» they came by their names, as before the
+  change.
+- **What it does not show.** Of the product's decision points the hub has a project in BP6 only, and
+  none in «Gjennomføre» or «Realisere», so a decision point between two phases is seen in the unit
+  tests and not in the browser. The hub runs 1.15.0, which lists the groups by name: the order of
+  the groups is seen with the local bundle only, until this branch is released. The sort without
+  groups works on the hub as it is.
+- **On the way:** the search answered 429 for the page's first twenty seconds, and the overview
+  showed its placeholders until PnPjs's retries got through. It has nothing to do with the change.
+
+The test hub's row keeps the new order: it is the product's value for 1.16. Not done: the step
+inside a whole upgrade, and a new installation.
