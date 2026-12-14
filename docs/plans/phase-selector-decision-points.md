@@ -17,7 +17,9 @@ of slice 6: the step inside a whole upgrade, and a new installation. Of slice 7 
 in the hosting repository's working tree, with a generator and tests here; left: the commit there, a
 thumbnail and AC12. Slice 9 has nothing to build (D28); Slice 8 is built and pushed: the mark as D30
 has it, seen on the test hub, and the logical order (P24) with its upgrade step, which is run on the
-test hub, where AC16 is seen in the browser with the project that stands in BP6.
+test hub, where AC16 is seen in the browser with the project that stands in BP6. Of slice 10 the
+texts are written: the changelog, the release notes, the guide's rows and a draft of the wiki
+section, which is published with the release.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -1576,3 +1578,39 @@ row in the project columns.
 
 The test hub's row keeps the new order: it is the product's value for 1.16. Not done: the step
 inside a whole upgrade, and a new installation.
+
+### Slice 10: the documentation (2026-12-14)
+
+Written on the user's «Ja, start den», and pushed. Nothing was written to GitHub but the push.
+
+- **The changelog** has two lines under «Ny funksjonalitet», the decision points with a pointer to
+  the release notes and the term set, and two under «Forbedringer», the card with the tags and the
+  logical order, beside the line for the groups from slice 8.
+- **The release notes.** `releasenotes/1.16.0.md` is new on this branch, with the head another
+  branch of 1.16 gave its copy, and one section, «Beslutningspunkter i fasevelgeren»: how it looks
+  and works, the switch, the term set, how to take it into use, the portfolio, and the logical order
+  with the value to set by hand where a customer has changed it. Three pictures from the test hub
+  are in `releasenotes/assets/1.16/`. Both branches add the file, so the one merged second takes the
+  two sections under the one head. The template package's name is a TODO in the notes: it is not
+  confirmed, and the package is not published.
+- **The guide.** `testoversikt.md` has the rows of the phase selector, the portfolio overview, the
+  shared list, the project list and the project card with the counts of the last full runs, rows for
+  the phase mark and the column model in the shared library, and a line for the templates' tests.
+  `tilgjengelighet.md` says for the same four what a decision point, the card's arrow and the tag
+  are to a screen reader and in a contrast theme, and what is not tried: a screen reader, a contrast
+  theme in the browser and a Teams tab.
+- **The skill.** `pp365-ui` has `PhaseMark` with its provider in the table of shared pieces, and a
+  line on an icon of our own where Fluent has none (`PhaseArrowFilled`).
+- **The wiki** has no text on phases or their term properties today. The section «Faser og
+  beslutningspunkter» for the page «Tilpasninger» is written as a draft in
+  `docs/plans/phase-selector-decision-points-wiki/`, as the usage statistics plan kept its page: the
+  term sets, the properties on the terms, a customer's own decision points, the switch, how to
+  switch term set (P19), and the logical order. It is not published: it describes 1.16.0 and the
+  package, and neither is out. Publishing it is a GitHub write, asked for then.
+- **Found:** the templates' tests (`npm test` in `Templates`, 41 cases) are run by neither `rush
+  rebuild` nor CI, whose `test:tasks` takes the root's `.tasks` only. The guide now says so; adding
+  them to `test:tasks` is a change of the build, left for the user to decide.
+
+Not done: the wiki's publishing, and the English page there; pictures of the popover, the dialog and
+the names-only row, which the release's editor may want; the package's name in the notes and the
+draft.
