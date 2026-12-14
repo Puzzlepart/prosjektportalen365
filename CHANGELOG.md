@@ -11,7 +11,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Forbedringer
 
-- `Prosjektutlisting` og `Prosjektkort` viser fasen på kortet som en pil i fasevelgerens form i stedet for et rundt merke: en fase med bokstaven sin, et beslutningspunkt med navnet. I listevisningen og i fasekolonnen i `Porteføljeoversikt` er fasen en etikett med et pilikon [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
+- `Prosjektutlisting` og `Prosjektkort` viser fasen på kortet som en pil i fasevelgerens form i stedet for et rundt merke: en fase med bokstaven sin, et beslutningspunkt med navnet. I listevisningen, i fasekolonnen i `Porteføljeoversikt` og i `Prosjektinformasjon` er fasen en etikett med et pilikon [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
 - «Logisk rekkefølge», den egendefinerte sorteringen av fasekolonnen i `Porteføljeoversikt`, har fått beslutningspunktene mellom fasene. En oppgradering oppdaterer rekkefølgen der den er slik den ble levert; en rekkefølge dere har endret, står urørt. Se releasenotes for 1.16.0 for hvordan dere setter den selv [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
 - I `Porteføljeoversikt` kommer gruppene nå i rekkefølgen til en egendefinert sortering når listen er gruppert på samme kolonne som den er sortert på, for eksempel fasene i «Logisk rekkefølge». Før kom gruppene alltid alfabetisk [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823)
 

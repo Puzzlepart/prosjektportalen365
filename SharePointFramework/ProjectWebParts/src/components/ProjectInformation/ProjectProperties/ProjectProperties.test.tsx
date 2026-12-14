@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
+import { PhaseArrowFilled } from 'pp365-shared-library'
 import strings from 'ProjectWebPartsStrings'
 import * as React from 'react'
 import { ProjectInformationContextProvider } from '../context'
@@ -31,13 +32,20 @@ function property(
   }
 }
 
-function renderProperties(properties: Property[], props: Record<string, any> = {}) {
+function renderProperties(
+  properties: Property[],
+  props: Record<string, any> = {},
+  fieldValues: Record<string, string> = {}
+) {
   return render(
     <ProjectInformationContextProvider
       value={
         {
           props: { page: 'Frontpage', showFieldExternal: {}, fallbackVisibleFields: [] },
-          state: { properties, data: { fieldValues: { get: () => '' } } },
+          state: {
+            properties,
+            data: { fieldValues: { get: (fieldName: string) => fieldValues[fieldName] ?? '' } }
+          },
           dispatch: jest.fn()
         } as any
       }
@@ -45,6 +53,19 @@ function renderProperties(properties: Property[], props: Record<string, any> = {
       <ProjectProperties {...props} />
     </ProjectInformationContextProvider>
   )
+}
+
+/** The paths of the icons drawn in an element. */
+function iconPaths(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll('svg path')).map((path) => path.getAttribute('d'))
+}
+
+/** The path of the phase selector's arrow, as `PhaseArrowFilled` draws it. */
+function phaseArrowPath(): string {
+  const { container, unmount } = render(<PhaseArrowFilled />)
+  const [path] = iconPaths(container)
+  unmount()
+  return path
 }
 
 describe('ProjectProperties', () => {
@@ -177,6 +198,22 @@ describe('ProjectProperties', () => {
       </ProjectInformationContextProvider>
     )
     expect(screen.getByText('FNs bærekraftsmål')).toBeInTheDocument()
+  })
+
+  it("shows the phase as a tag with the phase selector's arrow for its icon", () => {
+    const phase = property('GtProjectPhase', 'Fase', [{ name: 'BP2' }], 'TaxonomyFieldType')
+    const { container } = renderProperties([phase], {}, { GtProjectPhaseText: 'BP2' })
+    expect(screen.getByText('Fase')).toBeInTheDocument()
+    expect(screen.getByTitle('BP2')).toBeInTheDocument()
+    expect(iconPaths(container)).toEqual([phaseArrowPath()])
+  })
+
+  it('gives another tag its own icon', () => {
+    const { container } = renderProperties([
+      property('GtProjectType', 'Prosjekttype', [{ name: 'Bygg' }], 'TaxonomyFieldTypeMulti')
+    ])
+    expect(screen.getByTitle('Bygg')).toBeInTheDocument()
+    expect(iconPaths(container)).not.toContain(phaseArrowPath())
   })
 
   it('tells when no property is left to show', () => {
