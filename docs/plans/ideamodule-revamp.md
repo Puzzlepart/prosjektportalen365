@@ -1915,6 +1915,7 @@ Efforts are rough estimates.
   - The new row in Prosjektdata gets the list's defaults from SharePoint (Prosjektstatus «Aktivt»,
     the administration role), as the old command's did.
   - The test hub's recommendation text is the old one, as its seed row was made before this change.
+- CI's debug build of `9733c1e8e` (run 49277519817) green: slice 7 is done.
 - Left: the scoring and its event (slice 8), the settings (slice 9), the commands out of
   PortfolioExtensions (slice 15, which slice 7 opens), and a project from an idea (slice 16, D40);
   before 1.16 is released, Assist's copy of the contract and the wiki page.
