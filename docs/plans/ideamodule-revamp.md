@@ -1981,5 +1981,6 @@ Efforts are rough estimates.
     cancel and a save giving the focus back, the page's section and «Vurder idé» as the primary
     step in processing were seen too.
   - «S7 Delebiler» keeps its scoring (23, «Må ha») as test data.
+- CI's debug build of `d5cba717e` (run 49294292537) green: slice 8 is done.
 - Left: the settings (slice 9), the move script (slice 10), the tests and documentation (slice 11),
   the commands out (slice 15) and a project from an idea (slice 16).
