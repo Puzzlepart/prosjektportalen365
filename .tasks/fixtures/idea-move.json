@@ -1,0 +1,942 @@
+{
+    "resolve": [
+        {
+            "name": "the hub's only pair moves to «Ideer»",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Idéregistrering",
+                    "processingList": "Idébehandling"
+                }
+            ],
+            "expected": {
+                "status": "move",
+                "pair": "Standard",
+                "targetList": "Ideer"
+            }
+        },
+        {
+            "name": "nothing to move when every process is on one list",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Ideer",
+                    "processingList": ""
+                }
+            ],
+            "expected": {
+                "status": "nothing",
+                "pair": null,
+                "targetList": null
+            }
+        },
+        {
+            "name": "a process moved already is nothing to move, so a second run does nothing",
+            "process": "Standard",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Ideer",
+                    "processingList": ""
+                }
+            ],
+            "expected": {
+                "status": "nothing",
+                "pair": null,
+                "targetList": null
+            }
+        },
+        {
+            "name": "an unknown process is an error that names the processes",
+            "process": "Innovasjon",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Idéregistrering",
+                    "processingList": "Idébehandling"
+                }
+            ],
+            "expected": {
+                "status": "error",
+                "pair": null,
+                "targetList": null
+            },
+            "includes": [
+                "'Innovasjon'",
+                "'Standard'"
+            ]
+        },
+        {
+            "name": "several pairs need -Process",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Idéregistrering",
+                    "processingList": "Idébehandling"
+                },
+                {
+                    "id": 2,
+                    "title": "Innovasjon",
+                    "registrationList": "Innovasjonsregistrering",
+                    "processingList": "Innovasjonsbehandling"
+                }
+            ],
+            "expected": {
+                "status": "error",
+                "pair": null,
+                "targetList": null
+            },
+            "includes": [
+                "-Process",
+                "'Standard'",
+                "'Innovasjon'"
+            ]
+        },
+        {
+            "name": "-Process picks one of several pairs, to the list -TargetList names",
+            "process": "Innovasjon",
+            "targetList": "Innovasjonsideer",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Idéregistrering",
+                    "processingList": "Idébehandling"
+                },
+                {
+                    "id": 2,
+                    "title": "Innovasjon",
+                    "registrationList": "Innovasjonsregistrering",
+                    "processingList": "Innovasjonsbehandling"
+                }
+            ],
+            "expected": {
+                "status": "move",
+                "pair": "Innovasjon",
+                "targetList": "Innovasjonsideer"
+            }
+        },
+        {
+            "name": "-Process ignores case and spaces",
+            "process": " standard ",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Idéregistrering",
+                    "processingList": "Idébehandling"
+                }
+            ],
+            "expected": {
+                "status": "move",
+                "pair": "Standard",
+                "targetList": "Ideer"
+            }
+        },
+        {
+            "name": "another process's list is refused as the target",
+            "process": "Innovasjon",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Ideer",
+                    "processingList": ""
+                },
+                {
+                    "id": 2,
+                    "title": "Innovasjon",
+                    "registrationList": "Innovasjonsregistrering",
+                    "processingList": "Innovasjonsbehandling"
+                }
+            ],
+            "expected": {
+                "status": "error",
+                "pair": "Innovasjon",
+                "targetList": "Ideer"
+            },
+            "includes": [
+                "'Standard'",
+                "-TargetList"
+            ]
+        },
+        {
+            "name": "one of the pair's own lists is refused as the target",
+            "targetList": "Idéregistrering",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Idéregistrering",
+                    "processingList": "Idébehandling"
+                }
+            ],
+            "expected": {
+                "status": "error",
+                "pair": "Standard",
+                "targetList": "Idéregistrering"
+            }
+        }
+    ],
+    "columns": [
+        {
+            "name": "copies the module's columns and the customer's own, and reports the columns the target lacks",
+            "sourceFields": [
+                {
+                    "internalName": "Title",
+                    "typeAsString": "Text",
+                    "fromBaseType": true
+                },
+                {
+                    "internalName": "GtIdeaBackground",
+                    "typeAsString": "Note"
+                },
+                {
+                    "internalName": "GtIdeaReporter",
+                    "typeAsString": "User"
+                },
+                {
+                    "internalName": "GtIdeaRecommendation",
+                    "typeAsString": "Choice"
+                },
+                {
+                    "internalName": "KundensFelt",
+                    "typeAsString": "Text"
+                },
+                {
+                    "internalName": "KundensNotat",
+                    "typeAsString": "Note"
+                },
+                {
+                    "internalName": "ID",
+                    "typeAsString": "Counter",
+                    "fromBaseType": true,
+                    "readOnlyField": true
+                },
+                {
+                    "internalName": "Created",
+                    "typeAsString": "DateTime",
+                    "fromBaseType": true,
+                    "readOnlyField": true
+                },
+                {
+                    "internalName": "Author",
+                    "typeAsString": "User",
+                    "fromBaseType": true,
+                    "readOnlyField": true
+                },
+                {
+                    "internalName": "Attachments",
+                    "typeAsString": "Attachments",
+                    "fromBaseType": true
+                },
+                {
+                    "internalName": "ContentType",
+                    "typeAsString": "Computed"
+                },
+                {
+                    "internalName": "_ComplianceTag",
+                    "typeAsString": "Text",
+                    "hidden": true
+                },
+                {
+                    "internalName": "Title",
+                    "typeAsString": "Text",
+                    "fromBaseType": true
+                },
+                {
+                    "internalName": "GtRegistratedIdea",
+                    "typeAsString": "Lookup"
+                },
+                {
+                    "internalName": "GtIdeaUrl",
+                    "typeAsString": "URL"
+                },
+                {
+                    "internalName": "GtIdeaDecision",
+                    "typeAsString": "Choice"
+                },
+                {
+                    "internalName": "GtIdeaProjectData",
+                    "typeAsString": "Lookup"
+                },
+                {
+                    "internalName": "GtIdeaScore",
+                    "typeAsString": "Calculated",
+                    "readOnlyField": true
+                },
+                {
+                    "internalName": "GtIdeaPriority",
+                    "typeAsString": "Calculated",
+                    "readOnlyField": true
+                }
+            ],
+            "targetFields": [
+                {
+                    "internalName": "Title",
+                    "typeAsString": "Text",
+                    "fromBaseType": true
+                },
+                {
+                    "internalName": "GtIdeaBackground",
+                    "typeAsString": "Note"
+                },
+                {
+                    "internalName": "GtIdeaReporter",
+                    "typeAsString": "User"
+                },
+                {
+                    "internalName": "GtIdeaRecommendation",
+                    "typeAsString": "Choice"
+                },
+                {
+                    "internalName": "GtIdeaDecision",
+                    "typeAsString": "Choice"
+                },
+                {
+                    "internalName": "GtIdeaProjectData",
+                    "typeAsString": "Lookup",
+                    "hidden": true
+                },
+                {
+                    "internalName": "KundensFelt",
+                    "typeAsString": "Text"
+                },
+                {
+                    "internalName": "GtIdeaScore",
+                    "typeAsString": "Calculated",
+                    "readOnlyField": true
+                },
+                {
+                    "internalName": "GtIdeaPriority",
+                    "typeAsString": "Calculated",
+                    "readOnlyField": true
+                },
+                {
+                    "internalName": "Created",
+                    "typeAsString": "DateTime",
+                    "fromBaseType": true,
+                    "readOnlyField": true
+                }
+            ],
+            "expected": {
+                "copy": [
+                    "Title",
+                    "GtIdeaBackground",
+                    "GtIdeaReporter",
+                    "GtIdeaRecommendation",
+                    "KundensFelt",
+                    "GtIdeaDecision",
+                    "GtIdeaProjectData"
+                ],
+                "missing": [
+                    "KundensNotat"
+                ]
+            }
+        },
+        {
+            "name": "a column the target has only as a calculated one is reported",
+            "sourceFields": [
+                {
+                    "internalName": "KundensFelt",
+                    "typeAsString": "Text"
+                }
+            ],
+            "targetFields": [
+                {
+                    "internalName": "KundensFelt",
+                    "typeAsString": "Calculated",
+                    "readOnlyField": true
+                }
+            ],
+            "expected": {
+                "copy": [],
+                "missing": [
+                    "KundensFelt"
+                ]
+            }
+        }
+    ],
+    "join": [
+        {
+            "name": "each registration row with its processing row, and one still waiting for its recommendation",
+            "registrations": [
+                {
+                    "id": 2,
+                    "modified": "2025-03-02T09:00:00Z"
+                },
+                {
+                    "id": 1,
+                    "modified": "2025-03-01T09:00:00Z"
+                }
+            ],
+            "processings": [
+                {
+                    "id": 10,
+                    "modified": "2025-04-01T09:00:00Z",
+                    "linkId": 1
+                }
+            ],
+            "expected": {
+                "ideas": [
+                    [
+                        1,
+                        10
+                    ],
+                    [
+                        2,
+                        null
+                    ]
+                ],
+                "left": []
+            }
+        },
+        {
+            "name": "the newest of two processing rows of one idea moves, and the other stays in the archive",
+            "registrations": [
+                {
+                    "id": 1,
+                    "modified": "2025-03-01T09:00:00Z"
+                }
+            ],
+            "processings": [
+                {
+                    "id": 10,
+                    "modified": "2025-04-01T09:00:00Z",
+                    "linkId": 1
+                },
+                {
+                    "id": 11,
+                    "modified": "2025-05-01T09:00:00Z",
+                    "linkId": 1
+                }
+            ],
+            "expected": {
+                "ideas": [
+                    [
+                        1,
+                        11
+                    ]
+                ],
+                "left": [
+                    [
+                        10,
+                        11
+                    ]
+                ]
+            }
+        },
+        {
+            "name": "of two processing rows changed at the same time, the later made moves",
+            "registrations": [
+                {
+                    "id": 1,
+                    "modified": "2025-03-01T09:00:00Z"
+                }
+            ],
+            "processings": [
+                {
+                    "id": 12,
+                    "modified": "2025-04-01T09:00:00Z",
+                    "linkId": 1
+                },
+                {
+                    "id": 10,
+                    "modified": "2025-04-01T09:00:00Z",
+                    "linkId": 1
+                }
+            ],
+            "expected": {
+                "ideas": [
+                    [
+                        1,
+                        12
+                    ]
+                ],
+                "left": [
+                    [
+                        10,
+                        12
+                    ]
+                ]
+            }
+        },
+        {
+            "name": "a processing row whose registration row is gone moves as an idea of its own",
+            "registrations": [
+                {
+                    "id": 1,
+                    "modified": "2025-03-01T09:00:00Z"
+                }
+            ],
+            "processings": [
+                {
+                    "id": 11,
+                    "modified": "2025-04-01T09:00:00Z",
+                    "linkId": null
+                },
+                {
+                    "id": 10,
+                    "modified": "2025-04-01T09:00:00Z",
+                    "linkId": 5
+                }
+            ],
+            "expected": {
+                "ideas": [
+                    [
+                        1,
+                        null
+                    ],
+                    [
+                        null,
+                        10
+                    ],
+                    [
+                        null,
+                        11
+                    ]
+                ],
+                "left": []
+            }
+        }
+    ],
+    "merge": [
+        {
+            "name": "the processing row's value wins where it is set, else the registration row's, as SharePoint gave it (D45)",
+            "registration": {
+                "Title": "Sykkel",
+                "GtIdeaReporter": {
+                    "LookupId": 7,
+                    "LookupValue": "Kari Nordmann",
+                    "Email": "kari@contoso.no"
+                },
+                "GtIdeaOtherComments": "Fra innmelderen",
+                "GtIdeaBackground": "Mange sykler står ute",
+                "GtIdeaRecommendation": "Godkjent for detaljering av idé"
+            },
+            "processing": {
+                "Title": "Sykkelparkering",
+                "GtIdeaReporter": {
+                    "LookupId": 9,
+                    "LookupValue": "Ola Nordmann",
+                    "Email": "ola@contoso.no"
+                },
+                "GtIdeaOtherComments": "  ",
+                "GtIdeaDecision": "Avvist",
+                "GtIdeaOwner": null
+            },
+            "columns": [
+                "Title",
+                "GtIdeaReporter",
+                "GtIdeaOtherComments",
+                "GtIdeaBackground",
+                "GtIdeaRecommendation",
+                "GtIdeaDecision",
+                "GtIdeaOwner"
+            ],
+            "expected": {
+                "Title": "Sykkelparkering",
+                "GtIdeaReporter": {
+                    "LookupId": 9,
+                    "LookupValue": "Ola Nordmann",
+                    "Email": "ola@contoso.no"
+                },
+                "GtIdeaOtherComments": "Fra innmelderen",
+                "GtIdeaBackground": "Mange sykler står ute",
+                "GtIdeaRecommendation": "Godkjent for detaljering av idé",
+                "GtIdeaDecision": "Avvist",
+                "GtIdeaOwner": null
+            }
+        },
+        {
+            "name": "an idea without a processing row has its registration row's values",
+            "registration": {
+                "Title": "Solceller",
+                "KundensValg": [
+                    "Tak",
+                    "Vegg"
+                ]
+            },
+            "processing": null,
+            "columns": [
+                "Title",
+                "KundensValg",
+                "GtIdeaDecision"
+            ],
+            "expected": {
+                "Title": "Solceller",
+                "KundensValg": [
+                    "Tak",
+                    "Vegg"
+                ],
+                "GtIdeaDecision": null
+            }
+        },
+        {
+            "name": "an empty choice of the processing row does not win",
+            "registration": {
+                "KundensValg": [
+                    "Tak"
+                ]
+            },
+            "processing": {
+                "KundensValg": []
+            },
+            "columns": [
+                "KundensValg"
+            ],
+            "expected": {
+                "KundensValg": [
+                    "Tak"
+                ]
+            }
+        }
+    ],
+    "system": [
+        {
+            "name": "created and created by from the registration row, modified and modified by from the newer row",
+            "registration": {
+                "Created": "2025-03-01T08:00:00Z",
+                "Author": {
+                    "LookupId": 7
+                },
+                "Modified": "2025-03-02T09:00:00Z",
+                "Editor": {
+                    "LookupId": 7
+                }
+            },
+            "processing": {
+                "Created": "2025-04-01T10:00:00Z",
+                "Author": {
+                    "LookupId": 12
+                },
+                "Modified": "2025-05-01T11:30:15Z",
+                "Editor": {
+                    "LookupId": 14
+                }
+            },
+            "expected": {
+                "created": "2025-03-01T08:00:00Z",
+                "author": 7,
+                "modified": "2025-05-01T11:30:15Z",
+                "editor": 14
+            }
+        },
+        {
+            "name": "a registration row changed after its processing row gives the modified",
+            "registration": {
+                "Created": "2025-03-01T08:00:00Z",
+                "Author": {
+                    "LookupId": 7
+                },
+                "Modified": "2025-06-01T09:00:00Z",
+                "Editor": {
+                    "LookupId": 8
+                }
+            },
+            "processing": {
+                "Created": "2025-04-01T10:00:00Z",
+                "Author": {
+                    "LookupId": 12
+                },
+                "Modified": "2025-05-01T11:30:15Z",
+                "Editor": {
+                    "LookupId": 14
+                }
+            },
+            "expected": {
+                "created": "2025-03-01T08:00:00Z",
+                "author": 7,
+                "modified": "2025-06-01T09:00:00Z",
+                "editor": 8
+            }
+        },
+        {
+            "name": "an idea without its registration row has its processing row's",
+            "registration": null,
+            "processing": {
+                "Created": "2025-04-01T10:00:00Z",
+                "Author": {
+                    "LookupId": 12
+                },
+                "Modified": "2025-05-01T11:30:15Z",
+                "Editor": {
+                    "LookupId": 14
+                }
+            },
+            "expected": {
+                "created": "2025-04-01T10:00:00Z",
+                "author": 12,
+                "modified": "2025-05-01T11:30:15Z",
+                "editor": 14
+            }
+        }
+    ],
+    "key": [
+        {
+            "name": "created by, created time to the second and title",
+            "title": " Sykkelparkering ",
+            "created": "2025-03-01T08:00:00.123Z",
+            "authorId": 7,
+            "expected": "7|2025-03-01T08:00:00|Sykkelparkering"
+        },
+        {
+            "name": "a created time in another zone is the same moment",
+            "title": "Sykkelparkering",
+            "created": "2025-03-01T09:00:00+01:00",
+            "authorId": 7,
+            "expected": "7|2025-03-01T08:00:00|Sykkelparkering"
+        },
+        {
+            "name": "no created time",
+            "title": "Sykkelparkering",
+            "created": null,
+            "authorId": 7,
+            "expected": "7||Sykkelparkering"
+        }
+    ],
+    "unfinished": [
+        {
+            "name": "a row an earlier run could not finish is finished by the next (D44)",
+            "logRows": [
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365",
+                    "Process": "Standard",
+                    "RegistrationId": "1",
+                    "ProcessingId": "10",
+                    "TargetId": "33",
+                    "Status": "Moved"
+                },
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365",
+                    "Process": "Standard",
+                    "RegistrationId": "2",
+                    "ProcessingId": "",
+                    "TargetId": "34",
+                    "Status": "Unfinished"
+                }
+            ],
+            "expected": {
+                "R2": 34
+            }
+        },
+        {
+            "name": "a later run that finished it wins",
+            "logRows": [
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365",
+                    "Process": "Standard",
+                    "RegistrationId": "2",
+                    "ProcessingId": "",
+                    "TargetId": "34",
+                    "Status": "Unfinished"
+                },
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365/",
+                    "Process": "Standard",
+                    "RegistrationId": "2",
+                    "ProcessingId": "",
+                    "TargetId": "34",
+                    "Status": "Moved"
+                }
+            ],
+            "expected": {}
+        },
+        {
+            "name": "a run with -WhatIf is not read",
+            "logRows": [
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365",
+                    "Process": "Standard",
+                    "RegistrationId": "2",
+                    "ProcessingId": "",
+                    "TargetId": "34",
+                    "Status": "Unfinished"
+                },
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365",
+                    "Process": "Standard",
+                    "RegistrationId": "2",
+                    "ProcessingId": "",
+                    "TargetId": "",
+                    "Status": "WouldMove"
+                }
+            ],
+            "expected": {
+                "R2": 34
+            }
+        },
+        {
+            "name": "another hub's or another process's log is not read",
+            "logRows": [
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/annen",
+                    "Process": "Standard",
+                    "RegistrationId": "2",
+                    "ProcessingId": "",
+                    "TargetId": "34",
+                    "Status": "Unfinished"
+                },
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365",
+                    "Process": "Innovasjon",
+                    "RegistrationId": "3",
+                    "ProcessingId": "",
+                    "TargetId": "35",
+                    "Status": "Unfinished"
+                }
+            ],
+            "expected": {}
+        },
+        {
+            "name": "an idea without its registration row is known by its processing row",
+            "logRows": [
+                {
+                    "HubUrl": "https://contoso.sharepoint.com/sites/pp365",
+                    "Process": "Standard",
+                    "RegistrationId": "",
+                    "ProcessingId": "11",
+                    "TargetId": "40",
+                    "Status": "Unfinished"
+                }
+            ],
+            "expected": {
+                "P11": 40
+            }
+        }
+    ],
+    "warning": [
+        {
+            "name": "names each process not moved with the command that moves it, and the wiki page (D46)",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Idéregistrering",
+                    "processingList": "Idébehandling"
+                },
+                {
+                    "id": 2,
+                    "title": "Innovasjon",
+                    "registrationList": "Innovasjonsideer",
+                    "processingList": ""
+                }
+            ],
+            "includes": [
+                "[WARNING] The ideas of the idea process 'Standard' are still in 'Idéregistrering' and 'Idébehandling'",
+                ".\\Scripts\\Move-IdeasToIdeaList.ps1 -Url https://contoso.sharepoint.com/sites/pp365 -Process 'Standard' -WhatIf",
+                "https://github.com/Puzzlepart/prosjektportalen365/wiki/Idemodulen"
+            ],
+            "excludes": [
+                "Innovasjon"
+            ],
+            "lineCount": 2
+        },
+        {
+            "name": "nothing when every process is moved",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Standard",
+                    "registrationList": "Ideer",
+                    "processingList": ""
+                }
+            ],
+            "includes": [],
+            "excludes": [
+                "[WARNING]"
+            ],
+            "lineCount": 0
+        },
+        {
+            "name": "a quote in the process's title is doubled in the command",
+            "rows": [
+                {
+                    "id": 1,
+                    "title": "Kari's ideer",
+                    "registrationList": "Kari reg",
+                    "processingList": "Kari beh"
+                }
+            ],
+            "includes": [
+                "-Process 'Kari''s ideer' -WhatIf"
+            ],
+            "excludes": [],
+            "lineCount": 2
+        }
+    ],
+    "processRow": [
+        {
+            "name": "an Idékonfigurasjon row's fields, trimmed",
+            "item": {
+                "Id": 3,
+                "Title": " Standard ",
+                "GtIdeaRegistrationList": "Idéregistrering ",
+                "GtIdeaProcessingList": null
+            },
+            "expected": {
+                "id": 3,
+                "title": "Standard",
+                "registrationList": "Idéregistrering",
+                "processingList": ""
+            }
+        }
+    ],
+    "fieldValue": [
+        {
+            "name": "a value from SharePoint's field values, a generic dictionary",
+            "values": {
+                "Title": "Sykkel",
+                "GtIdeaDecision": "Avvist"
+            },
+            "field": "GtIdeaDecision",
+            "expected": "Avvist"
+        },
+        {
+            "name": "nothing for a field the dictionary lacks",
+            "values": {
+                "Title": "Sykkel"
+            },
+            "field": "GtIdeaDecision",
+            "expected": null
+        },
+        {
+            "name": "a list of choices from the dictionary stays a list",
+            "values": {
+                "KundensValg": [
+                    "Tak"
+                ]
+            },
+            "field": "KundensValg",
+            "expected": [
+                "Tak"
+            ]
+        }
+    ],
+    "personId": [
+        {
+            "name": "a person as SharePoint gives it gives the site user's id",
+            "value": {
+                "LookupId": 7,
+                "LookupValue": "Kari Nordmann",
+                "Email": ""
+            },
+            "expected": 7
+        },
+        {
+            "name": "an id is an id",
+            "value": 12,
+            "expected": 12
+        },
+        {
+            "name": "no person gives nothing",
+            "value": null,
+            "expected": ""
+        }
+    ]
+}

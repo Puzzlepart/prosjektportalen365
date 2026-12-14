@@ -14,7 +14,8 @@ P11 with the menu, and P5 (D34 to D36), and before slice 6 the fields of «Redig
 receipt shows (D37, D38). Before slice 7, on 2026-12-14, the user had project data open in the
 module's panel (D39) and set a project set up from an idea aside until the rest is done (D40),
 and before slice 8 confirmed P12 (D41), and before slice 9 P13 (D42) and what the settings edit
-(D43); no point is open. V1 was tried on the test tenant on
+(D43), and before slice 10 P14 with a resumed run (D44), the values on both old rows (D45), P15
+(D46) and the guide on the wiki (D47); no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -420,6 +421,19 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   the start page's heading and sentence, the dialogs' texts, and the choices' texts and values,
   a value picked among the field's own choices; and a new process for a list made by hand (D6).
   They delete no process, and add or remove no choice.
+- **D44. The move script as P14 proposed, resuming a broken run** (confirmed before slice 10): it
+  deletes nothing and leaves the old lists as an archive. In place of refusing a target with rows,
+  it knows an idea it has moved by the created time, the author and the title the move keeps, and
+  goes on with the rest: a second run never duplicates, and nothing is cleaned up by hand.
+- **D45. On the three fields both old rows have** (`Title`, `GtIdeaReporter`,
+  `GtIdeaOtherComments`), the processing row's value wins when it is set, else the registration
+  row's (before slice 10).
+- **D46. The upgrade warns while a process is not moved, as P15 proposed** (before slice 10, built
+  in slice 10): `PostInstallUpgrade.ps1` names each such process and the command that moves it, and
+  changes no data.
+- **D47. The guide is a wiki page** (before slice 10): a new page on the repository's wiki for idea
+  lists made by hand (D6) and for the move, which the script links to. Drafted on the branch,
+  published only on the user's word.
 
 ### Proposed, not confirmed
 
@@ -444,9 +458,10 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **P13. A check per process in the settings** tells an administrator when a hand-made list lacks
   a field or lets everyone edit every idea (D6 makes mistakes likely). Confirmed as D42.
 - **P14. The move script** copies only into an empty target, deletes nothing and leaves the old
-  lists as an archive (see The move script).
+  lists as an archive (see The move script). Confirmed as D44, with a resumed run in place of the
+  empty target.
 - **P15. The upgrade warns** when a hub still has a pair that is not moved. Proposed for the
-  version after 1.16; with D33 it belongs to 1.16, where the commands go.
+  version after 1.16; with D33 it belongs to 1.16, where the commands go. Confirmed as D46.
 - **P16. The list command sets are left as they are in 1.16.** No shared logic is built for them;
   they are deleted with their dialogs, strings and tests in the next version. Replaced by D33:
   they are deleted in 1.16.
@@ -691,23 +706,38 @@ unaffected by the field leaving the template.
 
 ### The move script
 
-`Install/Scripts/Move-IdeasToIdeaList.ps1`, run by an administrator against one hub.
+`Install/Scripts/Move-IdeasToIdeaList.ps1`, run by an administrator against one hub from the
+release package, with `-WhatIf` first. Its rules are pure functions in `SharedFunctions.ps1`,
+tested over scenarios under `.tasks` without SharePoint.
 
-- For each Idékonfigurasjon row that is a pair: each registration row becomes one row in the
-  target list, with the values of its processing row (found through `GtRegistratedIdea`) on the
-  same row.
-- Keeps created, created by, modified and modified by. Copies the `GtIdeaProjectData` lookup as
-  it is, since Prosjektdata does not move.
+- Moves one process: the pair `-Process` names, or the hub's only pair. Its target is
+  `-TargetList`, else «Ideer», which the upgrade created; a list another process uses is refused.
+  For a further pair the administrator makes the target list first (D6) and names it.
+- Each registration row becomes one row in the target, with the values of its processing row
+  (found through `GtRegistratedIdea`) on the same row. On a field both rows have, the processing
+  row's value wins when it is set (D45). A processing row without its registration row moves as a
+  row of its own; when several point at the same registration row, the newest moves with it and
+  the others stay in the archive, named in the log.
+- Keeps created and created by from the registration row, and modified and modified by from the
+  newer of the two rows. Copies the `GtIdeaProjectData` lookup as it is, since Prosjektdata does
+  not move.
 - Copies every column that exists with the same internal name in the target, the customer's own
-  included, and reports the columns the target lacks before it copies anything.
-- Runs only against an empty target, so a second run cannot duplicate. Writes a log of old id to
-  new id.
-- Then clears `GtIdeaProcessingList` on the row and points `GtIdeaRegistrationList` at the
-  target. The three custom actions are gone already: the upgrade removes them (D33).
-- Deletes nothing. The old lists stay as an archive.
+  included, but none that is read-only or calculated (the score and the priority are computed
+  again), and reports the columns with values that the target lacks before it copies anything.
+- Resumes a broken run (D44): an idea is moved when the target has a row with its created time,
+  author and title. A row is made with its title first and given its values, times and authors in
+  one more request; a run that stops between the two names the row in its log, and the next run
+  in the same log folder finishes it.
+- Each run writes a CSV log: the old ids, the new id and what happened to each idea. `-WhatIf`
+  reads, reports and writes nothing but the log.
+- When every idea is moved, it clears `GtIdeaProcessingList` on the row and points
+  `GtIdeaRegistrationList` at the target, so the module shows the process. A run with a failure
+  leaves the row as it is, and a new run goes on.
+- Deletes nothing. The old lists stay as an archive, with the attachments a customer may have
+  turned on (the template's lists have none), which the log names.
 - Not carried over: version history, and links with an old idea id.
-- For «Standard» the target is «Ideer», which the upgrade created. For a further pair the
-  administrator makes the target list first (D6) and names it.
+- The upgrade warns while a process is not moved (D46), and the wiki page tells the administrator
+  how to move it and how to make a list by hand (D47).
 
 ### The old flow in 1.16
 
@@ -891,7 +921,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D43. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D47. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2060,3 +2090,58 @@ Efforts are rough estimates.
 - Left: the move script (slice 10), the tests and documentation (slice 11), the commands out
   (slice 15) and a project from an idea (slice 16); before 1.16 is released, Assist's copy of the
   contract and the wiki page.
+
+### Slice 10: the move script and the guide (2026-12-14)
+
+- The user started slice 10 («La oss starte på Del 10») and settled before it P14 with a resumed
+  run (D44), the values on both old rows (D45), P15 (D46) and the guide on the wiki (D47).
+- Done:
+  - `Install/Scripts/Move-IdeasToIdeaList.ps1`, as The move script describes: one process, the hub's
+    only pair or the one `-Process` names, to «Ideer» or the list `-TargetList` names (refused
+    when it is another process's list or lacks the content type «Idé»); the columns with values
+    the target lacks reported first; each idea made with its title, then given its values, times
+    and authors in one more request; a CSV log per run; `-WhatIf`; Idékonfigurasjon pointed at
+    the target only when every idea is moved.
+  - Its rules as pure functions in `SharedFunctions.ps1` (the region «Moving ideas to one list»),
+    tested in `.tasks/idea-move.test.js` over `.tasks/fixtures/idea-move.json` (39 scenarios):
+    the process and the target, the columns, how the old rows pair up, the values when both rows
+    have one, the times and authors, a moved idea's key, the rows an earlier run could not finish,
+    and the upgrade's warning.
+  - `PostInstallUpgrade.ps1` names, on every upgrade, each process not moved, with the command
+    that moves it and the wiki page (D46). It changes nothing, and a failed read is a warning.
+  - `Initialize-Resources` takes the folder of the `.resx` files, so the script also runs from the
+    repository, where they are in `Templates/Portfolio`.
+  - The wiki page drafted in `docs/wiki/Idemodulen.md` (D47): processes and lists, a list made by
+    hand (D6), and the move, its log and a stopped run.
+- Verified:
+  - `npm run test:tasks`, 141 tests green (39 new), which CI's debug build runs on Linux.
+  - Offline, against stand-ins for the PnP cmdlets (in the scratch folder, not committed):
+    `-WhatIf`, a move, a second run with nothing to move, and a run stopped between the two
+    requests whose next run finishes the row.
+  - On `IdemodulTestOppgradert` (1.15.0 upgraded with the branch's templates), signed in as the
+    tenant's administrator by the user: `-WhatIf` found 2 registration and 2 processing rows to
+    make 3 ideas (one pair, one idea not recommended, one processing row without its
+    registration row).
+  - Found and fixed on the hub, before anything was written: SharePoint gives an item's values
+    as a generic Dictionary, whose one-argument `Contains` the stand-ins' hashtables had hidden;
+    read through the interface now, and a scenario holds it.
+  - Found and fixed in the first run, which stopped at its first idea as it should: PnP's
+    `Set-PnPListItem` took a person's id for a name to look up («Finner ikke den angitte
+    brukeren»). The row it had made was logged as unfinished, and Idékonfigurasjon left as it
+    was; a second run took up the same row and stopped the same way. The script now writes
+    SharePoint's own values back through CSOM (`UpdateOverwriteVersion`), people and lookups as
+    the objects it gave, which also keeps a person who has left.
+  - Then the next run finished the row from the earlier run's log and moved the two others:
+    created, created by, modified and modified by as in the old lists, every row at version 1.0,
+    the recommendation copied. A second run had nothing to move. The old lists were the same row
+    by row before and after, and «Standard» names «Ideer».
+  - Not read back: the scoring of «D31 delvis vurdert», as the test user has no access to that
+    hub's lists. Not tried in an upgrade: the warning, whose text and rule the scenarios hold.
+- Test data: «Ideer» on `IdemodulTestOppgradert` holds the three moved D31 ideas (rows 1 to 3),
+  and «Standard» names «Ideer» there; kept until the user says delete. The old lists keep theirs.
+- Found, left for slice 15: the description of the group Idebehandlere
+  (`Security_SiteGroup_IdeaProcessors_Description`) links to `Lists/Idebehandling`, which a fresh
+  installation does not have.
+- Left: CI's debug build; the wiki page published on the user's word, before 1.16 is released;
+  the tests and documentation (slice 11), the commands out (slice 15) and a project from an idea
+  (slice 16).
