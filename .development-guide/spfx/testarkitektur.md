@@ -96,7 +96,7 @@ Bruk repoets Node-versjon og Rush-oppsett, se [Kom i gang](../kom-i-gang.md). By
 | `SharePointFramework/shared-library` | `npm run test:runtime` | Runtime-kontrakter mot bibliotekets eksisterende bygg |
 | `integration` | `npm test` | Datalaget mot testtenanten, samt offline-testene av harnessen og reporteren |
 | `e2e` | `npm test` eller `npm run test:ui` | Nettlesersuiten, eventuelt interaktivt |
-| Repo-roten | `npm run test:tasks` | Repo-scriptenes tester; inngår også i PR-/debug-workflowen |
+| Repo-roten | `npm run test:tasks` | Repo-scriptenes og malenes tester (`.tasks/` og `Templates/.tasks/`); inngår også i PR-/debug-workflowen |
 | `Templates` | `npm test` | Malreferansetestene; ikke automatisk kjørt av pakkens `build` |
 | Repo-roten | `npm run check-skills` | Struktur og metadata for agent-skills |
 
