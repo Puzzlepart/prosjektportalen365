@@ -1,25 +1,26 @@
 # Decision points in the phase selector
 
-Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D30 are decided (D6
+Status: proposed 2026-12-08 and gone through with the user the same day. D1 to D31 are decided (D6
 became O5; D22, new terms and not reused ones, D23, the package's own checklist, D24, one row at the
 front page's widths, and D25, a package without a term set of its own, are of 2026-12-09, D26, the
 package's Planner tasks with a task for each decision point, D27, no new shape on the timeline, D28,
 its type «Beslutningspunkt» as it is, and D29, phases and decision points as arrows in the
 portfolio, are of 2026-12-10, D30, the phase as a tag in the tables and the card's arrow in the
-round badge's colours, is of 2026-12-11 and amends D29, and D22 replaces P16 and P30); P1 to P29 are
-proposals that follow from them (P25 and P26 are withdrawn by D27). Open: O1 to O8 for the
-delivery's owner. T1, T2 and T5 are answered on the test tenant, T3 and T4 from the code. The
-requirements were read against the sources once more the same day (see «Checked against the
-sources»). Slices 1 to 5 are built and pushed, and of slice 6 the templates and the upgrade step
-(see the Slice log); the upgrade step is tried on the test tenant, and a project on the new term set
-is taken through its ten steps there (AC14). Left of slice 5: a Teams tab and a screen reader. Left
-of slice 6: the step inside a whole upgrade, and a new installation. Of slice 7 the package is built
-in the hosting repository's working tree, with a generator and tests here; left: the commit there, a
-thumbnail and AC12. Slice 9 has nothing to build (D28); Slice 8 is built and pushed: the mark as D30
-has it, seen on the test hub, and the logical order (P24) with its upgrade step, which is run on the
-test hub, where AC16 is seen in the browser with the project that stands in BP6. Of slice 10 the
-texts are written: the changelog, the release notes, the guide's rows and a draft of the wiki
-section, which is published with the release.
+round badge's colours, is of 2026-12-11 and amends D29, D31, the arrow icon on the phase's tag in
+Prosjektinformasjon, is of 2026-12-14, and D22 replaces P16 and P30); P1 to P29 are proposals that
+follow from them (P25 and P26 are withdrawn by D27). Open: O1 to O8 for the delivery's owner. T1, T2
+and T5 are answered on the test tenant, T3 and T4 from the code. The requirements were read against
+the sources once more the same day (see «Checked against the sources»). Slices 1 to 5 are built and
+pushed, and of slice 6 the templates and the upgrade step (see the Slice log); the upgrade step is
+tried on the test tenant, and a project on the new term set is taken through its ten steps there
+(AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
+upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
+tree, with a generator and tests here; left: the commit there, a thumbnail and AC12. Slice 9 has
+nothing to build (D28); Slice 8 is built and pushed: the mark as D30 has it, seen on the test hub,
+and the logical order (P24) with its upgrade step, which is run on the test hub, where AC16 is seen
+in the browser with the project that stands in BP6. Of slice 10 the texts are written: the
+changelog, the release notes, the guide's rows and a draft of the wiki section, which is published
+with the release. The templates' tests run in the pull request's build from 2026-12-14.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 
@@ -354,6 +355,15 @@ selector's files, the phase model, the taxonomy or the install script.
   card (K2), the circle with a chevron the tags column gave the phase before (L1), and the arrow
   icon in the step's colour (L3). It amends D29: nothing in the portfolio is drawn in the selector's
   colours, and the tables do not read the term sets.
+- **D31 The phase's tag in Prosjektinformasjon has the tables' arrow icon** (2026-12-14, the user's
+  «Ta med 2 og 4 først» to a list of what was left, where 2 was this icon and 4 the templates' tests
+  in the pull request's build). The tag that Prosjektinformasjon shows for the phase, on the
+  project's front page, in its panel with all properties and in the portfolio's project information
+  panel, takes `PhaseArrowFilled` in place of the circle with a chevron, for phases and decision
+  points alike, as D30 gave the tables. It is P28 as D30 has the mark: an icon on the tag, and
+  nothing drawn in the selector's colours. The status report shows the phase as text and is not
+  touched. The idea module's field for the phase keeps the circle: that module is being rewritten on
+  another branch.
 
 ### Open, for the delivery's owner
 
@@ -561,7 +571,8 @@ The views in the portfolio and on the timeline:
   settings.
 - **P28** The phase's tag in `ProjectInformation` (the project's front page and a status report)
   takes the mark of P23 when the project stands in a decision point. The project has its own term
-  set at hand there, so it needs no lookup by name. To be confirmed by the user.
+  set at hand there, so it needs no lookup by name. Confirmed on 2026-12-14 as D31, in the form D30
+  gave the tables: the arrow icon on the tag, for every step.
 
 The delivery:
 
@@ -1614,3 +1625,26 @@ Written on the user's «Ja, start den», and pushed. Nothing was written to GitH
 Not done: the wiki's publishing, and the English page there; pictures of the popover, the dialog and
 the names-only row, which the release's editor may want; the package's name in the notes and the
 draft.
+
+### The tag in Prosjektinformasjon, and the templates' tests in the build (2026-12-14)
+
+On the user's «Ta med 2 og 4 først», before the pull request is opened.
+
+- **The tag (D31).** `useProjectProperty` gives the phase's tag `PhaseArrowFilled` from the shared
+  library in both places it chose the circle with a chevron: the tag made from the phase's text, and
+  the icon a taxonomy field named `GtProjectPhase` gets. Two component cases in
+  `ProjectProperties.test.tsx`: the phase's tag has the arrow's path for its only icon, and another
+  tag has not.
+- **The templates' tests.** `npm run test:tasks` in the root now takes `Templates/.tasks/*.test.js`
+  beside the root's `.tasks/*.test.js`, so the step that runs it after the build in
+  `ci-build-debug.yml` (every pull request, and a push with `[build-debug]`) runs them too. They
+  need `xml2js` from the Rush project `pp365-templates`, which the build's `rush install` gives, and
+  the project templates the rebuild writes, without which one test is skipped. `rush rebuild` does
+  not run them, and the deploying workflows are not changed. The guide's rows, the workflow's
+  comments and the release skill say so.
+- **Run:** ProjectWebParts' whole suite (`npx heft test`: 75 files, 499 cases, coverage 71.46 % of
+  statements against a floor of 60); `npm run test:tasks` in the root, 143 cases, with one skipped
+  before `npm run build` in `Templates` had written the project templates and none after.
+  `npm run check-skills` passes.
+- **Not done:** seen in the browser; the icon is the one the tables show, and the tag's markup is
+  unchanged.
