@@ -2056,6 +2056,7 @@ Efforts are rough estimates.
   - The console's one error was the shared list read's, for «S9 Finnes ikke».
   - «S9 Testprosess» (row 2 in Idékonfigurasjon on `IdemodulTestNy`) is kept as test data until
     the user says delete.
+- CI's debug build of `d1711107c` (run 49308803705) green: slice 9 is done.
 - Left: the move script (slice 10), the tests and documentation (slice 11), the commands out
   (slice 15) and a project from an idea (slice 16); before 1.16 is released, Assist's copy of the
   contract and the wiki page.
