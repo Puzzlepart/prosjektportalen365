@@ -18,12 +18,15 @@ jest.mock('pp365-shared-library/lib/data/listData', () => ({
 
 import { IdeaConfigurationModel } from '../models/IdeaConfigurationModel'
 import {
+  addIdeaProcess,
+  checkIdeaList,
   readIdea,
   readIdeaList,
   readIdeaPermissions,
   readIdeaProcesses,
   readLegacyIdeaLists,
-  readProjectDataForm
+  readProjectDataForm,
+  saveIdeaProcess
 } from './ideaData'
 
 /**
@@ -316,5 +319,186 @@ describe('readIdeaPermissions', () => {
       isProcessor: false
     })
     expect(asked).toEqual(['Ideer'])
+  })
+})
+
+describe('saveIdeaProcess and addIdeaProcess', () => {
+  it("saves a process's row, and adds a new one, giving its id (D43)", async () => {
+    const update = jest.fn(() => Promise.resolve())
+    const add = jest.fn(() => Promise.resolve({ Id: 7, Title: 'Ny' }))
+    const titles: string[] = []
+    const ids: number[] = []
+    const web: any = {
+      lists: {
+        getByTitle: (title: string) => {
+          titles.push(title)
+          return {
+            items: {
+              getById: (id: number) => {
+                ids.push(id)
+                return { update }
+              },
+              add
+            }
+          }
+        }
+      }
+    }
+    await saveIdeaProcess(web, 'Idékonfigurasjon', 1, { Title: 'Standard' })
+    expect(update).toHaveBeenCalledWith({ Title: 'Standard' })
+    expect(await addIdeaProcess(web, 'Idékonfigurasjon', { Title: 'Ny' })).toBe(7)
+    expect(add).toHaveBeenCalledWith({ Title: 'Ny' })
+    expect([titles, ids]).toEqual([['Idékonfigurasjon', 'Idékonfigurasjon'], [1]])
+  })
+})
+
+describe('checkIdeaList', () => {
+  /** The fields the module reads, as a list made from the template has them. */
+  const ALL_FIELDS = [
+    'Title',
+    'GtIdeaBackground',
+    'GtIdeaIssue',
+    'GtIdeaPossibleGains',
+    'GtIdeaAffectedParties',
+    'GtIdeaSolutionProposals',
+    'GtIdeaExecutionPlan',
+    'GtIdeaCriticalSuccessFactors',
+    'GtIdeaResourceRequirements',
+    'GtIdeaOtherComments',
+    'GtIdeaReporter',
+    'GtIdeaRecommendation',
+    'GtIdeaRecommendationComment',
+    'GtIdeaOwner',
+    'GtIdeaSolutionDescription',
+    'GtIdeaExpectedGain',
+    'GtIdeaExecutionPlanApproach',
+    'GtIdeaExecutionResourceNeeds',
+    'GtIdeaExecutionSuccessFactors',
+    'GtIdeaReference',
+    'GtIdeaStrategicValue',
+    'GtIdeaStrategicNumber',
+    'GtIdeaQualityBenefit',
+    'GtIdeaQualityNumber',
+    'GtIdeaEconomicBenefit',
+    'GtIdeaEconomicNumber',
+    'GtIdeaOperationalNeed',
+    'GtIdeaOperationalNumber',
+    'GtIdeaRisk',
+    'GtIdeaRiskNumber',
+    'GtIdeaManualScore',
+    'GtIdeaManualComment',
+    'GtIdeaScore',
+    'GtIdeaPriority',
+    'GtIdeaProjectData',
+    'GtIdeaDecision',
+    'GtIdeaDecisionComment'
+  ]
+
+  /** The processors' level: contribute and the right that overrides «edit own only» (0x100). */
+  const PROCESSORS = { RoleTypeKind: 0, BasePermissions: { High: '432', Low: '1011028975' } }
+  /** «Bidra», which lacks that right. */
+  const CONTRIBUTE = { RoleTypeKind: 3, BasePermissions: { High: '432', Low: '1011028719' } }
+  /** Full Control, which has every right. */
+  const FULL_CONTROL = {
+    RoleTypeKind: 5,
+    BasePermissions: { High: '2147483647', Low: '4294967295' }
+  }
+
+  /**
+   * The hub's web with one list, as the check reads it.
+   *
+   * @param list What the list answers, or an error for a read that fails
+   */
+  const webWith = (list: {
+    info?: Record<string, any> | Error
+    contentTypes?: Record<string, any>[] | Error
+    fields?: string[] | Error
+    assignments?: Record<string, any>[][] | Error
+  }): any => {
+    const answer = (value: any) => () =>
+      value instanceof Error ? Promise.reject(value) : Promise.resolve(value)
+    return {
+      lists: {
+        getByTitle: () => ({
+          select: () => answer(list.info),
+          contentTypes: { select: () => answer(list.contentTypes) },
+          fields: {
+            select: () =>
+              answer(
+                list.fields instanceof Error
+                  ? list.fields
+                  : list.fields?.map((InternalName) => ({ InternalName }))
+              )
+          },
+          roleAssignments: {
+            select: () => ({
+              expand: () =>
+                answer(
+                  list.assignments instanceof Error
+                    ? list.assignments
+                    : list.assignments?.map((bindings) => ({ RoleDefinitionBindings: bindings }))
+                )
+            })
+          }
+        })
+      }
+    }
+  }
+
+  /** A list made as the template makes «Ideer». */
+  const RIGHT = {
+    info: { WriteSecurity: 2, HasUniqueRoleAssignments: true },
+    contentTypes: [{ StringId: '0x010051B3FDFBBF5B45AFA27CB969EF36314000AB12' }],
+    fields: ALL_FIELDS,
+    assignments: [[FULL_CONTROL], [CONTRIBUTE], [PROCESSORS]]
+  }
+
+  it('finds a list made as the template makes it right (D42)', async () => {
+    expect(await checkIdeaList(webWith(RIGHT), 'Ideer')).toEqual({
+      exists: true,
+      hasContentType: true,
+      missingFields: [],
+      editsOwnOnly: true,
+      hasProcessorsLevel: true
+    })
+  })
+
+  it("tells what a list made by hand lacks: the content type, fields, «edit own only» and the processors' level (D6, D42)", async () => {
+    const check = await checkIdeaList(
+      webWith({
+        info: { WriteSecurity: 1, HasUniqueRoleAssignments: true },
+        contentTypes: [{ StringId: '0x0100ABC' }],
+        fields: ALL_FIELDS.filter((name) => !['GtIdeaScore', 'GtIdeaPriority'].includes(name)),
+        // Full Control edits every idea, but is no processors' level.
+        assignments: [[FULL_CONTROL], [CONTRIBUTE]]
+      }),
+      'Håndlagde ideer'
+    )
+    expect(check).toEqual({
+      exists: true,
+      hasContentType: false,
+      missingFields: ['GtIdeaScore', 'GtIdeaPriority'],
+      editsOwnOnly: false,
+      hasProcessorsLevel: false
+    })
+  })
+
+  it("finds no processors' level on a list that inherits the hub's permissions", async () => {
+    const check = await checkIdeaList(
+      webWith({ ...RIGHT, info: { WriteSecurity: 2, HasUniqueRoleAssignments: false } }),
+      'Ideer'
+    )
+    expect(check.hasProcessorsLevel).toBe(false)
+  })
+
+  it('says a list does not exist when it cannot be read, and leaves a part it cannot read unknown', async () => {
+    expect(
+      await checkIdeaList(webWith({ info: new Error("List 'X' does not exist") }), 'X')
+    ).toEqual({ exists: false })
+    const check = await checkIdeaList(
+      webWith({ ...RIGHT, assignments: new Error('Tilgang nektet') }),
+      'Ideer'
+    )
+    expect([check.hasContentType, check.hasProcessorsLevel]).toEqual([true, undefined])
   })
 })

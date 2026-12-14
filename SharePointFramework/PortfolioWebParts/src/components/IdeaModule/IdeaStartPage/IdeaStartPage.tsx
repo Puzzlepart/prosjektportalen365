@@ -2,7 +2,7 @@ import { Button, Switch } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
 import { getFluentIcon } from 'pp365-shared-library'
 import React, { FC } from 'react'
-import { REGISTER_FOCUS_TARGET } from '../focusTargets'
+import { REGISTER_FOCUS_TARGET, SETTINGS_FOCUS_TARGET } from '../focusTargets'
 import styles from './IdeaStartPage.module.scss'
 import { useIdeaStartPage } from './useIdeaStartPage'
 
@@ -10,7 +10,8 @@ import { useIdeaStartPage } from './useIdeaStartPage'
  * The module's start page (R4, D35): a heading, a sentence and large cards, each a link, with no
  * menu. With several processes and none chosen, a card per process (D7); otherwise a card per
  * view the user has, with its number of ideas, the queues only for processors (D34). Under the
- * cards, the switch to open in the overview from now on (D15), and the way to another process.
+ * cards, the switch to open in the overview from now on (D15), and the way to another process. A
+ * site administrator has the process's settings beside the heading (R1, D16).
  */
 export const IdeaStartPage: FC = () => {
   const {
@@ -21,12 +22,27 @@ export const IdeaStartPage: FC = () => {
     canChangeProcess,
     openInOverview,
     setOpenInOverview,
-    changeProcess
+    changeProcess,
+    settings
   } = useIdeaStartPage()
   return (
     <div className={styles.startPage}>
       <div className={styles.header}>
-        <h2 className={styles.heading}>{heading}</h2>
+        <div className={styles.headingRow}>
+          <h2 className={styles.heading}>{heading}</h2>
+          {settings && (
+            <Button
+              as='a'
+              appearance='subtle'
+              icon={getFluentIcon('Settings', { size: 20 })}
+              href={settings.href}
+              onClick={settings.onClick}
+              {...{ [SETTINGS_FOCUS_TARGET]: 'link' }}
+            >
+              {strings.Idea.SettingsText}
+            </Button>
+          )}
+        </div>
         <p className={styles.intro}>{intro}</p>
       </div>
       <ul className={styles.cards}>

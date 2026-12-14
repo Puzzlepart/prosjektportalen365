@@ -206,6 +206,18 @@ export function adapter(reads: Record<string, jest.Mock> = {}) {
         )
       })
     ),
+    // The settings: the list is right, and a save or a new process goes through.
+    checkIdeaList: jest.fn(() =>
+      Promise.resolve({
+        exists: true,
+        hasContentType: true,
+        missingFields: [],
+        editsOwnOnly: true,
+        hasProcessorsLevel: true
+      })
+    ),
+    saveIdeaProcess: jest.fn(() => Promise.resolve()),
+    addIdeaProcess: jest.fn(() => Promise.resolve(5)),
     // An idea's row in Prosjektdata, as the form edits it.
     getProjectDataForm: jest.fn((id: number) =>
       Promise.resolve({

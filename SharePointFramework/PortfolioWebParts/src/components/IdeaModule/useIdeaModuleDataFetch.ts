@@ -44,15 +44,20 @@ async function readProcess(
 }
 
 /**
- * Read every idea process once, when the module mounts: the rows of Idékonfigurasjon, then each
- * process's list at the same time, and what to show first, from the address and what the user
- * chose on this device. When Idékonfigurasjon cannot be read the module says so. A failed read is
- * counted for usage statistics, once, by its error code.
+ * Read every idea process when the module mounts, and again when the settings ask (`reload`): the
+ * rows of Idékonfigurasjon, then each process's list at the same time, and what to show first,
+ * from the address and what the user chose on this device. When Idékonfigurasjon cannot be read
+ * the module says so. A failed read is counted for usage statistics, once, by its error code.
  *
  * @param props The module's props, with the data adapter
  * @param dispatch The module reducer's dispatch
+ * @param reload How many times the settings have asked for the processes again
  */
-export function useIdeaModuleDataFetch(props: IIdeaModuleProps, dispatch: Dispatch<UnknownAction>) {
+export function useIdeaModuleDataFetch(
+  props: IIdeaModuleProps,
+  dispatch: Dispatch<UnknownAction>,
+  reload = 0
+) {
   const telemetry = useTelemetry()
   useEffect(() => {
     let isMounted = true
@@ -88,7 +93,8 @@ export function useIdeaModuleDataFetch(props: IIdeaModuleProps, dispatch: Dispat
             readLocation(),
             getPickableProcesses(processes, processData),
             readChoices(props.webAbsoluteUrl),
-            true
+            true,
+            processes
           )
         })
       )
@@ -97,5 +103,5 @@ export function useIdeaModuleDataFetch(props: IIdeaModuleProps, dispatch: Dispat
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [reload])
 }

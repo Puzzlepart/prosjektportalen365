@@ -22,7 +22,9 @@ import {
 } from 'pp365-shared-library/lib/telemetry/__fixtures__/testFixtures'
 import { PROCESSING_FORM_FIELDS, REGISTRATION_FIELDS } from './ideaFlow'
 import {
+  adapter,
   COLUMNS,
+  PAIR,
   processorAdapter,
   renderModule,
   SCORED,
@@ -324,5 +326,51 @@ describe('IdeaModule, actions', () => {
     fireEvent.click(within(panel).getByText(strings.CancelButtonLabel))
     expect(document.querySelector(`[role=dialog][aria-label="${title}"]`)).toBeNull()
     expect(itemActions.updateItem).not.toHaveBeenCalled()
+  })
+
+  it('gives a site administrator the settings from the start page, and from the message of a process whose list cannot be read (R1, D16, D43)', async () => {
+    const { unmount } = renderModule({ isSiteAdmin: true })
+    const link = (await screen.findByText(strings.Idea.SettingsText)).closest('a')
+    fireEvent.click(link)
+    const heading = await screen.findByText(format(strings.Idea.SettingsTitle, 'Standard'))
+    expect(window.location.hash).toBe('#view=settings')
+    // The focus goes to the settings as they open, and back to the link as they close (WCAG 2.4.3).
+    await waitFor(() => expect(heading).toHaveFocus())
+    fireEvent.click(screen.getByText(strings.Idea.BackToStartText))
+    await waitFor(() =>
+      expect(screen.getByText(strings.Idea.SettingsText).closest('a')).toHaveFocus()
+    )
+    unmount()
+    window.location.hash = ''
+    const error = Object.assign(new Error("List 'Ideer' does not exist"), { status: 404 })
+    renderModule({
+      isSiteAdmin: true,
+      dataAdapter: adapter({ getIdeaProcessData: jest.fn(() => Promise.reject(error)) })
+    })
+    expect(await screen.findByText(strings.Idea.ProcessListErrorTitle)).toBeInTheDocument()
+    fireEvent.click(screen.getByText(strings.Idea.SettingsText).closest('button'))
+    expect(
+      await screen.findByText(format(strings.Idea.SettingsTitle, 'Standard'))
+    ).toBeInTheDocument()
+  })
+
+  it('gives no settings of a process not moved yet, whose row is for the move', async () => {
+    window.location.hash = '#view=settings'
+    renderModule({
+      isSiteAdmin: true,
+      dataAdapter: adapter({ getIdeaProcesses: jest.fn(() => Promise.resolve([PAIR])) })
+    })
+    expect(await screen.findByText(strings.Idea.NotMovedTitle)).toBeInTheDocument()
+    expect(screen.queryByText(format(strings.Idea.SettingsTitle, PAIR.title))).toBeNull()
+  })
+
+  it('gives no settings to a user who is no site administrator, not even from the address', async () => {
+    window.location.hash = '#view=settings'
+    renderModule()
+    // The address's settings show «Alle ideer» instead.
+    expect(
+      await screen.findByLabelText(strings.Idea.ViewAllTitle, { selector: '[role=grid]' })
+    ).toBeInTheDocument()
+    expect(screen.queryByText(strings.Idea.SettingsText)).toBeNull()
   })
 })

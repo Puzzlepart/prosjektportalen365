@@ -32,6 +32,11 @@ describe('readLocation', () => {
     expect(readLocation()).toEqual({ processId: 2, view: 'recommend', ideaId: 5 })
   })
 
+  it("reads a process's settings (D16)", () => {
+    window.location.hash = '#process=2&view=settings'
+    expect(readLocation()).toEqual({ processId: 2, view: 'settings', ideaId: undefined })
+  })
+
   it('reads an idea from the query, as older links name it, and leaves out what it does not know', () => {
     window.history.replaceState(null, '', '/?ideaId=9#viewId=3&view=unknown')
     expect(readLocation()).toEqual({ processId: undefined, view: undefined, ideaId: 9 })
@@ -88,6 +93,38 @@ describe('resolveLocation', () => {
     // Back to the start page from the menu, and a view the address names, stay as they are.
     expect(resolveLocation({ processId: 2 }, processes, choices, false).view).toBeUndefined()
     expect(resolveLocation({ view: 'mine' }, processes, choices, true).view).toBe('mine')
+  })
+})
+
+describe('resolveLocation, the settings', () => {
+  it('opens the settings of a process the user cannot pick, whose list could not be read, but not of a pair (D43)', () => {
+    const pair = new IdeaConfigurationModel({
+      Id: 4,
+      Title: 'Par',
+      GtIdeaRegistrationList: 'Idéregistrering',
+      GtIdeaProcessingList: 'Idébehandling'
+    } as any)
+    const all = [FIRST, SECOND, pair]
+    expect(resolveLocation({ processId: 2, view: 'settings' }, [FIRST], {}, false, all)).toEqual({
+      processId: 2,
+      view: 'settings',
+      ideaId: undefined
+    })
+    // Only the settings may name it: a view of its ideas falls back as before.
+    expect(resolveLocation({ processId: 2, view: 'all' }, [FIRST], {}, false, all)).toEqual({
+      processId: 1,
+      view: 'all',
+      ideaId: undefined
+    })
+    expect(
+      resolveLocation({ processId: 4, view: 'settings' }, [FIRST], {}, false, all).processId
+    ).toBe(1)
+    // On a hub with one process, whose address names none.
+    expect(resolveLocation({ view: 'settings' }, [], {}, false, [SECOND])).toEqual({
+      processId: 2,
+      view: 'settings',
+      ideaId: undefined
+    })
   })
 })
 

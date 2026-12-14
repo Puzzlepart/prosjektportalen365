@@ -37,8 +37,11 @@ function isNarrowScreen() {
   return !!window.matchMedia?.(NARROW_SCREEN_QUERY).matches
 }
 
-/** What the module shows: the loading, a message, the picker or start page, or a view. */
-export type IdeaModulePage = 'loading' | 'notice' | 'processes' | 'start' | 'view'
+/**
+ * What the module shows: the loading, a message, the picker or start page, a view, or a process's
+ * settings for a site administrator (D16).
+ */
+export type IdeaModulePage = 'loading' | 'notice' | 'processes' | 'start' | 'view' | 'settings'
 
 /** A phase in the menu, with the open view's ideas in it. */
 export interface IIdeaMenuGroup {
@@ -58,7 +61,7 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     readChoices(props.webAbsoluteUrl)
   )
 
-  useIdeaModuleDataFetch(props, dispatch)
+  useIdeaModuleDataFetch(props, dispatch, state.reload)
 
   const pickableProcesses = useMemo(
     () => getPickableProcesses(state.processes, state.processData),
@@ -125,11 +128,17 @@ export function useIdeaModule(props: IIdeaModuleProps) {
       if (window.location.hash !== hash) window.location.hash = hash
       dispatch(
         NAVIGATE(
-          resolveLocation(target, pickableProcesses, readChoices(props.webAbsoluteUrl), false)
+          resolveLocation(
+            target,
+            pickableProcesses,
+            readChoices(props.webAbsoluteUrl),
+            false,
+            state.processes
+          )
         )
       )
     },
-    [namesProcess, pickableProcesses, props.webAbsoluteUrl]
+    [namesProcess, pickableProcesses, props.webAbsoluteUrl, state.processes]
   )
 
   // The browser's back and forward buttons, and an address changed by hand.
@@ -142,13 +151,14 @@ export function useIdeaModule(props: IIdeaModuleProps) {
             readLocation(),
             pickableProcesses,
             readChoices(props.webAbsoluteUrl),
-            false
+            false,
+            state.processes
           )
         )
       )
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [state.loading, pickableProcesses, props.webAbsoluteUrl])
+  }, [state.loading, pickableProcesses, props.webAbsoluteUrl, state.processes])
 
   const chooseProcess = useCallback(
     (processId: number) => {
@@ -191,7 +201,9 @@ export function useIdeaModule(props: IIdeaModuleProps) {
       return {
         title: strings.Idea.ProcessListErrorTitle,
         text: format(strings.Idea.ListNotReadableText, shown.listTitle),
-        intent: 'error'
+        intent: 'error',
+        // A site administrator corrects the process's list in its settings (D43).
+        settingsProcessId: props.isSiteAdmin && shown.isMoved ? shown.id : undefined
       }
     }
     if (!shown.isMoved) {
@@ -208,7 +220,11 @@ export function useIdeaModule(props: IIdeaModuleProps) {
 
   let page: IdeaModulePage = 'view'
   if (state.loading) page = 'loading'
-  else if (notice) page = 'notice'
+  // A process's settings show even when its list cannot be read, to correct it (D43); a process not
+  // moved yet has none, as its row is for the move.
+  else if (process?.isMoved && state.location.view === 'settings' && props.isSiteAdmin) {
+    page = 'settings'
+  } else if (notice) page = 'notice'
   else if (!process) page = 'processes'
   else if (!view) page = 'start'
 

@@ -12,6 +12,14 @@
     flex-direction: column;
     gap: 8px;
 
+    .headingRow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     .heading {
       margin: 0;
       font-size: var(--fontSizeBase600);

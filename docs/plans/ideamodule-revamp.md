@@ -13,7 +13,8 @@ changes D8 and P16 and settles O9 and slice 3's two findings, and before slice 5
 P11 with the menu, and P5 (D34 to D36), and before slice 6 the fields of «Rediger» and where the
 receipt shows (D37, D38). Before slice 7, on 2026-12-14, the user had project data open in the
 module's panel (D39) and set a project set up from an idea aside until the rest is done (D40),
-and before slice 8 confirmed P12 (D41); no point is open. V1 was tried on the test tenant on
+and before slice 8 confirmed P12 (D41), and before slice 9 P13 (D42) and what the settings edit
+(D43); no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -412,6 +413,13 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D41. The scoring drawer as P12 proposed** (confirmed before slice 8): it computes the score
   and the priority while the user chooses, reads the level texts and the limits from the list, and
   requires a comment when the adjustment is not 0.
+- **D42. The settings check each process's list, as P13 proposed** (confirmed before slice 9):
+  they tell an administrator when a hand-made list lacks the content type «Idé» or a field, does
+  not let users edit only their own ideas, or lacks the processors' level.
+- **D43. The settings edit each process and add new ones** (before slice 9): its name and list,
+  the start page's heading and sentence, the dialogs' texts, and the choices' texts and values,
+  a value picked among the field's own choices; and a new process for a list made by hand (D6).
+  They delete no process, and add or remove no choice.
 
 ### Proposed, not confirmed
 
@@ -434,7 +442,7 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   texts and limits from the list, and requires a comment when the adjustment is not 0. Confirmed
   as D41.
 - **P13. A check per process in the settings** tells an administrator when a hand-made list lacks
-  a field or lets everyone edit every idea (D6 makes mistakes likely).
+  a field or lets everyone edit every idea (D6 makes mistakes likely). Confirmed as D42.
 - **P14. The move script** copies only into an empty target, deletes nothing and leaves the old
   lists as an archive (see The move script).
 - **P15. The upgrade warns** when a hub still has a pair that is not moved. Proposed for the
@@ -883,7 +891,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D41. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D43. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -1984,3 +1992,70 @@ Efforts are rough estimates.
 - CI's debug build of `d5cba717e` (run 49294292537) green: slice 8 is done.
 - Left: the settings (slice 9), the move script (slice 10), the tests and documentation (slice 11),
   the commands out (slice 15) and a project from an idea (slice 16).
+
+### Slice 9: the settings (2026-12-14)
+
+- The user started slice 9 («Ja, start del 9») and confirmed before it P13 (D42) and what the
+  settings edit, new processes included (D43).
+- Done in PortfolioWebParts `components/IdeaModule`:
+  - A process's settings (`IdeaSettings`, D16, D43), for a site administrator, opened from
+    «Innstillinger» beside the start page's heading and from the message of a process whose list
+    cannot be read. Their address is `#view=settings`, with `process=N` on a hub with several; for
+    anyone else it shows «Alle ideer». A process not moved yet has none, as its row is for the
+    move.
+  - They edit the process's name and list, the start page's heading and sentence (empty for the
+    module's own, which shows as the placeholder), the recommendation's and the decision's dialog
+    texts, and each choice's text and the value it writes, picked among the list field's own
+    choices, with the one it writes now if the field has it no more. The row's other texts stay.
+    A name and a list are required. A save keeps the process in the module, and one that changes
+    the list reads the processes again; a save that fails is told in the settings and counted.
+  - The check of the list (D42), as the settings open and on «Kontroller på nytt», of the list
+    title written: that it exists, has the content type «Idé» and the fields the module reads,
+    lets users edit only their own ideas, and has permissions of its own with a level besides
+    Full Control that overrides «edit own only» (the right `CancelCheckout`, by which D34 finds
+    the processors). A part it cannot read is told as unknown.
+  - «Ny prosess» adds a process to Idékonfigurasjon with its own name and list and the open
+    process's texts and choices; the module reads the processes again and opens its settings.
+  - Added while building: the settings link to the other processes' settings, marking one whose
+    list cannot be read. Such a process is left out of the picker and shows nowhere else, so a
+    process added before its list was made could be found again only by its address.
+  - The focus goes to the settings' heading as they open, and back to the link or button that
+    opened them as they close (WCAG 2.4.3). The buttons that save, add and check stay focusable
+    while they wait (`disabledFocusable`, as the shared form's).
+  - Data: `saveIdeaProcess`, `addIdeaProcess` and `checkIdeaList` in `data/ideaData.ts`, on the
+    data adapter. The module reads the processes again on `DATA_RELOAD` and keeps a saved process
+    on `PROCESS_SAVED`; the settings' address may name a process whose list cannot be read.
+  - No usage event: the settings are an administrator's, used a few times per hub. Their failed
+    reads and saves are counted as errors.
+  - 41 strings in both bundles.
+- Verified: `heft build` (type check and lint); the tests `ideaProcessSettings` 3, `IdeaSettings`
+  9 (an axe scan among them), `ideaData` 14, `ideaLocation` 12, `reducer` 12, `IdeaModule` 26 and
+  `IdeaModule.actions` 12; `validate-loc` with nothing missing (461 keys); `rush build -t
+  pp365-programwebparts` green, PortfolioWebParts' 616 tests with coverage above every floor
+  (85.8, 85.2, 81.5, 85.8; slice 8 had 85.4, 85.0, 81.6, 85.4). The links to the other processes,
+  the focusable buttons and the axe scan came after that build; the module's tests ran again.
+- Tried in the browser the same day on `IdemodulTestNy`, with the local bundle on port 4322, as
+  the tenant's administrator (the test profile switched on the user's word, and back to the test
+  user after):
+  - The check found «Ideer» right: its content type, its fields, «edit own only», and the
+    processors' level among the list's role assignments, which only an administrator can read
+    (403 for the test user).
+  - The value lists held the fields' own choices, three for the recommendation and four for the
+    decision.
+  - A heading saved («S9 Velkommen») went into the row's `GtDescription` beside its other texts
+    and showed again after a reload; emptied and saved again, the start page had the module's own
+    heading back.
+  - Found and fixed: «Lagre», disabled while saving, lost the focus to the page.
+  - The focus went to the heading as the settings opened, by a click and by Enter on the link,
+    and back to «Innstillinger» on «Tilbake til startsiden».
+  - «Ny prosess» added «S9 Testprosess» on the list «S9 Finnes ikke» (row 2); the module read the
+    processes again and opened its settings, which said the list does not exist, and linked to
+    Standard's, which linked back to it as a process whose list cannot be read. The start page
+    stayed Standard's, without a picker.
+  - As the test user, the settings' address showed «Alle ideer» and no «Innstillinger».
+  - The console's one error was the shared list read's, for «S9 Finnes ikke».
+  - «S9 Testprosess» (row 2 in Idékonfigurasjon on `IdemodulTestNy`) is kept as test data until
+    the user says delete.
+- Left: the move script (slice 10), the tests and documentation (slice 11), the commands out
+  (slice 15) and a project from an idea (slice 16); before 1.16 is released, Assist's copy of the
+  contract and the wiki page.

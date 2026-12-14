@@ -126,6 +126,47 @@ declare interface IPortfolioWebPartsStrings {
     AdjustmentCommentRequiredText: string
     ScoringSavedTitle: string
     ScoringFailedText: string
+    SettingsText: string
+    SettingsTitle: string
+    BackToStartText: string
+    NewProcessText: string
+    ProcessSectionTitle: string
+    ProcessNameLabel: string
+    ProcessNameRequiredText: string
+    ProcessListLabel: string
+    ProcessListHint: string
+    ProcessListRequiredText: string
+    StartPageSectionTitle: string
+    StartHeadingLabel: string
+    StartIntroLabel: string
+    ModuleTextHint: string
+    RecommendationSectionTitle: string
+    DecisionSectionTitle: string
+    DialogTextLabel: string
+    ChoiceApproveLegend: string
+    ChoiceConsiderationLegend: string
+    ChoiceRejectLegend: string
+    ChoiceTextLabel: string
+    ChoiceValueLabel: string
+    ListCheckSectionTitle: string
+    ListCheckRunningText: string
+    ListCheckAgainText: string
+    ListCheckOkText: string
+    ListCheckMissingText: string
+    ListCheckContentTypeText: string
+    ListCheckFieldsText: string
+    ListCheckEditOwnText: string
+    ListCheckProcessorsText: string
+    ListCheckUnknownText: string
+    ListCheckFailedText: string
+    SettingsSavedTitle: string
+    SettingsSaveFailedText: string
+    NewProcessIntro: string
+    AddProcessText: string
+    ProcessAddedTitle: string
+    ProcessAddFailedText: string
+    OtherProcessesLabel: string
+    ProcessUnreadableLink: string
     RegisteredIdeaTitle: string
     NoIdeaFoundTitle: string
     NoIdeaFoundErrorMessage: string

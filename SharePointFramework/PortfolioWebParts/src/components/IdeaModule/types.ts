@@ -88,9 +88,10 @@ export interface IIdeaModuleLocation {
   processId?: number
 
   /**
-   * The view open, and the menu's ideas.
+   * The view open, and the menu's ideas; or the process's settings, for a site administrator
+   * (D16).
    */
-  view?: IdeaViewKey
+  view?: IdeaViewKey | 'settings'
 
   /**
    * The idea open.
@@ -147,6 +148,11 @@ export interface IIdeaModuleState {
    * The scoring drawer open, for the idea with `ideaId` (R5, D41).
    */
   scoring?: { ideaId: number }
+  /**
+   * How many times the processes have been read again: the settings read them again when a
+   * process gets another list or a new process is added (D43).
+   */
+  reload?: number
 }
 
 /** A step a processor takes on an idea in its dialog: the recommendation or the decision (D3). */
@@ -167,6 +173,11 @@ export interface IIdeaModuleNotice {
    * What an administrator can do about it.
    */
   adminText?: string
+  /**
+   * The process whose settings a site administrator can open from the message, to correct its
+   * list (D43).
+   */
+  settingsProcessId?: number
 }
 
 /** Stages of the idea-to-project workflow. */

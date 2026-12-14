@@ -104,7 +104,8 @@ export function useIdeaStartPage() {
         }
       }),
       isPicker: true,
-      canChangeProcess: false
+      canChangeProcess: false,
+      settings: undefined
     } as const
   }
 
@@ -140,6 +141,12 @@ export function useIdeaStartPage() {
       })
     ],
     isPicker: false,
-    canChangeProcess: context.pickableProcesses.length > 1
+    canChangeProcess: context.pickableProcesses.length > 1,
+    // The process's settings, for a site administrator (R1, D16).
+    settings: context.props.isSiteAdmin
+      ? linkTo({ processId: process.id, view: 'settings' }, () =>
+          context.navigate({ processId: process.id, view: 'settings' })
+        )
+      : undefined
   } as const
 }

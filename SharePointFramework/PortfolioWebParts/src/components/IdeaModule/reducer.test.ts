@@ -4,6 +4,7 @@ import reducer, {
   CLOSE_FORM,
   CLOSE_RECEIPT,
   CLOSE_SCORING,
+  DATA_RELOAD,
   DATA_FETCH_FAILED,
   DATA_FETCHED,
   getInitialState,
@@ -13,6 +14,7 @@ import reducer, {
   OPEN_DIALOG,
   OPEN_FORM,
   OPEN_SCORING,
+  PROCESS_SAVED,
   PROJECT_DATA_CREATED,
   PROJECT_DATA_LINKED,
   SHOW_RECEIPT
@@ -145,5 +147,25 @@ describe('the idea module reducer', () => {
     expect(state.scoring).toBeUndefined()
     state = reducer(reducer(state, OPEN_SCORING({ ideaId: 3 })), NAVIGATE({ view: 'all' }))
     expect(state.scoring).toBeUndefined()
+  })
+
+  it('reads the processes again, loading, each time the settings ask (D43)', () => {
+    let state = reducer(withIdeas(), DATA_RELOAD())
+    expect([state.loading, state.reload]).toEqual([true, 1])
+    state = reducer(state, DATA_RELOAD())
+    expect(state.reload).toBe(2)
+  })
+
+  it('keeps a process the settings saved, in its place (D43)', () => {
+    const renamed = new IdeaConfigurationModel({
+      Id: 3,
+      Title: 'Innovasjon',
+      GtIdeaRegistrationList: 'Ideer'
+    } as any)
+    const state = reducer(withIdeas(), PROCESS_SAVED(renamed))
+    expect(state.processes.map((process) => process.title)).toEqual(['Innovasjon'])
+    // A process the module does not have is left out.
+    const other = new IdeaConfigurationModel({ Id: 9, Title: 'Annen' } as any)
+    expect(reducer(state, PROCESS_SAVED(other)).processes).toEqual(state.processes)
   })
 })

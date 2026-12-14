@@ -26,8 +26,10 @@ import { customLightTheme, getFluentIcon, UserMessage, withDefaults } from 'pp36
 import resource from 'SharedResources'
 import React, { FC } from 'react'
 import { IdeaModuleContext } from './context'
+import { SETTINGS_FOCUS_TARGET } from './focusTargets'
 import { IdeaForm } from './IdeaForm'
 import { IdeaScoringPanel } from './IdeaScoringPanel'
+import { IdeaSettings } from './IdeaSettings'
 import styles from './IdeaModule.module.scss'
 import { IdeaOverview } from './IdeaOverview'
 import { IdeaPage } from './IdeaPage'
@@ -68,7 +70,8 @@ export const IDEA_MODULE_DEFAULT_PROPS: Partial<IIdeaModuleProps> = {
  * The idea module: a start page with a card per view of the ideas (D35), or per process when
  * there are several (D7); once a card is opened, a menu with the card's ideas by phase beside its
  * overview or an idea's page. Ideas are registered and edited in the shared form (`IdeaForm`),
- * and scored in the drawer «Vurder idé» (`IdeaScoringPanel`).
+ * and scored in the drawer «Vurder idé» (`IdeaScoringPanel`). A site administrator has each
+ * process's settings (`IdeaSettings`, D16).
  * A process whose ideas are still in the old lists, or whose list cannot be read, shows why
  * instead.
  */
@@ -119,6 +122,19 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                 )}
                 {notice.adminText && <p className={styles.noticeText}>{notice.adminText}</p>}
               </UserMessage>
+              {notice.settingsProcessId && (
+                <Button
+                  className={styles.changeProcess}
+                  appearance='subtle'
+                  icon={getFluentIcon('Settings', { size: 20 })}
+                  onClick={() =>
+                    context.navigate({ processId: notice.settingsProcessId, view: 'settings' })
+                  }
+                  {...{ [SETTINGS_FOCUS_TARGET]: 'link' }}
+                >
+                  {strings.Idea.SettingsText}
+                </Button>
+              )}
               {process && context.pickableProcesses.length > 1 && (
                 <Button
                   className={styles.changeProcess}
@@ -132,6 +148,8 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
             </div>
           )}
           {(page === 'processes' || page === 'start') && <IdeaStartPage />}
+          {/* Drawn anew for each process, so its settings start from what it has. */}
+          {page === 'settings' && <IdeaSettings key={process.id} />}
           {page === 'view' && (
             <div className={styles.ideaModule}>
               <NavDrawer

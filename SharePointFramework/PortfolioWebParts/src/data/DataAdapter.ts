@@ -53,10 +53,14 @@ import {
   BenefitMeasurementIndicator,
   IdeaConfigurationModel,
   ILegacyIdeaList,
-  ProgramItem
+  ProgramItem,
+  SPIdeaConfigurationItem
 } from '../models'
 import * as config from './config'
 import {
+  addIdeaProcess,
+  checkIdeaList,
+  IIdeaListCheck,
   IIdeaPermissions,
   IProjectDataForm,
   readIdea,
@@ -64,7 +68,8 @@ import {
   readIdeaPermissions,
   readIdeaProcesses,
   readLegacyIdeaLists,
-  readProjectDataForm
+  readProjectDataForm,
+  saveIdeaProcess
 } from './ideaData'
 import { fetchMergedViewData, replaceDepartmentId } from './mergedViewData'
 import {
@@ -1257,5 +1262,39 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       portalDataService: this.portalDataService,
       termStoreWeb: this._sp.web
     })
+  }
+
+  /**
+   * Saves a process's settings to its row in Idékonfigurasjon (`saveIdeaProcess`, D43).
+   *
+   * @param listName Idékonfigurasjon's title
+   * @param id The process's row
+   * @param item The row's fields
+   */
+  public saveIdeaProcess(
+    listName: string,
+    id: number,
+    item: Partial<SPIdeaConfigurationItem>
+  ): Promise<void> {
+    return saveIdeaProcess(this._sp.web, listName, id, item)
+  }
+
+  /**
+   * Adds a process to Idékonfigurasjon, and gives its row's id (`addIdeaProcess`, D43).
+   *
+   * @param listName Idékonfigurasjon's title
+   * @param item The row's fields
+   */
+  public addIdeaProcess(listName: string, item: Partial<SPIdeaConfigurationItem>): Promise<number> {
+    return addIdeaProcess(this._sp.web, listName, item)
+  }
+
+  /**
+   * Checks a process's list as a list made by hand must be (`checkIdeaList`, D42).
+   *
+   * @param listTitle The list's title
+   */
+  public checkIdeaList(listTitle: string): Promise<IIdeaListCheck> {
+    return checkIdeaList(this._sp.web, listTitle)
   }
 }

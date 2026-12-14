@@ -17,8 +17,8 @@ import {
   TimelineContentModel
 } from 'pp365-shared-library'
 import { IPortfolioAggregationConfiguration, IPortfolioOverviewConfiguration } from '../components'
-import { IdeaConfigurationModel, ILegacyIdeaList } from 'models'
-import type { IIdeaPermissions, IProjectDataForm } from './ideaData'
+import { IdeaConfigurationModel, ILegacyIdeaList, SPIdeaConfigurationItem } from 'models'
+import type { IIdeaListCheck, IIdeaPermissions, IProjectDataForm } from './ideaData'
 import strings from 'PortfolioWebPartsStrings'
 
 /** A portfolio row identified by project, report series and optional source hub. */
@@ -393,6 +393,25 @@ export interface IPortfolioWebPartsDataAdapter {
    * An idea's row in Prosjektdata, for the module's form (D39).
    */
   getProjectDataForm?(id: number): Promise<IProjectDataForm>
+
+  /**
+   * Saves a process's settings to its row in Idékonfigurasjon (D43).
+   */
+  saveIdeaProcess?(
+    listName: string,
+    id: number,
+    item: Partial<SPIdeaConfigurationItem>
+  ): Promise<void>
+
+  /**
+   * Adds a process to Idékonfigurasjon, and gives its row's id (D43).
+   */
+  addIdeaProcess?(listName: string, item: Partial<SPIdeaConfigurationItem>): Promise<number>
+
+  /**
+   * Checks a process's list as a list made by hand must be (D42).
+   */
+  checkIdeaList?(listTitle: string): Promise<IIdeaListCheck>
 }
 
 /** Hub identity, list names and merged-view participation for a portfolio. */

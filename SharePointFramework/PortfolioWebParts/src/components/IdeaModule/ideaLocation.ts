@@ -32,7 +32,7 @@ export function readLocation(): IIdeaModuleLocation {
     hash.get('ideaId') ?? Number(new URLSearchParams(window.location.search).get('ideaId'))
   return {
     processId: typeof processId === 'number' ? processId : undefined,
-    view: isIdeaViewKey(view) ? view : undefined,
+    view: isIdeaViewKey(view) || view === 'settings' ? view : undefined,
     ideaId: typeof ideaId === 'number' && ideaId > 0 ? ideaId : undefined
   }
 }
@@ -64,16 +64,25 @@ export function getLocationHash(target: IIdeaModuleLocation, namesProcess: boole
  *  not moved yet
  * @param choices What the user chose on this device
  * @param isStart Whether the module is just opened
+ * @param allProcesses Every process, of which the settings may name one whose list cannot be read
  */
 export function resolveLocation(
   target: IIdeaModuleLocation,
   processes: IdeaConfigurationModel[],
   choices: IIdeaModuleChoices,
-  isStart: boolean
+  isStart: boolean,
+  allProcesses: IdeaConfigurationModel[] = processes
 ): IIdeaModuleLocation {
   const isBare = !target.view && !target.ideaId
+  // The settings may show a process whose list cannot be read, to correct it (D43): the one the
+  // address names, or else the first, as on a hub with one process.
+  const settingsProcess =
+    target.view === 'settings'
+      ? allProcesses.find((p) => p.id === (target.processId ?? allProcesses[0]?.id) && p.isMoved)
+      : undefined
   const process =
     processes.find((p) => p.id === target.processId) ??
+    settingsProcess ??
     (!isBare && !target.processId ? processes[0] : undefined) ??
     processes.find((p) => p.id === choices.processId) ??
     (processes.length === 1 ? processes[0] : undefined)

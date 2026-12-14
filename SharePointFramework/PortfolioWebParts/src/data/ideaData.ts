@@ -18,6 +18,21 @@ import {
   SPIdeaConfigurationItem
 } from '../models/IdeaConfigurationModel'
 
+/** The content type «Idé», by its id, which a list's copy of it starts with. */
+const IDEA_CONTENT_TYPE_ID = '0x010051B3FDFBBF5B45AFA27CB969EF363140'
+
+/** SharePoint's own fields, which every list has. */
+const SYSTEM_FIELDS = ['Created', 'Modified', 'Author', 'Editor']
+
+/** Full Control's role type: it edits every idea, without being the processors' level. */
+const FULL_CONTROL = 5
+
+/**
+ * The right that overrides «edit own only» (`CancelCheckout`, the ninth right, D34), in the low
+ * half of a permission mask.
+ */
+const CANCEL_CHECKOUT_BIT = 0x100
+
 /**
  * Every idea process on the hub: one per row in Idékonfigurasjon, in the order the rows were
  * made. The rows are read in full, so none is left out.
@@ -220,4 +235,124 @@ export async function readLegacyIdeaLists(
     })
   )
   return lists.filter(Boolean)
+}
+
+/**
+ * Saves a process's settings to its row in Idékonfigurasjon (D43).
+ *
+ * @param web The hub's web
+ * @param listName Idékonfigurasjon's title
+ * @param id The process's row
+ * @param item The row's fields
+ */
+export async function saveIdeaProcess(
+  web: IWeb,
+  listName: string,
+  id: number,
+  item: Partial<SPIdeaConfigurationItem>
+): Promise<void> {
+  await web.lists.getByTitle(listName).items.getById(id).update(item)
+}
+
+/**
+ * Adds a process to Idékonfigurasjon (D43), and gives its row's id.
+ *
+ * @param web The hub's web
+ * @param listName Idékonfigurasjon's title
+ * @param item The row's fields
+ */
+export async function addIdeaProcess(
+  web: IWeb,
+  listName: string,
+  item: Partial<SPIdeaConfigurationItem>
+): Promise<number> {
+  const added: Record<string, any> = await web.lists.getByTitle(listName).items.add(item)
+  return added?.Id ?? added?.ID
+}
+
+/** What the settings check of a process's list (D42); a part that could not be read is unknown. */
+export interface IIdeaListCheck {
+  /**
+   * The list could be read.
+   */
+  exists: boolean
+  /**
+   * The list has the content type «Idé».
+   */
+  hasContentType?: boolean
+  /**
+   * The fields the module reads that the list lacks.
+   */
+  missingFields?: string[]
+  /**
+   * The users can edit their own ideas only («edit own only»).
+   */
+  editsOwnOnly?: boolean
+  /**
+   * The list has permissions of its own, and a level besides Full Control that edits every
+   * idea: the processors' (D18, D30).
+   */
+  hasProcessorsLevel?: boolean
+}
+
+/**
+ * Reads, or gives nothing when the read fails.
+ *
+ * @param read The read
+ */
+async function readOrUnknown<T>(read: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await read()
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Checks a process's list as a list made by hand must be (D6, D42): it can be read, it has the
+ * content type «Idé» and the fields the module reads, users edit only their own ideas, and it has
+ * permissions of its own with the processors' level. The level is found by the right it gives,
+ * which overrides «edit own only», not by its name, which follows the hub's language.
+ *
+ * @param web The hub's web
+ * @param listTitle The list's title
+ */
+export async function checkIdeaList(web: IWeb, listTitle: string): Promise<IIdeaListCheck> {
+  const list = web.lists.getByTitle(listTitle)
+  const info = await readOrUnknown(() =>
+    list.select('WriteSecurity', 'HasUniqueRoleAssignments')<{
+      WriteSecurity: number
+      HasUniqueRoleAssignments: boolean
+    }>()
+  )
+  if (!info) return { exists: false }
+  const [contentTypes, fields, assignments] = await Promise.all([
+    readOrUnknown(() => list.contentTypes.select('StringId')<{ StringId: string }[]>()),
+    readOrUnknown(() => list.fields.select('InternalName')<{ InternalName: string }[]>()),
+    readOrUnknown(() =>
+      list.roleAssignments
+        .select('RoleDefinitionBindings/BasePermissions', 'RoleDefinitionBindings/RoleTypeKind')
+        .expand('RoleDefinitionBindings')<Record<string, any>[]>()
+    )
+  ])
+  const fieldNames = new Set((fields ?? []).map((field) => field.InternalName))
+  const isProcessorsLevel = (definition: Record<string, any>) =>
+    definition.RoleTypeKind !== FULL_CONTROL &&
+    (Number(definition.BasePermissions?.Low ?? 0) & CANCEL_CHECKOUT_BIT) !== 0
+  return {
+    exists: true,
+    hasContentType: contentTypes?.some((contentType) =>
+      (contentType.StringId ?? '').toUpperCase().startsWith(IDEA_CONTENT_TYPE_ID.toUpperCase())
+    ),
+    missingFields: fields
+      ? IDEA_FIELDS.filter((name) => !SYSTEM_FIELDS.includes(name) && !fieldNames.has(name))
+      : undefined,
+    editsOwnOnly: info.WriteSecurity === 2,
+    hasProcessorsLevel: assignments
+      ? info.HasUniqueRoleAssignments &&
+        assignments.some((assignment) =>
+          (assignment.RoleDefinitionBindings ?? []).some(isProcessorsLevel)
+        )
+      : undefined
+  }
 }

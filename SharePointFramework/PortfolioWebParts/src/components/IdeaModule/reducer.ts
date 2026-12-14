@@ -82,6 +82,16 @@ export const PROJECT_DATA_CREATED = createAction<{ ideaId: number; projectDataId
 export const PROJECT_DATA_LINKED = createAction<{ ideaId: number }>('PROJECT_DATA_LINKED')
 
 /**
+ * Read the processes again: the settings gave one another list, or added one (D43).
+ */
+export const DATA_RELOAD = createAction('DATA_RELOAD')
+
+/**
+ * Keep a process the settings saved, in its place (D43).
+ */
+export const PROCESS_SAVED = createAction<IdeaConfigurationModel>('PROCESS_SAVED')
+
+/**
  * Open the scoring drawer for an idea (R5, D41).
  */
 export const OPEN_SCORING = createAction<{ ideaId: number }>('OPEN_SCORING')
@@ -163,6 +173,14 @@ export default createReducer(getInitialState(), (builder) => {
     })
     .addCase(PROJECT_DATA_LINKED, (state, { payload }) => {
       if (state.unlinkedProjectData) delete state.unlinkedProjectData[payload.ideaId]
+    })
+    .addCase(DATA_RELOAD, (state) => {
+      state.loading = true
+      state.reload = (state.reload ?? 0) + 1
+    })
+    .addCase(PROCESS_SAVED, (state, { payload }) => {
+      const index = state.processes.findIndex((process) => process.id === payload.id)
+      if (index !== -1) state.processes[index] = payload
     })
     .addCase(OPEN_SCORING, (state, { payload }) => {
       state.scoring = payload

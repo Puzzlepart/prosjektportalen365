@@ -26,6 +26,12 @@ export const PROJECT_DATA_FOCUS_TARGET = 'data-idea-project-data'
 export const SCORE_FOCUS_TARGET = 'data-idea-score'
 
 /**
+ * Marks a process's settings: their heading (`heading`), where the focus goes as they open, and
+ * the link or button that opens them (`link`), where it goes back as they close.
+ */
+export const SETTINGS_FOCUS_TARGET = 'data-idea-settings'
+
+/**
  * Gives the focus to the element marked with an attribute, once the page has drawn it: a panel or
  * dialog that closes gives the focus back only after keyboard use (Fluent's restorer), and the
  * element that opened it may have been drawn anew (WCAG 2.4.3).
