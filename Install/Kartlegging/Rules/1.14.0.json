@@ -1,0 +1,167 @@
+{
+  "description": "Stegene med porten 1.14.0: Prosjektveiviseren 6 (fasesjekkliste og Planner-oppgaver deles, gevinst blir nytte), termsettet Interessentgrupper, og Bestillingsportalen som egen pakke.",
+  "rules": [
+    {
+      "id": "1.14.0/benefit-rows-renamed-first",
+      "introducedIn": "1.14.0",
+      "type": "Transform",
+      "params": {
+        "transforms": [
+          { "list": "StatusSections", "keyPattern": "^Gevinstoppnåelse$", "keyReplace": "Nytteoppnåelse", "set": { "Title": "Nytteoppnåelse" } },
+          { "list": "ProjectColumnConfiguration", "keyPattern": "^Status gevinstoppnåelse \\((.+)\\)$", "keyReplace": "Status nytteoppnåelse ($1)" },
+          { "list": "ProjectContentColumns", "keyPattern": "^(GtGainsResponsible|GtGainsOwner|GtDesiredValue|GtMeasurementUnit|GtStartValue|GtMeasurementValue|GtMeasurementComment|GtMeasurementDate|GtGainsTurnover|GtGainsType|GtPrereqProfitAchievement|GtRealizationTime|MeasurementIndicator|LastMeasurementValue|MeasurementAchievement|Measurements)\\|Gevinstoversikt$", "keyReplace": "$1|Nytteoversikt", "set": { "GtDataSourceCategory": "Nytteoversikt" } }
+        ]
+      },
+      "phase": "info",
+      "severity": "info",
+      "title": "Gevinstradene får nytte-titler og -kategori før malen legges på",
+      "consequence": "PreInstallUpgrade.ps1 gir standardradene i Statusseksjoner, Prosjektkolonnekonfigurasjon og Prosjektinnholdskolonner nye titler og kategorien Nytteoversikt. Reglene for malen ser huben slik den er etter det.",
+      "fix": "Ingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/term-set-stakeholder-groups",
+      "introducedIn": "1.14.0",
+      "type": "TermSetConflict",
+      "params": { "id": "ada56f97-348e-4ece-86bf-fcb39426bcf4", "name": "Interessentgrupper", "group": "Prosjektportalen", "groupId": "c56bb677-f782-4cf6-a6d6-17685ee9f19d", "checkId": false },
+      "phase": "before",
+      "severity": "high",
+      "title": "Termsettet Interessentgrupper kan ikke opprettes",
+      "consequence": "Oppgraderingen oppretter termsettet i termgruppen Prosjektportalen og stopper med en feil hvis det kolliderer: {items}.",
+      "fix": "Løs konflikten i termlageret før oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1", "Templates/Upgrade/1.14.0/1.14.0.xml"]
+    },
+    {
+      "id": "1.14.0/stakeholder-group-choices",
+      "introducedIn": "1.14.0",
+      "type": "FieldChoices",
+      "params": { "field": "GtStakeholderGroup", "known": ["Akademia", "Andre aktører", "Andre offentlige aktører", "Brukere", "Fagforening", "Foreninger (eksterne)", "Frivillighet/Organisasjon", "Innbyggere", "Kommuneadministrasjon", "Ledelse", "Medarbeidere", "Naboer", "Nettleverandører", "Næringsliv", "Offentlige myndigheter", "Politisk", "Råd og utvalg", "Samarbeidspartnere", "Tillitsvalgte", "Tilsyn og vesener", "Transport", "Virkemiddelapparat", "Virksomheter"], "_source": "Templates/Upgrade/1.14.0/1.14.0.xml" },
+      "phase": "before",
+      "severity": "medium",
+      "title": "Valgene for interessentgruppe blir termer",
+      "consequence": "UpgradeAllSitesToLatest.ps1 gjør Interessentgruppe om til et taksonomifelt på prosjektområdene og oppretter en term for hvert valg den ikke finner: {items}.",
+      "fix": "Rydd i valgene før oppgraderingen, og se etter nye termer i Interessentgrupper etterpå.",
+      "source": ["Install/Scripts/UpgradeAllSitesToLatest/EnsureStakeholderGroupsTaxField.ps1"]
+    },
+    {
+      "id": "1.14.0/v6-list-titles",
+      "introducedIn": "1.14.0",
+      "type": "ListTitle",
+      "params": { "lists": [{ "url": "Lists/Fasesjekkliste", "titles": ["Fasesjekkliste", "Phase Checklist"] }, { "url": "Lists/Planneroppgaver", "titles": ["Planneroppgaver", "Planner Tasks"] }] },
+      "phase": "before",
+      "severity": "medium",
+      "title": "Fasesjekklisten eller Planner-oppgavene har fått en annen tittel",
+      "consequence": "Oppgraderingen gir de gamle listene tittelen «(tidligere)» og legger inn innholdet fra Prosjektveiviseren 6. En liste med en annen tittel blir stående, og raden for v6 i Listeinnhold legges ikke inn: {items}.",
+      "fix": "Gi listen standardtittelen før oppgraderingen, eller legg inn v6-raden for hånd etterpå.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/v6-custom-list-content",
+      "introducedIn": "1.14.0",
+      "type": "RowValue",
+      "params": { "list": "ListContent", "column": "GtLccSourceList", "match": "^(Fasesjekkliste|Planneroppgaver)$", "excludeKeys": ["Fasesjekkpunkter", "Planneroppgaver"] },
+      "phase": "before",
+      "severity": "medium",
+      "title": "Egne rader i Listeinnhold henter fra fasesjekklisten eller Planner-oppgavene",
+      "consequence": "Etter oppgraderingen heter de gamle listene «(tidligere)», og en rad som finner kilden på tittel, får innholdet fra Prosjektveiviseren 6 i stedet: {items}.",
+      "fix": "Bestem for hver rad hvilket innhold den skal ha, og sett kildelisten etter oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/v6-files-name-lists",
+      "introducedIn": "1.14.0",
+      "type": "FileLinks",
+      "params": { "pattern": "^lists/(fasesjekkliste|planneroppgaver)$" },
+      "phase": "before",
+      "severity": "medium",
+      "title": "Egne maler og tillegg viser til fasesjekklisten eller Planner-oppgavene",
+      "consequence": "Etter oppgraderingen heter de gamle listene «(tidligere)». Det som finner listene på tittel, får listene fra Prosjektveiviseren 6: {items}.",
+      "fix": "Kontroller malene og tilleggene etter oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/v6-maloppsett-selection",
+      "introducedIn": "1.14.0",
+      "type": "Notice",
+      "params": { "requires": { "kind": "list", "name": "TemplateOptions" }, "item": "Radene i Maloppsett beholder listeinnholdet fra den gamle fasesjekklisten og de gamle Planner-oppgavene. Nye prosjekter får ikke innholdet fra Prosjektveiviseren 6 før radene pekes til de nye radene i Listeinnhold" },
+      "phase": "after",
+      "severity": "medium",
+      "title": "Malene beholder det gamle listeinnholdet",
+      "consequence": "{items}.",
+      "fix": "Pek radene i Maloppsett til v6-radene der kunden vil følge Prosjektveiviseren 6.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1", "Install/Scripts/PostInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/status-section-benefit",
+      "introducedIn": "1.14.0",
+      "type": "RowValue",
+      "params": { "list": "StatusSections", "column": "GtSecFieldName", "match": "^GtStatusGainAchievement$", "excludeKeys": ["Gevinstoppnåelse", "Nytteoppnåelse"] },
+      "phase": "after",
+      "severity": "medium",
+      "title": "Statusseksjonen for gevinstoppnåelse har en egen tittel",
+      "consequence": "Oppgraderingen gir bare seksjonen med standardtittelen navnet Nytteoppnåelse, og legger så inn en ny seksjon, som da vises to ganger: {items}.",
+      "fix": "Slett den doble seksjonen etter oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/benefit-own-content-columns",
+      "introducedIn": "1.14.0",
+      "type": "RowValue",
+      "params": { "list": "ProjectContentColumns", "column": "GtDataSourceCategory", "match": "^Gevinstoversikt$", "excludeKeys": ["GtGainsResponsible|*", "GtGainsOwner|*", "GtDesiredValue|*", "GtMeasurementUnit|*", "GtStartValue|*", "GtMeasurementValue|*", "GtMeasurementComment|*", "GtMeasurementDate|*", "GtGainsTurnover|*", "GtGainsType|*", "GtPrereqProfitAchievement|*", "GtRealizationTime|*", "MeasurementIndicator|*", "LastMeasurementValue|*", "MeasurementAchievement|*", "Measurements|*", "Title|*"] },
+      "phase": "after",
+      "severity": "medium",
+      "title": "Egne kolonner i kategorien Gevinstoversikt",
+      "consequence": "Oppgraderingen flytter standardkolonnene fra Gevinstoversikt til Nytteoversikt. Egne kolonner blir igjen, og vises ikke på Nytteoversikt.aspx: {items}.",
+      "fix": "Gi kolonnene kategorien Nytteoversikt etter oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/benefit-data-sources",
+      "introducedIn": "1.14.0",
+      "type": "RowValue",
+      "params": { "list": "DataSources", "column": "GtDataSourceCategory", "match": "^Gevinstoversikt$" },
+      "phase": "after",
+      "severity": "medium",
+      "title": "Datakilder i kategorien Gevinstoversikt mister kolonnene",
+      "consequence": "Kolonnene flyttes til Nytteoversikt, så datakildene i Gevinstoversikt viser dem ikke lenger. Standardkildene erstattes av nye for nytte, egne kilder blir stående: {items}.",
+      "fix": "Gi egne datakilder kategorien Nytteoversikt etter oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.14.0/hub-navigation-benefits",
+      "introducedIn": "1.14.0",
+      "type": "NavigationLink",
+      "params": { "pattern": "(?i)gevinstoversikt" },
+      "phase": "after",
+      "severity": "medium",
+      "title": "Hubens meny lenker til Gevinstoversikt.aspx",
+      "consequence": "Menyen legges ikke på ved oppgradering, så den lenker fortsatt til gevinstsiden, som ikke viser standardkolonnene lenger, og ikke til Nytteoversikt.aspx og Idemodul.aspx: {items}.",
+      "fix": "Pek menypunktet til SitePages/Nytteoversikt.aspx, gi det navnet Nytteoversikt, og legg til Idemodul.aspx hvis den skal brukes.",
+      "source": ["Templates/Portfolio/Objects/Navigation.xml"]
+    },
+    {
+      "id": "1.14.0/benefit-terminology-sites",
+      "introducedIn": "1.14.0",
+      "type": "Notice",
+      "params": { "item": "Gevinst blir nytte bare på nye områder. UpgradeAllSitesToLatest.ps1 -GevinstTilNytte endrer kolonnene og menyen på eksisterende områder, men finner ikke listene på områder fra før 1.14.0" },
+      "phase": "info",
+      "severity": "medium",
+      "title": "Eksisterende prosjekter beholder gevinstterminologien",
+      "consequence": "{items}. Funnet om standardtekster som får nye navn, viser hvilke tekster eksempelområdene har.",
+      "fix": "Bruk en regelpakke for områdene (fase 6 i planen), eller et eget skript.",
+      "source": ["Install/Scripts/UpgradeAllSitesToLatest/EnsureV6BenefitTerminology.ps1"]
+    },
+    {
+      "id": "1.14.0/order-portal-page",
+      "introducedIn": "1.14.0",
+      "type": "PageExists",
+      "params": { "pages": ["Bestillingsportalen.aspx"] },
+      "phase": "before",
+      "severity": "medium",
+      "title": "Siden for Bestillingsportalen mister webdelen",
+      "consequence": "Bestillingswebdelen er tatt ut av Prosjektportalen og er en egen pakke. Siden blir stående med en webdel som mangler: {items}.",
+      "fix": "Slett siden hvis kunden ikke bruker Bestillingsportalen, eller installer Bestillingsportalen i samme vindu.",
+      "source": ["Install/Install.ps1"]
+    }
+  ]
+}

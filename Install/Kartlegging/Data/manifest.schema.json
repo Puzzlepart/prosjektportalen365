@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Puzzlepart/prosjektportalen365/main/Install/Kartlegging/Data/manifest.schema.json",
+  "title": "Kartleggingsmanifest for Prosjektportalen 365",
+  "description": "Ett manifest per kunde, i kundens repo. Stier er relative til manifestfilen. Read-PP365Manifest kontrollerer det samme som skjemaet, og mer.",
+  "type": "object",
+  "required": ["manifestVersion", "customer", "tenant", "exportFolder", "hubs"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "manifestVersion": { "const": 1 },
+    "customer": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+      "description": "Kortnavn, brukes bare i navnet på eksportmappen."
+    },
+    "tenant": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+      "description": "Vertsnavnet, for eksempel contoso.sharepoint.com. Alle adressene må ligge under det."
+    },
+    "clientId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Entra ID-appen for interaktiv pålogging. Standard er den samme som i Install.ps1."
+    },
+    "exportFolder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Hvor eksportene skrives. Må være ignorert av git i kundens repo."
+    },
+    "hubs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "url", "role", "channel", "language"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" },
+          "url": { "type": "string", "pattern": "^https://[^/]+/(sites|teams)/[^/?#]+/?$" },
+          "role": { "enum": ["production", "test", "course", "other"] },
+          "channel": { "type": "string", "examples": ["main", "test", "i18n", "kurs"] },
+          "language": { "enum": ["nb-NO", "en-US"] },
+          "sampleSites": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^https://[^/]+/(sites|teams)/[^/?#]+/?$" }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "hubTemplates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": {
+              "path": { "type": "string" },
+              "hubs": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "projectTemplates": { "type": "array", "items": { "type": "string" } },
+        "extensions": { "type": "array", "items": { "type": "string" } },
+        "scripts": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "ownedRows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["list", "keys"],
+        "properties": {
+          "list": {
+            "enum": [
+              "TemplateOptions", "ListContent", "ProjectExtensions", "ProjectTemplates", "StatusSections",
+              "PortfolioViews", "ProjectColumns", "ProjectColumnConfiguration", "ProjectContentColumns",
+              "DataSources", "Global_Settings", "TimelineConfiguration", "Idea_Configuration",
+              "Permission_Configuration", "ProjectAdminRoles", "ProjectAdminPermissions"
+            ]
+          },
+          "keys": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

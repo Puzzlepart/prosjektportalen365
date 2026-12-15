@@ -1,0 +1,101 @@
+{
+  "description": "Stegene med porten 1.13.0: Porteføljeinnsikt fjernes (PreInstallUpgrade.ps1), roller og innstillinger rettes (PostInstallUpgrade.ps1).",
+  "rules": [
+    {
+      "id": "1.13.0/portfolio-insights-lists-deleted",
+      "introducedIn": "1.13.0",
+      "type": "ListHasContent",
+      "params": { "lists": ["Lists/Grafkonfigurasjon", "Lists/ChartConfiguration", "CustomCharts"] },
+      "phase": "before",
+      "severity": "high",
+      "title": "Grafkonfigurasjonen og de egne diagrammene slettes for godt",
+      "consequence": "Oppgraderingen sletter listene for Porteføljeinnsikt uten å legge dem i papirkurven, med alt innhold: {items}.",
+      "fix": "Eksporter listene før oppgraderingen hvis innholdet skal tas vare på.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.13.0/portfolio-insights-page-left",
+      "introducedIn": "1.13.0",
+      "type": "PageExists",
+      "params": { "pages": ["Porteføljeinnsikt.aspx", "Portefoljeinnsikt.aspx", "PortfolioInsights.aspx"] },
+      "phase": "after",
+      "severity": "medium",
+      "title": "Siden for Porteføljeinnsikt kan bli stående uten webdel",
+      "consequence": "Oppgraderingen sletter Portefoljeinnsikt.aspx og PortfolioInsights.aspx, men 1.10.0 kalte siden Porteføljeinnsikt.aspx, med ø. Webdelen er tatt ut av appene, så en side som står igjen, viser en webdel som mangler: {items}.",
+      "fix": "Slett siden etter oppgraderingen hvis den står igjen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.13.0/portfolio-insights-navigation",
+      "introducedIn": "1.13.0",
+      "type": "NavigationLink",
+      "params": { "pattern": "(?i)portef.{0,2}ljeinnsikt|portfolioinsights" },
+      "phase": "after",
+      "severity": "low",
+      "title": "Menypunktet til Porteføljeinnsikt",
+      "consequence": "Oppgraderingen fjerner menypunktet til Portefoljeinnsikt uten ø, og stopper med en advarsel hvis det er to: {items}.",
+      "fix": "Fjern menypunktet for hånd hvis det står igjen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.13.0/site-admin-role",
+      "introducedIn": "1.13.0",
+      "type": "DuplicateRows",
+      "params": { "list": "ProjectAdminRoles", "key": "SP områdeadministrator", "requirePresent": true },
+      "phase": "before",
+      "severity": "high",
+      "title": "Rollen SP områdeadministrator finnes ikke én gang",
+      "consequence": "Oppgraderingen gir rollen tilgangen til å kjøre oppsettet på nytt. To rader stopper resten av PostInstallUpgrade.ps1 for godt, og en rolle som mangler, gir bare en advarsel: {items}.",
+      "fix": "La rollen finnes én gang før oppgraderingen.",
+      "source": ["Install/Scripts/PostInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.13.0/assistant-access-roles",
+      "introducedIn": "1.13.0",
+      "type": "Notice",
+      "params": { "requires": { "kind": "list", "name": "ProjectAdminRoles" }, "item": "Prosjektleder, Prosjekteier, Prosjektstøtte, Prosjektkontor og SP områdeadministrator får tilgangen AssistantAccess" },
+      "phase": "info",
+      "severity": "low",
+      "title": "Fem roller får tilgang til PP-assistenten",
+      "consequence": "{items}. Den virker når assistenten slås på.",
+      "fix": "Ta tilgangen bort fra rollene etterpå hvis kunden ikke vil ha den.",
+      "source": ["Install/Scripts/PostInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.13.0/available-program-hubs-duplicate",
+      "introducedIn": "1.13.0",
+      "type": "DuplicateRows",
+      "params": { "list": "Global_Settings", "key": "AvailableProgramHubs" },
+      "phase": "before",
+      "severity": "high",
+      "title": "To rader for AvailableProgramHubs stopper etterarbeidet",
+      "consequence": "Steget som retter AvailableProgramHubs, tåler ikke to rader. Da hoppes resten av PostInstallUpgrade.ps1 over, også i senere kjøringer: {items}.",
+      "fix": "La én rad stå før oppgraderingen, helst den med standard-ID-en.",
+      "source": ["Install/Scripts/PostInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.13.0/available-program-hubs-relative",
+      "introducedIn": "1.13.0",
+      "type": "RowValue",
+      "params": { "list": "Global_Settings", "key": "AvailableProgramHubs", "column": "GtSettingsValue", "match": "^(/.*)?$" },
+      "phase": "info",
+      "severity": "low",
+      "title": "AvailableProgramHubs får hubens fulle adresse",
+      "consequence": "En tom eller relativ verdi byttes med hubens fulle adresse: {items}.",
+      "fix": "Ingen.",
+      "source": ["Install/Scripts/PostInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.13.0/refinable-strings",
+      "introducedIn": "1.13.0",
+      "type": "Notice",
+      "params": { "item": "Søkekonfigurasjonen legger RefinableString90–98 på egne søkeegenskaper. En annen kobling i tenanten blir stående, og oppgraderingen skriver bare ut en advarsel" },
+      "phase": "before",
+      "severity": "low",
+      "title": "Søkeegenskapene RefinableString90–98",
+      "consequence": "{items}. Søkeskjemaet leses ikke av kartleggingen.",
+      "fix": "Kontroller koblingene i søkeskjemaet for tenanten før oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1", "Install/SearchConfiguration.xml"]
+    }
+  ]
+}

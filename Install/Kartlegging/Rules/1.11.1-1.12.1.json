@@ -1,0 +1,41 @@
+{
+  "description": "Stegene i PreInstallUpgrade.ps1 og PostInstallUpgrade.ps1 med portene 1.11.1, 1.12.0 og 1.12.1.",
+  "rules": [
+    {
+      "id": "1.11.1/install-command-note",
+      "introducedIn": "1.11.1",
+      "type": "Notice",
+      "params": { "requires": { "kind": "list", "name": "InstallationLog" }, "item": "Kolonnen InstallCommand i Installasjonslogg går fra Tekst til Flere linjer tekst" },
+      "phase": "info",
+      "severity": "info",
+      "title": "Kolonnen for kommandolinjen i installasjonsloggen får en annen type",
+      "consequence": "{items}.",
+      "fix": "Ingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1"]
+    },
+    {
+      "id": "1.12.0/term-set-document-type",
+      "introducedIn": "1.12.0",
+      "type": "TermSetConflict",
+      "params": { "id": "a474bbee-b38f-45e7-869f-d0ce50d49a86", "name": "Dokumenttype", "group": "Prosjektportalen", "groupId": "c56bb677-f782-4cf6-a6d6-17685ee9f19d" },
+      "phase": "before",
+      "severity": "high",
+      "title": "Termsettet Dokumenttype kan ikke opprettes",
+      "consequence": "Oppgraderingen oppretter termsettet Dokumenttype med 81 termer i termgruppen Prosjektportalen og stopper med en feil hvis det kolliderer: {items}.",
+      "fix": "Løs konflikten i termlageret før oppgraderingen.",
+      "source": ["Install/Scripts/PreInstallUpgrade.ps1", "Templates/Upgrade/1.12.0/1.12.0.xml"]
+    },
+    {
+      "id": "1.12.1/news-template-promoted",
+      "introducedIn": "1.12.1",
+      "type": "Notice",
+      "params": { "item": "Malen for prosjektnyheter (SitePages/Maler/Prosjektnyhet.aspx) blir merket som nyhet" },
+      "phase": "info",
+      "severity": "info",
+      "title": "Malen for prosjektnyheter blir en nyhetsmal",
+      "consequence": "{items}.",
+      "fix": "Ingen.",
+      "source": ["Install/Scripts/PostInstallUpgrade.ps1"]
+    }
+  ]
+}
