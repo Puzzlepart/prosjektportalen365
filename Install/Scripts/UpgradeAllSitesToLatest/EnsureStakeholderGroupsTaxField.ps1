@@ -1,8 +1,6 @@
-$TargetVersion = [version]"1.14.0"
-
-if ($global:__PreviousVersion -ge $TargetVersion) {
-    return
-}
+# No version gate: the hub's installation log says what was installed, not whether this script ran
+# on the sites. A hub that took 1.14.0 without it read as "previous version 1.14.0" on the next
+# upgrade, and the step was skipped for good. The state of the list decides instead (below).
 
 # Names in the installation's language: an English project site has the list "Stakeholders", so
 # the Norwegian title made this step skip every English site.
@@ -20,10 +18,25 @@ if ($null -eq $list) {
     return
 }
 
+# A list is migrated when it has the field and no legacy Choice field is left visible: hiding them
+# (3. below) comes after the values are copied. Running the rest again then would copy the old
+# values, which are hidden and never deleted, back into items a user has emptied since. A list with
+# the field and a legacy field still visible is half-way: a run that stopped after 1., or the field
+# came with a new run of the setup wizard, which adds it and migrates nothing. That list is taken
+# up from 2.; with the field alone as the test it would stay half-way for good.
+$existingField = Get-PnPField -List $listName -Identity $newFieldId -ErrorAction SilentlyContinue
+$visibleLegacyFields = @($oldFieldNames | Where-Object {
+        $legacyField = Get-PnPField -List $listName -Identity $_ -ErrorAction SilentlyContinue
+        $null -ne $legacyField -and -not $legacyField.Hidden
+    })
+if ($null -ne $existingField -and $visibleLegacyFields.Count -eq 0) {
+    Write-Host "`t`tThe site already has the GtStakeholderGroups field" -ForegroundColor Green
+    return
+}
+
 Write-Host "`t`tMigrating stakeholder group field on list '$listName'"
 
 # 1. Add the new site column (taxonomy) and bind to the list/content type if missing.
-$existingField = Get-PnPField -List $listName -Identity $newFieldId -ErrorAction SilentlyContinue
 if ($null -eq $existingField) {
     try {
         $siteField = Get-PnPField -Identity $newFieldId -ErrorAction SilentlyContinue
@@ -50,6 +63,9 @@ if ($null -eq $existingField) {
         Write-Host "`t`t[ERROR] Could not add GtStakeholderGroups field: $($_.Exception.Message)" -ForegroundColor Yellow
         return
     }
+}
+else {
+    Write-Host "`t`t`tThe list has GtStakeholderGroups, but a legacy field is still visible ($($visibleLegacyFields -join ', ')): completing the migration"
 }
 
 # 2. Migrate existing data from the old Choice fields to the new taxonomy field.
