@@ -2008,7 +2008,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | Del | Jest | Integrasjon |
 |---|---|---|
 | `CustomEditPanel` | 6 filer, 41, også ukenummerene Fluents kalender tegner for januar 2027 | Datoer i fem tidssoner, person og termer |
-| `PortalDataService` | 9 | Kolonner, visninger, konfigurasjon, innstillinger, statusrapporter, programrelasjoner |
+| `PortalDataService` | 9, og 1 som holder modellen for innholdskolonnene (`SPProjectContentColumnItem`, lesingens `$select`) til feltene listemalen gir en ny installasjon | Kolonner, innholdskolonner, visninger, konfigurasjon, innstillinger, statusrapporter, programrelasjoner |
 | `ProjectDataService` | 11 | Egenskaper tur-retur, faser |
 | `SPDataAdapterBase` og `EntityPortalService` | 50 | Hubraden og synkroniseringen, og registreringen av et prosjekt uten rad, uten å doble en rad som finnes under gruppe-ID-en eller adressen |
 | `searchAggregatedItems` | 4 | Egenskaper og formater, bla mellom sider, oppdeling, eget område |
@@ -2036,7 +2036,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | `harness` | 12, uten tenant | Strengene, AMD-feil, at tjenestene lastes, SPFx-konteksten, språksjekken, sertifikatet, `appOnlyDenied` |
 | `html-reporter` | 8, uten tenant | HTML-rapporten fra `src/reporters/html.ts`: treet og statusene, stakken uten roten og Nodes rammer, krok som feilet og `cause`-kjeden, fil som feilet ved lasting, en prosess som døde etter testene og en test som aldri ble ferdig, totalene fra sammendraget, escaping, og at en ødelagt strøm likevel gir en side |
 | `reachability` | 3 | Hubens web, søk og termlageret i innloggingsmodusen |
-| `portal-data-service` | 2 | Prosjektkolonnene, og at prosjektet finner huben |
+| `portal-data-service` | 3 | Prosjektkolonnene, prosjektinnholdskolonnene slik de aggregerte oversiktene leser dem, og at prosjektet finner huben |
 | `search` | 4 | Matrisens egenskaper og formater, sider, oppdeling, eget område |
 | `term-store` | 3 | Etikettene og reservespråkene, fasetekstene, `getPhases` |
 | `project-properties` | 5 (skriver) | Datoer lagret, vist og formatert for siden og Excel i fem tidssoner (områdets sone fra harnessets kontekst), tekst/valg/person, termer |
