@@ -1401,3 +1401,47 @@ function Format-UnmovedIdeaProcessWarning {
     return , $Lines.ToArray()
 }
 #endregion
+
+#region The old idea flow's list commands (PreInstallUpgrade.ps1, D33 in docs/plans/ideamodule-revamp.md)
+
+# The titles the hub template gave the old idea flow's list command sets until 1.16: their
+# components' aliases, the same on every channel.
+$IdeaCommandSetTitles = @("IdeaRegistration", "IdeaProcessing", "IdeaProjectData")
+
+<#
+.SYNOPSIS
+The old idea flow's list commands among a web's custom actions
+
+.DESCRIPTION
+Pure (D33): 1.16 took the three command sets out of PortfolioExtensions, so their custom actions
+name components the package no longer has. Picks them by title at the command bar's location;
+the template package catalog's command set and other custom actions are left.
+
+.PARAMETER Actions
+The web's custom actions, as Get-PnPCustomAction gives them
+#>
+function Select-IdeaCommandSetActions {
+    Param([AllowNull()][object[]]$Actions = @())
+    return , @(@($Actions) | Where-Object {
+            $null -ne $_ -and
+            "$($_.Location)" -eq "ClientSideExtension.ListViewCommandSet.CommandBar" -and
+            $IdeaCommandSetTitles -contains "$($_.Title)"
+        })
+}
+
+<#
+.SYNOPSIS
+Removes the old idea flow's list commands from the connected web, and returns their titles
+
+.DESCRIPTION
+Run by every upgrade, -SkipTemplate included: by state, not version, so a hub upgraded already
+loses them on its next upgrade. Nothing on a web that has none.
+#>
+function Remove-IdeaCommandSetActions {
+    $Actions = Select-IdeaCommandSetActions -Actions @(Get-PnPCustomAction -Scope Web)
+    foreach ($Action in $Actions) {
+        Remove-PnPCustomAction -Identity $Action.Id -Scope Web -Force
+        "$($Action.Title)"
+    }
+}
+#endregion

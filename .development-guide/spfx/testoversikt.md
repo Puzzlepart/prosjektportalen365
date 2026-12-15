@@ -63,7 +63,6 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | Komponent | Jest | E2E | Integrasjon | Ikke dekket / manuelt |
 |---|---|---|---|---|
 | Footer | 2 filer, 40: montering, assistenttilgang, hjelp, versjoner | Smoke: versjonen vises | — | Lenker, hjelp og assistent bare i Jest |
-| Idébehandling, Idéregistrering, Idé – Prosjektdata | 13, 13 og 11, og delte dialoger (12) | — | — | Idéflyten er manuell |
 | Malpakkekatalog | 2 filer, 10 | — | — | Bare Jest |
 | Oppsett av prosjekt | 12 filer, 87: utvidelsen, dialogen, reducer, progresjon og feil, og oppsett uten skrivetilgang til porteføljeområdet | — | Bevisst utelatt: kjernen går gjennom JSOM (`syncList`), og hubraden krever et nytt område per kjøring | «Opprett nytt prosjekt» i den manuelle smoke-testen, også med en bruker som bare har lesetilgang til porteføljeområdet (#1794) |
 | Oppgradering av prosjekt | 1 | — | Installasjonsloggen etter oppgraderingen (installasjonsskriptet, ikke utvidelsen) | — |
@@ -114,7 +113,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 
 ### Hull verdt å kjenne til
 
-- **Bare Jest**, uten E2E og integrasjon: Ressursallokering, Idémodul, Prosjektkort, idéutvidelsene, Malpakkekatalog, Oppsett av prosjekt og Oppgradering av prosjekt.
+- **Bare Jest**, uten E2E og integrasjon: Ressursallokering, Idémodul, Prosjektkort, Malpakkekatalog, Oppsett av prosjekt og Oppgradering av prosjekt.
 - **Integrasjon, men ingen E2E:** Program aggregeringsoversikt. Matrisene har E2E på statussiden bare der rapporten har usikkerheter, og som webdeler på en side testharnesset legger til (`add-matrix-page`), siden ingen malside har dem.
 - **Bare indirekte i E2E:** Siste prosjekter og Prosjektnyheter.
 - **Manuelt:** prosjektoppsett (også med en bruker uten skrivetilgang til porteføljeområdet), publisering av statusrapport, idéflyten og å endre fase.

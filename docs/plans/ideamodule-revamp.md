@@ -2146,3 +2146,55 @@ Efforts are rough estimates.
   Linux, none skipped: slice 10 is done.
 - Left: the wiki page published on the user's word, before 1.16 is released; the tests and
   documentation (slice 11), the commands out (slice 15) and a project from an idea (slice 16).
+
+### Slice 15: the old flow's commands out of PortfolioExtensions (2026-12-15)
+
+- The user started slice 15 («Ja, start del 15»).
+- Done:
+  - Deleted from PortfolioExtensions: the command sets IdeaRegistration, IdeaProcessing and
+    IdeaProjectData with their tests and manifests, the dialogs `IdeaApprovalDialog` and
+    `IdeaDialog`, the helpers `ideaChoiceVariant` and `isUserAuthorized`, `IdeaConfigurationModel`,
+    `startCommandSetTelemetryWithOwnPortal`, the stand-ins in `extensions/testFixtures.ts` that only
+    they used, their three bundles in `config/config.json`, and the 23 strings only they read (270
+    left in each language). `config/serve.sample.json` serves the footer on the hub's front page by
+    default, and the template package catalog on Maloppsett.
+  - Their ids out of `channels/main.json`, `test.json`, `kurs.json` and `i18n.json`, and out of
+    `channels/$schema.json`'s properties and required list.
+  - The upgrade removes their custom actions: `Remove-IdeaCommandSetActions` in
+    `SharedFunctions.ps1` (the region «The old idea flow's list commands»), run at the end of
+    `PreInstallUpgrade.ps1` on every upgrade, `-SkipTemplate` included, by state rather than
+    version. It removes the web custom actions titled `IdeaRegistration`, `IdeaProcessing` or
+    `IdeaProjectData` at the list view command bar, the titles the template gave them on every
+    channel until 1.16; the template package catalog's command set and other custom actions stay.
+    A removal SharePoint refuses is a warning, and the next upgrade tries again. The choice is the
+    pure `Select-IdeaCommandSetActions`, with four scenarios in `.tasks/idea-move.test.js`.
+  - The description of the group Idebehandlere links to the idea module («Idebehandlere kan
+    behandle alle ideer i idémodulen, i listene der gruppen har tillatelsesnivået Behandle
+    ideer.»), not to `Lists/Idebehandling`, which a fresh installation does not have.
+  - The guide: the three rows out of the component overview, the test overview and the
+    accessibility table; the WCAG overview says the idea extensions left in 1.16.0; the testing
+    chapter and the testing skill point at other tests for a `Proxy` over a stub, the swallowed
+    navigation and the combobox stand-in (`riskAction/dataAdapter.test.ts`,
+    `projectSetup.test.ts`, `CustomEditPanel.test.tsx`). The guide's README carries the same.
+- Verified:
+  - PortfolioExtensions `heft test --clean`: build and lint without errors (13 warnings, none in a
+    changed file), 13 test files with 243 tests green; coverage 70.74 / 84.31 / 85.23 / 70.74
+    against the floors 61 / 80 / 79 / 61 (73.3 / 85.17 / 87.25 / 73.3 before: the deleted command
+    sets were well tested). `validate-loc`: 270 keys, none missing. The bundle has the footer's
+    and the catalog's manifests only.
+  - `Templates`: `npm run build` and `validate-loc` report nothing missing (1 490 keys); the
+    project templates' validation reports reverted, as only their stamp changed.
+  - `npm run test:tasks`: 145 tests green (4 new). `.tasks/check-channel-ids.js` and
+    `npm run check-skills` pass.
+  - Offline, against stand-ins for `Get-PnPCustomAction` and `Remove-PnPCustomAction`, the end of
+    `PreInstallUpgrade.ps1` as it stands: the three removed and named one by one, the footer and
+    the catalog left; nothing on a second run; a refused removal a warning that does not stop the
+    upgrade, and the next run removes what was left.
+  - Nothing in the code, configuration, guide or skills names the three any more but the usage
+    contract (hubs on 1.15 still send their events), the upgrade step that removes them with its
+    scenarios, and the 1.9.1 step that removed their site scripts; the plans keep their history.
+- Not verified yet: the step on `IdemodulTestOppgradert`, which waits for the user's sign-in; and
+  whether an upgrade rewrites the group's description on an existing hub (a fresh installation
+  gets it from the template).
+- Left: the step on the hub and CI's debug build, then the tests and documentation (slice 11) and a
+  project from an idea (slice 16).

@@ -938,5 +938,88 @@
             "value": null,
             "expected": ""
         }
+    ],
+    "commandSets": [
+        {
+            "name": "picks the three list commands by title at the command bar, whatever channel their ids are from",
+            "actions": [
+                {
+                    "id": "a1",
+                    "title": "Footer",
+                    "location": "ClientSideExtension.ApplicationCustomizer",
+                    "componentId": "84f27cec-ffde-4e00-a4cf-25c69f691054"
+                },
+                {
+                    "id": "a2",
+                    "title": "IdeaProcessing",
+                    "location": "ClientSideExtension.ListViewCommandSet.CommandBar",
+                    "componentId": "a0d947e7-5e19-46b0-9811-d60668ddd88b"
+                },
+                {
+                    "id": "a3",
+                    "title": "IdeaProjectData",
+                    "location": "ClientSideExtension.ListViewCommandSet.CommandBar",
+                    "componentId": "711694ea-8514-4598-98c5-7d7b9f3ed273"
+                },
+                {
+                    "id": "a4",
+                    "title": "IdeaRegistration",
+                    "location": "ClientSideExtension.ListViewCommandSet.CommandBar",
+                    "componentId": "5d26712e-bdad-4ebf-b33f-9c759042bef6"
+                },
+                {
+                    "id": "a5",
+                    "title": "TemplatePackageCatalog",
+                    "location": "ClientSideExtension.ListViewCommandSet.CommandBar",
+                    "componentId": "75f97492-8b9f-4af6-8c0e-6cc6ce354bdd"
+                },
+                {
+                    "id": "a6",
+                    "title": "Konfigurasjon av Prosjektportalen",
+                    "location": "Microsoft.SharePoint.SiteSettings",
+                    "componentId": null
+                }
+            ],
+            "expected": [
+                "IdeaProcessing",
+                "IdeaProjectData",
+                "IdeaRegistration"
+            ]
+        },
+        {
+            "name": "leaves a custom action with one of the titles at another location",
+            "actions": [
+                {
+                    "id": "b1",
+                    "title": "IdeaProcessing",
+                    "location": "ClientSideExtension.ApplicationCustomizer",
+                    "componentId": null
+                }
+            ],
+            "expected": []
+        },
+        {
+            "name": "picks nothing on a hub without them",
+            "actions": [
+                {
+                    "id": "c1",
+                    "title": "Footer",
+                    "location": "ClientSideExtension.ApplicationCustomizer",
+                    "componentId": "84f27cec-ffde-4e00-a4cf-25c69f691054"
+                },
+                {
+                    "id": "c2",
+                    "title": "TemplatePackageCatalog",
+                    "location": "ClientSideExtension.ListViewCommandSet.CommandBar",
+                    "componentId": "75f97492-8b9f-4af6-8c0e-6cc6ce354bdd"
+                }
+            ],
+            "expected": []
+        },
+        {
+            "name": "picks nothing from a web with no custom actions",
+            "actions": [],
+            "expected": []
+        }
     ]
 }

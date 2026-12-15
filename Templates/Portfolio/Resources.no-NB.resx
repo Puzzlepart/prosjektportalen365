@@ -2465,7 +2465,7 @@
     <value>Assistentbrukere</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Description" xml:space="preserve">
-    <value>Idebehandlere er personer som kan kan godkjenne og behandle idéer: &lt;a href="{site}/Lists/Idebehandling"&gt;Idebehandling&lt;/a&gt;.</value>
+    <value>Idebehandlere kan behandle alle ideer i &lt;a href="{site}/SitePages/Idemodul.aspx"&gt;idémodulen&lt;/a&gt;, i listene der gruppen har tillatelsesnivået Behandle ideer.</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Title" xml:space="preserve">
     <value>Idebehandlere</value>

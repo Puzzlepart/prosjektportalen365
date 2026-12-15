@@ -441,3 +441,17 @@ if ($UsageStatisticsSetting.Outcome -eq 'Added') {
 elseif ($UsageStatisticsSetting.Outcome -eq 'NoList') {
     Write-Host "[INFO] Usage statistics: '$(Get-Resource -Name "Lists_Global_Settings_Title")' does not exist yet; the template creates it with UsageStatisticsLevel = 3"
 }
+
+# The old idea flow's list commands left PortfolioExtensions in 1.16, where the idea module does
+# their work (D33 in docs/plans/ideamodule-revamp.md), so their custom actions go too: on every
+# upgrade, -SkipTemplate included, by state and not version. Only the three titles the template gave
+# them at the command bar are removed. A failure is reported and the upgrade goes on: a custom action
+# left behind names a component that is gone, and the next upgrade tries again.
+try {
+    Remove-IdeaCommandSetActions | ForEach-Object {
+        Write-Host "[SUCCESS] Removed the old idea flow's list command [$_]" -ForegroundColor Green
+    }
+}
+catch {
+    Write-Host "[WARNING] Could not remove the old idea flow's list commands: $($_.Exception.Message)" -ForegroundColor Yellow
+}

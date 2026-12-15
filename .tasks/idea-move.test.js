@@ -4,8 +4,9 @@
  * (docs/plans/ideamodule-revamp.md, slice 10): which process moves and where to, the columns it
  * copies, how the old rows pair up, the values when both rows have one (D45), a person's id, what
  * makes a moved idea known on a second run, the rows an earlier run could not
- * finish (D44), the upgrade's warning while a process is not moved (D46), and a value read from
- * SharePoint's field values, a generic Dictionary, as the first run on a hub found. The functions are
+ * finish (D44), the upgrade's warning while a process is not moved (D46), a value read from
+ * SharePoint's field values, a generic Dictionary, as the first run on a hub found, and the old
+ * flow's list commands the upgrade removes (D33, slice 15). The functions are
  * pure, so pwsh runs them over fixtures/idea-move.json without SharePoint. Run with
  * `npm run test:tasks`; skipped with a notice where pwsh is missing.
  */
@@ -92,6 +93,11 @@ $ProcessRow = foreach ($S in @($Scenarios.processRow)) {
     $R = ConvertTo-IdeaProcessRow -Item $Item
     [ordered]@{ name = $S.name; result = [ordered]@{ id = $R.Id; title = $R.Title; registrationList = $R.RegistrationList; processingList = $R.ProcessingList } }
 }
+$CommandSets = foreach ($S in @($Scenarios.commandSets)) {
+    $Actions = @($S.actions | ForEach-Object { [PSCustomObject]@{ Id = $_.id; Title = $_.title; Location = $_.location; ClientSideComponentId = $_.componentId } })
+    $Picked = Select-IdeaCommandSetActions -Actions $Actions
+    [ordered]@{ name = $S.name; titles = @($Picked | ForEach-Object { "$($_.Title)" }) }
+}
 [ordered]@{
     resolve    = @($Resolve)
     columns    = @($Columns)
@@ -104,6 +110,7 @@ $ProcessRow = foreach ($S in @($Scenarios.processRow)) {
     warning    = @($Warning)
     fieldValue = @($FieldValue)
     processRow = @($ProcessRow)
+    commandSets = @($CommandSets)
 } | ConvertTo-Json -Depth 10 -Compress
 `
 
@@ -225,5 +232,11 @@ for (const scenario of scenarios.fieldValue) {
 for (const scenario of scenarios.processRow) {
     test(`a process row: ${scenario.name}`, { skip }, () => {
         assert.deepEqual(resultOf('processRow', scenario.name).result, scenario.expected)
+    })
+}
+
+for (const scenario of scenarios.commandSets) {
+    test(`the old flow's list commands: ${scenario.name}`, { skip }, () => {
+        assert.deepEqual(resultOf('commandSets', scenario.name).titles, scenario.expected)
     })
 }

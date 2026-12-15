@@ -2465,7 +2465,7 @@
     <value>Assistant users</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Description" xml:space="preserve">
-    <value>Idea processors are people who can approve and process ideas: &lt;a href="{site}/Lists/Idebehandling"&gt;Idea Processing&lt;/a&gt;.</value>
+    <value>Idea processors can process every idea in the &lt;a href="{site}/SitePages/IdeaModule.aspx"&gt;idea module&lt;/a&gt;, in the lists where the group has the permission level Process ideas.</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Title" xml:space="preserve">
     <value>Idea processors</value>

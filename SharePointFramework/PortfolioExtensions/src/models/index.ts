@@ -1,4 +1,3 @@
-export * from './IdeaConfigurationModel'
 export * from './ICatalog'
 export * from './ICatalogPackage'
 export * from './IPackageManifest'
