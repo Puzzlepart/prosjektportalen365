@@ -75,6 +75,8 @@ function createColumnSizingOptions(
 ): TableColumnSizingOptions {
   const sized = columns.map((column, index) => ({
     ...createTableColumn({ columnId: column.key }),
+    // A column that keeps its width (an icon's) takes no share of a justified grid.
+    fixed: column.isResizable === false,
     minWidth: leastWidths[index],
     // Not below the minimum: Fluent takes a new ideal width as is for a column it already sizes.
     defaultWidth: widerOf(column.maxWidth ?? column.minWidth, leastWidths[index])
@@ -106,6 +108,7 @@ export function useListGrid(props: IListGridProps): IListGridState {
   const { items, columns, groups, justified } = props
   const isGrouped = !!groups && groups.length > 0
   const selectable = props.selectionMode !== 'none'
+  const single = props.selectionMode === 'single'
 
   const containerRef = useRef<HTMLDivElement>(null)
   const containerWidth = useContainerWidth(containerRef, justified)
@@ -205,8 +208,15 @@ export function useListGrid(props: IListGridProps): IListGridState {
     items,
     visibleItems,
     props.onSelectionChange,
-    props.selectedItems
+    props.selectedItems,
+    { single, locked: props.lockedItems }
   )
+
+  // The rows a template requires come first in the project setup, and are passed over.
+  const entryItem =
+    props.enterAtFirstRow && selectable
+      ? visibleItems.find((item) => !selection.isLocked(item))
+      : undefined
 
   // One tab stop for the grid, the arrow keys between its checks, links and header buttons, as in
   // v8's list and Fluent's DataGrid.
@@ -227,12 +237,11 @@ export function useListGrid(props: IListGridProps): IListGridState {
   // and its value «… pixels», in English. A screen reader reads them once «Endre kolonnebredde»
   // in the column menu has put the focus on the handle. Shared with the dynamic list's table.
   const getHeaderCellProps = (column: IListColumn) => {
+    const headerCellProps = columnSizing.getTableHeaderCellProps(column.key)
+    // A column that keeps its width (an icon's, `isResizable` false) has no handle to name.
+    if (column.isResizable === false) return { ...headerCellProps, aside: undefined }
     const width = columnSizing.getColumnWidths().find((c) => c.columnId === column.key)?.width ?? 0
-    return nameColumnResizeHandle(
-      columnSizing.getTableHeaderCellProps(column.key),
-      column.name,
-      width
-    )
+    return nameColumnResizeHandle(headerCellProps, column.name, width)
   }
 
   // What renders nothing is undefined here, so a header without an addon keeps its markup and
@@ -246,7 +255,7 @@ export function useListGrid(props: IListGridProps): IListGridState {
   // edge does, and Enter or Escape hands the focus back to the header (WCAG 2.1.1). A column
   // without a handle (the last one, when the grid fills its width) cannot be resized at all.
   const resizeColumn = (column: IListColumn): ResizeColumn | undefined =>
-    columnSizing.getTableHeaderCellProps(column.key).aside
+    column.isResizable !== false && columnSizing.getTableHeaderCellProps(column.key).aside
       ? (event) => columnSizing.enableKeyboardMode(column.key)(event)
       : undefined
 
@@ -290,6 +299,8 @@ export function useListGrid(props: IListGridProps): IListGridState {
     toggleCollapsed,
     toggleAllCollapsed,
     selectable,
+    single,
+    entryItem,
     selection,
     selectRowLabel,
     arrowNavigation

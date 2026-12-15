@@ -1,4 +1,4 @@
-import { DataGridList, SPFolder, UserMessage } from 'pp365-shared-library'
+import { ListGrid, UserMessage } from 'pp365-shared-library'
 import strings from 'ProjectExtensionsStrings'
 import React, { FC } from 'react'
 import { FolderNavigation } from '../FolderNavigation'
@@ -18,6 +18,7 @@ export const TargetFolderScreen: FC = () => {
     navigationItems,
     isEmptyFolder,
     browseFolder,
+    selectedItems,
     onSelectionChange
   } = useTargetFolderScreen()
   return (
@@ -36,14 +37,17 @@ export const TargetFolderScreen: FC = () => {
         {isEmptyFolder ? (
           <UserMessage text={strings.NoFoldersAvailableText} intent='info' />
         ) : (
-          <DataGridList<SPFolder>
+          <ListGrid
             items={folders}
             columns={columns}
             getRowId={(item) => item.url}
             getRowName={(item) => item.name}
             selectionMode='single'
-            selectedItems={browse.selectedFolder ? [browse.selectedFolder] : []}
+            selectedItems={selectedItems}
             onSelectionChange={onSelectionChange}
+            enterAtFirstRow
+            justified
+            embedded
           />
         )}
       </div>

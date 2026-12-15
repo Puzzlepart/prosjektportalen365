@@ -11,7 +11,8 @@ export const COLUMN_PADDING = 16
 
 /**
  * Sizing options that share a container's width across the columns in proportion to their preferred
- * widths, never narrower than each column's `minWidth`.
+ * widths, never narrower than each column's `minWidth`. A `fixed` column (an icon's) keeps its
+ * preferred width and takes no share: the others share what is left.
  *
  * Fluent's own auto-fit takes width from the last column first and only down to `minWidth`, which
  * leaves the first columns wide and the last ones narrow, and cannot fit at all once the minimum
@@ -24,18 +25,23 @@ export const COLUMN_PADDING = 16
  * is shared for `0` or less
  */
 export function fitColumnWidths(
-  columns: IDataGridColumn[],
+  columns: Array<IDataGridColumn & { fixed?: boolean }>,
   containerWidth: number
 ): TableColumnSizingOptions {
-  const weights = columns.map((column) => column.defaultWidth ?? column.minWidth ?? 0)
-  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
-  const available = containerWidth - columns.length * COLUMN_PADDING
-  return columns.reduce<TableColumnSizingOptions>((options, column, index) => {
+  const preferred = (column: IDataGridColumn) => column.defaultWidth ?? column.minWidth ?? 0
+  const fixedWidth = columns
+    .filter((column) => column.fixed)
+    .reduce((sum, column) => sum + Math.max(column.minWidth ?? 0, preferred(column)), 0)
+  const totalWeight = columns
+    .filter((column) => !column.fixed)
+    .reduce((sum, column) => sum + preferred(column), 0)
+  const available = containerWidth - columns.length * COLUMN_PADDING - fixedWidth
+  return columns.reduce<TableColumnSizingOptions>((options, column) => {
     const minWidth = column.minWidth ?? 0
     const share =
-      containerWidth > 0 && totalWeight > 0
-        ? Math.floor((available * weights[index]) / totalWeight)
-        : (column.defaultWidth ?? minWidth)
+      !column.fixed && containerWidth > 0 && totalWeight > 0
+        ? Math.floor((available * preferred(column)) / totalWeight)
+        : preferred(column)
     const width = Math.max(minWidth, share)
     return { ...options, [column.columnId]: { minWidth, defaultWidth: width, idealWidth: width } }
   }, {})

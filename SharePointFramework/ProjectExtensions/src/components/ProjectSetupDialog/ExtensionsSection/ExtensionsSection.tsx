@@ -1,6 +1,6 @@
 import { SearchBox } from '@fluentui/react-components'
 import strings from 'ProjectExtensionsStrings'
-import { DataGridList, getFluentIcon, getSearchBoxDismissProps } from 'pp365-shared-library'
+import { ListGrid, getFluentIcon, getSearchBoxDismissProps } from 'pp365-shared-library'
 import React from 'react'
 import { ProjectSetupDialogSectionComponent } from '../types'
 import styles from './ExtensionsSection.module.scss'
@@ -13,12 +13,13 @@ export const ExtensionsSection: ProjectSetupDialogSectionComponent = () => {
   const {
     items,
     columns,
-    selectedRowIds,
+    onColumnHeaderClick,
+    selectedItems,
     onSelectionChange,
     searchTerm,
     onSearch,
     selectedCountText,
-    lockedKeys
+    lockedItems
   } = useExtensionsSection()
 
   return (
@@ -42,16 +43,19 @@ export const ExtensionsSection: ProjectSetupDialogSectionComponent = () => {
           {selectedCountText}
         </span>
       </div>
-      <DataGridList
+      <ListGrid
         items={items}
         columns={columns}
+        onColumnHeaderClick={onColumnHeaderClick}
         getRowId={(item) => String(item.key)}
         getRowName={(item) => item.text}
-        selectionMode='multiselect'
-        selectedItems={selectedRowIds}
+        selectedItems={selectedItems}
         onSelectionChange={onSelectionChange}
-        lockedItems={lockedKeys}
-        sortable
+        lockedItems={lockedItems}
+        enterAtFirstRow
+        justified
+        wrapMultiline
+        embedded
       />
     </div>
   )

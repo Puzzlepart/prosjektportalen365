@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
+import { layOutForTabster } from 'pp365-jest-config/lib/tabsterLayout'
 import * as React from 'react'
 import strings from 'SharedLibraryStrings'
 import { IListColumn } from '../../types'
@@ -314,5 +316,160 @@ describe('ListGrid', () => {
     )
     fireEvent.keyDown(handle(), { key: 'ArrowLeft' })
     expect(handle()).toHaveAttribute('aria-valuetext', '226 piksler')
+  })
+  describe('as a picker (the document template dialog, the project setup)', () => {
+    const rowName = (title: string) => format(strings.ListSelectNamedRowLabel, title)
+
+    it('holds one row in a single selection, by a radio, and clears it when the row is toggled again', () => {
+      const onSelectionChange = jest.fn()
+      const props = { selectionMode: 'single' as const, onSelectionChange }
+      const { rerender } = render(grid({ ...props, selectedItems: [] }))
+      expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable')
+      // No «Velg alle»: one row at a time.
+      expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+      expect(screen.getAllByRole('radio')).toHaveLength(3)
+      fireEvent.click(screen.getByText('Bravo'))
+      expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[1]])
+      rerender(grid({ ...props, selectedItems: [ITEMS[1]] }))
+      expect(screen.getByRole('radio', { name: rowName('Bravo') })).toBeChecked()
+      fireEvent.click(screen.getByText('Charlie'))
+      expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[2]])
+      // A list that picks a target lets the user change their mind.
+      fireEvent.click(screen.getByRole('radio', { name: rowName('Bravo') }))
+      expect(onSelectionChange).toHaveBeenLastCalledWith([])
+    })
+
+    it('keeps a locked row selected, its check disabled, whatever its toggle or selecting and clearing all do', () => {
+      const onSelectionChange = jest.fn()
+      const props = { lockedItems: [ITEMS[1]], onSelectionChange }
+      const { rerender } = render(grid({ ...props, selectedItems: [ITEMS[1]] }))
+      const bravo = screen.getByRole('checkbox', { name: rowName('Bravo') })
+      expect(bravo).toBeChecked()
+      expect(bravo).toBeDisabled()
+      fireEvent.click(screen.getByText('Bravo'))
+      expect(onSelectionChange).not.toHaveBeenCalled()
+      const all = screen.getByRole('checkbox', { name: strings.ListSelectAllLabel })
+      fireEvent.click(all)
+      expect(onSelectionChange).toHaveBeenLastCalledWith(ITEMS)
+      rerender(grid({ ...props, selectedItems: ITEMS }))
+      fireEvent.click(screen.getByRole('checkbox', { name: strings.ListSelectAllLabel }))
+      expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[1]])
+    })
+
+    it("keeps a moved row's element, and the focus on its check, when the rows have ids", () => {
+      // The project setup's sections rank a selected item first: the focus went with it in
+      // Fluent's DataGrid, and stayed on the place, on another item, while rows were keyed by
+      // their position.
+      const getRowId = (item: Record<string, any>) => item.Title
+      const { rerender } = render(grid({ getRowId }))
+      const bravo = screen.getByRole('checkbox', { name: rowName('Bravo') })
+      act(() => bravo.focus())
+      rerender(grid({ getRowId, items: [ITEMS[1], ITEMS[0], ITEMS[2]] }))
+      expect(screen.getByRole('checkbox', { name: rowName('Bravo') })).toBe(bravo)
+      expect(bravo).toHaveFocus()
+    })
+
+    it('invokes a row on double-click', () => {
+      const onRowDoubleClick = jest.fn()
+      render(grid({ onRowDoubleClick }))
+      fireEvent.doubleClick(screen.getByText('Charlie'))
+      expect(onRowDoubleClick).toHaveBeenCalledWith(ITEMS[2])
+    })
+
+    it('shows its empty content in place of an empty table', () => {
+      const { rerender } = render(grid({ items: [], emptyContent: <p>Ingen maler</p> }))
+      expect(screen.getByText('Ingen maler')).toBeInTheDocument()
+      expect(screen.queryByRole('grid')).toBeNull()
+      rerender(grid({ items: [], emptyContent: <p>Ingen maler</p>, loading: true }))
+      expect(screen.getByRole('grid')).toHaveAttribute('aria-busy', 'true')
+    })
+
+    it('breaks no rule axe can check, as a single selection and with a locked row', async () => {
+      const { rerender } = render(grid({ selectionMode: 'single', selectedItems: [ITEMS[0]] }))
+      expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
+      rerender(grid({ selectedItems: [ITEMS[1]], lockedItems: [ITEMS[1]] }))
+      expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
+    })
+
+    describe('from the keyboard (Puzzlepart/prosjektportalen365-testing#130)', () => {
+      let restore: () => void
+      beforeEach(() => {
+        restore = layOutForTabster()
+      })
+      afterEach(() => restore())
+
+      const setupUser = () => userEvent.setup({ pointerEventsCheck: 0 })
+
+      /** The table between a search box and a button, as the project setup's sections have it. */
+      const renderBetween = (props: Partial<IListGridProps> = {}) =>
+        render(
+          <>
+            <input type='search' aria-label='Søk' />
+            {grid({ enterAtFirstRow: true, ...props })}
+            <button>Etter</button>
+          </>
+        )
+
+      it('enters the table with Tab at the first row, not at «Velg alle», and leaves it with the next Tab', async () => {
+        // Tab from the search box landed on the header's «Velg alle», the next Tab left the table,
+        // and the rows were reached only with the arrows, down through the column headers.
+        const user = setupUser()
+        renderBetween()
+        screen.getByRole('searchbox', { name: 'Søk' }).focus()
+        await user.tab()
+        expect(screen.getByRole('checkbox', { name: rowName('Alfa') })).toHaveFocus()
+        await user.tab()
+        expect(screen.getByRole('button', { name: 'Etter' })).toHaveFocus()
+      })
+
+      it('passes over the rows that stay selected, selects with Space, moves between the rows with the arrows, and comes back where it left', async () => {
+        const user = setupUser()
+        const onSelectionChange = jest.fn()
+        renderBetween({ selectedItems: [ITEMS[0]], lockedItems: [ITEMS[0]], onSelectionChange })
+        screen.getByRole('searchbox', { name: 'Søk' }).focus()
+        await user.tab()
+        // Alfa stays selected (a template requires it): the first row to change is Bravo.
+        expect(screen.getByRole('checkbox', { name: rowName('Bravo') })).toHaveFocus()
+        await user.keyboard(' ')
+        expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[0], ITEMS[1]])
+        await user.keyboard('{ArrowDown}')
+        expect(screen.getByRole('checkbox', { name: rowName('Charlie') })).toHaveFocus()
+        await user.keyboard('{ArrowUp}')
+        expect(screen.getByRole('checkbox', { name: rowName('Bravo') })).toHaveFocus()
+        await user.tab()
+        expect(screen.getByRole('button', { name: 'Etter' })).toHaveFocus()
+        await user.tab({ shift: true })
+        expect(screen.getByRole('checkbox', { name: rowName('Bravo') })).toHaveFocus()
+      })
+
+      it('selects a single selection with Space on its radio, and clears it with Space again', async () => {
+        const user = setupUser()
+        const onSelectionChange = jest.fn()
+        const { rerender } = renderBetween({
+          selectionMode: 'single',
+          selectedItems: [],
+          onSelectionChange
+        })
+        screen.getByRole('searchbox', { name: 'Søk' }).focus()
+        await user.tab()
+        expect(screen.getByRole('radio', { name: rowName('Alfa') })).toHaveFocus()
+        await user.keyboard(' ')
+        expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[0]])
+        rerender(
+          <>
+            <input type='search' aria-label='Søk' />
+            {grid({
+              enterAtFirstRow: true,
+              selectionMode: 'single',
+              selectedItems: [ITEMS[0]],
+              onSelectionChange
+            })}
+            <button>Etter</button>
+          </>
+        )
+        await user.keyboard(' ')
+        expect(onSelectionChange).toHaveBeenLastCalledWith([])
+      })
+    })
   })
 })

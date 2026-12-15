@@ -66,7 +66,7 @@ export const DialogColumn: ColumnRenderComponent<IDialogColumnProps> = (incoming
               </Text>
             )}
             {shouldRenderList ? (
-              <ListGrid items={items} columns={columns} selectionMode='none' embedded />
+              <ListGrid items={items} columns={columns} selectionMode='none' justified embedded />
             ) : (
               <UserMessage
                 title={strings.ModalColumnEmptyListTitle}

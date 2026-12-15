@@ -72,7 +72,7 @@ test.describe('document template dialog', () => {
         include: [SURFACES.dialog]
       })
       await openTargetFolderScreen(dialog)
-      const rows = dialog.locator('.fui-DataGridBody [role="row"]')
+      const rows = dialog.locator('.fui-TableBody [role="row"]')
       await expect(rows.first()).toBeVisible({ timeout: 30_000 })
       await scanAccessibility(page, {
         component: 'DocumentTemplateDialog-target',
@@ -80,9 +80,9 @@ test.describe('document template dialog', () => {
       })
       // The last cell of the row, not the name: the name enters the folder.
       const row = rows.first()
-      await row.locator('.fui-DataGridCell').last().click()
+      await row.locator('[role="gridcell"]').last().click()
       await expect(row).toHaveAttribute('aria-selected', 'true')
-      await row.locator('.fui-DataGridCell').last().click()
+      await row.locator('[role="gridcell"]').last().click()
       await expect(row, 'a second click should clear the choice').toHaveAttribute(
         'aria-selected',
         'false'

@@ -1,73 +1,58 @@
-import {
-  Badge,
-  TableCellLayout,
-  Text,
-  Tooltip,
-  createTableColumn
-} from '@fluentui/react-components'
+import { Badge, Tooltip } from '@fluentui/react-components'
 import { LockClosedRegular } from '@fluentui/react-icons'
 import strings from 'ProjectExtensionsStrings'
-import { ContentConfig, IDataGridColumn } from 'pp365-shared-library'
-import React from 'react'
+import { ContentConfig, IListColumn } from 'pp365-shared-library'
+import React, { useMemo } from 'react'
 
-/** Builds list-content columns, marking mandatory and previously added configurations. */
+/**
+ * Builds list-content columns for the shared table, marking mandatory and previously added
+ * configurations. Both wrap (`isMultiline`), as their text did, and sort as text. The same columns
+ * while the keys are the same: new columns make the table size them again, and put back a width
+ * the user dragged.
+ */
 export function useColumns(
   mandatoryKeys: Set<string>,
   addedKeys: Set<string> = new Set()
-): IDataGridColumn<ContentConfig>[] {
-  return [
-    {
-      ...createTableColumn<ContentConfig>({
-        columnId: 'text',
-        compare: (a, b) => a.text.localeCompare(b.text),
-        renderHeaderCell: () => strings.TitleLabel,
-        renderCell: (item) => {
-          const isMandatory = mandatoryKeys.has(String(item.key))
-          const isAdded = addedKeys.has(String(item.key))
-          return (
-            <TableCellLayout>
-              <Text wrap>
-                {item.text}
-                {isMandatory && (
-                  <Tooltip content={strings.ContentConfigLockedTooltipText} relationship='label'>
-                    <span role='img' style={{ marginLeft: 6, display: 'inline-flex' }}>
-                      <LockClosedRegular fontSize={12} />
-                    </span>
-                  </Tooltip>
-                )}
-                {isAdded && (
-                  <Badge
-                    appearance='tint'
-                    color='informative'
-                    size='small'
-                    style={{ marginLeft: 6 }}
-                  >
-                    {strings.ContentConfigAddedText}
-                  </Badge>
-                )}
-              </Text>
-            </TableCellLayout>
-          )
-        }
-      }),
-      minWidth: 150,
-      defaultWidth: 200
-    },
-    {
-      ...createTableColumn<ContentConfig>({
-        columnId: 'subText',
-        compare: (a, b) => (a.subText || '').localeCompare(b.subText || ''),
-        renderHeaderCell: () => strings.DescriptionLabel,
-        renderCell: (item) => (
-          <TableCellLayout>
-            <Text wrap size={200}>
-              {item.subText}
-            </Text>
-          </TableCellLayout>
+): IListColumn<ContentConfig>[] {
+  const mandatoryKey = [...mandatoryKeys].sort().join('\n')
+  const addedKey = [...addedKeys].sort().join('\n')
+  return useMemo(() => {
+    const mandatory = new Set(mandatoryKey ? mandatoryKey.split('\n') : [])
+    const added = new Set(addedKey ? addedKey.split('\n') : [])
+    return [
+      {
+        key: 'text',
+        fieldName: 'text',
+        name: strings.TitleLabel,
+        minWidth: 150,
+        maxWidth: 200,
+        isMultiline: true,
+        onRender: (item: ContentConfig) => (
+          <span>
+            {item.text}
+            {mandatory.has(String(item.key)) && (
+              <Tooltip content={strings.ContentConfigLockedTooltipText} relationship='label'>
+                <span role='img' style={{ marginLeft: 6, display: 'inline-flex' }}>
+                  <LockClosedRegular fontSize={12} />
+                </span>
+              </Tooltip>
+            )}
+            {added.has(String(item.key)) && (
+              <Badge appearance='tint' color='informative' size='small' style={{ marginLeft: 6 }}>
+                {strings.ContentConfigAddedText}
+              </Badge>
+            )}
+          </span>
         )
-      }),
-      minWidth: 250,
-      defaultWidth: 400
-    }
-  ]
+      },
+      {
+        key: 'subText',
+        fieldName: 'subText',
+        name: strings.DescriptionLabel,
+        minWidth: 250,
+        maxWidth: 400,
+        isMultiline: true
+      }
+    ]
+  }, [mandatoryKey, addedKey])
 }

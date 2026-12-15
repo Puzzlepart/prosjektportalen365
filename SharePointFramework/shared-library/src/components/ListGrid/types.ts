@@ -123,15 +123,49 @@ export interface IListGridProps {
 
   /**
    * `'none'` leaves out the checks and the selection by a click on a row, for a user who may only
-   * look. Defaults to `'multiselect'`.
+   * look. `'single'` holds one row, by a radio in place of the check, for a list that picks a
+   * target (a folder): toggling the selected row again clears it. Defaults to `'multiselect'`.
    */
-  selectionMode?: 'multiselect' | 'none'
+  selectionMode?: 'multiselect' | 'single' | 'none'
+
+  /**
+   * Items that stay selected and cannot be changed (what a template requires): their checks show
+   * checked and disabled, and selecting or clearing all leaves them selected. The same objects as
+   * in `items`.
+   */
+  lockedItems?: Record<string, any>[]
+
+  /**
+   * Tab enters the table at the first row the user can change, not at the header's «Velg alle»:
+   * from there the rows were reached only with the arrow keys, down through the column headers
+   * (Puzzlepart/prosjektportalen365-testing#130). The arrow keys move from there as before.
+   */
+  enterAtFirstRow?: boolean
+
+  /**
+   * Called when a row is double-clicked, which is how a list «invokes» an item (the document
+   * template dialog takes the template on).
+   */
+  onRowDoubleClick?: (item: Record<string, any>) => void
+
+  /**
+   * Shown in place of the table while there is nothing to show (and nothing loads).
+   */
+  emptyContent?: ReactNode
 
   /**
    * The selected items, kept by the caller: the grid shows these and reports a change through
    * `onSelectionChange` without keeping a selection of its own. Without it the grid keeps its own.
    */
   selectedItems?: Record<string, any>[]
+
+  /**
+   * Identifies a row across renders, for its React key: a row that moves (the project setup's
+   * sections rank a selected item first) keeps its element, and the focus on its check goes with
+   * it, as in Fluent's `DataGrid`. Defaults to the row's position, which a list whose rows stay
+   * where they are can keep.
+   */
+  getRowId?: (item: Record<string, any>) => string | number
 
   /**
    * The name of a row for the check that selects it: «Velg Agder 2025». Defaults to the row's
@@ -289,6 +323,17 @@ export interface IListGridState {
    * Whether the rows can be selected (`selectionMode`).
    */
   selectable: boolean
+
+  /**
+   * Whether the selection holds one row (`selectionMode` `'single'`).
+   */
+  single: boolean
+
+  /**
+   * The row Tab enters the table at (`enterAtFirstRow`): the first on the screen the user can
+   * change. None without it.
+   */
+  entryItem?: Record<string, any>
 
   /**
    * The selection.

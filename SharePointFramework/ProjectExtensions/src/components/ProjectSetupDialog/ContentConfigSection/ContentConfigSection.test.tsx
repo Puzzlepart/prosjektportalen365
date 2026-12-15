@@ -5,19 +5,22 @@
 const mockOnSelectionChange = jest.fn()
 const mockOnSearch = jest.fn()
 const mockAdded = { keys: new Set<string>() }
+// The table selects and locks by the items it shows, so they are the same objects throughout.
+const mockItems = [
+  { key: 'a', text: 'Alfa', subText: 'Beskrivelse av Alfa' },
+  { key: 'b', text: 'Bravo', subText: 'Beskrivelse av Bravo' }
+]
 jest.mock('./useContentConfigSection', () => ({
   useContentConfigSection: () => ({
-    items: [
-      { key: 'a', text: 'Alfa', subText: 'Beskrivelse av Alfa' },
-      { key: 'b', text: 'Bravo', subText: 'Beskrivelse av Bravo' }
-    ],
+    items: mockItems,
     columns: jest.requireActual('./useColumns').useColumns(new Set(['a']), mockAdded.keys),
-    selectedRowIds: new Set(['a']),
+    onColumnHeaderClick: jest.fn(),
+    selectedItems: [mockItems[0]],
     onSelectionChange: mockOnSelectionChange,
     searchTerm: '',
     onSearch: mockOnSearch,
     selectedCountText: '1 valgt element',
-    lockedKeys: new Set(['a']),
+    lockedItems: [mockItems[0]],
     hasAddedItems: mockAdded.keys.size > 0
   })
 }))
@@ -51,15 +54,16 @@ describe('ContentConfigSection', () => {
     expect(await axeComponent(container)).toHaveNoViolations()
   })
 
-  it('shows the picked item as checked and reports a new pick by id', async () => {
+  it('shows the picked item as checked, the one the template requires as unchangeable, and reports a new pick', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 })
     render(<ContentConfigSection />)
     // The first checkbox selects all; the rest are one per row, in row order.
     const checkboxes = screen.getAllByRole('checkbox')
     expect(checkboxes[1]).toBeChecked()
+    expect(checkboxes[1]).toBeDisabled()
     expect(checkboxes[2]).not.toBeChecked()
     await user.click(checkboxes[2])
-    expect(mockOnSelectionChange).toHaveBeenLastCalledWith(['a', 'b'])
+    expect(mockOnSelectionChange).toHaveBeenLastCalledWith(mockItems)
   })
 
   it('names its search box, and the lock on an item that cannot be left out (WCAG 1.1.1, 4.1.2)', () => {
@@ -89,14 +93,14 @@ describe('ContentConfigSection', () => {
       render(<ContentConfigSection />)
       screen.getByRole('searchbox').focus()
       await user.tab()
-      expect(document.activeElement).toHaveAttribute('role', 'gridcell')
-      expect(document.activeElement).toHaveTextContent('Bravo')
+      expect(screen.getByRole('checkbox', { name: 'Velg Bravo' })).toHaveFocus()
       await user.keyboard(' ')
-      expect(mockOnSelectionChange).toHaveBeenLastCalledWith(['a', 'b'])
+      expect(mockOnSelectionChange).toHaveBeenLastCalledWith(mockItems)
+      // Alfa's check cannot be changed, so the arrows pass over it, to «Velg alle rader».
       await user.keyboard('{ArrowUp}')
-      expect(document.activeElement).toHaveTextContent('Alfa')
+      expect(screen.getByRole('checkbox', { name: 'Velg alle rader' })).toHaveFocus()
       await user.keyboard('{ArrowDown}')
-      expect(document.activeElement).toHaveTextContent('Bravo')
+      expect(screen.getByRole('checkbox', { name: 'Velg Bravo' })).toHaveFocus()
     } finally {
       restore()
     }

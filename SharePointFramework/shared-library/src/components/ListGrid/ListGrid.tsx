@@ -28,6 +28,12 @@ import { useListGrid } from './useListGrid'
 const PLACEHOLDER_ROWS = 8
 
 /**
+ * Tabster's mark for the element its arrow-key group (the grid) is entered at with Tab, until the
+ * user has moved in it; then the grid is entered where the user left it (`enterAtFirstRow`).
+ */
+const ENTERED_HERE = { 'data-tabster': JSON.stringify({ focusable: { isDefault: true } }) }
+
+/**
  * Whether a click leaves the row's selection alone: it landed on something in the row that does
  * its own thing (the title's link, a button, the check), or outside the row altogether. A dialog,
  * popover or menu that a cell opens is portalled elsewhere in the page, yet React passes its clicks
@@ -69,6 +75,8 @@ export const ListGrid: FC<IListGridProps> = (props) => {
     toggleCollapsed,
     toggleAllCollapsed,
     selectable,
+    single,
+    entryItem,
     selection,
     arrowNavigation,
     getHeaderCellProps,
@@ -87,6 +95,10 @@ export const ListGrid: FC<IListGridProps> = (props) => {
     props.onColumnHeaderContextMenu(column, event.currentTarget, resizeColumn(column))
   }
 
+  if (props.emptyContent !== undefined && !props.loading && props.items.length === 0) {
+    return <>{props.emptyContent}</>
+  }
+
   return (
     <div
       ref={containerRef}
@@ -98,7 +110,7 @@ export const ListGrid: FC<IListGridProps> = (props) => {
         {...arrowNavigation}
         role='grid'
         aria-label={props.title}
-        aria-multiselectable={selectable || undefined}
+        aria-multiselectable={(selectable && !single) || undefined}
         aria-busy={!!props.loading}
         noNativeElements
         sortable={headerInteractive}
@@ -107,14 +119,18 @@ export const ListGrid: FC<IListGridProps> = (props) => {
       >
         <TableHeader className={styles.header}>
           <TableRow>
-            {selectable && (
-              <TableSelectionCell
-                role='columnheader'
-                checked={selection.allState}
-                onClick={selection.toggleAll}
-                checkboxIndicator={{ 'aria-label': strings.ListSelectAllLabel }}
-              />
-            )}
+            {selectable &&
+              (single ? (
+                // One row at a time has no «Velg alle»; the cell keeps the column in line.
+                <TableCell role='columnheader' className={styles.selectionPlaceholder} />
+              ) : (
+                <TableSelectionCell
+                  role='columnheader'
+                  checked={selection.allState}
+                  onClick={selection.toggleAll}
+                  checkboxIndicator={{ 'aria-label': strings.ListSelectAllLabel }}
+                />
+              ))}
             {isGrouped && (
               <TableCell role='columnheader' className={styles.expanderCell}>
                 {/* Named by its tooltip: a title of the same text as well was read twice. */}
@@ -204,16 +220,19 @@ export const ListGrid: FC<IListGridProps> = (props) => {
             : entries.map((entry) =>
                 entry.type === 'group' ? (
                   <TableRow key={`group-${entry.group.key}`} className={styles.groupRow}>
-                    {selectable && (
-                      <TableSelectionCell
-                        role='gridcell'
-                        checked={selection.groupState(entry.group)}
-                        onClick={() => selection.toggleGroup(entry.group)}
-                        checkboxIndicator={{
-                          'aria-label': format(strings.ListSelectGroupLabel, entry.group.name)
-                        }}
-                      />
-                    )}
+                    {selectable &&
+                      (single ? (
+                        <TableCell role='gridcell' className={styles.selectionPlaceholder} />
+                      ) : (
+                        <TableSelectionCell
+                          role='gridcell'
+                          checked={selection.groupState(entry.group)}
+                          onClick={() => selection.toggleGroup(entry.group)}
+                          checkboxIndicator={{
+                            'aria-label': format(strings.ListSelectGroupLabel, entry.group.name)
+                          }}
+                        />
+                      ))}
                     {/* The group's name spans the row's other cells (WCAG 1.3.1). */}
                     <TableCell
                       role='gridcell'
@@ -234,7 +253,7 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                   </TableRow>
                 ) : (
                   <TableRow
-                    key={entry.index}
+                    key={props.getRowId ? props.getRowId(entry.item) : entry.index}
                     className={styles.row}
                     aria-selected={selectable ? selection.isSelected(entry.item) : undefined}
                     appearance={selectable && selection.isSelected(entry.item) ? 'brand' : 'none'}
@@ -245,17 +264,31 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                           }
                         : undefined
                     }
+                    onDoubleClick={
+                      props.onRowDoubleClick && (() => props.onRowDoubleClick(entry.item))
+                    }
                   >
                     {selectable && (
                       <TableSelectionCell
                         role='gridcell'
+                        type={single ? 'radio' : 'checkbox'}
                         checked={selection.isSelected(entry.item)}
                         onClick={(event: MouseEvent) => {
                           // The row would toggle it a second time.
                           event.stopPropagation()
                           selection.toggleRow(entry.item, event.shiftKey)
                         }}
-                        checkboxIndicator={{ 'aria-label': selectRowLabel(entry.item) }}
+                        // A row the template requires stays checked, and its check says it cannot
+                        // be changed; the arrow keys pass over it, as over every disabled control.
+                        checkboxIndicator={{
+                          'aria-label': selectRowLabel(entry.item),
+                          disabled: selection.isLocked(entry.item) || undefined,
+                          ...(entry.item === entryItem && ENTERED_HERE)
+                        }}
+                        radioIndicator={{
+                          'aria-label': selectRowLabel(entry.item),
+                          ...(entry.item === entryItem && ENTERED_HERE)
+                        }}
                       />
                     )}
                     {isGrouped && <TableCell role='gridcell' className={styles.expanderCell} />}

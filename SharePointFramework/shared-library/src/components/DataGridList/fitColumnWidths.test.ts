@@ -36,6 +36,15 @@ describe('fitColumnWidths', () => {
     expect(options.b.defaultWidth).toBe(576)
   })
 
+  it('keeps a fixed column at its width, and shares the rest among the others', () => {
+    // An icon's column took a share of its own, 75px, beside a single name column.
+    const icon = { ...column('icon', 20, 20), fixed: true }
+    const options = fitColumnWidths([icon, column('name', 200)], 400)
+    expect(options.icon.defaultWidth).toBe(20)
+    // 400 less two paddings and the icon's 20 is 348.
+    expect(options.name.defaultWidth).toBe(348)
+  })
+
   it('keeps the given widths when there is no container width yet', () => {
     const options = fitColumnWidths([column('a', 80, 200), column('b', 80)], 0)
     expect(options.a.defaultWidth).toBe(200)

@@ -113,6 +113,19 @@ describe('SelectScreen', () => {
     expect(await screen.findByText('Årsrapport.docx')).toBeInTheDocument()
   })
 
+  it("opens a folder on a double click on its row, as the list's way to take an item on", async () => {
+    const user = setupUser()
+    renderScreen([
+      template('Rapporter', { isFolder: true, serverRelativeUrl: '/sites/x/Maler/Rapporter' }),
+      template('Årsrapport.docx', { level: 2, parentFolderUrl: '/sites/x/Maler/Rapporter' })
+    ])
+    // Beside the folder's link, on its row.
+    await user.dblClick(
+      screen.getByRole('checkbox', { name: 'Velg Rapporter' }).closest('[role="row"]')
+    )
+    expect(await screen.findByText('Årsrapport.docx')).toBeInTheDocument()
+  })
+
   it('reports the templates the user selects', async () => {
     const user = setupUser()
     const { selectedNames } = renderScreen([template('Mal A.docx'), template('Mal B.docx')])

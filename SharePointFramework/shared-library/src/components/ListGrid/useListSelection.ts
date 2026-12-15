@@ -28,13 +28,19 @@ function groupItems(items: Item[], group: IListGroup): Item[] {
  * Given `selectedItems`, the caller keeps the selection: the hook reads it from there, and a toggle
  * reports the next selection without keeping it, so the rows show what the caller passes.
  *
+ * A single selection (`single`) holds one item: a row's toggle selects it in place of the one
+ * before, and toggling the selected row again clears it, as a list that picks a target lets the
+ * user change their mind. Locked items (`locked`, what a template requires) stay selected: their
+ * toggles change nothing, and selecting or clearing all leaves them selected.
+ *
  * @param visibleItems The items on the screen, in display order
  */
 export function useListSelection(
   items: Item[],
   visibleItems: Item[],
   onSelectionChange?: (selectedItems: Item[]) => void,
-  selectedItems?: Item[]
+  selectedItems?: Item[],
+  { single = false, locked }: { single?: boolean; locked?: Item[] } = {}
 ) {
   const isControlled = selectedItems !== undefined
   const [ownSelection, setOwnSelection] = useState<ReadonlySet<Item>>(() => new Set())
@@ -42,7 +48,13 @@ export function useListSelection(
     () => (isControlled ? new Set(selectedItems) : null),
     [isControlled, selectedItems]
   )
-  const selected: ReadonlySet<Item> = givenSelection ?? ownSelection
+  const lockedSet = useMemo(() => new Set(locked ?? []), [locked])
+  // A locked item is selected whatever the caller or the grid holds.
+  const selected: ReadonlySet<Item> = useMemo(() => {
+    const base = givenSelection ?? ownSelection
+    if (lockedSet.size === 0) return base
+    return new Set([...base, ...lockedSet])
+  }, [givenSelection, ownSelection, lockedSet])
   const anchor = useRef<Item>(null)
   // The overview builds its items anew on every render, so the report reads the latest items and
   // runs only when the selection itself changed; reporting on every new items array would render
@@ -88,6 +100,15 @@ export function useListSelection(
 
   const toggleRow = useCallback(
     (item: Item, range = false) => {
+      if (lockedSet.has(item)) return
+      if (single) {
+        setSelected((previous) => {
+          const next = new Set<Item>(lockedSet)
+          if (!previous.has(item)) next.add(item)
+          return next
+        })
+        return
+      }
       setSelected((previous) => {
         const next = new Set(previous)
         const from = range && anchor.current ? visibleItems.indexOf(anchor.current) : -1
@@ -104,7 +125,7 @@ export function useListSelection(
       // A range keeps its starting point, so a second shift-click reaches from the same row.
       if (!range || !anchor.current) anchor.current = item
     },
-    [visibleItems, setSelected]
+    [visibleItems, setSelected, lockedSet, single]
   )
 
   const toggleGroup = useCallback(
@@ -113,18 +134,22 @@ export function useListSelection(
         const members = groupItems(items, group)
         const allSelected = members.every((item) => previous.has(item))
         const next = new Set(previous)
-        members.forEach((item) => (allSelected ? next.delete(item) : next.add(item)))
+        members.forEach((item) =>
+          allSelected && !lockedSet.has(item) ? next.delete(item) : next.add(item)
+        )
         return next
       })
     },
-    [items, setSelected]
+    [items, setSelected, lockedSet]
   )
 
   const toggleAll = useCallback(() => {
     setSelected((previous) =>
-      items.length > 0 && items.every((item) => previous.has(item)) ? new Set() : new Set(items)
+      items.length > 0 && items.every((item) => previous.has(item))
+        ? new Set(lockedSet)
+        : new Set(items)
     )
-  }, [items, setSelected])
+  }, [items, setSelected, lockedSet])
 
   const allState = useMemo(
     () => checkState(items.filter((item) => selected.has(item)).length, items.length),
@@ -141,5 +166,15 @@ export function useListSelection(
 
   const isSelected = useCallback((item: Item) => selected.has(item), [selected])
 
-  return { isSelected, toggleRow, toggleGroup, toggleAll, allState, groupState } as const
+  const isLocked = useCallback((item: Item) => lockedSet.has(item), [lockedSet])
+
+  return {
+    isSelected,
+    isLocked,
+    toggleRow,
+    toggleGroup,
+    toggleAll,
+    allState,
+    groupState
+  } as const
 }
