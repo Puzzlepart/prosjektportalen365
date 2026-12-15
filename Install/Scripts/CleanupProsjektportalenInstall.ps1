@@ -309,7 +309,8 @@ Write-Host ""
 if (-not $Force.IsPresent) {
     if ($FullRemoval.IsPresent) {
         $Answer = Read-Host "To delete the hub and every project in it, type the hub URL ($($Uri.AbsoluteUri))"
-        if ($Answer.Trim().TrimEnd('/') -ne $Uri.AbsoluteUri) {
+        # Both without the last slash: the URL of a hub at the tenant's root ends in one, and no answer matched it.
+        if ($Answer.Trim().TrimEnd('/') -ne $Uri.AbsoluteUri.TrimEnd('/')) {
             Write-Host "The URL does not match. Exiting script"
             exit
         }
