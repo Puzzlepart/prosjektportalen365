@@ -6,15 +6,33 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- **Ny idémodul.** Hele idéflyten skjer nå i `Idémodul`: å melde inn en idé, sette anbefaling, vurdere ideen på de fem kriteriene, sette beslutning og opprette prosjektdata. Modulen åpner på en startside med et kort for hver kø, har en oversikt med søk, filtre, gruppering og eksport til Excel, og en idéside som viser fasen ideen er i. Områdeadministratorer endrer tekstene og valgene i hver idéprosess i modulens innstillinger, som også kontrollerer at idélisten er satt opp riktig. Se releasenotes for 1.16.0 for detaljer
+- Én idéliste per idéprosess: nye installasjoner får listen `Ideer` med innholdstypen `Idé` i stedet for `Idéregistrering` og `Idébehandling`. Listen har egne rettigheter: alle med tilgang til huben kan melde inn ideer og redigere sine egne, og gruppen `Idebehandlere` får det nye tillatelsesnivået `Behandle ideer`, som kan behandle alle ideene
+- Nytt skript `Move-IdeasToIdeaList.ps1` i installasjonspakken flytter ideene i en idéprosess fra `Idéregistrering` og `Idébehandling` til én idéliste, med forfattere og datoer. Det sletter ingenting, kan prøves med `-WhatIf` først, og fortsetter der en avbrutt kjøring stoppet. Se [Idémodulen](https://github.com/Puzzlepart/prosjektportalen365/wiki/Idemodulen)
+
 ### Forbedringer
+
+- `Dynamisk liste` har samme tabell og topptekst som hubens lister: tabellen er ett tabulatorstopp med piltaster mellom cellene, kolonneoverskriftene blir stående når radene rulles, Shift-klikk velger flere rader, og tall og datoer sorteres etter verdi. Ny, rediger og slett spør i Prosjektportalens egen dialog i stedet for nettleserens
+
+### Fjernet
+
+- Listekommandoene «Sett anbefaling», «Gå til behandling» og «Opprett prosjektdata» i `Idéregistrering` og `Idébehandling`. Idémodulen gjør jobben deres, og oppgraderingen fjerner kommandoene fra huben
 
 ### Feilrettinger
 
+- Rettet en feil hvor tekst i hubens lister ble sortert med «Å» foran «Æ» og «Ø». Listene, og kortene i `Prosjektliste`, følger nå norsk alfabet
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor et norsk område knyttet til en engelsk hub ikke ble avvist, og oppsettet stoppet med at listen «Prosjekttillegg» ikke finnes på huben. Området får nå meldingen om at språket må være det samme som på hubområdet, og meldingen sier ikke lenger at området må være norsk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil hvor `Gå til maloppsett` i dialogen «Prosjektet er allerede satt opp» startet oppsettet uten å fjerne alternative språk og uten språksjekken, slik at oppsettet kunne stoppe med at en liste ikke finnes på huben [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor et engelsk område som ennå ikke var koblet til en hub, fikk «Unexpected token '<' … is not valid JSON» i stedet for advarselen om at området ikke er koblet til et hubområde [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil hvor et område som ikke er koblet til et hubområde, fikk en tilfeldig adresse fra søk lagret som hubområde i nettleseren i ett år, slik at webdeler og utvidelser lette etter hubens lister på feil sted. Slike områder slår ikke lenger opp noe hubområde, og en adresse som er lagret fra før, fjernes [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
+
+### Merk
+
+- Oppgraderingen flytter ingen ideer. På oppgraderte huber blir `Idéregistrering` og `Idébehandling` stående med ideene sine, uten listekommandoene, og idémodulen viser idéprosessen som ikke flyttet til ideene er flyttet. Kjør `Move-IdeasToIdeaList.ps1` rett etter oppgraderingen. Oppgraderingen skriver ut kommandoen for hver idéprosess som ikke er flyttet
+- En idé som ikke er vurdert på alle de fem kriteriene, har prioriteringen «Ikke satt», også i de gamle listene. Delvis vurderte ideer får derfor ny prioritering ved oppgradering
+- Siden `Konfigurasjon` lenker til `Ideer` og `Idékonfigurasjon` under `Idémodul`, ikke lenger til de gamle listene
+- `Idékonfigurasjon` overskrives ikke lenger ved oppgradering: tekstene og valgene administratorene har satt, blir stående
 
 ---
 

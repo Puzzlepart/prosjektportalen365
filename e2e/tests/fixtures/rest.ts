@@ -24,11 +24,23 @@ export function restGet(page: Page, url: string) {
  * a network failure. A write whose connection stalled may still have been applied, and a second
  * delete would be a 404. A write refused as signed out was not applied, so it is sent once more
  * after the session is renewed.
+ *
+ * @param data A body, sent as JSON without metadata (SharePoint takes an item's fields so)
  */
-export function restPost(page: Page, url: string, headers: Record<string, string> = {}) {
+export function restPost(
+  page: Page,
+  url: string,
+  headers: Record<string, string> = {},
+  data?: unknown
+) {
   return withSessionRenewal(page, url, () =>
     page.request.post(url, {
-      headers: { ...JSON_HEADERS, ...headers },
+      headers: {
+        ...JSON_HEADERS,
+        ...(data === undefined ? {} : { 'Content-Type': 'application/json;odata=nometadata' }),
+        ...headers
+      },
+      ...(data === undefined ? {} : { data }),
       timeout: REQUEST_TIMEOUT
     })
   )
@@ -158,6 +170,50 @@ async function deleteHeaders(page: Page, siteUrl: string) {
     'X-HTTP-Method': 'DELETE',
     'IF-MATCH': '*'
   }
+}
+
+/**
+ * Adds a list item, and gives its id. For a flow's own data, which it deletes again.
+ *
+ * @param fields The item's fields, by internal name (a person or a lookup as `<name>Id`)
+ */
+export async function addItem(
+  page: Page,
+  siteUrl: string,
+  listTitle: string,
+  fields: Record<string, unknown>
+): Promise<number> {
+  const response = await restPost(
+    page,
+    `${siteUrl}/_api/web/lists/getbytitle('${listTitle}')/items`,
+    { 'X-RequestDigest': await requestDigest(page, siteUrl) },
+    fields
+  )
+  if (!response.ok())
+    throw new Error(
+      `Could not add an item to ${listTitle}: HTTP ${response.status()} ${await response.text()}`
+    )
+  return ((await response.json()) as { Id: number }).Id
+}
+
+/**
+ * A list's items, as an OData query of the list's REST endpoint selects and filters them.
+ *
+ * @param query The query string, such as `$select=Id,Title&$filter=...`
+ */
+export async function listItems<T = Record<string, any>>(
+  page: Page,
+  siteUrl: string,
+  listTitle: string,
+  query: string
+): Promise<T[]> {
+  const response = await restGet(
+    page,
+    `${siteUrl}/_api/web/lists/getbytitle('${listTitle}')/items?${query}`
+  )
+  if (!response.ok())
+    throw new Error(`Could not read the items of ${listTitle}: HTTP ${response.status()}`)
+  return ((await response.json()) as { value: T[] }).value
 }
 
 /** Deletes a list item. */

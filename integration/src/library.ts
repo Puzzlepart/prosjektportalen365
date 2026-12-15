@@ -51,6 +51,12 @@ export const aggregatedSearch = () => ({
 export const models = () =>
   library<typeof import('pp365-shared-library/lib/models/index.js')>('models/index.js')
 
+/** The list read the dynamic list and the idea module read their lists with. */
+export const listData = () =>
+  library<typeof import('pp365-shared-library/lib/data/listData/fetchListData.js')>(
+    'data/listData/fetchListData.js'
+  )
+
 /**
  * ProjectWebParts' data adapter, from the solution's CommonJS build: the one instance its web parts
  * share on a page, configured by each with the page's context.

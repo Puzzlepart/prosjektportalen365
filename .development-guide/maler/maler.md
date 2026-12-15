@@ -71,6 +71,14 @@ En ny liste på huben får én av disse:
 
 Gruppen har ingen rettigheter på selve huben. Den får aldri en liste med data om alle prosjekter som standard. Mappen `SiteAssets/Konfigurasjon` (matrisene) får gruppen fra `PostInstall.ps1`, fordi innholdsmalen bare legges på med `Files` ved oppgradering. En sikkerhetsfil uten kopi (`MinimumReadSecurity.xml`, `DefaultSecurity.xml`) på en liste som arver, bryter arven uten å kopiere rettighetene ved neste oppgradering, så kundenes egne tilganger på den listen faller bort. Bruk `MinimumReadCopySecurity.xml` for en slik liste. Skriv i endringsloggen under `### Merk` at listen ikke lenger arver.
 
+#### Idémodulens lister
+
+- Hver idéprosess er en rad i `Idékonfigurasjon` og har én idéliste med innholdstypen `Idé`. Nye huber får listen `Ideer` (`Lists/Idea/Ideer.xml`, med rettighetene i `Lists/Security/IdeaSecurity.xml`), og raden `Standard` peker på den. `Idékonfigurasjon` er `Skip`, så en oppgradering endrer ingen rad.
+- `Idéregistrering` og `Idébehandling` lages ikke lenger. På oppgraderte huber blir de stående som arkiv: `PreInstallUpgrade.ps1` fjerner de tre gamle listekommandoene ved hver oppgradering, og `PostInstallUpgrade.ps1` skriver ut flyttekommandoen for hver idéprosess som fortsatt peker på to lister.
+- `Install/Scripts/Move-IdeasToIdeaList.ps1` flytter ideene i en idéprosess til én liste. Administratoren kjører det; `Install.ps1` gjør det aldri. Reglene er rene funksjoner i `SharedFunctions.ps1` og testes i `.tasks/idea-move.test.js`.
+- `PostInstall.ps1` skriver formlene for poengsum og prioritering på feltene og listene som bruker dem, nye og gamle. Prioriteringen er «Ikke satt» til alle de fem kriteriene er satt.
+- En idéliste til lages for hånd etter wikisiden [Idémodulen](https://github.com/Puzzlepart/prosjektportalen365/wiki/Idemodulen), og modulens innstillinger kontrollerer den.
+
 ### Slik når innholdet prosjektområdene
 
 Et prosjektområde får malen én gang, når oppsettveiviseren kjører: se [Prosjektmaler (JSON)](js-provisjoneringsmal.md). Malinnholdet på eksisterende prosjekter endres etterpå bare på tre måter:

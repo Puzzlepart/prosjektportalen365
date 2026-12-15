@@ -24,12 +24,19 @@ export const localBundleUse = {
   }
 }
 
-/** Opens a page (its own query string kept) with the debug manifests and accepts SharePoint's prompt about them. */
+/**
+ * Opens a page (its own query string and fragment kept) with the debug manifests and accepts
+ * SharePoint's prompt about them.
+ */
 export async function openWithLocalBundle(page: Page, pagePath: string) {
-  const separator = pagePath.includes('?') ? '&' : '?'
+  // The fragment goes last, or the debug parameters would be part of it.
+  const hashAt = pagePath.indexOf('#')
+  const address = hashAt < 0 ? pagePath : pagePath.slice(0, hashAt)
+  const fragment = hashAt < 0 ? '' : pagePath.slice(hashAt)
+  const separator = address.includes('?') ? '&' : '?'
   await withNetworkRetry(() =>
     page.goto(
-      `${pagePath}${separator}loadSPFX=true&debugManifestsFile=${encodeURIComponent(manifests)}`
+      `${address}${separator}loadSPFX=true&debugManifestsFile=${encodeURIComponent(manifests)}${fragment}`
     )
   )
   const allow = page.getByRole('button', {
@@ -41,10 +48,14 @@ export async function openWithLocalBundle(page: Page, pagePath: string) {
 
 /** The bundles the page loaded from the dev server; empty means the deployed build was measured. */
 export function localBundles(page: Page) {
-  return page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .map((entry) => entry.name)
-      .filter((name) => /^https:\/\/localhost:4321\/dist\//.test(name))
+  // The dev server the manifests name, which `DEBUG_MANIFESTS` may move off port 4321.
+  const dist = `${new URL(manifests).origin}/dist/`
+  return page.evaluate(
+    (prefix) =>
+      performance
+        .getEntriesByType('resource')
+        .map((entry) => entry.name)
+        .filter((name) => name.startsWith(prefix)),
+    dist
   )
 }

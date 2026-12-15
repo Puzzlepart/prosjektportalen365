@@ -15,7 +15,8 @@ receipt shows (D37, D38). Before slice 7, on 2026-12-14, the user had project da
 module's panel (D39) and set a project set up from an idea aside until the rest is done (D40),
 and before slice 8 confirmed P12 (D41), and before slice 9 P13 (D42) and what the settings edit
 (D43), and before slice 10 P14 with a resumed run (D44), the values on both old rows (D45), P15
-(D46) and the guide on the wiki (D47); no point is open. V1 was tried on the test tenant on
+(D46) and the guide on the wiki (D47), and before slice 11 the e2e flow's own process (D48), the
+local trial (D49) and the manual's draft (D50); no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -434,6 +435,21 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D47. The guide is a wiki page** (before slice 10): a new page on the repository's wiki for idea
   lists made by hand (D6) and for the move, which the script links to. Drafted on the branch,
   published only on the user's word.
+
+### Confirmed by the user on 2026-12-15
+
+- **D48. The e2e flow brings its own idea process** (before slice 11): on the shared test hub,
+  whose «Standard» names the old lists until someone moves it, the flow adds a row to
+  Idékonfigurasjon naming «Ideer», takes an idea through the flow, and deletes the idea, its
+  project data and the row after. Where a process already uses «Ideer», it uses that one. The hub
+  is left as it was.
+- **D49. The e2e flow and the integration test are tried locally before the merge** (before slice
+  11): from the worktree against `IdemodulTestNy`, the flow with the local bundle. The user renews
+  the e2e user's session first, as the sign-in is theirs. CI runs them first after the merge and
+  the test channel's deployment.
+- **D50. The user manual's page is drafted on the branch** (before slice 11): a new version of
+  «3.10-Idemodul.md» (prosjektportalen-manual) in `docs/`, without screenshots, which the user
+  takes to the manual's repository. The help content's link stays as it is.
 
 ### Proposed, not confirmed
 
@@ -921,7 +937,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D47. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D50. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2212,3 +2228,76 @@ Efforts are rough estimates.
 - Left: the tests and documentation (slice 11) and a project from an idea (slice 16); before 1.16
   is released, the wiki page on the user's word, Assist's copy of the contract and the wiki page
   Bruksstatistikk, and the e2e checks that need a test-channel deployment.
+
+### Slice 11: tests and documentation (2026-12-15)
+
+- The user started slice 11 («Ja, start del 11») and settled before it the e2e flow's own process
+  (D48), the local trial before the merge (D49) and the manual's draft (D50).
+- Done:
+  - E2E: `tests/flows/idea-module.spec.ts`, its steps in `tests/fixtures/idea-module.ts`. On the
+    process's start page «Registrer ny idé», every required field, the receipt and «Se idéen»;
+    «Sett anbefaling» with the choice that approves and a comment, then the phase «I behandling»;
+    «Vurder idé» with each criterion at its first level, the drawer's priority the same as the
+    section's on the page after the save, which is what SharePoint computed; «Sett beslutning»,
+    then «Godkjent»; «Opprett prosjektdata», its form, then «Rediger prosjektdata». axe scans the
+    start page and the idea page (`IdeaModuleWebPart`, blocking) and the form, both dialogs, the
+    drawer and the project data form (reported). The process is one that names the idea list
+    alone, or one the flow adds with the texts and choices of the first process that has them
+    (D48); the flow's ideas, their project data and the processes it added are deleted before and
+    after. It skips without the idea list and for a test user who is no processor.
+    `tests/local/idea-module.spec.ts` runs it with the local bundle, in the hub's process and in
+    one of its own. `rest.ts` got `addItem`, `listItems` and a body for `restPost`;
+    `local-bundle.ts` keeps a page's fragment after the debug parameters and finds the dev
+    server's bundles at the address `DEBUG_MANIFESTS` gives.
+  - Integration: `tests/idea-list.test.ts`. An idea the test adds to the hub's «Ideer», read
+    through the shared `fetchListData` as the module reads it: a column for the recommendation,
+    the score, the priority and `Created`, the reporter by name, «Ikke satt» with nothing scored.
+    Then the score and the priority SharePoint computes at each limit (8, 9, 16, 17, 22, 23, and
+    25 with every criterion at its last level), and «Ikke satt» with two of five set, read with
+    `fetchSingleItem`. The ideas are deleted in `finally`, an earlier run's by title first. It
+    skips without the list unless the run applied the templates.
+  - Docs: `CHANGELOG.md` for 1.16.0 (the module, the one list, the move script, the dynamic list,
+    the commands removed, the Norwegian sort order fixed, and under «Merk» D2, D33, D12, the
+    Konfigurasjon page and Idékonfigurasjon's `Skip`); the draft `releasenotes/1.16.0.md` with
+    the module, the upgrade and the move (D2, D12 and D33) and the shared table; in the guide
+    `testoversikt.md` (the module's row, `idea-list`, `.tasks/idea-move.test.js`, the flow no longer
+    manual), `komponentoversikt.md`, `maler.md` («Idémodulens lister»), `tilgjengelighet.md` (the
+    module's status in 1.16) and the README's copies; `e2e/README.md` and the testing skill on the
+    flows that write; the manual's draft `docs/manual/3.10-Idemodul.md` (D50).
+- Verified: the module's 16 test files with 149 tests green (`heft test` on PortfolioWebParts,
+  counted for `testoversikt.md`); `tsc` on `e2e` and `integration`; Prettier on the new files.
+- Found by `idea-list` on `IdemodulTestNy`, which passed: the read of Prosjektinnholdskolonner
+  answered 400 («Feltet eller egenskapen GtIdeaCopyToProcess finnes ikke»), eight times. Its
+  model, `SPProjectContentColumnItem`, is the read's `$select` and still named the copy flag,
+  which slice 3 (`da0ed9224`) took out of fresh installations with the content type Idékolonne.
+  `fetchListData` and the dynamic list only log the failure; the aggregated overviews on the hub
+  and on programs await it in `getAggregatedListConfig` and throw `GetPortfolioConfigError`, so on
+  a hub installed with 1.16 every one of them would show its configuration error (read in the
+  code, not seen in a browser). Upgraded hubs, CI's test hub among them, keep the field and hid
+  it. Fixed in `4cb2fdab4`: the field and `ideaCopyToProcess`, which nothing read any more,
+  out of the model; `shared-library/src/models/ProjectContentColumn.test.ts` holds the model to
+  the fields of the content types `Prosjektinnholdskolonner.xml` binds (the old model fails it on
+  `GtIdeaCopyToProcess`); `integration/tests/portal-data-service.test.ts` reads the columns as the
+  overviews do; the templates skill names the trap. Nothing else this branch took out of the
+  templates is in a model or a query.
+- Verified on `IdemodulTestNy` with the e2e user's renewed session (cookies,
+  `INTEGRATION_STRICT` and `INTEGRATION_TEMPLATES_APPLIED` set): `idea-list` 2 of 2, after the fix
+  without the 400; `portal-data-service` 2 of 2, the project's test skipped without
+  `INTEGRATION_PROJECT_URL`. The model's test green (`heft test`), ESLint and Prettier clean.
+- E2E, `tests/local/idea-module.spec.ts` with the local bundle on `IdemodulTestNy`
+  (`E2E_CHANNEL=main`, `--no-deps` on the renewed session): the first run failed at once in both
+  tests, «Registrer ny idé» not found in the module, though the screenshot showed it. The flow
+  looked the module up by `data-sp-feature-tag`, which SharePoint stamps only on a canvas page's
+  web parts, and the module's page is a single web part app page. The fixture now finds it by its
+  id in the channel under test (`channelWebPartSelector` in `fixtures/pp365.ts`), for the axe
+  scans too; the e2e README and the testing skill say so. Then 2 of 2 green twice (60 s and 47 s),
+  in the hub's process and in one the flow added, with axe finding no violation on any of the
+  seven surfaces (the start page, the form, the idea page, both step dialogs, the scoring drawer,
+  the project data form). Afterwards the hub held no idea, process or project data of the runs;
+  the «S5» and «S7» test ideas are untouched. Slice 11 is done when CI's debug build is green.
+- Not verified: the flow in CI, which runs the flows only after a test-channel deployment; a test
+  user who is no processor (manual, as `testoversikt.md` says).
+- Left: slices 13 and 14 (the list foundation) and a project from an idea (slice 16); before 1.16
+  is released, the wiki page on the user's word, Assist's copy of the contract and the wiki page
+  Bruksstatistikk, the e2e checks that need a test-channel deployment, and the manual's draft to
+  the manual's repository (the user).
