@@ -91,7 +91,9 @@ function Get-ItemValue {
 }
 
 function ConvertTo-UtcDate {
-    # SharePoint's times come back in UTC; one with no kind is taken as UTC, not as this machine's.
+    # Get-PnPListItem gives SharePoint's times in UTC; one with no kind is taken as UTC, not as this
+    # machine's. Get-PnPFile -AsListItem gives them in the site's time zone with no kind, so it is
+    # never used for times.
     param($Value)
     if ($null -eq $Value) { return $null }
     $Date = [datetime]$Value
@@ -412,7 +414,10 @@ foreach ($Report in $ReportsToCopy) {
         $Stream = Get-PnPFile -Url $File.ServerRelativeUrl -AsMemoryStream -Connection $HubConnection
         $Stream.Position = 0
         $Added = Add-PnPFile -Folder "$ProjectFilesFolder/$($NewItem.Id)" -FileName $File.Name -Stream $Stream -Connection $ProjectConnection
-        $SourceFileItem = Get-PnPFile -Url $File.ServerRelativeUrl -AsListItem -Connection $HubConnection
+        # The file's item is read from its list, as the reports are: read through the file, its times
+        # are in the site's time zone (see ConvertTo-UtcDate).
+        $SourceFileId = (Get-PnPFile -Url $File.ServerRelativeUrl -AsListItem -Connection $HubConnection).Id
+        $SourceFileItem = Get-PnPListItem -List $FilesTitle -Id $SourceFileId -Connection $HubConnection
         $AddedFileItem = Get-PnPFile -Url $Added.ServerRelativeUrl -AsListItem -Connection $ProjectConnection
         Set-SystemValues -ListTitle $FilesTitle -Id $AddedFileItem.Id -Source $SourceFileItem
     }
