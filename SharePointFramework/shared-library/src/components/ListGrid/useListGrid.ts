@@ -13,7 +13,14 @@ import { format } from '../../util/format'
 import { nameColumnResizeHandle } from '../../util/nameColumnResizeHandle'
 import { fitColumnWidths } from '../DataGridList/fitColumnWidths'
 import { useContainerWidth } from '../DataGridList/useContainerWidth'
-import { IListGridProps, IListGridState, IListGroup, ListGridEntry, ResizeColumn } from './types'
+import {
+  IListGridCell,
+  IListGridProps,
+  IListGridState,
+  IListGroup,
+  ListGridEntry,
+  ResizeColumn
+} from './types'
 import { useListSelection } from './useListSelection'
 
 /**
@@ -32,6 +39,19 @@ export const EXPANDER_CELL_WIDTH = 32
  */
 function groupId(group: IListGroup) {
   return `${group.key}\u0000${group.name}`
+}
+
+/**
+ * What a cell shows when the list gives no renderer of its own: the column's `onRender`, else
+ * the item's value of the column's field.
+ */
+export function renderColumnValue(
+  item: Record<string, any>,
+  index: number,
+  column: IListColumn
+): ReactNode {
+  if (column.onRender) return column.onRender(item, index, column)
+  return column.fieldName ? item?.[column.fieldName] : null
 }
 
 /**
@@ -230,6 +250,23 @@ export function useListGrid(props: IListGridProps): IListGridState {
       ? (event) => columnSizing.enableKeyboardMode(column.key)(event)
       : undefined
 
+  // A header is a button only where its click sorts or opens a menu; every list page's does.
+  const headerInteractive = !!(props.onColumnHeaderClick || props.onColumnHeaderContextMenu)
+
+  // The default renderer gives text a title, for a column that cuts it off; a renderer of the
+  // list's own decides that for itself.
+  const getCell = (
+    item: Record<string, any>,
+    index: number,
+    column: IListColumn
+  ): IListGridCell => {
+    const wraps = !!props.wrapMultiline && !!column.isMultiline
+    if (props.renderCell) return { content: props.renderCell(item, index, column), wraps }
+    const content = renderColumnValue(item, index, column)
+    const isText = typeof content === 'string' || typeof content === 'number'
+    return { content, title: isText ? String(content) : undefined, wraps }
+  }
+
   // As «Velg rad» alone, every row's check read the same, and the down arrow in that column told
   // nothing (Puzzlepart/prosjektportalen365-testing#137).
   const selectRowLabel = (item: Record<string, any>) => {
@@ -238,6 +275,8 @@ export function useListGrid(props: IListGridProps): IListGridState {
   }
 
   return {
+    headerInteractive,
+    getCell,
     headerMenuProps,
     containerRef,
     tableRef,

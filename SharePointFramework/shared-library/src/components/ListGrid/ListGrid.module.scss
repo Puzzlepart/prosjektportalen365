@@ -1,6 +1,14 @@
 .container {
   padding: 0 32px 32px 32px;
 
+  // A table inside a section, dialog or panel (`embedded`): no list page's margins, and where its
+  // columns do not fit it scrolls sideways in its own box, as the v8 list and `DataGridList` did,
+  // rather than drawing past what holds it.
+  &.embedded {
+    padding: 0;
+    overflow-x: auto;
+  }
+
   .table {
     // Grouped or not, the rows are at least as wide as their cells; the list's scroll container
     // scrolls them sideways when they do not fit.
@@ -91,6 +99,12 @@
       .cellContent {
         flex: 1 1 auto;
         min-width: 0;
+      }
+
+      // A note that wraps (`wrapMultiline`) keeps some room above and below its lines.
+      .cellWraps {
+        padding-top: 8px;
+        padding-bottom: 8px;
       }
     }
 

@@ -132,6 +132,48 @@ describe('ListGrid', () => {
     expect(onColumnHeaderClick).toHaveBeenCalledTimes(1)
   })
 
+  it('leaves a header whose click does nothing a plain column header, not a button that does nothing (WCAG 4.1.2)', async () => {
+    // The status report's sections and the dialogs neither sort nor open a menu.
+    render(grid({ columns: TWO_COLUMNS, selectionMode: 'none' }))
+    const header = screen.getByRole('columnheader', { name: 'Fase' })
+    expect(within(header).queryByRole('button')).toBeNull()
+    expect(header).not.toHaveAttribute('aria-sort')
+    expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
+  })
+
+  it("shows a column's field, or what its onRender gives, when the list has no renderer, and titles text with the whole value", () => {
+    const columns: IListGridProps['columns'] = [
+      ...COLUMNS,
+      { key: 'Status', name: 'Status', minWidth: 100, onRender: (item) => <b>{item.Title} ok</b> }
+    ]
+    render(<ListGrid items={ITEMS} columns={columns} selectionMode='none' />)
+    // A cut-off value shows in full on hover, as the dialogs' and sections' cells did.
+    expect(screen.getByText('Bravo').closest('.fui-TableCellLayout')).toHaveAttribute(
+      'title',
+      'Bravo'
+    )
+    expect(screen.getByText('Bravo ok').closest('.fui-TableCellLayout')).not.toHaveAttribute(
+      'title'
+    )
+  })
+
+  it("wraps a multiline column's text when asked, and keeps one line otherwise", () => {
+    // A note in the status report's sections shows in full; the list pages keep one line.
+    const columns = [{ ...COLUMNS[0], isMultiline: true }]
+    const cell = () => screen.getByText('Bravo').closest('[role="gridcell"]')
+    const { rerender } = render(<ListGrid items={ITEMS} columns={columns} selectionMode='none' />)
+    expect(cell().className).not.toMatch(/cellWraps/)
+    rerender(<ListGrid items={ITEMS} columns={columns} selectionMode='none' wrapMultiline />)
+    expect(cell().className).toMatch(/cellWraps/)
+  })
+
+  it("leaves out a list page's margins, and scrolls in its own box, when embedded", () => {
+    const { container, rerender } = render(grid())
+    expect(container.firstElementChild.className).not.toMatch(/embedded/)
+    rerender(grid({ embedded: true }))
+    expect(container.firstElementChild.className).toMatch(/embedded/)
+  })
+
   it('adds its class name to the container', () => {
     const { container } = render(grid({ className: 'programGrid' }))
     expect(container.firstElementChild).toHaveClass('programGrid')
@@ -229,7 +271,7 @@ describe('ListGrid', () => {
     // failed fetch takes it away again; a header the user is on must stay the same element.
     let legend: React.ReactNode = null
     const renderHeaderAddon = (column: IListColumn) => (column.key === 'Phase' ? legend : null)
-    const props = { columns: TWO_COLUMNS, renderHeaderAddon }
+    const props = { columns: TWO_COLUMNS, renderHeaderAddon, onColumnHeaderClick: jest.fn() }
     const { rerender } = render(grid(props))
     const button = screen.getByRole('button', { name: 'Fase' })
     act(() => button.focus())

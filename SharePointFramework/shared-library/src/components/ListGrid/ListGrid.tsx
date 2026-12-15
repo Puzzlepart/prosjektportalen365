@@ -57,6 +57,8 @@ function sortDirection(column: IListColumn) {
  */
 export const ListGrid: FC<IListGridProps> = (props) => {
   const {
+    headerInteractive,
+    getCell,
     headerMenuProps,
     containerRef,
     tableRef,
@@ -86,7 +88,10 @@ export const ListGrid: FC<IListGridProps> = (props) => {
   }
 
   return (
-    <div ref={containerRef} className={mergeClasses(styles.container, props.className)}>
+    <div
+      ref={containerRef}
+      className={mergeClasses(styles.container, props.embedded && styles.embedded, props.className)}
+    >
       <Table
         ref={tableRef}
         {...columnSizing.getTableProps()}
@@ -96,7 +101,7 @@ export const ListGrid: FC<IListGridProps> = (props) => {
         aria-multiselectable={selectable || undefined}
         aria-busy={!!props.loading}
         noNativeElements
-        sortable
+        sortable={headerInteractive}
         size={props.compact ? 'small' : 'medium'}
         className={styles.table}
       >
@@ -137,11 +142,14 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                 <TableHeaderCell
                   key={column.key}
                   {...getHeaderCellProps(column)}
+                  sortable={headerInteractive}
                   sortDirection={sortDirection(column)}
                   className={mergeClasses(styles.headerCell, hasAddon && styles.headerCellStacked)}
                   button={{
-                    onClick: onHeaderClick(column),
-                    onContextMenu: onHeaderContextMenu(column),
+                    ...(headerInteractive && {
+                      onClick: onHeaderClick(column),
+                      onContextMenu: onHeaderContextMenu(column)
+                    }),
                     className: styles.headerButton,
                     ...headerMenuProps,
                     // The addon goes beside the button, not in it: there it would be part of the
@@ -251,17 +259,25 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                       />
                     )}
                     {isGrouped && <TableCell role='gridcell' className={styles.expanderCell} />}
-                    {props.columns.map((column) => (
-                      <TableCell
-                        key={column.key}
-                        role='gridcell'
-                        {...columnSizing.getTableCellProps(column.key)}
-                      >
-                        <TableCellLayout truncate content={{ className: styles.cellContent }}>
-                          {props.renderCell(entry.item, entry.index, column)}
-                        </TableCellLayout>
-                      </TableCell>
-                    ))}
+                    {props.columns.map((column) => {
+                      const cell = getCell(entry.item, entry.index, column)
+                      return (
+                        <TableCell
+                          key={column.key}
+                          role='gridcell'
+                          {...columnSizing.getTableCellProps(column.key)}
+                          className={cell.wraps ? styles.cellWraps : undefined}
+                        >
+                          <TableCellLayout
+                            truncate={!cell.wraps}
+                            title={cell.title}
+                            content={{ className: styles.cellContent }}
+                          >
+                            {cell.content}
+                          </TableCellLayout>
+                        </TableCell>
+                      )
+                    })}
                   </TableRow>
                 )
               )}

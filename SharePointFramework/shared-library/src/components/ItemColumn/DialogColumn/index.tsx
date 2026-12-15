@@ -19,7 +19,7 @@ import {
   Text
 } from '@fluentui/react-components'
 import { stringIsNullOrEmpty } from '@pnp/core'
-import { DataGridList } from '../../DataGridList'
+import { ListGrid } from '../../ListGrid'
 import { UserMessage } from '../../UserMessage'
 import { withDefaults } from '../../../util'
 
@@ -66,7 +66,7 @@ export const DialogColumn: ColumnRenderComponent<IDialogColumnProps> = (incoming
               </Text>
             )}
             {shouldRenderList ? (
-              <DataGridList items={items} columns={columns} />
+              <ListGrid items={items} columns={columns} selectionMode='none' embedded />
             ) : (
               <UserMessage
                 title={strings.ModalColumnEmptyListTitle}

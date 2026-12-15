@@ -145,9 +145,24 @@ export interface IListGridProps {
   className?: string
 
   /**
-   * Renders a cell.
+   * A table inside a section, dialog or panel rather than a list page: without the margins a
+   * list page gives the table, and scrolled sideways in its own box where its columns do not fit,
+   * so it never draws outside what holds it (the status report's sections, the dialogs).
    */
-  renderCell: (item: Record<string, any>, index: number, column: IListColumn) => ReactNode
+  embedded?: boolean
+
+  /**
+   * Lets a column marked `isMultiline` wrap its text over several lines rather than cut it off at
+   * one: the status report's sections show a note in full. The list pages keep one line.
+   */
+  wrapMultiline?: boolean
+
+  /**
+   * Renders a cell. Without it a cell shows what the column's `onRender` gives, else the item's
+   * value of the column's `fieldName`, and text gets a title with the whole value, for a column
+   * that cuts it off.
+   */
+  renderCell?: (item: Record<string, any>, index: number, column: IListColumn) => ReactNode
 
   /**
    * What a column shows under its name in its header (the status report column's section legend),
@@ -172,9 +187,40 @@ export type ListGridEntry =
   | { type: 'item'; item: Record<string, any>; index: number }
 
 /**
+ * A cell as `ListGrid` renders it.
+ */
+export interface IListGridCell {
+  /**
+   * What the cell shows.
+   */
+  content: ReactNode
+
+  /**
+   * The whole text, for the cell's title, where the default renderer shows text.
+   */
+  title?: string
+
+  /**
+   * Whether the cell's text wraps over several lines rather than being cut off at one.
+   */
+  wraps: boolean
+}
+
+/**
  * What `useListGrid` gives `ListGrid` to render.
  */
 export interface IListGridState {
+  /**
+   * Whether a click on a column header does something (sorts, opens a menu). Only then is the
+   * header a button: one that does nothing would be announced as a button all the same.
+   */
+  headerInteractive: boolean
+
+  /**
+   * A row's cell in a column: its content, its title and whether it wraps.
+   */
+  getCell: (item: Record<string, any>, index: number, column: IListColumn) => IListGridCell
+
   /**
    * The props a column header's button takes when a click on it opens the column menu: it says
    * so (`aria-haspopup`) and is marked as where the focus returns. Empty otherwise.
