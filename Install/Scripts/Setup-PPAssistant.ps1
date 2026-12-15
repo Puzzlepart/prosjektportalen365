@@ -127,7 +127,8 @@
   Et varsel, ikke et tak - Azure stopper ikke forbruket når det passeres.
 .PARAMETER FoundryBudgetEmail
   E-postadresser som får budsjettvarslene. Standard: kontoen du er logget inn med. Er den ikke en
-  e-postadresse (f.eks. en tjenestekonto), må parameteren oppgis.
+  e-postadresse (f.eks. en tjenestekonto), må parameteren oppgis. Finnes budsjettet fra før,
+  beholdes mottakerne og tersklene som står der; oppgi -FoundryBudgetEmail for å bytte mottakerne.
 .PARAMETER NoFoundryBudget
   Ikke opprett budsjettvarsel. Sett det heller opp selv under Cost Management -> Budgets i Azure-portalen.
 
@@ -147,7 +148,8 @@
 .EXAMPLE
   ./Setup-PPAssistant.ps1 -HubUrl https://kontoso.sharepoint.com/sites/pp365 -ProvisionFoundry -FoundryBudget 3000 -FoundryBudgetEmail it-drift@kontoso.no
   # Som over, med budsjettvarsel på 3000 per måned til en felles postkasse. Kjøres den igjen senere
-  # med et annet beløp, oppdateres budsjettet; uten -FoundryBudget beholdes det som står i Azure.
+  # med et annet beløp eller andre mottakere, oppdateres budsjettet; uten -FoundryBudget og
+  # -FoundryBudgetEmail beholdes det som står i Azure.
 
 .EXAMPLE
   ./Setup-PPAssistant.ps1 -HubUrl https://kontoso.sharepoint.com/sites/pp365
@@ -393,10 +395,11 @@ function Show-PPSummary($Tenant, $AzContext, $VaultFinnes, $Consent, $SharePoint
       })
     }
     $b = $script:Budsjett
-    if (-not $b -or $b.Epost.Count -eq 0) { Write-PPPlan 'Budsjettvarsel' '' $true }
+    if (-not $b -or (-not $b.Finnes -and -not $b.Lesefeil -and $b.Epost.Count -eq 0)) { Write-PPPlan 'Budsjettvarsel' '' $true }
     else {
       $valuta = if ($b.Valuta) { $b.Valuta } else { '(faktureringsvaluta)' }
-      $status = if ($b.Finnes -and $b.Oppdater) { "finnes ($($b.Belop) $valuta/mnd) - ENDRES til $FoundryBudget $valuta/mnd" }
+      $status = if ($b.Lesefeil) { 'kunne ikke leses - RØRES IKKE i denne kjøringen' }
+                elseif ($b.Finnes -and $b.Oppdater) { "finnes ($($b.Belop) $valuta/mnd) - ENDRES: $(Get-PPBudgetChangeText $b $valuta)" }
                 elseif ($b.Finnes) { "finnes ($($b.Belop) $valuta/mnd), beholdes" }
                 else { "OPPRETTES: $FoundryBudget $valuta/mnd, varsel til $($b.Epost -join ', ')" }
       Write-PPPlan 'Budsjettvarsel' "$($b.Navn) på $($b.Rg) - $status"
@@ -706,8 +709,8 @@ function Test-PPAzurePermissions([bool] $VaultFinnes) {
     $trengs['Microsoft.CognitiveServices/accounts/deployments/write'] = @($rgId, 'opprette modell-deployments')
   }
   if ($ProvisionFoundry) { $trengs['Microsoft.CognitiveServices/accounts/listKeys/action'] = @($rgId, 'lese nøkkelen til Foundry-ressursen') }
-  if ($script:Budsjett -and $script:Budsjett.Scope -and (-not $script:Budsjett.Finnes -or $script:Budsjett.Oppdater)) {
-    $trengs['Microsoft.Consumption/budgets/write'] = @($script:Budsjett.Scope, 'opprette budsjettvarsel (Owner eller Contributor har det)')
+  if ($script:Budsjett -and $script:Budsjett.Scope -and -not $script:Budsjett.Lesefeil -and (-not $script:Budsjett.Finnes -or $script:Budsjett.Oppdater)) {
+    $trengs['Microsoft.Consumption/budgets/write'] = @($script:Budsjett.Scope, 'opprette eller endre budsjettvarsel (Owner eller Contributor har det)')
   }
   if (-not $VaultFinnes) {
     $trengs['Microsoft.KeyVault/vaults/write'] = @($rgId, 'opprette Key Vault')
@@ -1300,26 +1303,56 @@ function Test-PPFoundryBudget {
   $b.Dekker = @($script:FoundryKontoer.Values | Where-Object { ($_.Id -split '/')[4] -eq $b.Rg })
   $utenfor = @($script:FoundryKontoer.Values | Where-Object { $_.Navn -notin $b.Dekker.Navn })
 
-  $b.Epost = @(if ($FoundryBudgetEmail) { $FoundryBudgetEmail } elseif ($azContext.Account.Id -match '^[^@\s]+@[^@\s]+\.[^@\s]+$') { $azContext.Account.Id })
-  if ($b.Epost.Count -eq 0) {
-    Add-PPCheck -Navn $sjekk -Status 'MANGLER' -Detalj "ingen e-postadresse å varsle ($($azContext.Account.Id) er ikke en e-postadresse)" -Fiks 'Oppgi -FoundryBudgetEmail <adresse>, eller -NoFoundryBudget for å sette det opp selv i Azure-portalen.'
-    return
-  }
-
   $eksisterende = $null
-  $lesefeil = $null
   $rgFinnes = [bool](Get-AzResourceGroup -Name $b.Rg -ErrorAction SilentlyContinue)
   if ($rgFinnes) {
     try { $eksisterende = Invoke-PPArm GET "$($b.Scope)/providers/Microsoft.Consumption/budgets/$($b.Navn)?api-version=$BudgetApiVersion" -AllowNotFound }
-    catch { $lesefeil = $_.Exception.Message }
+    catch { $b.Lesefeil = $_.Exception.Message }
   }
+  # Kunne ikke budsjettet leses, vet vi ikke om det finnes. Da skrives ingenting: en PUT ville
+  # erstattet et budsjett kunden har tilpasset med standardbeløp, ny periode og nytt filter.
+  if ($b.Lesefeil) {
+    Add-PPCheck -Navn $sjekk -Status 'UKJENT' -Detalj "kunne ikke lese om budsjettet finnes ($($b.Lesefeil)) - det røres ikke i denne kjøringen" -Fiks "Kjør skriptet igjen med -ProvisionFoundry, eller sjekk budsjettet i Azure-portalen: ressursgruppen $($b.Rg) -> Cost Management -> Budgets."
+    return
+  }
+
+  $udekket = @()
   if ($eksisterende) {
+    $e = $eksisterende.properties
     $b.Finnes = $true
-    $b.Belop = [int]$eksisterende.properties.amount
+    $b.Belop = [decimal]$e.amount
     $b.Eksisterende = $eksisterende
     # currentSpend.unit er valutaen budsjettet måles i - gratis, og sikrere enn kostnadsoppslaget.
-    $b.Valuta = $eksisterende.properties.currentSpend.unit
-    $b.Oppdater = $script:BudsjettEksplisitt -and $b.Belop -ne $FoundryBudget
+    $b.Valuta = $e.currentSpend.unit
+    # Uten -FoundryBudget beholdes beløpet som står, også når bare mottakerne endres.
+    $b.NyttBelop = if ($script:BudsjettEksplisitt) { $FoundryBudget } else { $e.amount }
+
+    # Mottakerne som står i Azure beholdes; bare et eksplisitt -FoundryBudgetEmail bytter dem.
+    $varsler = @(if ($e.notifications) { $e.notifications.PSObject.Properties.Value })
+    if ($script:BudsjettEpostEksplisitt) {
+      $onsket = Get-PPEmailKey $FoundryBudgetEmail
+      $b.EndreEpost = $varsler.Count -eq 0 -or [bool]($varsler | Where-Object { (Get-PPEmailKey $_.contactEmails) -ne $onsket })
+      $b.Epost = @($FoundryBudgetEmail)
+    } else {
+      $b.Epost = @($varsler | ForEach-Object { $_.contactEmails } | Where-Object { $_ } | Sort-Object -Unique)
+    }
+    $b.Oppdater = ($script:BudsjettEksplisitt -and $b.Belop -ne $FoundryBudget) -or $b.EndreEpost
+
+    # Filteret som står beholdes alltid - kunden kan ha satt det med vilje. Men mangler det en
+    # ressurs skriptet setter opp (f.eks. en bilderessurs lagt til senere), gir forbruket der
+    # ingen varsel, og det skal sies. Andre filterformer enn ResourceId vurderes ikke.
+    $dim = if ($e.filter) { $e.filter.dimensions }
+    if ($dim -and $dim.name -eq 'ResourceId' -and $dim.operator -eq 'In') {
+      $iFilter = @($dim.values | ForEach-Object { "$_".ToLowerInvariant() })
+      $udekket = @($b.Dekker | Where-Object { $_.Id.ToLowerInvariant() -notin $iFilter })
+    }
+  } else {
+    $b.NyttBelop = $FoundryBudget
+    $b.Epost = @(if ($FoundryBudgetEmail) { $FoundryBudgetEmail } elseif ($azContext.Account.Id -match '^[^@\s]+@[^@\s]+\.[^@\s]+$') { $azContext.Account.Id })
+    if ($b.Epost.Count -eq 0) {
+      Add-PPCheck -Navn $sjekk -Status 'MANGLER' -Detalj "ingen e-postadresse å varsle ($($azContext.Account.Id) er ikke en e-postadresse)" -Fiks 'Oppgi -FoundryBudgetEmail <adresse>, eller -NoFoundryBudget for å sette det opp selv i Azure-portalen.'
+      return
+    }
   }
   if (-not $b.Valuta) {
     $scopes = @(if ($rgFinnes) { $b.Scope }) + "/subscriptions/$($script:SubId)"
@@ -1328,18 +1361,32 @@ function Test-PPFoundryBudget {
   $valuta = if ($b.Valuta) { $b.Valuta } else { '(faktureringsvaluta - kunne ikke leses)' }
 
   if ($b.Finnes -and $b.Oppdater) {
-    Add-PPCheck -Navn $sjekk -Status 'OK' -Detalj "$($b.Navn) finnes ($($b.Belop) $valuta/mnd), endres til $FoundryBudget $valuta/mnd"
+    Add-PPCheck -Navn $sjekk -Status 'OK' -Detalj "$($b.Navn) finnes ($($b.Belop) $valuta/mnd), $(Get-PPBudgetChangeText $b $valuta)"
   } elseif ($b.Finnes) {
     $hint = if ($b.Belop -ne $FoundryBudget) { " Oppgi -FoundryBudget for å endre beløpet." } else { '' }
     Add-PPCheck -Navn $sjekk -Status 'OK' -Detalj "$($b.Navn) finnes ($($b.Belop) $valuta/mnd), beholdes.$hint"
-  } elseif ($lesefeil) {
-    Add-PPCheck -Navn $sjekk -Status 'UKJENT' -Detalj "kunne ikke lese om budsjettet finnes ($lesefeil) - opprettes eller oppdateres etter bekreftelsen"
   } else {
     Add-PPCheck -Navn $sjekk -Status 'OK' -Detalj "opprettes: $FoundryBudget $valuta/mnd på $($b.Rg), varsel til $($b.Epost -join ', ')"
+  }
+  if ($udekket.Count -gt 0) {
+    Add-PPCheck -Navn $sjekk -Status 'ADVARSEL' -Detalj "filteret på $($b.Navn) dekker ikke $($udekket.Navn -join ', ') - forbruket der gir ikke varsel" -Fiks "Legg ressursen til i filteret: ressursgruppen $($b.Rg) -> Cost Management -> Budgets -> $($b.Navn). Skriptet endrer ikke et filter som finnes."
   }
   if ($utenfor.Count -gt 0) {
     Add-PPCheck -Navn $sjekk -Status 'ADVARSEL' -Detalj "$($utenfor.Navn -join ', ') ligger i en annen ressursgruppe og dekkes ikke av budsjettet" -Fiks 'Sett et eget budsjettvarsel der under Cost Management -> Budgets i Azure-portalen.'
   }
+}
+
+# Mottakerlister sammenlignes uten hensyn til rekkefølge og store/små bokstaver.
+function Get-PPEmailKey($Adresser) {
+  @($Adresser | Where-Object { $_ } | ForEach-Object { "$_".Trim().ToLowerInvariant() } | Sort-Object -Unique) -join ';'
+}
+
+# Hva en oppdatering av et eksisterende budsjett endrer, til forhåndssjekk, plan og bekreftelse.
+function Get-PPBudgetChangeText($b, [string] $Valuta) {
+  $deler = @()
+  if ($b.NyttBelop -ne $b.Belop) { $deler += "nytt beløp $($b.NyttBelop) $Valuta/mnd" }
+  if ($b.EndreEpost) { $deler += "varsel til $($b.Epost -join ', ')" }
+  $deler -join ' og '
 }
 
 # Oppretter eller oppdaterer budsjettvarselet. Feiler det, er det en advarsel, ikke en stopp:
@@ -1347,27 +1394,46 @@ function Test-PPFoundryBudget {
 # Foundry-ressursene finnes, så filteret peker på ressurser som faktisk eksisterer.
 function Set-PPFoundryBudget {
   $b = $script:Budsjett
-  if (-not $b -or $b.Epost.Count -eq 0 -or -not $b.Scope) { return }
+  if (-not $b -or -not $b.Scope) { return }
+  if (-not $b.Finnes -and -not $b.Lesefeil -and $b.Epost.Count -eq 0) { return }
   Write-Step 'Budsjettvarsel (Azure Cost Management)'
   $valuta = if ($b.Valuta) { $b.Valuta } else { '(faktureringsvaluta)' }
-  if ($b.Finnes -and -not $b.Oppdater) {
-    Write-Ok "Budsjettet '$($b.Navn)' finnes ($($b.Belop) $valuta per måned) - beholdes. Endre beløpet med -FoundryBudget."
+  if ($b.Lesefeil) {
+    Write-Warning "Budsjettet '$($b.Navn)' kunne ikke leses i forhåndssjekken ($($b.Lesefeil)), så det er ikke rørt. Kjør skriptet igjen med -ProvisionFoundry, eller sjekk det i Azure-portalen: ressursgruppen $($b.Rg) -> Cost Management -> Budgets."
     return
   }
-  $hva = if ($b.Finnes) { "Endre budsjettvarselet fra $($b.Belop) til $FoundryBudget $valuta per måned" } else { "Opprette budsjettvarsel på $FoundryBudget $valuta per måned, varsel til $($b.Epost -join ', ')" }
+  if ($b.Finnes -and -not $b.Oppdater) {
+    Write-Ok "Budsjettet '$($b.Navn)' finnes ($($b.Belop) $valuta per måned) - beholdes. Endre beløpet med -FoundryBudget og mottakerne med -FoundryBudgetEmail."
+    return
+  }
+  $hva = if ($b.Finnes) { "Oppdatere budsjettvarselet: $(Get-PPBudgetChangeText $b $valuta)" } else { "Opprette budsjettvarsel på $FoundryBudget $valuta per måned, varsel til $($b.Epost -join ', ')" }
   if (-not $PSCmdlet.ShouldProcess("$($b.Rg)/$($b.Navn)", $hva)) { return }
 
-  $varsler = [ordered]@{}
+  $standardvarsler = [ordered]@{}
   foreach ($terskel in 50, 80, 100) {
-    $varsler["Faktisk_$terskel"] = @{ enabled = $true; operator = 'GreaterThanOrEqualTo'; threshold = $terskel; thresholdType = 'Actual'; contactEmails = @($b.Epost) }
+    $standardvarsler["Faktisk_$terskel"] = @{ enabled = $true; operator = 'GreaterThanOrEqualTo'; threshold = $terskel; thresholdType = 'Actual'; contactEmails = @($b.Epost) }
   }
-  $varsler['Prognose_100'] = @{ enabled = $true; operator = 'GreaterThanOrEqualTo'; threshold = 100; thresholdType = 'Forecasted'; contactEmails = @($b.Epost) }
+  $standardvarsler['Prognose_100'] = @{ enabled = $true; operator = 'GreaterThanOrEqualTo'; threshold = 100; thresholdType = 'Forecasted'; contactEmails = @($b.Epost) }
 
   if ($b.Finnes) {
-    # Eksisterende budsjett: behold periode og filter slik de står (startdatoen kan ikke flyttes
-    # bakover), bytt beløp og mottakere. currentSpend/forecastSpend er lesefelt og tas ikke med.
+    # Eksisterende budsjett: behold periode, filter og varsler slik de står (startdatoen kan ikke
+    # flyttes bakover, og kunden kan ha lagt inn egne terskler og mottakere i portalen). Bare
+    # beløpet byttes, og mottakerne bare når -FoundryBudgetEmail er oppgitt.
+    # currentSpend/forecastSpend er lesefelt og tas ikke med.
     $e = $b.Eksisterende.properties
-    $egenskaper = @{ category = 'Cost'; amount = $FoundryBudget; timeGrain = $e.timeGrain; timePeriod = $e.timePeriod; notifications = $varsler }
+    $varsler = $e.notifications
+    if ($b.EndreEpost) {
+      $varsler = [ordered]@{}
+      foreach ($v in @(if ($e.notifications) { $e.notifications.PSObject.Properties })) {
+        $kopi = [ordered]@{}
+        foreach ($felt in $v.Value.PSObject.Properties) { $kopi[$felt.Name] = $felt.Value }
+        $kopi.contactEmails = @($b.Epost)
+        $varsler[$v.Name] = $kopi
+      }
+      if ($varsler.Count -eq 0) { $varsler = $standardvarsler }
+    }
+    $egenskaper = @{ category = 'Cost'; amount = $b.NyttBelop; timeGrain = $e.timeGrain; timePeriod = $e.timePeriod }
+    if ($varsler) { $egenskaper.notifications = $varsler }
     if ($e.filter) { $egenskaper.filter = $e.filter }
     $body = @{ properties = $egenskaper }
     if ($b.Eksisterende.eTag) { $body.eTag = $b.Eksisterende.eTag }
@@ -1383,7 +1449,7 @@ function Set-PPFoundryBudget {
         timePeriod = @{ startDate = $start.ToString('yyyy-MM-ddTHH:mm:ssZ'); endDate = $start.AddYears(10).AddMonths(-1).ToString('yyyy-MM-ddTHH:mm:ssZ') }
         # Bare Foundry-ressursene, ikke resten av ressursgruppen. Kostnadsdata bruker små bokstaver i id-ene.
         filter     = @{ dimensions = @{ name = 'ResourceId'; operator = 'In'; values = @($b.Dekker.Id | ForEach-Object { $_.ToLowerInvariant() }) } }
-        notifications = $varsler
+        notifications = $standardvarsler
       }
     }
   }
@@ -1394,9 +1460,13 @@ function Set-PPFoundryBudget {
     Write-Warning "Kunne ikke $(if ($b.Finnes) { 'oppdatere' } else { 'opprette' }) budsjettvarselet ($($_.Exception.Message)). Assistenten virker uten. Sett det opp i Azure-portalen: ressursgruppen $($b.Rg) -> Cost Management -> Budgets. Enkelte abonnementstyper (eldre CSP, sponsorerte) støtter ikke budsjetter - da må forbruket følges opp hos den som fakturerer."
     return
   }
+  if ($b.Finnes) {
+    Write-Ok "Budsjettvarsel '$($b.Navn)' oppdatert: $(Get-PPBudgetChangeText $b $valuta). Periode, filter og terskler er som før."
+  } else {
+    Write-Ok "Budsjettvarsel '$($b.Navn)': opprettet - $FoundryBudget $valuta per måned, e-post til $($b.Epost -join ', ') ved 50, 80 og 100 % og når prognosen passerer 100 %"
+  }
   $b.Finnes = $true
-  $b.Belop = $FoundryBudget
-  Write-Ok "Budsjettvarsel '$($b.Navn)': $(if ($b.Oppdater) { 'oppdatert' } else { 'opprettet' }) - $FoundryBudget $valuta per måned, e-post til $($b.Epost -join ', ') ved 50, 80 og 100 % og når prognosen passerer 100 %"
+  $b.Belop = [decimal]$b.NyttBelop
   Write-Info 'Et varsel, ikke et tak: Azure stopper ikke forbruket, og varselet kommer typisk 8-24 timer etter at forbruket skjedde.'
   Write-Info 'Kommer et varsel dere ikke kjenner igjen: regenerer nøkkelen i Foundry-portalen (Keys and Endpoint) og kjør skriptet igjen med -ProvisionFoundry, så skrives den nye nøkkelen til Key Vault.'
 }
@@ -1574,8 +1644,10 @@ if ($ProvisionFoundry) {
 } elseif (@('FoundryName', 'FoundryImagesModel', 'FoundryImagesLocation', 'FoundryImagesDeploymentType', 'NoFoundryImages', 'FoundryBudget', 'FoundryBudgetEmail', 'NoFoundryBudget') | Where-Object { $PSBoundParameters.ContainsKey($_) }) {
   throw '-FoundryName, -FoundryImages*, -NoFoundryImages, -FoundryBudget, -FoundryBudgetEmail og -NoFoundryBudget brukes bare sammen med -ProvisionFoundry. Setter dere opp Foundry selv, sett budsjettvarselet under Cost Management -> Budgets i Azure-portalen.'
 }
-# Et oppgitt beløp er et ønske om å endre et budsjett som finnes; uten det beholdes det som står i Azure.
+# Et oppgitt beløp eller oppgitte mottakere er et ønske om å endre et budsjett som finnes; uten
+# dem beholdes det som står i Azure.
 $script:BudsjettEksplisitt = $PSBoundParameters.ContainsKey('FoundryBudget')
+$script:BudsjettEpostEksplisitt = $PSBoundParameters.ContainsKey('FoundryBudgetEmail')
 # Ba brukeren selv om bildemodellen, skal den stoppe kjøringen om den ikke kan settes opp.
 # Som standard er den et tillegg som hoppes over med en advarsel.
 $script:BildeEksplisitt = [bool](@('FoundryImagesModel', 'FoundryImagesLocation', 'FoundryImagesDeploymentType') | Where-Object { $PSBoundParameters.ContainsKey($_) })
@@ -1661,7 +1733,7 @@ if ($ProvisionFoundry) {
   }
   # Budsjettvarselet. Ressursgruppe, mottakere og om det finnes fra før fylles inn av forhåndssjekken.
   $script:Budsjett = if ($NoFoundryBudget) { $null } else {
-    [pscustomobject]@{ Navn = $BudgetName; Rg = $null; Scope = $null; Dekker = @(); Epost = @(); Finnes = $false; Belop = $null; Valuta = $null; Oppdater = $false; Eksisterende = $null }
+    [pscustomobject]@{ Navn = $BudgetName; Rg = $null; Scope = $null; Dekker = @(); Epost = @(); Finnes = $false; Belop = $null; NyttBelop = $null; Valuta = $null; Oppdater = $false; EndreEpost = $false; Lesefeil = $null; Eksisterende = $null }
   }
 }
 
