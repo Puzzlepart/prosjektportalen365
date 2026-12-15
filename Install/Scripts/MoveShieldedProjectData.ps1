@@ -31,7 +31,8 @@ the project's list has reports that are not copies from the hub, as copies made 
 show as the newest. A value in a column the project's list does not have stops it too, before
 anything is copied: run the setup wizard on the project again, which adds the hub list's columns,
 or run with -IgnoreMissingColumns to leave those values out. A second run copies only what is
-missing: a copy is known by its Created time and its title.
+missing: a copy is known by its Created time and its title. A copy that fails halfway goes to the
+project's recycle bin, and the script stops and says why.
 
 The script is in the Scripts folder of the release package, beside the scripts it uses. Run it with
 -WhatIf first.
@@ -192,7 +193,9 @@ function Get-CopyValues {
                 if ($Login) { $Values[$Column.InternalName] = $Login } else { $LeftOut.Add($Column.InternalName) }
             }
             "UserMulti" {
-                $Logins = @(@($Value) | ForEach-Object { Resolve-ProjectUser $_ } | Where-Object { $_ })
+                # Typed: PnP reads each person of the array as a string, and a person from a pipeline is
+                # a PSObject, which it reads as no one ("Cannot find the specified user .").
+                $Logins = [string[]]@(@($Value) | ForEach-Object { Resolve-ProjectUser $_ } | Where-Object { $_ })
                 if ($Logins.Count -gt 0) { $Values[$Column.InternalName] = $Logins }
                 if ($Logins.Count -lt @($Value).Count) { $LeftOut.Add($Column.InternalName) }
             }
@@ -220,6 +223,16 @@ function Set-SystemValues {
         if ($Login) { $Values[$Name] = $Login }
     }
     Set-PnPListItem -List $ListTitle -Identity $Id -Values $Values -UpdateType UpdateOverwriteVersion -Connection $ProjectConnection | Out-Null
+}
+
+function Stop-HalfCopy {
+    # A copy that failed half made goes to the project's recycle bin, so the next run copies the
+    # original again instead of stopping at a report it takes as made on the project.
+    param([string]$ListTitle, [int]$Id, [string]$Label, $ErrorRecord)
+    Remove-PnPListItem -List $ListTitle -Identity $Id -Recycle -Force -Connection $ProjectConnection | Out-Null
+    Write-Host "[ERROR] $Label could not be copied: $($ErrorRecord.Exception.Message)" -ForegroundColor Red
+    Write-Host "         The half-made copy (ID $Id) went to the project's recycle bin. Correct the cause and run the script again." -ForegroundColor Red
+    exit 1
 }
 
 function Get-FolderFiles {
@@ -403,13 +416,19 @@ foreach ($Report in $ReportsToCopy) {
     $Copy = Get-CopyValues $Report $StatusColumns
     $Copy.LeftOut | ForEach-Object { [void]$LeftOutColumns.Add("[$StatusTitle] $_") }
     $ContentTypeName = $HubContentTypes[(Get-ContentTypeIdText (Get-ItemValue $Report 'ContentTypeId'))]
+    # The values go on in a step of their own: with a content type, Add-PnPListItem makes the item
+    # before it sets them, and a copy that failed there would show as the project's newest report.
     $NewItem = if ($ContentTypeName -and $ContentTypeName -in $ProjectContentTypes) {
-        Add-PnPListItem -List $StatusTitle -ContentType $ContentTypeName -Values $Copy.Values -Connection $ProjectConnection
+        Add-PnPListItem -List $StatusTitle -ContentType $ContentTypeName -Connection $ProjectConnection
     }
     else {
-        Add-PnPListItem -List $StatusTitle -Values $Copy.Values -Connection $ProjectConnection
+        Add-PnPListItem -List $StatusTitle -Connection $ProjectConnection
     }
-    Set-SystemValues -ListTitle $StatusTitle -Id $NewItem.Id -Source $Report
+    try {
+        Set-PnPListItem -List $StatusTitle -Identity $NewItem.Id -Values $Copy.Values -UpdateType UpdateOverwriteVersion -Connection $ProjectConnection | Out-Null
+        Set-SystemValues -ListTitle $StatusTitle -Id $NewItem.Id -Source $Report
+    }
+    catch { Stop-HalfCopy $StatusTitle $NewItem.Id "The report $Label" $_ }
     foreach ($File in $Files) {
         $Stream = Get-PnPFile -Url $File.ServerRelativeUrl -AsMemoryStream -Connection $HubConnection
         $Stream.Position = 0
@@ -432,7 +451,8 @@ foreach ($Entry in $EntriesToCopy) {
     $Copy = Get-CopyValues $Entry $ArchiveColumns
     $Copy.LeftOut | ForEach-Object { [void]$LeftOutColumns.Add("[$ArchiveTitle] $_") }
     $NewItem = Add-PnPListItem -List $ArchiveTitle -Values $Copy.Values -Connection $ProjectConnection
-    Set-SystemValues -ListTitle $ArchiveTitle -Id $NewItem.Id -Source $Entry
+    try { Set-SystemValues -ListTitle $ArchiveTitle -Id $NewItem.Id -Source $Entry }
+    catch { Stop-HalfCopy $ArchiveTitle $NewItem.Id "The archive log entry $Label" $_ }
     Write-Host "[SUCCESS] Copied the archive log entry $Label as ID $($NewItem.Id)" -ForegroundColor Green
 }
 if ($LeftOutColumns.Count -gt 0) {
