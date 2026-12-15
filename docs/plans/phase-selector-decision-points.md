@@ -16,13 +16,13 @@ tried on the test tenant, and a project on the new term set is taken through its
 (AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
 upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
 tree, with a generator and tests here, and AC12 is tried on the test hub with a test copy of the
-package (2026-12-15); left: the commit there, a thumbnail, and the real package from the real
-catalog once the version is 1.16.0. Slice 9 has nothing to build (D28); Slice 8 is built and pushed:
-the mark as D30 has it, seen on the test hub, and the logical order (P24) with its upgrade step,
-which is run on the test hub, where AC16 is seen in the browser with the project that stands in BP6.
-Of slice 10 the texts are written: the changelog, the release notes, the guide's rows and a draft of
-the wiki section, which is published with the release. The templates' tests run in the pull
-request's build from 2026-12-14.
+package (2026-12-15), whose two findings in the package are settled the same day; left: the commit
+there, a thumbnail, and the real package from the real catalog once the version is 1.16.0. Slice 9
+has nothing to build (D28); Slice 8 is built and pushed: the mark as D30 has it, seen on the test
+hub, and the logical order (P24) with its upgrade step, which is run on the test hub, where AC16 is
+seen in the browser with the project that stands in BP6. Of slice 10 the texts are written: the
+changelog, the release notes, the guide's rows and a draft of the wiki section, which is published
+with the release. The templates' tests run in the pull request's build from 2026-12-14.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 Pull request: [#1825](https://github.com/Puzzlepart/prosjektportalen365/pull/1825), into
@@ -1698,12 +1698,12 @@ installation log's newest entry is `1.15.0.10ee86d`, test channel), so with a te
   dialog asks «Vil du gå til BP2?», and afterwards BP2 is the current step (67 by 58 px,
   `aria-current="step"`) and both the project's properties and the hub's row say «BP2».
 
-Found, none of it changed:
+Found (the first two are settled the same day, see below; the others are left as they are):
 
 - **A bucket shows the decision task first, not last.** Planner's board lists a bucket's tasks with
   the newest on top, so the reverse of the sort order: the decision task, made last, is at the top.
   The standard tasks are reversed the same way, so it is the setup's and not the package's. The
-  package's changelog and README say «lagt sist i bøtten». For the user: the wording, or the order.
+  package's changelog and README said «lagt sist i bøtten».
 - **The Planner rows on the hub have the content type «Element»**, not «Planneroppgave». The hub
   template binds the content type and keeps the list's own (`RemoveExistingContentTypes` false), so
   «Element» stays the default and the rows get it. The setup reads a row by its fields, so the
@@ -1711,7 +1711,7 @@ Found, none of it changed:
   sees its title alone until the content type is changed in the form. The catalog's packages for
   building and construction projects declare their Planner lists the same way.
   `RemoveExistingContentTypes: true` in the generator would leave «Planneroppgave» alone on a list
-  the import makes. For the user.
+  the import makes.
 - **SharePoint's own first-run dialog stood over the wizard.** On the new site's first load
   «Begynn å utforme nettstedet» was in the page, not drawn (`display: none`), with its backdrop
   over the whole page: the wizard took no click until the dialog's «Kanskje senere» was pressed by
@@ -1729,3 +1729,22 @@ and the commit in the hosting repository.
 Kept on the test tenant until the user says delete: the two lists, rows 30 and 31 in
 `Listeinnhold`, row 31 in `Maloppsett`, the package's folder in `Malbibliotek`, and the site
 `BP1823TestD` with its group, its plan and row 55 in `Prosjekter`.
+
+The two findings in the package were settled the same day, at the user's word («Ja, rett begge»):
+
+- **The wording, not the order.** The package's README says the task is made last in its bucket,
+  and that Planner, which shows the newest task first, has it on top; its changelog no longer says
+  «sist». The order stays: it is the setup's, for every template's tasks. Where D26 and the entries
+  above say «last in the bucket», read the row's place in the list.
+- **«Planneroppgave» is the list's only content type.** The generator writes
+  `RemoveExistingContentTypes: true` for the Planner list, as the hub's standard list has it
+  (`Planneroppgaverv6.xml`) and as the project template declares eleven of its twelve lists. The
+  engine then removes «Element» from a list the import makes, before the rows are written. A test
+  holds the list to the standard list's binding (43 cases in `Templates`, 145 with the scripts').
+  Both hub templates are written again, with that one line changed, and the `.pppkg` is built again
+  in the hosting repository's working tree.
+- **An existing list keeps its content types:** the engine removes them only from a list made in
+  the same run. The test hub's list from the first import is as it was, and an update of an imported
+  package gets one line more in the compatibility check, which says so.
+- **Not tried on a tenant:** an import of the rebuilt package. The engine's own tests cover the
+  removal on a list it creates.
