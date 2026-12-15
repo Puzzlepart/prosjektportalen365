@@ -15,8 +15,10 @@ receipt shows (D37, D38). Before slice 7, on 2026-12-14, the user had project da
 module's panel (D39) and set a project set up from an idea aside until the rest is done (D40),
 and before slice 8 confirmed P12 (D41), and before slice 9 P13 (D42) and what the settings edit
 (D43), and before slice 10 P14 with a resumed run (D44), the values on both old rows (D45), P15
-(D46) and the guide on the wiki (D47), and before slice 11 the e2e flow's own process (D48), the
-local trial (D49) and the manual's draft (D50); no point is open. V1 was tried on the test tenant on
+(D46) and the guide on the wiki (D47), before slice 11 the e2e flow's own process (D48), the
+local trial (D49) and the manual's draft (D50), and before slice 13 the tables moved one by
+one (D51, which changes P19), the timeline list on the shell (D52, P20) and the pickers'
+keyboard (D53); no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -450,6 +452,19 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D50. The user manual's page is drafted on the branch** (before slice 11): a new version of
   «3.10-Idemodul.md» (prosjektportalen-manual) in `docs/`, without screenshots, which the user
   takes to the manual's repository. The help content's link stays as it is.
+- **D51. The tables move one by one** (before slice 13; changes P19): each of `DataGridList`'s
+  nine call sites moves to `ListGrid` directly, in a green commit with its tests, and `ListGrid`
+  gains what that call site needs as it moves. No adapter: the call sites not moved yet stay on
+  `DataGridList` until they are, and it is deleted with the last, with `createDataGridColumns`.
+- **D52. The timeline list gets the whole list shell in 1.16** (before slice 13; confirms P20):
+  the shared header with its title and search box, the filters, the shared table and the
+  shared hook for new, edit and delete, as the dynamic list and the idea module's overview
+  have them, in place of its own toolbar.
+- **D53. The pickers take `ListGrid`'s keyboard** (before slice 13): in the document template
+  dialog and the project setup dialog's two sections the arrow keys move between the checks,
+  the links and the column headers, as in every other list, not cell by cell as in Fluent's
+  `DataGrid`. A row the template requires shows as checked and cannot be changed, and Tab
+  enters the table at the first row that can.
 
 ### Proposed, not confirmed
 
@@ -490,9 +505,10 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **P19. `ListGrid` is the one table, and keeps its name.** It gains what `DataGridList` and
   `ListView` have and it lacks. `ListView` is deleted. `DataGridList` first becomes a thin
   adapter that renders `ListGrid` with its present props, so its nine call sites keep working
-  untouched, and is deleted when they have moved.
+  untouched, and is deleted when they have moved. Taken with D22; D51 moves the call sites one
+  by one instead, without the adapter.
 - **P20. The timeline list becomes the list shell** with the item panel hook, as the dynamic list
-  does.
+  does. Confirmed as D52.
 - **P21. One column menu, one column panel and one view panel** for the portfolio overview and
   the aggregated overview, in PortfolioWebParts, each taking the configuration list it works on.
 - **P22. The portfolio's own cells stay in PortfolioWebParts** and are registered in the shared
@@ -937,7 +953,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D50. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D53. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
