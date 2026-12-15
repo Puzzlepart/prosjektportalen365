@@ -13,13 +13,13 @@ $termSetPath = "$termGroupName|$termSetName"
 $contentTypeName = Get-Resource -Name "ContentTypes_Stakeholder_Name"
 $oldFieldNames = @("GtStakeholderGroup", "GtBAStakeholderGroup")
 
-$list = Get-PnPList -Identity $listName -ErrorAction SilentlyContinue
+$list = Find-SiteList -Identity $listName
 if ($null -eq $list) {
     return
 }
 
 # A list is migrated when it has the field and no legacy Choice field is left visible: hiding them
-# (3. below) comes after the values are copied. Running the rest again then would copy the old
+# (4. below) is the last thing done. Running the rest again then would copy the old
 # values, which are hidden and never deleted, back into items a user has emptied since. A list with
 # the field and a legacy field still visible is half-way: a run that stopped after 1., or the field
 # came with a new run of the setup wizard, which adds it and migrates nothing. That list is taken
@@ -52,16 +52,16 @@ if ($null -eq $existingField) {
         }
 
         Write-Host "`t`t`tAdding GtStakeholderGroups to list '$listName'"
-        Add-PnPField -List $listName -Field "GtStakeholderGroups" -ErrorAction SilentlyContinue | Out-Null
+        Add-PnPField -List $listName -Field "GtStakeholderGroups" -ErrorAction Stop | Out-Null
 
         $contentType = Get-PnPContentType -List $listName -Identity $contentTypeName -ErrorAction SilentlyContinue
         if ($null -ne $contentType) {
-            Add-PnPFieldToContentType -Field "GtStakeholderGroups" -ContentType $contentType.Name -ErrorAction SilentlyContinue | Out-Null
+            Add-PnPFieldToContentType -Field "GtStakeholderGroups" -ContentType $contentType.Name -ErrorAction Stop | Out-Null
         }
     }
     catch {
         Write-Host "`t`t[ERROR] Could not add GtStakeholderGroups field: $($_.Exception.Message)" -ForegroundColor Yellow
-        return
+        throw
     }
 }
 else {
@@ -69,6 +69,7 @@ else {
 }
 
 # 2. Migrate existing data from the old Choice fields to the new taxonomy field.
+$failedItems = 0
 $termCache = @{}
 $hasOldField = @{}
 foreach ($oldName in $oldFieldNames) {
@@ -113,27 +114,21 @@ if ($hasOldField.Values -contains $true) {
         }
         catch {
             Write-Host "`t`t[WARN] Could not migrate item $($item.Id): $($_.Exception.Message)" -ForegroundColor Yellow
+            $failedItems++
         }
     }
 }
-
-# 3. Hide the legacy Choice fields on the list, without deleting data.
-foreach ($oldName in $oldFieldNames) {
-    $f = Get-PnPField -List $listName -Identity $oldName -ErrorAction SilentlyContinue
-    if ($null -ne $f -and -not $f.Hidden) {
-        try {
-            Set-PnPField -List $listName -Identity $oldName -Values @{ Hidden = $true } | Out-Null
-            Write-Host "`t`t`tHidden legacy field '$oldName'"
-        }
-        catch {
-            Write-Host "`t`t[WARN] Could not hide field '$oldName': $($_.Exception.Message)" -ForegroundColor Yellow
-        }
-    }
+# An item that fails does not keep the others from being copied, but it fails the step, before the
+# views are changed and the Choice fields hidden: hidden, the list would count as migrated, and the
+# value that was not copied would be out of sight for good. The list is taken up again on the next run.
+if ($failedItems -gt 0) {
+    throw "$failedItems item(s) in '$listName' could not be migrated: the legacy fields are left visible"
 }
 
-# 4. Swap legacy fields for the new field in all list views referencing them.
+# 3. Swap legacy fields for the new field in all list views referencing them. Before the hiding: a
+# failure here leaves the Choice fields visible, so the next run takes the list up again.
 try {
-    $views = Get-PnPView -List $listName -ErrorAction SilentlyContinue
+    $views = Get-PnPView -List $listName -ErrorAction Stop
     foreach ($view in $views) {
         $viewFields = @($view.ViewFields)
         if (-not ($viewFields | Where-Object { $oldFieldNames -contains $_ })) { continue }
@@ -155,4 +150,24 @@ try {
 }
 catch {
     Write-Host "`t`t[WARN] Could not update list views: $($_.Exception.Message)" -ForegroundColor Yellow
+    throw
+}
+
+# 4. Hide the legacy Choice fields on the list, without deleting data. A field SharePoint will not
+# hide is a warning, not a failure: project sites from early 2022 have the Choice field with
+# CanToggleHidden="FALSE" ("Kan ikke endre Hidden-attributtet for dette feltet" on three sites of the
+# dev hub, 2026-12-15). The values are copied and the views changed by then, the field stays beside
+# the new one, and as a failure it would fail every run for a thing no run can change. Such a list
+# still counts as half-way (above), so each run goes through it again.
+foreach ($oldName in $oldFieldNames) {
+    $f = Get-PnPField -List $listName -Identity $oldName -ErrorAction SilentlyContinue
+    if ($null -ne $f -and -not $f.Hidden) {
+        try {
+            Set-PnPField -List $listName -Identity $oldName -Values @{ Hidden = $true } | Out-Null
+            Write-Host "`t`t`tHidden legacy field '$oldName'"
+        }
+        catch {
+            Write-Host "`t`t[WARN] Could not hide field '$oldName': $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+    }
 }
