@@ -145,7 +145,11 @@ describe('useToolbarItems', () => {
       expect(dialog).toHaveAccessibleDescription(
         format(libraryStrings.ListDeleteConfirmTextMultiple, 2)
       )
-      fireEvent.click(within(dialog).getByRole('button', { name: libraryStrings.ListDeleteButton }))
+      // Fluent's modalizer can keep a new dialog hidden for a moment while the one before it is
+      // taken down (CI run 49568482665): wait until its button can be reached.
+      fireEvent.click(
+        await within(dialog).findByRole('button', { name: libraryStrings.ListDeleteButton })
+      )
     }
     await deleteSelected()
     expect(
