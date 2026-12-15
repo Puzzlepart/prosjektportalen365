@@ -259,13 +259,21 @@ export const useColumns = (): IListColumn[] => {
       const metadataKey = metadataKeyByColumnId[col.columnId as string]
       return metadataKey ? shouldDisplay(metadataKey) : true
     })
-    .map((col) => ({
-      ...col,
-      // The grid sorts the rows itself: a site that awaits the setup sorts ahead of the projects
-      // by any column, so it is first in the ascending order the list opens with.
-      compare: (a: ProjectListModel, b: ProjectListModel) => {
-        if (!!a.isAwaitingSetup !== !!b.isAwaitingSetup) return a.isAwaitingSetup ? -1 : 1
-        return col.compare(a, b)
-      }
-    }))
+    .map((col) =>
+      // A column whose `compare` takes no items is one the list does not sort by: the grid reads
+      // that from the function's length, and gives its header no sort button. Such a column is
+      // passed on as it is. Wrapped like the others, the logo's and the menu's headers became sort
+      // buttons with no name, and the two fields' became buttons that sorted by nothing.
+      col.compare.length === 0
+        ? col
+        : {
+            ...col,
+            // The grid sorts the rows itself: a site that awaits the setup sorts ahead of the
+            // projects by any column, so it is first in the ascending order the list opens with.
+            compare: (a: ProjectListModel, b: ProjectListModel) => {
+              if (!!a.isAwaitingSetup !== !!b.isAwaitingSetup) return a.isAwaitingSetup ? -1 : 1
+              return col.compare(a, b)
+            }
+          }
+    )
 }

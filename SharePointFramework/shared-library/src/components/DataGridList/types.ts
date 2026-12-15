@@ -40,7 +40,11 @@ export interface IDataGridListProps<TItem = any> {
   getRowId?: (item: TItem) => string | number
 
   /**
-   * Whether the user may sort by clicking a header. Columns sort with their own `compare`.
+   * Whether the user may sort by clicking a header. Columns sort with their own `compare`. A
+   * column whose `compare` takes no arguments (`() => 0`) is one the list does not sort by: Fluent
+   * reads that from the function's `length`, and gives its header no sort button. A wrapper of
+   * every column's `compare` must pass such a function on as it is, or a header without text
+   * becomes a button with no name.
    */
   sortable?: boolean
 

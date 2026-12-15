@@ -203,8 +203,7 @@ describe('ProjectList', () => {
       '[role="row"]'
     ) as HTMLElement
     expect(row).toHaveTextContent(strings.AwaitingSetupLabel)
-    // The row alone: the grid's headers are the same for every row, and are not this row's.
-    expect(await axeComponent(row)).toHaveNoViolations()
+    expect(await axeComponent(row.closest('[role="grid"]') as HTMLElement)).toHaveNoViolations()
   })
 
   it('tells that a site awaits the setup where the list shows the phase, and finds it by a search', async () => {
