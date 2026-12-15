@@ -5,11 +5,12 @@
  * The standard phase checklist ties each checkpoint to a term of «Fase» by its id. The new term
  * set has terms of its own, so the package brings a checklist of its own: the same checkpoints,
  * each tied to the phase of the same name in «Fase og beslutningspunkt». It also brings the
- * standard Planner tasks, with one task more per decision point: the decision itself, last in the
- * bucket of the phase it closes and labelled as a decision point. The rows are read from the
- * content templates, and the term ids and the decision points' texts from `Taxonomy/Taxonomy.xml`,
- * so a changed checkpoint or task reaches the package when this is run again (and the package's
- * version is raised there).
+ * standard Planner tasks, with one task more per decision point: the decision itself, in the bucket
+ * of the phase it closes and labelled as a decision point. It is the last row of its bucket, so the
+ * setup makes it last, and Planner's board, which shows the newest task first, shows it on top.
+ * The rows are read from the content templates, and the term ids and the decision points' texts
+ * from `Taxonomy/Taxonomy.xml`, so a changed checkpoint or task reaches the package when this is
+ * run again (and the package's version is raised there).
  *
  * Usage, in `Templates`:
  *   npm run generate-decision-point-package -- <path to the package's folder>
@@ -24,6 +25,8 @@ const { readTermGroups, readListRows } = require('./pnp-template')
 const TERM_SET = 'Fase og beslutningspunkt'
 const PHASE_TERM_SET = 'Fase'
 const ENGLISH = '1033'
+/** The hub's content type «Planneroppgave», which the standard Planner task list binds too. */
+const PLANNER_TASK_CONTENT_TYPE = '0x01000F43B5C9E86B4D7D9808100EC27E844A'
 
 /** What differs between the hub template of a Norwegian hub and that of an English one. */
 const LANGUAGES = {
@@ -122,8 +125,8 @@ function buildRows(language) {
 
 /**
  * The task of each decision point: the decision itself, named and described as the term set names
- * and describes the step, in the bucket of the phase before it and after that phase's last
- * standard task.
+ * and describes the step, in the bucket of the phase before it. Its sort order puts it after that
+ * phase's last standard task, which Planner's board turns into the top of the bucket.
  */
 function buildDecisionTasks(language, standardTasks) {
     const texts = LANGUAGES[language]
@@ -181,7 +184,11 @@ function buildSecurity({ fullControl, read }) {
     }
 }
 
-/** The package's Planner task list on the hub, bound to the product's content type for a task. */
+/**
+ * The package's Planner task list on the hub, with the product's content type for a task as its
+ * only one. With the list's own «Element» left beside it, that one stays the default: the rows
+ * become elements, and their form on the hub shows the title alone.
+ */
 function buildPlannerList(language) {
     const texts = LANGUAGES[language]
     return {
@@ -189,8 +196,8 @@ function buildPlannerList(language) {
         Description: texts.plannerDescription,
         Template: 100,
         ContentTypesEnabled: true,
-        RemoveExistingContentTypes: false,
-        ContentTypeBindings: [{ ContentTypeID: '0x01000F43B5C9E86B4D7D9808100EC27E844A' }],
+        RemoveExistingContentTypes: true,
+        ContentTypeBindings: [{ ContentTypeID: PLANNER_TASK_CONTENT_TYPE }],
         AdditionalSettings: { EnableVersioning: true, EnableAttachments: false },
         Views: [
             {

@@ -6,6 +6,8 @@
  */
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('fs')
+const path = require('path')
 const { readTermGroups, readListRows } = require('./pnp-template')
 const { LANGUAGES, buildHubTemplate } = require('./generate-decision-point-package')
 
@@ -16,6 +18,11 @@ const termSet = taxonomyGroup.termSets.find(({ name }) => name === 'Fase og besl
 const phaseTermSet = taxonomyGroup.termSets.find(({ name }) => name === 'Fase')
 
 const steps = [...termSet.terms].sort((a, b) => Number(a.order) - Number(b.order))
+
+/** The content type the hub's standard Planner task list binds, as its only one. */
+const [, standardContentType] = fs
+    .readFileSync(path.join(__dirname, '../Portfolio/Objects/Lists/Planneroppgaverv6.xml'), 'utf8')
+    .match(/<pnp:ContentTypeBinding ContentTypeID="([^"]+)"/)
 
 for (const [language, texts] of Object.entries(LANGUAGES)) {
     const { content, checklistUrl, plannerUrl } = texts
@@ -75,6 +82,14 @@ for (const [language, texts] of Object.entries(LANGUAGES)) {
         assert.equal(template.Lists.length, 2)
     })
 
+    test(`${language}: the Planner list has the standard list's content type as its only one`, () => {
+        assert.equal(plannerList.ContentTypesEnabled, true)
+        assert.equal(plannerList.RemoveExistingContentTypes, true)
+        assert.deepEqual(plannerList.ContentTypeBindings, [
+            { ContentTypeID: standardContentType }
+        ])
+    })
+
     test(`${language}: the Planner tasks hold every standard task as it is`, () => {
         assert.equal(standardTasks.length, 26)
         assert.deepEqual(
@@ -95,7 +110,8 @@ for (const [language, texts] of Object.entries(LANGUAGES)) {
         })
     })
 
-    test(`${language}: a decision point's task is the last one of the phase before it`, () => {
+    // The last row of its bucket is the task made last, which Planner's board shows first.
+    test(`${language}: a decision point's task is the last row of the phase before it`, () => {
         for (const task of decisionTasks) {
             const name = task.Title.split(':')[0]
             const index = steps.findIndex(term => label(term) === name)
