@@ -302,7 +302,7 @@ describe('IdeaModule', () => {
       expect(titlesInGrid(strings.Idea.ViewAllTitle)).toEqual(['Solceller på taket'])
     )
     await waitFor(() => expect(announced()).toContain('Viser 1 av 3 elementer'), {
-      timeout: 2000
+      timeout: 10_000
     })
     await user.type(search, 'tak på månen')
     expect(await screen.findByText(strings.Idea.NoIdeasFoundText)).toBeInTheDocument()

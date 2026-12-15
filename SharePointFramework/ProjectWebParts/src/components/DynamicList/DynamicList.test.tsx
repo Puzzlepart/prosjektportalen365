@@ -331,7 +331,7 @@ describe('DynamicList', () => {
     await waitFor(
       () => expect(announced()).toContain(format(libraryStrings.ListItemsShown, 1, 2)),
       {
-        timeout: 2000
+        timeout: 10_000
       }
     )
     expect(screen.queryByText('Design av bane')).toBeNull()

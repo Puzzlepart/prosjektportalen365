@@ -65,7 +65,7 @@ describe('useResultsAnnouncement', () => {
       </AriaLiveAnnouncer>
     )
     await waitFor(() => expect(announced()).toContain(format(strings.ListItemsShown, 1, 5)), {
-      timeout: 2000
+      timeout: 10_000
     })
     // The count after the first letter was never said.
     expect(everythingAnnounced()).not.toContain(format(strings.ListItemsShown, 2, 5))
@@ -83,7 +83,7 @@ describe('useResultsAnnouncement', () => {
       </AriaLiveAnnouncer>
     )
     await waitFor(() => expect(announced()).toContain(format(strings.ListItemsShown, 3, 5)), {
-      timeout: 2000
+      timeout: 10_000
     })
   })
 })

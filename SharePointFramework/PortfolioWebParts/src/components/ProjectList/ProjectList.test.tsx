@@ -283,9 +283,11 @@ describe('ProjectList', () => {
     )
     await user.click(tab)
     await user.type(screen.getByPlaceholderText(/./), 'brav')
+    // The announcement waits out a pause after the last key. Under CI's load the file ran almost
+    // five times slower than on a laptop, and the list's renders took it past 2 s (run 49572300644).
     await waitFor(
       () => expect(announced()).toContain(format(strings.ProjectsShownAnnouncement, 1, 2)),
-      { timeout: 2000 }
+      { timeout: 10_000 }
     )
   })
 
