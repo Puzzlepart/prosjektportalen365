@@ -15,14 +15,18 @@ pushed, and of slice 6 the templates and the upgrade step (see the Slice log); t
 tried on the test tenant, and a project on the new term set is taken through its ten steps there
 (AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
 upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
-tree, with a generator and tests here; left: the commit there, a thumbnail and AC12. Slice 9 has
-nothing to build (D28); Slice 8 is built and pushed: the mark as D30 has it, seen on the test hub,
-and the logical order (P24) with its upgrade step, which is run on the test hub, where AC16 is seen
-in the browser with the project that stands in BP6. Of slice 10 the texts are written: the
-changelog, the release notes, the guide's rows and a draft of the wiki section, which is published
-with the release. The templates' tests run in the pull request's build from 2026-12-14.
+tree, with a generator and tests here, and AC12 is tried on the test hub with a test copy of the
+package (2026-12-15); left: the commit there, a thumbnail, and the real package from the real
+catalog once the version is 1.16.0. Slice 9 has nothing to build (D28); Slice 8 is built and pushed:
+the mark as D30 has it, seen on the test hub, and the logical order (P24) with its upgrade step,
+which is run on the test hub, where AC16 is seen in the browser with the project that stands in BP6.
+Of slice 10 the texts are written: the changelog, the release notes, the guide's rows and a draft of
+the wiki section, which is published with the release. The templates' tests run in the pull
+request's build from 2026-12-14.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
+Pull request: [#1825](https://github.com/Puzzlepart/prosjektportalen365/pull/1825), into
+`releases/1.16`, opened 2026-12-14.
 
 Branch `feat/beslutningspunkter-fasevelger`, cut from `releases/1.16` at `2a6f5efe1`, in the
 worktree `.claude/worktrees/beslutningspunkter-fasevelger-df4a95`. On this branch the agent
@@ -1648,3 +1652,80 @@ On the user's «Ta med 2 og 4 først», before the pull request is opened.
   `npm run check-skills` passes.
 - **Not done:** seen in the browser; the icon is the one the tables show, and the tag's markup is
   unchanged.
+
+### AC12: the package from the catalog, on the test hub (2026-12-15)
+
+On the user's «Ja, prøv malpakken», as an administrator of the test hub. The hub runs 1.15.0 (the
+installation log's newest entry is `1.15.0.10ee86d`, test channel), so with a test copy.
+
+- **The test copy.** The hosting repository's working copy of the package with `minPPVersion`
+  1.15.0 and nothing else changed, zipped as its `.pppkg`, and a catalog of the 13 entries where
+  this package's entry names the copy and is not hidden. Both were served from ProjectWebParts' dev
+  server (a folder under `temp/`, which it gives with `Access-Control-Allow-Origin: *`). In the one
+  tab, `fetch` of the default catalog address was answered with the test catalog, and the catalog's
+  copy in localStorage was removed before and after. The hub's configuration was not touched, the
+  tab's `PP_DISABLE_TELEMETRY` kept the test's events out of the usage statistics, and nothing in
+  the hosting repository was changed.
+- **The catalog** (the deployed test-channel build) shows the package with its name, description,
+  tags, «Norsk, Engelsk», its two lists and two list contents by name, and the changelog as history.
+  The card has initials for a picture (no thumbnail) and cuts the name after «Standardmal med
+  beslutnin»; the whole name is in the tooltip and in the details.
+- **The import** («Kopier til min installasjon») took 58 s and ended «Malpakke importert»: every
+  step green, the extensions' step skipped (the package has none), and no warning or error line in
+  the advanced log. It made the two lists, each with its own permissions, 63 and 32 rows, rows 30
+  and 31 in `Listeinnhold`, the project template in
+  `Malbibliotek/pp-packages/pp-standardmal-beslutningspunkter/` and row 31 in `Maloppsett`:
+  «Importert», the project template «Standardmal», the phase term set `34e78f98…`, and both list
+  contents tied to this row and to no other.
+- **Read back from the hub.** All 63 checkpoints have a phase of the new term set (Idé 8, Konsept 9,
+  Planlegge 16, Gjennomføre 12, Avslutte 12, Realisere 6) and none a decision point. The 32 tasks
+  are the 26 standard ones and one for each decision point, in the bucket of the phase before it,
+  with the label, the description and the four checklist items.
+- **The setup** (the deployed wizard, 1.15.0) on a new site, `BP1823TestD`: the template is offered
+  with its description, its two list contents are ticked and first in the list, and the standard
+  «Fasesjekkpunkter» and «Planneroppgaver» are offered unticked. The setup took 5 min 9 s, and the
+  hub's log says «provisjonert uten feil». On the project, `Prosjektegenskaper` and `Fasesjekkliste`
+  have the phase column on the new term set, the 63 checkpoints all have a phase and are open, the
+  template and both list contents are recorded, and the hub's `Prosjekter` has row 55.
+- **Planner, in a real plan** (the project's page «Oppgaver»): the plan «Prosjektoppgaver» has six
+  buckets in the alphabetical order of their names (Avslutte, Gjennomføre, Idé, Konsept, Planlegge,
+  Realisere) with 5, 6, 4, 7, 6 and 4 tasks. A decision task has the label «Beslutningspunkt» in
+  Planner's first colour (pink), the description as its notes and the four checklist items in order.
+- **This branch's phase selector** (the local bundle) on the project: five phases and five decision
+  points on one row at 1172 px (a phase 153 by 96 px, a decision point 56 by 48 px and named «BP2,
+  beslutningspunkt»), Idé and BP1 hidden (D18). The project was taken to Konsept and on to BP2: the
+  popover names and describes BP2, leaving Konsept lists its nine checkpoints from the package, the
+  dialog asks «Vil du gå til BP2?», and afterwards BP2 is the current step (67 by 58 px,
+  `aria-current="step"`) and both the project's properties and the hub's row say «BP2».
+
+Found, none of it changed:
+
+- **A bucket shows the decision task first, not last.** Planner's board lists a bucket's tasks with
+  the newest on top, so the reverse of the sort order: the decision task, made last, is at the top.
+  The standard tasks are reversed the same way, so it is the setup's and not the package's. The
+  package's changelog and README say «lagt sist i bøtten». For the user: the wording, or the order.
+- **The Planner rows on the hub have the content type «Element»**, not «Planneroppgave». The hub
+  template binds the content type and keeps the list's own (`RemoveExistingContentTypes` false), so
+  «Element» stays the default and the rows get it. The setup reads a row by its fields, so the
+  project's tasks are as they should be (seen). An administrator who opens a row in the hub's list
+  sees its title alone until the content type is changed in the form. The catalog's packages for
+  building and construction projects declare their Planner lists the same way.
+  `RemoveExistingContentTypes: true` in the generator would leave «Planneroppgave» alone on a list
+  the import makes. For the user.
+- **SharePoint's own first-run dialog stood over the wizard.** On the new site's first load
+  «Begynn å utforme nettstedet» was in the page, not drawn (`display: none`), with its backdrop
+  over the whole page: the wizard took no click until the dialog's «Kanskje senere» was pressed by
+  script. Seen once, in an automated tab, with the deployed 1.15.0 wizard; not tried by hand.
+- **Whoever imports gets Full control of the new lists by name.** Breaking the inheritance without
+  copying adds the one who runs it beside the three groups the template names. The hub's other
+  lists made by an import have it too; the standard lists have the groups alone.
+- **The row in `Maloppsett` keeps the address the package came from** (`PpPkgSourceUrl`), here the
+  local test server.
+
+Not tried: the English variant on an English hub, an update of an imported package, the package as
+a cloud template, and the real package from the real catalog, which waits for the version 1.16.0
+and the commit in the hosting repository.
+
+Kept on the test tenant until the user says delete: the two lists, rows 30 and 31 in
+`Listeinnhold`, row 31 in `Maloppsett`, the package's folder in `Malbibliotek`, and the site
+`BP1823TestD` with its group, its plan and row 55 in `Prosjekter`.
