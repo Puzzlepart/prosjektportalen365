@@ -16,13 +16,14 @@ tried on the test tenant, and a project on the new term set is taken through its
 (AC14). Left of slice 5: a Teams tab and a screen reader. Left of slice 6: the step inside a whole
 upgrade, and a new installation. Of slice 7 the package is built in the hosting repository's working
 tree, with a generator and tests here, and AC12 is tried on the test hub with a test copy of the
-package (2026-12-15), whose two findings in the package are settled the same day; left: the commit
-there, a thumbnail, and the real package from the real catalog once the version is 1.16.0. Slice 9
-has nothing to build (D28); Slice 8 is built and pushed: the mark as D30 has it, seen on the test
-hub, and the logical order (P24) with its upgrade step, which is run on the test hub, where AC16 is
-seen in the browser with the project that stands in BP6. Of slice 10 the texts are written: the
-changelog, the release notes, the guide's rows and a draft of the wiki section, which is published
-with the release. The templates' tests run in the pull request's build from 2026-12-14.
+package (2026-12-15), whose two findings in the package are settled the same day and the rebuilt
+package imported there; left: the commit there, a thumbnail, and the real package from the real
+catalog once the version is 1.16.0. Slice 9 has nothing to build (D28); Slice 8 is built and pushed:
+the mark as D30 has it, seen on the test hub, and the logical order (P24) with its upgrade step,
+which is run on the test hub, where AC16 is seen in the browser with the project that stands in BP6.
+Of slice 10 the texts are written: the changelog, the release notes, the guide's rows and a draft of
+the wiki section, which is published with the release. The templates' tests run in the pull
+request's build from 2026-12-14.
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 Pull request: [#1825](https://github.com/Puzzlepart/prosjektportalen365/pull/1825), into
@@ -1746,5 +1747,24 @@ The two findings in the package were settled the same day, at the user's word (�
 - **An existing list keeps its content types:** the engine removes them only from a list made in
   the same run. The test hub's list from the first import is as it was, and an update of an imported
   package gets one line more in the compatibility check, which says so.
-- **Not tried on a tenant:** an import of the rebuilt package. The engine's own tests cover the
-  removal on a list it creates.
+- **Tried on the test hub the same day** (the user's «Ja, prøv den»), with a second test copy of the
+  rebuilt package: an id and a name of its own («… (test 2)»), list names that end in «test 2», and
+  1.15.0 as its least version (the hub's footer said 1.15.0.183241c). The import took about a
+  minute, with every step done and 135 writes, one more than the first import's: the removal. None
+  of the advanced log's 67 lines is a warning or an error; it names «Element» as removed from the
+  Planner list, and the folder type and «Planneroppgave» as kept. Read back: the list has
+  «Planneroppgave» and «Mappe», all 32 rows are «Planneroppgave», and the six decision tasks have
+  their bucket, label and sort order. The form of BP2's row shows the content type, the
+  description, the bucket, the checklist and the label. Beside it, the first import's list still
+  has «Element» on its 32 rows, and the standard list «Planneroppgave» on its 26.
+- **A test copy's catalog needs the package's folder too.** The catalog reads a package's content
+  summary from `manifest.json` beside the changelog's address: with the changelog alone there, the
+  card said «Kunne ikke laste innholdsoversikt». The test set-up's, not the package's.
+- **Not tried:** a project set up from the second copy. The setup reads a row by its fields, and the
+  standard list's rows have the same content type.
+
+Kept on the test tenant from the second import, until the user says delete: the lists
+«Fasesjekkliste (Fase og beslutningspunkt test 2)» and «Planneroppgaver (Fase og beslutningspunkt
+test 2)», rows 32 and 33 in `Listeinnhold`, row 32 in `Maloppsett` («Standardmal med
+beslutningspunkter (test 2)») and the folder
+`Malbibliotek/pp-packages/pp-standardmal-beslutningspunkter-test2`.
