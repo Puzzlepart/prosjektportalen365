@@ -2193,8 +2193,22 @@ Efforts are rough estimates.
   - Nothing in the code, configuration, guide or skills names the three any more but the usage
     contract (hubs on 1.15 still send their events), the upgrade step that removes them with its
     scenarios, and the 1.9.1 step that removed their site scripts; the plans keep their history.
-- Not verified yet: the step on `IdemodulTestOppgradert`, which waits for the user's sign-in; and
-  whether an upgrade rewrites the group's description on an existing hub (a fresh installation
-  gets it from the template).
-- Left: the step on the hub and CI's debug build, then the tests and documentation (slice 11) and a
-  project from an idea (slice 16).
+- On `IdemodulTestOppgradert` (1.15.0 upgraded with the branch's templates), signed in as the
+  tenant's administrator by the user, the end of `PreInstallUpgrade.ps1` as committed: the hub had
+  the three at the list view command bar with the main channel's ids, beside the footer, the
+  template package catalog and the site settings link «Konfigurasjon av Prosjektportalen», and no
+  custom actions on the site collection. The step removed the three and named each; the others
+  stayed. Run again, as on a later upgrade, it found nothing to remove.
+- CI: the debug build of `235d65d22` (run 49493024017) failed in the shared library: the usage
+  contract's test compared the contract's components with `channels/main.json`, which no longer
+  has the three, while the contract keeps them. The contract stays as it is (Assist's copy is word
+  for word the same); the test now adds them as retired extensions and checks that the channel no
+  longer has them (`82f914359`). The local run had covered PortfolioExtensions only.
+- CI's debug build of `82f914359` (run 49494207872) green: the scripts' 145 tests on Linux, none
+  skipped, and every solution above its floors, PortfolioExtensions at 70.76 / 84.31 / 85.23 /
+  70.76 against 61 / 80 / 79 / 61. Slice 15 is done.
+- Not verified: whether an upgrade rewrites the group's description on an existing hub (a fresh
+  installation gets it from the template).
+- Left: the tests and documentation (slice 11) and a project from an idea (slice 16); before 1.16
+  is released, the wiki page on the user's word, Assist's copy of the contract and the wiki page
+  Bruksstatistikk, and the e2e checks that need a test-channel deployment.
