@@ -3,7 +3,7 @@
 import { WebPartContext } from '@microsoft/sp-webpart-base'
 import { dateAdd, getHashCode, PnPClientStorage } from '@pnp/core'
 import { Logger, LogLevel } from '@pnp/logging'
-import { spfi, SPFx, SPQueryable } from '@pnp/sp'
+import { spfi, SPFx } from '@pnp/sp'
 import {
   ISearchResult,
   ISiteUserInfo,
@@ -943,12 +943,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    * @returns Nothing when the group has no ready site
    */
   private async _probeGroupSite(groupId: string): Promise<IGroupSiteProbe | undefined> {
-    const hubUrl = this._spfxContext.pageContext.web.absoluteUrl
-    const response = await SPQueryable([
-      this._sp.web,
-      `${hubUrl}/_api/GroupSiteManager/GetSiteStatus?groupId='${groupId}'`
-    ])<any>()
-    const status = response?.GetSiteStatus ?? response
+    const status = await this._sp.groupSiteManager.getSiteStatus(groupId)
     // 2 is `Ready`: a site still being provisioned has no URL to read from.
     if (status?.SiteStatus !== 2 || !status?.SiteUrl) return undefined
     const sp = spfi(status.SiteUrl).using(SPFx(this._spfxContext))

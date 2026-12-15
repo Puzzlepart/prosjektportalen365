@@ -102,7 +102,9 @@ export const useProjectList = (props: IProjectListProps) => {
     return awaitingSetupFirst(shown)
   }
 
-  const allProjects = [...(state.awaitingSetup ?? []), ...(state.projects ?? [])]
+  // The lookup runs once, so a limit set to 0 afterwards hides what it found.
+  const awaitingSetup = props.awaitingSetupMaxAgeDays > 0 ? (state.awaitingSetup ?? []) : []
+  const allProjects = [...awaitingSetup, ...(state.projects ?? [])]
   const projects = state.isDataLoaded ? filterProjects(allProjects) : state.projects
 
   const { announce } = useAnnounce()

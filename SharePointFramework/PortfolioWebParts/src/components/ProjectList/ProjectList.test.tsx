@@ -205,6 +205,15 @@ describe('ProjectList', () => {
     expect(await screen.findByRole('link', { name: 'Nytt prosjekt' })).toBeInTheDocument()
   })
 
+  it('hides the sites that await the setup when the lookup is turned off', async () => {
+    const awaiting = project('Nytt prosjekt', { isUserMember: true, isAwaitingSetup: true })
+    renderList({ projects: projects(), awaitingSetup: [awaiting] }, 'list', {
+      awaitingSetupMaxAgeDays: 0
+    })
+    expect(await screen.findByRole('link', { name: 'Alfa' })).toBeInTheDocument()
+    expect(screen.queryByText('Nytt prosjekt')).toBeNull()
+  })
+
   it('keeps its cards as the project information opens, so the button that opened it is there to take the focus back (WCAG 2.4.3)', async () => {
     renderList({ projects: projects() }, 'tiles')
     const [open] = await screen.findAllByRole('button', {
