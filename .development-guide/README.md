@@ -2329,6 +2329,7 @@ Kontrakten finnes flere steder som må endres sammen, i samme endring:
 - Gullfiksturen `shared-library/src/telemetry/__fixtures__/usage-batch-v1.json` er byte-lik i begge repoene.
 - E2E-spesifikasjonen `e2e/tests/smoke/usage-statistics.spec.ts` har sin egen kopi av feltnavnene, slik at et nytt felt ikke glir ut ubemerket.
 - Wikisiden Bruksstatistikk lister hvert felt og det som aldri sendes, og kundetekstene kopierer den.
+- Testen `shared-library/src/telemetry/contract.test.ts` holder komponentene opp mot `channels/main.json`. En ny webdel eller utvidelse må derfor inn i kontrakten. En som tas ut av løsningene, blir stående i kontrakten, siden huber på eldre versjoner fortsatt sender den, og føres i testens `RETIRED_EXTENSIONS` (de tre gamle idékommandoene, tatt ut i 1.16). Kjør bibliotekets tester etter en endring i en kanalfil: løsningens egne tester fanger det ikke.
 
 ### Porten
 
