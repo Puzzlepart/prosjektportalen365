@@ -6,7 +6,7 @@ import {
 import React, { FC, useMemo } from 'react'
 import strings from 'SharedLibraryStrings'
 import { format } from '../../../../util/format'
-import { raiseLayerHost } from './raiseLayerHost'
+import { raiseLayerHostProps } from './raiseLayerHost'
 import { getTermPickerProps } from './termPickerProps'
 import { useTaxonomyPickerAria } from './useTaxonomyPickerAria'
 
@@ -30,8 +30,8 @@ export interface IFieldTaxonomyPickerProps extends Omit<
  * field's label pointed at nothing: a click on «Prosjekttype» did not reach the input. Its «Tag»
  * button had no name, and the field's hint did not describe the input; both are set in the DOM
  * after PnP renders (`useTaxonomyPickerAria`), since PnP takes neither from its props. Its term
- * panel and suggestions opened behind the panel the field is in: `raiseLayerHost` puts them in
- * front as the picker takes the focus.
+ * panel and suggestions opened behind the panel the field is in: `raiseLayerHostProps` puts them in
+ * front as the picker takes the focus or is pressed.
  */
 export const FieldTaxonomyPicker: FC<IFieldTaxonomyPickerProps> = ({ fieldLabel, ...props }) => {
   const { id, 'aria-describedby': describedBy } = useFieldControlProps_unstable<FieldControlProps>(
@@ -44,7 +44,7 @@ export const FieldTaxonomyPicker: FC<IFieldTaxonomyPickerProps> = ({ fieldLabel,
     describedBy
   )
   return (
-    <div ref={containerRef} onFocusCapture={(event) => raiseLayerHost(event.currentTarget)}>
+    <div ref={containerRef} {...raiseLayerHostProps}>
       <ModernTaxonomyPicker {...props} label='' termPickerProps={termPickerProps} />
     </div>
   )
