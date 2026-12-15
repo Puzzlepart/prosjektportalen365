@@ -2272,9 +2272,10 @@ Efforts are rough estimates.
   which slice 3 (`da0ed9224`) took out of fresh installations with the content type Idékolonne.
   `fetchListData` and the dynamic list only log the failure; the aggregated overviews on the hub
   and on programs await it in `getAggregatedListConfig` and throw `GetPortfolioConfigError`, so on
-  a hub installed with 1.16 every one of them would show its configuration error (read in the
-  code, not seen in a browser). Upgraded hubs, CI's test hub among them, keep the field and hid
-  it. Fixed in `4cb2fdab4`: the field and `ideaCopyToProcess`, which nothing read any more,
+  a hub installed with 1.16 every one of them would show its configuration error. Seen on
+  `IdemodulTestNy`, which runs the main channel's 1.15.0 apps on the 1.16 templates: Nytteoversikt
+  shows «Ingen konfigurasjon tilgjengelig», and its read of Prosjektinnholdskolonner answers 400.
+  Upgraded hubs, CI's test hub among them, keep the field and hid it. Fixed in `4cb2fdab4`: the field and `ideaCopyToProcess`, which nothing read any more,
   out of the model; `shared-library/src/models/ProjectContentColumn.test.ts` holds the model to
   the fields of the content types `Prosjektinnholdskolonner.xml` binds (the old model fails it on
   `GtIdeaCopyToProcess`); `integration/tests/portal-data-service.test.ts` reads the columns as the
@@ -2294,7 +2295,10 @@ Efforts are rough estimates.
   in the hub's process and in one the flow added, with axe finding no violation on any of the
   seven surfaces (the start page, the form, the idea page, both step dialogs, the scoring drawer,
   the project data form). Afterwards the hub held no idea, process or project data of the runs;
-  the «S5» and «S7» test ideas are untouched. Slice 11 is done when CI's debug build is green.
+  the «S5» and «S7» test ideas are untouched.
+- CI's debug build of `5af7fd71d` (run 49538095666, the fix `4cb2fdab4` with it) green: every
+  solution above its floors, the shared library at 82.72 / 85.49 / 72.54 / 82.72 against
+  78 / 82 / 61 / 78, and the scripts' 145 tests on Linux, none skipped. Slice 11 is done.
 - Not verified: the flow in CI, which runs the flows only after a test-channel deployment; a test
   user who is no processor (manual, as `testoversikt.md` says).
 - Left: slices 13 and 14 (the list foundation) and a project from an idea (slice 16); before 1.16
