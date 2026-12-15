@@ -2321,3 +2321,74 @@ Efforts are rough estimates.
   is released, the wiki page on the user's word, Assist's copy of the contract and the wiki page
   Bruksstatistikk, the e2e checks that need a test-channel deployment, and the manual's draft to
   the manual's repository (the user).
+
+### Slice 13: one table for every list (2026-12-15)
+
+- The user started slice 13 («Yes, start slice 13») and settled before it the tables moved one
+  by one without P19's adapter (D51), the timeline list on the shell (D52, P20) and the pickers
+  on `ListGrid`'s keyboard (D53).
+- Done, in five parts, each a commit of its own:
+  - Part 1 (`4b5dd2a09`): the status report's list and uncertainty sections and the measurements
+    dialog (`DialogColumn`). `ListGrid` gained `embedded` (no list page's margins, scrolled
+    sideways in its own box), `wrapMultiline`, a default cell renderer (the column's `onRender`,
+    else the field's value, text titled with the whole value) and a plain header where a click
+    does nothing. CI green (run 49555355531).
+  - Part 2 (`a6cd49b63`): the document template dialog's two screens and the project setup's two
+    sections. `ListGrid` gained a single selection by radio (toggling the selected row clears
+    it), `lockedItems` (checked and disabled, kept through selecting and clearing all),
+    `enterAtFirstRow` (#130), `onRowDoubleClick`, `emptyContent`, `getRowId` for the rows' keys,
+    and a column with `isResizable: false` keeping its width (no handle, no share of a justified
+    width). The sections sort by a header through `useListGridSort` and wrap their text. CI green
+    (run 49563740512).
+  - Part 3 (`4817e0cf9`): the project list's list view. `useListGridSort` takes a column's own
+    order (a person by name, tags by their text); `ListGrid` gained Fluent's three row heights, a
+    plain header for a column without a name (the logo's, the menu's), and sizing keyed on the
+    columns' keys and widths, so a list that builds its columns on every render keeps a width the
+    user set.
+  - Part 4 (`ae88c70cd`): the timeline list on the shell (D52): the shared header with a search
+    box and filters over the text the cells show, sorted by title and then by each column's type,
+    the column menu, and `useListItemActions` on the hub's timeline content. A new item gets the
+    project and the template's content type, an edit keeps the item's, and a deletion asks first
+    and tells the outcome in a toast; until now it deleted at once, without waiting for the
+    deletions. `ListGrid` gained `subtleSelection`.
+  - Part 5 (`d5fee9283`): `DataGridList`, its types, `createDataGridColumns` and its three strings
+    deleted; `fitColumnWidths` and `useContainerWidth` moved into `ListGrid`. The UI and
+    accessibility skills, the guide's test and accessibility overviews, the changelog and the
+    release notes' draft.
+- Verified locally: the library's 128 test files (coverage 83.72 / 85.47 / 72.99 / 83.72 against
+  78 / 82 / 61 / 78), `validate-loc` with nothing missing; ProjectExtensions' 38 (83.55 / 86.12 /
+  84.41 / 83.55 against 56 / 82 / 73 / 56), which run in the worktree since its 21 links into the
+  main checkout were removed and `rush install` ran; ProjectWebParts' 74 (73.22 / 74.83 / 71.59 /
+  73.22 against 60 / 72 / 58 / 60); PortfolioWebParts' lists, overviews and idea module (63) and
+  the program administration (6) after each part; `tsc` on all five solutions once
+  `DataGridList` was gone.
+- Browser round with the local bundles on the test channel and the e2e user's session, writing
+  nothing:
+  - The project setup's wizard on `PR1808TestA`, closed with «Lukk»: both tabs on `ListGrid`; Tab
+    from the search box enters at the first row, the arrows move between the rows' checks, Space
+    selects and a click on a row toggles it. Found: a section ranks a selected item first, and
+    with rows keyed by position the focus stayed on the place, now another item; fixed with
+    `getRowId` before part 2 was pushed.
+  - The document template dialog on the e2e project: picking a template, «Velg», the folder
+    screen's radios, a click on a folder row selecting it and a second clearing it. Found:
+    Fluent's DataGrid filled its width by default and `ListGrid` did not, so the click landed on
+    the folder's link and opened the folder; every former `DataGridList` table is `justified`
+    now. The icon's column then took a share of the width (75 px), fixed with `isResizable: false`.
+  - The status report on the e2e project: both tables fill the section (958 of 958 px), the
+    headers plain, the notes wrapping.
+  - The timeline list on the e2e project: the header «Tidslinjeinnhold» with the search box and
+    the commands, the search, a header's sort, the column menu (both sorts, «Endre
+    kolonnebredde»), the filter panel («Ingen filtre tilgjengelig» with one row).
+  - The project list's list view on the test hub: 47 rows by title, the named headers sorting, the
+    logo's and the menu's headers plain, a quick menu in every row. The list's fixed 996 px
+    reaching into the web part beside it is as the deployed version has it.
+- Not verified: a locked row in the browser (the test hub's templates require nothing); a deletion
+  from the timeline list in the browser (Jest covers the question and the refetch); the e2e flows
+  `timeline-list`, `document-template-dialog`, `document-template-copy` and `status-report`, which
+  run after a test-channel deployment, their selectors moved to `ListGrid`'s markup.
+- CI: parts 1 and 2 green (runs 49555355531 and 49563740512). Parts 3 to 5 (run 49568482665)
+  failed in ProjectWebParts on two dialog tests that pass locally and passed in both runs before,
+  neither touching what the slice changed: the dynamic list's deletion test, whose confirmation
+  dialog Fluent's modalizer kept hidden for a moment after the one before it, now waits until the
+  dialog's button can be reached; and `ProjectInformationPanel`'s focus test, a load flake since
+  slice 6.
