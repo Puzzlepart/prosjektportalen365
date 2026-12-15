@@ -1,3 +1,5 @@
+import * as fs from 'fs'
+import * as path from 'path'
 import {
   AWAITING_SETUP_CANDIDATE_LIMIT,
   findSitesAwaitingSetup,
@@ -8,6 +10,9 @@ import {
   PROJECT_SETUP_COMPONENT_IDS,
   selectAwaitingSetupCandidates
 } from './awaitingSetup'
+
+/** The channel files at the repository root, from `lib-commonjs/data`, where the compiled test runs. */
+const CHANNELS = path.resolve(__dirname, '../../../../channels')
 
 const HUB = '11111111-1111-1111-1111-111111111111'
 const NOW = new Date('2026-11-26T12:00:00Z')
@@ -64,6 +69,20 @@ describe('selectAwaitingSetupCandidates', () => {
     const candidates = selectAwaitingSetupCandidates(groups, [], 60, NOW)
     expect(candidates).toHaveLength(AWAITING_SETUP_CANDIDATE_LIMIT)
     expect(candidates[0].id).toBe('g0')
+  })
+})
+
+describe('PROJECT_SETUP_COMPONENT_IDS', () => {
+  it("holds the setup extension's id on every release channel, and no other", () => {
+    // A channel build swaps the ids in the manifests, not in TypeScript: a channel whose id is not
+    // here shows none of its sites that await the setup, and no test of the lookup would tell.
+    const ids = fs
+      .readdirSync(CHANNELS)
+      .filter((file) => file.endsWith('.json') && !file.startsWith('$'))
+      .map((file) => JSON.parse(fs.readFileSync(path.join(CHANNELS, file), 'utf8')))
+      .map((channel) => channel.spfx.solutions.ProjectExtensions.components.ProjectSetup)
+    expect(ids.length).toBeGreaterThan(1)
+    expect([...PROJECT_SETUP_COMPONENT_IDS].sort()).toEqual([...ids].sort())
   })
 })
 

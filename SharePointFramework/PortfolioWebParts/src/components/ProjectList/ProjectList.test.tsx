@@ -20,7 +20,7 @@ jest.mock('react-virtualized-auto-sizer', () => ({
 }))
 
 import { AriaLiveAnnouncer } from '@fluentui/react-components'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import strings from 'PortfolioWebPartsStrings'
 import { format } from 'pp365-shared-library'
@@ -32,6 +32,7 @@ import {
 import * as React from 'react'
 import { ProjectList } from './ProjectList'
 import { announced } from 'pp365-jest-config/lib/announce'
+import { axeComponent } from 'pp365-jest-config/lib/axe'
 
 /**
  * Create a project fixture with access, phase and persona data for list and card views.
@@ -182,6 +183,28 @@ describe('ProjectList', () => {
     await user.click(screen.getByRole('tab', { name: strings.ProjectsAccessHeaderText }))
     expect(screen.queryByText('Nytt prosjekt')).toBeNull()
     expect(screen.queryByText(strings.AwaitingSetupLabel)).toBeNull()
+  })
+
+  it('breaks no rule axe can check in the card and in the row of a site that awaits the setup (WCAG 2.1 A and AA)', async () => {
+    const awaiting = () =>
+      project('Nytt prosjekt', { isUserMember: true, isAwaitingSetup: true, phase: undefined })
+    renderList({ projects: projects(), awaitingSetup: [awaiting()] }, 'tiles')
+    const complete = await screen.findByRole('link', {
+      name: format(strings.CompleteSetupAriaLabel, 'Nytt prosjekt')
+    })
+    // The link says what it completes, and starts with the text it shows (WCAG 2.4.4, 2.5.3).
+    expect(complete.getAttribute('aria-label').startsWith(complete.textContent)).toBe(true)
+    expect(
+      await axeComponent(complete.closest('[role="group"]') as HTMLElement)
+    ).toHaveNoViolations()
+    cleanup()
+    renderList({ projects: projects(), awaitingSetup: [awaiting()] })
+    const row = (await screen.findByRole('link', { name: 'Nytt prosjekt' })).closest(
+      '[role="row"]'
+    ) as HTMLElement
+    expect(row).toHaveTextContent(strings.AwaitingSetupLabel)
+    // The row alone: the grid's headers are the same for every row, and are not this row's.
+    expect(await axeComponent(row)).toHaveNoViolations()
   })
 
   it('tells that a site awaits the setup where the list shows the phase, and finds it by a search', async () => {
