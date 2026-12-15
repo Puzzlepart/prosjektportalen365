@@ -222,7 +222,7 @@ $ApiScope        = "api://$ApiAppId/Assistant.Access"
 $ConsentRedirect = 'https://pp365-ai-d2dge4fqc2bhbba9.norwayeast-01.azurewebsites.net/consent-done'
 $SharePointAppId = '00000003-0000-0ff1-ce00-000000000000'
 $GraphAppId      = '00000003-0000-0000-c000-000000000000'   # Microsoft Graph (Tasks.Read for Planner-oppgaver)
-$HandoffMail     = 'setup@prosjektportalen.no'
+$HandoffMail     = 'support@prosjektportalen.no'
 $Graph           = 'https://graph.microsoft.com/v1.0'
 $CogApiVersion   = '2025-06-01'   # Microsoft.CognitiveServices (allowProjectManagement krever >= 2025-04-01-preview)
 $RpApiVersion    = '2021-04-01'   # registrering av ressursleverandøren
@@ -747,7 +747,7 @@ function Set-PPKeyVault {
     } else { return $null }
   } else { Write-Ok "Finnes (RBAC: $($vault.EnableRbacAuthorization))" }
   if ($vault.NetworkAcls.DefaultAction -eq 'Deny') {
-    Write-Warning 'Vaulten har nettverksbegrensning (Deny). Prosjektportalen-teamets tjeneste må kunne nå den - kontakt setup@prosjektportalen.no om hvitelisting.'
+    Write-Warning 'Vaulten har nettverksbegrensning (Deny). Prosjektportalen-teamets tjeneste må kunne nå den - kontakt support@prosjektportalen.no om hvitelisting.'
   }
   return $vault
 }
