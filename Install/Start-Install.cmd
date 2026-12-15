@@ -18,14 +18,15 @@ if not exist "%PP365_ROOT%\PnP.PowerShell\" goto :not_extracted
 if not exist "%PP365_ROOT%\Templates\Portfolio.pnp" goto :not_extracted
 if not exist "%PP365_ROOT%\Scripts\Start-InstallWizard.ps1" goto :not_extracted
 
+rem An old PowerShell 7 can come first on PATH while a newer one is installed too (an x86 7.3 beside
+rem an x64 7.6 was seen), so every candidate is tried and the first one that is new enough is used.
 set "PWSH="
-for /f "delims=" %%P in ('where pwsh.exe 2^>nul') do if not defined PWSH set "PWSH=%%P"
-if not defined PWSH if exist "%ProgramFiles%\PowerShell\7\pwsh.exe" set "PWSH=%ProgramFiles%\PowerShell\7\pwsh.exe"
+set "PWSH_FOUND="
+set "PWSH_TRIED=;"
+for /f "delims=" %%P in ('where pwsh.exe 2^>nul') do if not defined PWSH call :try_pwsh "%%P"
+if not defined PWSH call :try_pwsh "%ProgramFiles%\PowerShell\7\pwsh.exe"
+if not defined PWSH if defined PWSH_FOUND goto :old_pwsh
 if not defined PWSH goto :no_pwsh
-
-rem PnP.PowerShell 3.x requires PowerShell 7.4 or newer
-"%PWSH%" -NoProfile -NoLogo -NonInteractive -Command "Write-Host ('Found PowerShell ' + $PSVersionTable.PSVersion + ' in ' + $PSHOME); exit [int]($PSVersionTable.PSVersion -lt [version]'7.4')"
-if errorlevel 1 goto :old_pwsh
 
 echo Removing the "downloaded from the internet" mark from the release files...
 rem Access and unblock failures are non-terminating errors, so they are collected to set the exit code
@@ -42,6 +43,18 @@ set "PP365_EXITCODE=%ERRORLEVEL%"
 echo.
 pause
 exit /b %PP365_EXITCODE%
+
+rem Sets PWSH to %1 if it exists and is PowerShell 7.4 or newer, which PnP.PowerShell 3.x requires
+:try_pwsh
+if not exist "%~1" exit /b 0
+call set "PWSH_REST=%%PWSH_TRIED:;%~1;=%%"
+if not "%PWSH_REST%"=="%PWSH_TRIED%" exit /b 0
+set "PWSH_TRIED=%PWSH_TRIED%%~1;"
+set "PWSH_FOUND=1"
+"%~1" -NoProfile -NoLogo -NonInteractive -Command "$Ok = $PSVersionTable.PSVersion -ge [version]'7.4'; Write-Host ('Found PowerShell ' + $PSVersionTable.PSVersion + ' in ' + $PSHOME + $(if ($Ok) { '' } else { ' - older than 7.4, skipped' })); exit [int](-not $Ok)"
+if errorlevel 1 exit /b 0
+set "PWSH=%~1"
+exit /b 0
 
 :not_extracted
 echo [ERROR] The release files are missing next to Start-Install.cmd.
