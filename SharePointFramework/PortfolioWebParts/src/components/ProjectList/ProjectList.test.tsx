@@ -32,6 +32,7 @@ import {
 import * as React from 'react'
 import { ProjectList } from './ProjectList'
 import { announced } from 'pp365-jest-config/lib/announce'
+import { axeComponent } from 'pp365-jest-config/lib/axe'
 
 /**
  * Create a project fixture with access, phase and persona data for list and card views.
@@ -155,6 +156,83 @@ describe('ProjectList', () => {
     await user.click(screen.getByRole('tab', { name: strings.ProjectsAccessHeaderText }))
     await user.type(screen.getByRole('searchbox'), 'brav')
     expect(linkNames()).toEqual(['Bravo'])
+  })
+
+  it("shows a site that awaits the setup first among the user's own projects, with a link to complete it, and in no other vertical", async () => {
+    const user = setupUser()
+    const awaiting = project('Nytt prosjekt', {
+      isUserMember: true,
+      isAwaitingSetup: true,
+      phase: undefined
+    })
+    renderList({ projects: projects(), awaitingSetup: [awaiting] }, 'tiles')
+    const complete = await screen.findByRole('link', {
+      name: format(strings.CompleteSetupAriaLabel, 'Nytt prosjekt')
+    })
+    expect(complete).toHaveAttribute('href', '/sites/nytt prosjekt')
+    expect(complete).toHaveTextContent(strings.CompleteSetupLabel)
+    expect(screen.getByText(strings.AwaitingSetupLabel)).toBeInTheDocument()
+    // Ahead of the user's project, the only card with project information to open.
+    const information = screen.getAllByRole('button', {
+      name: strings.ProjectInformationPanelButton
+    })
+    expect(information).toHaveLength(1)
+    expect(
+      complete.compareDocumentPosition(information[0]) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: strings.ProjectsAccessHeaderText }))
+    expect(screen.queryByText('Nytt prosjekt')).toBeNull()
+    expect(screen.queryByText(strings.AwaitingSetupLabel)).toBeNull()
+  })
+
+  it('breaks no rule axe can check in the card of a site that awaits the setup (WCAG 2.1 A and AA)', async () => {
+    // The card alone, in one drawing of the list: the list view's grid is scanned in `List.test.tsx`,
+    // where it is drawn without the web part around it. Both in one test here took more than the
+    // 30 seconds a test has in CI.
+    const awaiting = project('Nytt prosjekt', {
+      isUserMember: true,
+      isAwaitingSetup: true,
+      phase: undefined
+    })
+    renderList({ projects: projects(), awaitingSetup: [awaiting] }, 'tiles')
+    const complete = await screen.findByRole('link', {
+      name: format(strings.CompleteSetupAriaLabel, 'Nytt prosjekt')
+    })
+    // The link says what it completes, and starts with the text it shows (WCAG 2.4.4, 2.5.3).
+    expect(complete.getAttribute('aria-label').startsWith(complete.textContent)).toBe(true)
+    expect(
+      await axeComponent(complete.closest('[role="group"]') as HTMLElement)
+    ).toHaveNoViolations()
+  })
+
+  it('tells that a site awaits the setup where the list shows the phase, and finds it by a search', async () => {
+    const user = setupUser()
+    const awaiting = project('Nytt prosjekt', {
+      isUserMember: true,
+      isAwaitingSetup: true,
+      phase: undefined
+    })
+    renderList({ projects: projects(), awaitingSetup: [awaiting] })
+    expect(await screen.findByRole('link', { name: 'Nytt prosjekt' })).toBeInTheDocument()
+    expect(linkNames()).toEqual(['Nytt prosjekt', 'Alfa'])
+    expect(screen.getByText(strings.AwaitingSetupLabel)).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox'), 'alf')
+    expect(linkNames()).toEqual(['Alfa'])
+  })
+
+  it('shows a site that awaits the setup on a hub with no projects yet', async () => {
+    const awaiting = project('Nytt prosjekt', { isUserMember: true, isAwaitingSetup: true })
+    renderList({ projects: [], awaitingSetup: [awaiting] })
+    expect(await screen.findByRole('link', { name: 'Nytt prosjekt' })).toBeInTheDocument()
+  })
+
+  it('hides the sites that await the setup when the lookup is turned off', async () => {
+    const awaiting = project('Nytt prosjekt', { isUserMember: true, isAwaitingSetup: true })
+    renderList({ projects: projects(), awaitingSetup: [awaiting] }, 'list', {
+      awaitingSetupMaxAgeDays: 0
+    })
+    expect(await screen.findByRole('link', { name: 'Alfa' })).toBeInTheDocument()
+    expect(screen.queryByText('Nytt prosjekt')).toBeNull()
   })
 
   it('keeps its cards as the project information opens, so the button that opened it is there to take the focus back (WCAG 2.4.3)', async () => {

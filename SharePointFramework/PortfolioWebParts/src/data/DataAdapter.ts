@@ -30,6 +30,7 @@ import {
   groupLatestReportBySeries,
   parseScopedSiteId,
   IGraphGroup,
+  invalidateProjectsCache,
   IPortalDataServiceConfiguration,
   ItemFieldValues,
   PortalDataService,
@@ -58,6 +59,13 @@ import {
   ProgramItem,
   SPIdeaConfigurationItem
 } from '../models'
+import {
+  findSitesAwaitingSetup,
+  IGroupSiteProbe,
+  IOwnedGroup,
+  isMembershipCacheStale,
+  selectAwaitingSetupCandidates
+} from './awaitingSetup'
 import * as config from './config'
 import { fetchMergedViewData, replaceDepartmentId } from './mergedViewData'
 import {
@@ -67,6 +75,7 @@ import {
   IHubContext,
   IPortfolioViewData,
   IPortfolioWebPartsDataAdapter,
+  IProjectsAwaitingSetup,
   IProjectsData,
   PortfolioInstance
 } from './types'
@@ -877,6 +886,90 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     }
     projects = projects.sort((a, b) => (a.title ?? '').localeCompare(b.title ?? ''))
     return projects
+  }
+
+  /**
+   * The sites created for a project, in groups the current user owns, that the setup has not been
+   * run on, as projects marked `isAwaitingSetup`. The owned groups come from Microsoft Graph, so
+   * a new site is found before the search index knows it. Resolves none when the lookup fails:
+   * the project list shows without them.
+   *
+   * The same groups tell whether the cached memberships are older than a project of the user's.
+   * They are then dropped, and `membershipStale` tells the caller to fetch the projects again.
+   */
+  public async fetchProjectsAwaitingSetup(
+    maxAgeDays: number,
+    fields?: IEnrichedProjectsFields
+  ): Promise<IProjectsAwaitingSetup> {
+    if (!(maxAgeDays > 0)) return { projects: [], membershipStale: false }
+    let membershipStale = false
+    try {
+      const hubSiteId = this._spfxContext.pageContext.site.id.toString()
+      const [items, groups, memberOfGroups] = await Promise.all([
+        this._fetchProjectItems(hubSiteId, fields),
+        msGraph.Get<IOwnedGroup[]>('/me/ownedObjects/$/microsoft.graph.group', [
+          'id',
+          'displayName',
+          'createdDateTime',
+          'groupTypes'
+        ]),
+        this._fetchProjectMemberOfGroups(hubSiteId)
+      ])
+      const projectGroupIds = items.map((item) => item.GtGroupId)
+      membershipStale = isMembershipCacheStale(
+        groups ?? [],
+        projectGroupIds,
+        (memberOfGroups ?? []).map((group) => group.id)
+      )
+      if (membershipStale) invalidateProjectsCache('memberOf', hubSiteId)
+      const candidates = selectAwaitingSetupCandidates(groups ?? [], projectGroupIds, maxAgeDays)
+      const sites = await findSitesAwaitingSetup(candidates, hubSiteId, (groupId) =>
+        this._probeGroupSite(groupId)
+      )
+      const projects = sites.map((site) => {
+        const model = new ProjectListModel(site.title, {
+          GtSiteId: site.siteId,
+          GtGroupId: site.groupId,
+          GtSiteUrl: site.url
+        })
+        model.isAwaitingSetup = true
+        model.isUserMember = true
+        model.hasUserAccess = true
+        return model
+      })
+      return { projects, membershipStale }
+    } catch (error) {
+      Logger.log({
+        message: `(DataAdapter) could not look up projects awaiting setup: ${error?.message}`,
+        level: LogLevel.Warning
+      })
+      return { projects: [], membershipStale }
+    }
+  }
+
+  /**
+   * Read a group's site: its URL from SharePoint's group site manager (Microsoft Graph's
+   * `groups/{id}/sites/root` needs `Sites.Read.All`, which the solution does not ask for), then
+   * its hub association and the custom actions on its web.
+   *
+   * @returns Nothing when the group has no ready site
+   */
+  private async _probeGroupSite(groupId: string): Promise<IGroupSiteProbe | undefined> {
+    const status = await this._sp.groupSiteManager.getSiteStatus(groupId)
+    // 2 is `Ready`: a site still being provisioned has no URL to read from.
+    if (status?.SiteStatus !== 2 || !status?.SiteUrl) return undefined
+    const sp = spfi(status.SiteUrl).using(SPFx(this._spfxContext))
+    const site = await sp.site.select('Id', 'HubSiteId')<{ Id: string; HubSiteId: string }>()
+    const customActions =
+      await sp.web.userCustomActions.select('ClientSideComponentId')<
+        { ClientSideComponentId?: string }[]
+      >()
+    return {
+      url: status.SiteUrl,
+      siteId: site.Id,
+      hubSiteId: site.HubSiteId,
+      customActionComponentIds: customActions.map((action) => action.ClientSideComponentId ?? '')
+    }
   }
 
   /**
