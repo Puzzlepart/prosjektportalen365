@@ -2,9 +2,10 @@
  * Tests for Install/Scripts/UpgradeAllSitesToLatest/EnsureStakeholderGroupsTaxField.ps1, the step
  * that gives a project site's stakeholder list the term field `GtStakeholderGroups` and copies the
  * values of the two Choice fields it replaces: which sites it runs on, whatever version the hub
- * has, and that it copies each value once. pwsh dot-sources the step inside a function, as
- * `UpgradeAllSitesToLatest.ps1` does for each site, over stand-ins for the PnP cmdlets and
- * `Get-Resource`; each stand-in that would change the site writes its call down. Run with
+ * has, that it copies each value once, and what it does when SharePoint refuses a part of it. pwsh
+ * dot-sources the step inside a function, as `UpgradeAllSitesToLatest.ps1` does for each site, over
+ * stand-ins for the PnP cmdlets and `Get-Resource`, with `Find-SiteList` as `SharedFunctions.ps1`
+ * has it; each stand-in that would change the site writes its call down. Run with
  * `npm run test:tasks`; skipped with a notice where pwsh is missing.
  */
 const { test } = require('node:test')
@@ -14,7 +15,9 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 
-const STEP = path.join(__dirname, '..', 'Install', 'Scripts', 'UpgradeAllSitesToLatest', 'EnsureStakeholderGroupsTaxField.ps1')
+const SCRIPTS = path.join(__dirname, '..', 'Install', 'Scripts')
+const STEP = path.join(SCRIPTS, 'UpgradeAllSitesToLatest', 'EnsureStakeholderGroupsTaxField.ps1')
+const SHARED = path.join(SCRIPTS, 'SharedFunctions.ps1')
 
 /** The terms of «Interessentgrupper» in the term store: «Referansegruppe» is not among them. */
 const TERMS = {
@@ -50,7 +53,24 @@ const SCENARIOS = [
     { name: 'site never upgraded, hub from 1.13.0', previousVersion: '1.13.0', siteField: true, list: true, listFields: VISIBLE, items: ITEMS, views: VIEWS },
     // A run that stopped after the field was added, or a new run of the setup wizard on an old site.
     { name: 'half-way', previousVersion: '1.15.0', siteField: true, list: true, listFields: { GtStakeholderGroups: {}, ...VISIBLE }, items: ITEMS, views: VIEWS },
-    { name: 'half-way, one field hidden', previousVersion: '1.15.0', siteField: true, list: true, listFields: { GtStakeholderGroups: {}, GtStakeholderGroup: { hidden: true }, GtBAStakeholderGroup: { hidden: false } }, items: ITEMS, views: VIEWS }
+    { name: 'half-way, one field hidden', previousVersion: '1.15.0', siteField: true, list: true, listFields: { GtStakeholderGroups: {}, GtStakeholderGroup: { hidden: true }, GtBAStakeholderGroup: { hidden: false } }, items: ITEMS, views: VIEWS },
+    // SharePoint refuses the write of item 2, as for an item that fails the list's validation.
+    { name: 'an item fails', previousVersion: '1.15.0', list: true, listFields: VISIBLE, items: ITEMS, views: VIEWS, failItems: [2] },
+    { name: 'the views cannot be read', previousVersion: '1.15.0', list: true, listFields: VISIBLE, items: ITEMS, views: VIEWS, viewsFail: true },
+    // A site from early 2022: the list's Choice field has CanToggleHidden="FALSE".
+    { name: 'a field cannot be hidden', previousVersion: '1.15.0', list: true, listFields: VISIBLE, items: ITEMS, views: VIEWS, cannotHide: ['GtStakeholderGroup'] },
+    {
+        name: 'a field cannot be hidden, the next run',
+        previousVersion: '1.15.0',
+        siteField: true,
+        list: true,
+        listFields: { GtStakeholderGroups: {}, GtStakeholderGroup: { hidden: false }, GtBAStakeholderGroup: { hidden: true } },
+        items: [{ id: 1, old: 'Styringsgruppe', new: ['Styringsgruppe'] }, { id: 4 }],
+        views: [{ title: 'Alle elementer', fields: ['Title', 'GtStakeholderGroups', 'GtStakeholderContext'] }],
+        cannotHide: ['GtStakeholderGroup']
+    },
+    // Throttling or no access: the lists cannot be read, which is not the same as a site without the list.
+    { name: 'the lists cannot be read', previousVersion: '1.15.0', list: true, listFields: VISIBLE, items: ITEMS, views: VIEWS, listsFail: true }
 ].map((scenario) => ({ terms: TERMS, ...scenario }))
 
 /**
@@ -60,8 +80,15 @@ const SCENARIOS = [
  * has no common parameters.
  */
 const RUNNER = String.raw`
-param([string]$Step, [string]$Scenarios, [string]$Result)
+param([string]$Step, [string]$Shared, [string]$Scenarios, [string]$Result)
 $ErrorActionPreference = 'Stop'
+
+# Find-SiteList as the scripts have it, without the rest of SharedFunctions.ps1.
+$SharedAst = [System.Management.Automation.Language.Parser]::ParseFile($Shared, [ref]$null, [ref]$null)
+$FindSiteList = $SharedAst.Find({ param($Node) $Node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $Node.Name -eq 'Find-SiteList' }, $true)
+if ($null -eq $FindSiteList) { throw "Find-SiteList is not in $Shared" }
+. ([scriptblock]::Create($FindSiteList.Extent.Text))
+
 $FieldId = 'ba8e9bcd-d8af-41e2-a24c-d279e07f1b56'
 $Resources = @{
     Lists_Stakeholders_Title                   = 'Interessentregister'
@@ -75,7 +102,14 @@ function Get-FieldName($Identity) { if ("$Identity" -eq $FieldId) { 'GtStakehold
 
 function Write-Host { param($Object, $ForegroundColor) $global:Messages.Add("$Object".Trim()) }
 function Get-Resource { param($Name) $Resources[$Name] }
-function Get-PnPList { param($Identity, $ErrorAction) if ($global:S.list -and $Identity -eq 'Interessentregister') { [pscustomobject]@{ Title = $Identity } } }
+function Get-PnPList {
+    param($ErrorAction)
+    if ($global:S.listsFail) { throw 'The request was throttled' }
+    [pscustomobject]@{ Title = 'Prosjektegenskaper'; RootFolder = [pscustomobject]@{ ServerRelativeUrl = '/sites/prosjekt/Lists/Properties' } }
+    if ($global:S.list) {
+        [pscustomobject]@{ Title = 'Interessentregister'; RootFolder = [pscustomobject]@{ ServerRelativeUrl = '/sites/prosjekt/Lists/Interessentregister' } }
+    }
+}
 function Get-PnPField {
     param($List, $Identity, $ErrorAction)
     if (-not $List) {
@@ -109,6 +143,7 @@ function New-PnPTerm {
 }
 function Set-PnPListItem {
     param($List, $Identity, $Values, $UpdateType, $ErrorAction)
+    if ($global:S.failItems -contains $Identity) { throw 'The item could not be saved' }
     $Labels = @($Values['GtStakeholderGroups'] | ForEach-Object {
             $TermId = $_
             $Known = $global:S.terms.PSObject.Properties | Where-Object { $_.Value -eq $TermId }
@@ -116,8 +151,17 @@ function Set-PnPListItem {
         })
     Add-Call "Set-PnPListItem $Identity = $($Labels -join ', ') ($UpdateType)"
 }
-function Set-PnPField { param($List, $Identity, $Values) $global:ListFields["$Identity"] = [bool]$Values.Hidden; Add-Call "Set-PnPField $Identity Hidden=$($Values.Hidden)" }
-function Get-PnPView { param($List, $ErrorAction) @($global:S.views | ForEach-Object { [pscustomobject]@{ Id = $_.title; Title = $_.title; ViewFields = @($_.fields) } }) }
+function Set-PnPField {
+    param($List, $Identity, $Values)
+    if ($global:S.cannotHide -contains "$Identity") { throw 'Kan ikke endre Hidden-attributtet for dette feltet' }
+    $global:ListFields["$Identity"] = [bool]$Values.Hidden
+    Add-Call "Set-PnPField $Identity Hidden=$($Values.Hidden)"
+}
+function Get-PnPView {
+    param($List, $ErrorAction)
+    if ($global:S.viewsFail) { throw 'The views could not be read' }
+    @($global:S.views | ForEach-Object { [pscustomobject]@{ Id = $_.title; Title = $_.title; ViewFields = @($_.fields) } })
+}
 function Set-PnPView { param($List, $Identity, $Fields) Add-Call "Set-PnPView $Identity = $($Fields -join ', ')" }
 
 # As UpgradeSite in UpgradeAllSitesToLatest.ps1 runs a step: dot-sourced, in a function's scope.
@@ -168,7 +212,7 @@ function runScenarios() {
     try {
         const run = spawnSync(
             'pwsh',
-            ['-NoProfile', '-NonInteractive', '-File', files.runner, '-Step', STEP, '-Scenarios', files.scenarios, '-Result', files.result],
+            ['-NoProfile', '-NonInteractive', '-File', files.runner, '-Step', STEP, '-Shared', SHARED, '-Scenarios', files.scenarios, '-Result', files.result],
             { encoding: 'utf8' }
         )
         if (run.status !== 0) {
@@ -182,9 +226,14 @@ function runScenarios() {
 
 /** One scenario's run, which must have ended without an error of its own. */
 function runOf(name) {
+    return failedRunOf(name, '')
+}
+
+/** One scenario's run, which must have ended with this error ('' for none). */
+function failedRunOf(name, failure) {
     const run = runs.get(name)
     assert.ok(run, `pwsh gave no result for "${name}"`)
-    assert.equal(run.failure, '', `the step threw in "${name}"`)
+    assert.equal(run.failure, failure, `how the step ended in "${name}"`)
     assert.deepEqual(run.output, [], `the step wrote to the pipeline in "${name}"`)
     return run
 }
@@ -197,19 +246,23 @@ const FIELD_ADDED = [
 ]
 
 /**
- * The values copied, the Choice fields hidden and the view that showed one of them changed. Item 3
- * has a value in the new field and keeps it, item 4 has none to copy, and «Referansegruppe» is
- * made as a term once, for items 2 and 5.
+ * The values copied. Item 3 has a value in the new field and keeps it, item 4 has none to copy,
+ * and «Referansegruppe» is made as a term once, for items 2 and 5.
  */
-const VALUES_COPIED = [
+const ITEMS_COPIED = [
     'Set-PnPListItem 1 = Styringsgruppe (SystemUpdate)',
     'New-PnPTerm Prosjektportalen|Interessentgrupper Referansegruppe',
     'Set-PnPListItem 2 = Prosjektgruppe, Referansegruppe (SystemUpdate)',
-    'Set-PnPListItem 5 = Referansegruppe (SystemUpdate)',
-    'Set-PnPField GtStakeholderGroup Hidden=True',
-    'Set-PnPField GtBAStakeholderGroup Hidden=True',
-    'Set-PnPView Alle elementer = Title, GtStakeholderGroups, GtStakeholderContext'
+    'Set-PnPListItem 5 = Referansegruppe (SystemUpdate)'
 ]
+
+const VIEW_CHANGED = 'Set-PnPView Alle elementer = Title, GtStakeholderGroups, GtStakeholderContext'
+
+/**
+ * The whole migration: the values copied, the view that showed a Choice field changed, and the
+ * Choice fields hidden last, as the hiding is what marks the list as migrated.
+ */
+const VALUES_COPIED = [...ITEMS_COPIED, VIEW_CHANGED, 'Set-PnPField GtStakeholderGroup Hidden=True', 'Set-PnPField GtBAStakeholderGroup Hidden=True']
 
 test('a site without the stakeholder list is left alone', { skip }, () => {
     const run = runOf('no stakeholder list')
@@ -252,4 +305,33 @@ test('a list with the field and a Choice field still visible is half-way, and is
         runOf('half-way, one field hidden').calls,
         VALUES_COPIED.filter((call) => call !== 'Set-PnPField GtStakeholderGroup Hidden=True')
     )
+})
+
+test('an item that cannot be saved fails the step, after the other items are copied and before anything is hidden', { skip }, () => {
+    // Hidden, the list would count as migrated, and the value not copied would be out of sight for good.
+    const run = failedRunOf('an item fails', "1 item(s) in 'Interessentregister' could not be migrated: the legacy fields are left visible")
+    assert.deepEqual(run.calls, [...FIELD_ADDED, ...ITEMS_COPIED.filter((call) => !call.startsWith('Set-PnPListItem 2 '))])
+    assert.ok(run.messages.includes('[WARN] Could not migrate item 2: The item could not be saved'), run.messages.join('\n'))
+})
+
+test('views that cannot be read fail the step before anything is hidden, so the next run takes the list up again', { skip }, () => {
+    const run = failedRunOf('the views cannot be read', 'The views could not be read')
+    assert.deepEqual(run.calls, [...FIELD_ADDED, ...ITEMS_COPIED])
+})
+
+test('a field SharePoint will not hide is a warning: the values are copied, the view changed and the other field hidden', { skip }, () => {
+    const warning = "[WARN] Could not hide field 'GtStakeholderGroup': Kan ikke endre Hidden-attributtet for dette feltet"
+    const run = runOf('a field cannot be hidden')
+    assert.deepEqual(run.calls, [...FIELD_ADDED, ...ITEMS_COPIED, VIEW_CHANGED, 'Set-PnPField GtBAStakeholderGroup Hidden=True'])
+    assert.ok(run.messages.includes(warning), run.messages.join('\n'))
+    // The field is still visible, so the list counts as half-way on every later run: it is gone
+    // through again, finds nothing to copy or change, and warns again.
+    const next = runOf('a field cannot be hidden, the next run')
+    assert.deepEqual(next.calls, [])
+    assert.ok(next.messages.includes(warning), next.messages.join('\n'))
+})
+
+test('lists that cannot be read fail the step, where a site without the list is left alone', { skip }, () => {
+    const run = failedRunOf('the lists cannot be read', 'The request was throttled')
+    assert.deepEqual(run.calls, [])
 })

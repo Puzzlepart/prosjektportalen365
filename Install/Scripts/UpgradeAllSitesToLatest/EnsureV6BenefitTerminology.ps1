@@ -19,6 +19,10 @@ if (-not $GevinstTilNytte.IsPresent) {
 
 Write-Host "`t`tEnsuring v6 benefit terminology (gevinst -> nytte) for site fields, lists and navigation"
 
+# A rename that fails does not keep the others from being tried: each is counted, and the step
+# fails at the end, so the site is reported as failed with every rename it could take done.
+$retitleFailures = 0
+
 # --- Feltvisningsnavn (web-nivå) -------------------------------------------------
 $FieldRetitleMap = @(
     @{ InternalName = "GtGainsResponsible"; OldTitles = @("Gevinstansvarlig", "Gains responsible"); NewTitleResource = "SiteFields_GtGainsResponsible_DisplayName" },
@@ -42,7 +46,7 @@ foreach ($Entry in $FieldRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle field [$($Entry.InternalName)]: $($_.Exception.Message)" -ForegroundColor Yellow
-        throw
+        $retitleFailures++
     }
 }
 
@@ -67,7 +71,7 @@ foreach ($Entry in $ListRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle list at [$($Entry.Url)]: $($_.Exception.Message)" -ForegroundColor Yellow
-        throw
+        $retitleFailures++
     }
 }
 
@@ -98,7 +102,7 @@ foreach ($Entry in $ListFieldRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle list field [$($Entry.InternalName)]: $($_.Exception.Message)" -ForegroundColor Yellow
-        throw
+        $retitleFailures++
     }
 }
 
@@ -124,5 +128,9 @@ try {
 }
 catch {
     Write-Host "`t`t[WARNING] Failed to retitle navigation nodes: $($_.Exception.Message)" -ForegroundColor Yellow
-    throw
+    $retitleFailures++
+}
+
+if ($retitleFailures -gt 0) {
+    throw "$retitleFailures rename(s) to the v6 benefit terminology failed"
 }

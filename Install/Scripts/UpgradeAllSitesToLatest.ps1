@@ -71,9 +71,9 @@ else {
     Write-Host "No .current-channel-config.json in the package: upgrading all sites with the main channel's ids" -ForegroundColor Yellow
 }
 
-# Nettsteder som hoppes over, med URL og årsak. IsError skiller en feil (tilgang eller
-# oppgradering feilet) fra et bevisst hopp (låst nettsted, ikke et Prosjektportalen-område):
-# bare feil skal gi feilet kjøring i CI.
+# The sites that were not upgraded, each with its URL and the reason. IsError tells a failure (owner
+# access or an upgrade step failed) from a site left alone on purpose (locked, or no Prosjektportalen
+# site): only a failure fails the run in CI.
 $global:__SkippedSites = [System.Collections.Generic.List[object]]::new()
 $CleanupWarnings = [System.Collections.Generic.List[object]]::new()
 
@@ -91,8 +91,23 @@ function UpgradeSite($Url) {
         SkipSite -Url $Url -Reason "No $ProjectPropertiesListTitle list - not a Prosjektportalen site"
         return
     }
+    # Each step runs for itself: one that throws is logged, the site's other steps still run, and the
+    # site is reported as failed once they have. The steps do not build on each other, and a step
+    # that fails on a site for good (a field SharePoint will not change) must not keep the others
+    # from that site on every run.
+    $UpgradeStepFailures = [System.Collections.Generic.List[string]]::new()
     Get-ChildItem $ScriptDir/UpgradeAllSitesToLatest -Filter *.ps1 | ForEach-Object {
-        . $_.FullName
+        $UpgradeStep = $_
+        try {
+            . $UpgradeStep.FullName
+        }
+        catch {
+            Write-Host "`t`t[ERROR] $($UpgradeStep.BaseName) failed: $($_.Exception.Message)" -ForegroundColor Red
+            $UpgradeStepFailures.Add("$($UpgradeStep.BaseName): $($_.Exception.Message)")
+        }
+    }
+    if ($UpgradeStepFailures.Count -gt 0) {
+        throw "$($UpgradeStepFailures.Count) step(s) failed ($($UpgradeStepFailures -join '; '))"
     }
 }
 
@@ -160,17 +175,17 @@ try {
     $ProjectsHub = Get-PnPTenantSite -Identity $Url
     $SitesInHub = @(Get-PnPTenantSite -Template "GROUP#0" | Where-Object { $_.HubSiteId -eq $ProjectsHub.HubSiteId -and $_.Url -ne $ProjectsHub.Url })
 
-    # Et låst nettsted (ReadOnly, NoAccess eller NoAdditions, typisk arkiverte prosjekter) kan ikke
-    # endres: Set-PnPTenantSite -Owners svarer «Attempted to perform an unauthorized operation», og
-    # oppgraderingsstegene ville feilet på samme måte. Slike nettsteder hoppes over og ligger som de
-    # er; de låses ikke opp og kobles ikke fra huben.
+    # A locked site (ReadOnly, NoAccess or NoAdditions, typically an archived project) cannot be
+    # changed: Set-PnPTenantSite -Owners answers "Attempted to perform an unauthorized operation",
+    # which stopped the run at the first one, and the upgrade steps would fail the same way. Such
+    # sites are left as they are: not unlocked, not taken out of the hub.
     $LockedSites = @($SitesInHub | Where-Object { -not [string]::IsNullOrEmpty($_.LockState) -and $_.LockState -ne "Unlock" })
     $ProjectsInHub = @($SitesInHub | Where-Object { [string]::IsNullOrEmpty($_.LockState) -or $_.LockState -eq "Unlock" } | ForEach-Object { $_.Url })
 
     Write-Host "The following sites were found to be part of the Project Portal hub:"
     $ProjectsInHub | ForEach-Object { Write-Host "`t$_" }
     if ($LockedSites.Count -gt 0) {
-        # Én linje per låsetilstand her; hvert område står med URL i oppsummeringen til slutt
+        # One line per lock state here; each site is listed with its URL in the summary at the end
         $LockedSummary = ($LockedSites | Group-Object -Property LockState | ForEach-Object { "$($_.Count) site(s) due to LockState $($_.Name)" }) -join ", "
         Write-Host "[WARNING] Skipping $LockedSummary. These sites are left as they are and are listed in the summary at the end." -ForegroundColor Yellow
         $LockedSites | ForEach-Object { SkipSite -Url $_.Url -Reason "LockState $($_.LockState)" }
@@ -193,8 +208,9 @@ try {
         while ("y", "n" -notcontains $GrantAccessConfirm)
     }
 
-    # Hvert nettsted behandles for seg: feiler ett, logges det og hoppes over, og kjøringen går
-    # videre til neste. Før stoppet hele kjøringen ved første feil, med de øvrige nettstedene uoppgradert.
+    # Each site is handled for itself: one that fails is logged and left, and the run goes on with
+    # the next. The first failure used to stop the run, with every site after it not upgraded.
+    $GrantFailedUrls = [System.Collections.Generic.List[string]]::new()
     if (-not $AppOnly -and ($GrantAccessConfirm -eq "y" -or $CI_MODE)) {
         $ProgressCount = 0
         foreach ($SiteUrl in $ProjectsInHub) {
@@ -206,14 +222,15 @@ try {
                 Set-PnPTenantSite -Url $SiteUrl -Owners $UserName -ErrorAction Stop
             }
             catch {
-                Write-Host "[WARNING] Failed to grant access to $SiteUrl, skipping the site: $($_.Exception.Message)" -ForegroundColor Yellow
+                Write-Host "[WARNING] Failed to grant access to $SiteUrl, leaving the site: $($_.Exception.Message)" -ForegroundColor Yellow
                 SkipSite -Url $SiteUrl -Reason "Failed to grant access: $($_.Exception.Message)" -IsError $true
+                $GrantFailedUrls.Add($SiteUrl)
             }
         }
     }
 
-    # Nettsteder som allerede er hoppet over (låst, eller tilgang feilet) forsøkes ikke oppgradert.
-    $SitesToUpgrade = @($ProjectsInHub | Where-Object { $global:__SkippedSites.Url -notcontains $_ })
+    # A site where the owner access failed is not tried (the locked ones are not in the list).
+    $SitesToUpgrade = @($ProjectsInHub | Where-Object { $GrantFailedUrls -notcontains $_ })
     $UpgradedCount = 0
 
     Write-Host "Upgrading existing sites from version $global:__PreviousVersion to $global:__InstalledVersion..."
@@ -225,14 +242,14 @@ try {
         Write-Host "`tProcessing site $SiteUrl"
         try {
             UpgradeSite -Url $SiteUrl
-            # UpgradeSite fører selv opp et område uten Prosjektegenskaper-liste som hoppet over
+            # UpgradeSite itself lists a site without the project properties list as skipped
             if ($global:__SkippedSites.Url -notcontains $SiteUrl) {
                 $UpgradedCount++
                 Write-Host "`t`tDone processing $SiteUrl" -ForegroundColor Green
             }
         }
         catch {
-            Write-Host "[ERROR] Failed to upgrade $SiteUrl, skipping the site and continuing with the next: $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host "[ERROR] Failed to upgrade $SiteUrl, continuing with the next site: $($_.Exception.Message)" -ForegroundColor Red
             SkipSite -Url $SiteUrl -Reason "Upgrade failed: $($_.Exception.Message)" -IsError $true
         }
     }
@@ -246,8 +263,7 @@ try {
     }
 
     if (-not $AppOnly -and ($RemoveAccessConfirm -eq "y" -or $CI_MODE)) {
-        # Et nettsted der tilgangen ikke kunne gis, har ingen tilgang å fjerne
-        $GrantFailedUrls = @($global:__SkippedSites | Where-Object { $_.Reason -like "Failed to grant access*" } | ForEach-Object { $_.Url })
+        # A site the access could not be given to has none to remove
         $SitesToRemoveAccessFrom = @($ProjectsInHub | Where-Object { $GrantFailedUrls -notcontains $_ })
         $ProgressCount = 0
         foreach ($SiteUrl in $SitesToRemoveAccessFrom) {
@@ -268,17 +284,20 @@ try {
 
     Write-Progress -Activity "Upgrading all sites in hub" -Status "Completed" -PercentComplete 100 -Completed
 
-    # Oppsummering: hva som ble oppgradert, og hva som ble hoppet over og hvorfor
-    $SkippedCount = @($global:__SkippedSites | Select-Object -ExpandProperty Url -Unique).Count
-    $FailedCount = @($global:__SkippedSites | Where-Object { $_.IsError }).Count
+    # The summary: how many sites were upgraded, which were left alone and why, and which failed.
+    # A failed site is not called skipped: the steps that did not fail have run on it.
+    $SkippedSites = @($global:__SkippedSites | Where-Object { -not $_.IsError })
+    $FailedSites = @($global:__SkippedSites | Where-Object { $_.IsError })
+    $FailedCount = $FailedSites.Count
     Write-Host ""
-    Write-Host "Summary: $UpgradedCount site(s) upgraded, $SkippedCount site(s) skipped ($FailedCount because of errors)."
-    if ($SkippedCount -gt 0) {
+    Write-Host "Summary: $UpgradedCount site(s) upgraded, $($SkippedSites.Count) skipped, $FailedCount failed."
+    if ($SkippedSites.Count -gt 0) {
         Write-Host "Skipped sites:" -ForegroundColor Yellow
-        $global:__SkippedSites | ForEach-Object {
-            $Color = if ($_.IsError) { "Red" } else { "Yellow" }
-            Write-Host "`t$($_.Url): $($_.Reason)" -ForegroundColor $Color
-        }
+        $SkippedSites | ForEach-Object { Write-Host "`t$($_.Url): $($_.Reason)" -ForegroundColor Yellow }
+    }
+    if ($FailedCount -gt 0) {
+        Write-Host "Failed sites:" -ForegroundColor Red
+        $FailedSites | ForEach-Object { Write-Host "`t$($_.Url): $($_.Reason)" -ForegroundColor Red }
     }
     if ($CleanupWarnings.Count -gt 0) {
         Write-Host "Access cleanup warnings:" -ForegroundColor Yellow
@@ -288,7 +307,7 @@ try {
     }
 
     if ($FailedCount -gt 0) {
-        Write-Host "Upgrade of project sites is complete, but $FailedCount site(s) could not be upgraded. See the list above and the log file." -ForegroundColor Red
+        Write-Host "Upgrade of project sites is complete, but $FailedCount site(s) failed. See the list above and the log file." -ForegroundColor Red
         # A failed upgrade must fail the CI job; it ended green before. A locked site is skipped on purpose and does not.
         if ($CI_MODE) { $global:__UpgradeFailed = $true }
     }
