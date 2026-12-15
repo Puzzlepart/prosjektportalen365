@@ -10,6 +10,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Feilrettinger
 
+- Rettet en feil hvor oppgraderingen av en hub fra før 1.8.2 stoppet med «Term ID … is already present in termstore» når en annen hub i samme tenant allerede var oppgradert. Oppgraderingsmalen 1.8.1 hoppes nå over når termsettet «FNs bærekraftsmål» finnes i termlageret
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor bøttene i planen i Planner kom i alfabetisk rekkefølge. De kommer nå i rekkefølgen til oppgavene i `Planneroppgaver` (`GtSortOrder`), slik at fasene står i riktig rekkefølge når tavlen grupperes etter bøtte [#1810](https://github.com/Puzzlepart/prosjektportalen365/pull/1810)
 - Rettet en feil i oppsettveiviseren hvor et norsk område knyttet til en engelsk hub ikke ble avvist, og oppsettet stoppet med at listen «Prosjekttillegg» ikke finnes på huben. Området får nå meldingen om at språket må være det samme som på hubområdet, og meldingen sier ikke lenger at området må være norsk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
