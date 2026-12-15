@@ -8,7 +8,6 @@
     .content {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
       gap: 8px;
 
       .description {
@@ -18,6 +17,18 @@
 
     .footer {
       margin-top: auto;
+
+      // Across the card's foot, with the look of the buttons at the foot of a project's card
+      // (`ProjectCardFooter`'s `.action`).
+      .action {
+        width: 100%;
+        max-width: none;
+        background-color: var(--colorNeutralBackground3);
+      }
+
+      .action:hover {
+        background-color: var(--colorNeutralBackground3Hover);
+      }
     }
   }
 
