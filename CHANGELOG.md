@@ -15,6 +15,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - `Dynamisk liste` har samme tabell og topptekst som hubens lister: tabellen er ett tabulatorstopp med piltaster mellom cellene, kolonneoverskriftene blir stående når radene rulles, Shift-klikk velger flere rader, og tall og datoer sorteres etter verdi. Ny, rediger og slett spør i Prosjektportalens egen dialog i stedet for nettleserens
 - Listen under prosjektets tidslinje har fått samme topptekst og tabell som `Dynamisk liste`: søk og filtre på det cellene viser, sortering etter kolonnens type og en kolonnemeny som sorterer begge veier og endrer bredden fra tastaturet. `Slett` spør nå før den sletter, og sier fra hvordan det gikk
 - Tabellene i `Hent dokumentmal`, oppsettveiviseren, statusrapportens seksjoner, listevisningen i `Prosjektliste` og dialogen med målinger bruker nå den samme tabellen som hubens lister. Piltastene går mellom avkrysningene, lenkene og kolonneoverskriftene, som i de andre listene, og avkrysningen for en rad malen krever, er deaktivert, så piltastene går forbi den
+- Flisene i `Prosjektliste` fordeler seg over hele webdelens bredde, og kortene blir bredere der det er plass. Søkefeltet og verktøylinjen over dem er de samme som i hubens lister
 
 ### Fjernet
 
@@ -24,6 +25,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 - Rettet en feil hvor tekst i hubens lister ble sortert med «Å» foran «Æ» og «Ø». Listene, og kortene i `Prosjektliste`, følger nå norsk alfabet
 - Rettet en feil hvor søkefeltet i `Prosjektliste` på forsiden var smalt, uansett bredde, og kuttet teksten sin. Det fyller nå raden ved siden av verktøylinjen, over hele webdelens bredde
+- Rettet en feil hvor listevisningen i `Prosjektliste` hadde fast bredde og gikk forbi kanten av en smalere webdel. Den følger nå webdelens bredde, og ruller sidelengs der kolonnene ikke får plass
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor et norsk område knyttet til en engelsk hub ikke ble avvist, og oppsettet stoppet med at listen «Prosjekttillegg» ikke finnes på huben. Området får nå meldingen om at språket må være det samme som på hubområdet, og meldingen sier ikke lenger at området må være norsk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil hvor `Gå til maloppsett` i dialogen «Prosjektet er allerede satt opp» startet oppsettet uten å fjerne alternative språk og uten språksjekken, slik at oppsettet kunne stoppe med at en liste ikke finnes på huben [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)

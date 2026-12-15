@@ -1,8 +1,9 @@
 .preview {
   background-color: var(--colorNeutralBackground3);
 
+  // The card's width less the title's padding at its sides.
   div {
-    width: 216px;
+    width: calc(var(--pp-project-card-width, 240px) - 24px);
   }
 
   // Fluent marks a focused link by a double underline and takes its outline away, but the title's

@@ -23,7 +23,11 @@ export const ListHeader: FC<IListHeaderProps> = (props) => {
   return (
     <div
       ref={props.commandBarRef}
-      className={mergeClasses(styles.commandBar, props.pinned && styles.pinned)}
+      className={mergeClasses(
+        styles.commandBar,
+        props.pinned && styles.pinned,
+        props.embedded && styles.embedded
+      )}
     >
       <div className={mergeClasses(styles.commands, !toolbarGivesWay && styles.wholeToolbar)}>
         {showTitle && (

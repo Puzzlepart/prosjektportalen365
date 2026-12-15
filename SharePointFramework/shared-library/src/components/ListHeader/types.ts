@@ -62,6 +62,12 @@ export interface IListHeaderProps {
   pinned?: boolean
 
   /**
+   * A command bar flush with the web part's edges and on its background, with no padding or
+   * background of its own, over a list whose content starts at the edge too (the front page's
+   * project list). The other lists keep 32 pixels at the sides and a background to pin by.
+   */
+  embedded?: boolean
+  /**
    * The command bar, which the hub's list measures to pin its column headers under it.
    */
   commandBarRef?: Ref<HTMLDivElement>

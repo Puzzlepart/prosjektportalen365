@@ -1,5 +1,7 @@
+// The web part's width: the table fits its columns to it (`justified`) and scrolls sideways
+// where they do not fit. It had 996 pixels, past a narrower web part's edge, until 1.16.
 .list {
-  width: 996px;
+  width: 100%;
 
   div:first-child {
     max-width: inherit;

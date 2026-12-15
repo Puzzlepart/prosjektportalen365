@@ -96,4 +96,12 @@ describe('ListHeader', () => {
     const pinned = header({ pinned: true })
     expect(pinned.container.firstElementChild.className).toMatch(/pinned/)
   })
+
+  it('sits flush with the web part only when embedded', () => {
+    const { container, unmount } = header()
+    expect(container.firstElementChild.className).not.toMatch(/embedded/)
+    unmount()
+    const embedded = header({ embedded: true })
+    expect(embedded.container.firstElementChild.className).toMatch(/embedded/)
+  })
 })

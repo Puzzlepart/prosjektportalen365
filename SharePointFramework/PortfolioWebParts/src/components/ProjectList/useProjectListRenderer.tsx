@@ -1,12 +1,13 @@
 import { Skeleton, SkeletonItem } from '@fluentui/react-components'
 import { ProjectListModel } from 'pp365-shared-library'
-import React, { FC } from 'react'
+import React, { CSSProperties, FC } from 'react'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import { FixedSizeList, ListChildComponentProps } from 'react-window'
 import { List, ListContext } from './List'
 import { ProjectCard, ProjectCardContext } from './ProjectCard'
 import styles from './ProjectList.module.scss'
 import { IProjectListContext } from './context'
+import { CARD_GAP, CARD_WIDTH_VARIABLE, getCardLayout } from './cardLayout'
 
 const SKELETON_CARD_COUNT = 12
 
@@ -75,8 +76,7 @@ export function useProjectListRenderer({
         return (
           <AutoSizer disableHeight style={{ width: '100%' }}>
             {({ width }) => {
-              const cardWidth = 242
-              const itemsPerRow = Math.max(1, Math.floor(width / cardWidth))
+              const { itemsPerRow, cardWidth } = getCardLayout(width)
               const isLoading = !state.isDataLoaded
               const displayCount = isLoading ? SKELETON_CARD_COUNT : projects.length
               const itemCount = Math.ceil(displayCount / itemsPerRow)
@@ -85,7 +85,9 @@ export function useProjectListRenderer({
               return (
                 <FixedSizeList<IProjectRowData>
                   className={styles.projectsSection}
-                  style={{ gap: 12 }}
+                  style={
+                    { gap: CARD_GAP, [CARD_WIDTH_VARIABLE]: `${cardWidth}px` } as CSSProperties
+                  }
                   height={listHeight < 880 ? listHeight : 880}
                   itemCount={itemCount}
                   overscanCount={2}

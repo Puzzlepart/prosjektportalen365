@@ -124,6 +124,17 @@
   }
 }
 
+// Flush with the web part's edges and on its background, over a list that starts at the edge too
+// (the front page's project list). After `.commandBar`, whose padding it takes away.
+.embedded {
+  padding: 0;
+  background-color: transparent;
+
+  .commands {
+    padding: 0;
+  }
+}
+
 // Kept at the top of the page while the list under it scrolls there (the hub's lists).
 .pinned {
   position: sticky;
