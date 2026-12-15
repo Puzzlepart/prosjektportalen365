@@ -20,7 +20,7 @@ jest.mock('react-virtualized-auto-sizer', () => ({
 }))
 
 import { AriaLiveAnnouncer } from '@fluentui/react-components'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import strings from 'PortfolioWebPartsStrings'
 import { format } from 'pp365-shared-library'
@@ -185,10 +185,16 @@ describe('ProjectList', () => {
     expect(screen.queryByText(strings.AwaitingSetupLabel)).toBeNull()
   })
 
-  it('breaks no rule axe can check in the card and in the row of a site that awaits the setup (WCAG 2.1 A and AA)', async () => {
-    const awaiting = () =>
-      project('Nytt prosjekt', { isUserMember: true, isAwaitingSetup: true, phase: undefined })
-    renderList({ projects: projects(), awaitingSetup: [awaiting()] }, 'tiles')
+  it('breaks no rule axe can check in the card of a site that awaits the setup (WCAG 2.1 A and AA)', async () => {
+    // The card alone, in one drawing of the list: the list view's grid is scanned in `List.test.tsx`,
+    // where it is drawn without the web part around it. Both in one test here took more than the
+    // 30 seconds a test has in CI.
+    const awaiting = project('Nytt prosjekt', {
+      isUserMember: true,
+      isAwaitingSetup: true,
+      phase: undefined
+    })
+    renderList({ projects: projects(), awaitingSetup: [awaiting] }, 'tiles')
     const complete = await screen.findByRole('link', {
       name: format(strings.CompleteSetupAriaLabel, 'Nytt prosjekt')
     })
@@ -197,13 +203,6 @@ describe('ProjectList', () => {
     expect(
       await axeComponent(complete.closest('[role="group"]') as HTMLElement)
     ).toHaveNoViolations()
-    cleanup()
-    renderList({ projects: projects(), awaitingSetup: [awaiting()] })
-    const row = (await screen.findByRole('link', { name: 'Nytt prosjekt' })).closest(
-      '[role="row"]'
-    ) as HTMLElement
-    expect(row).toHaveTextContent(strings.AwaitingSetupLabel)
-    expect(await axeComponent(row.closest('[role="grid"]') as HTMLElement)).toHaveNoViolations()
   })
 
   it('tells that a site awaits the setup where the list shows the phase, and finds it by a search', async () => {

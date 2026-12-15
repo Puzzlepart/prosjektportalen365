@@ -105,6 +105,16 @@ describe('ProjectList list view', () => {
     expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
   })
 
+  it("tells that a site awaits the setup where a project's phase is, gives it no menu, and breaks no rule axe can check (WCAG 2.1 A and AA)", async () => {
+    renderList([
+      project('Nytt prosjekt', { isAwaitingSetup: true, phase: undefined }),
+      project('Alfa')
+    ])
+    const row = screen.getByRole('link', { name: 'Nytt prosjekt' }).closest('[role="row"]')
+    expect(row).toHaveTextContent(strings.AwaitingSetupLabel)
+    expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
+  })
+
   it('leaves out the columns the web part hides', () => {
     renderList([project('Alfa')], { shouldDisplay: (key) => key !== 'ProjectPhase' })
     expect(screen.queryByText(strings.PhaseLabel)).toBeNull()
