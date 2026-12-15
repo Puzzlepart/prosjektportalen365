@@ -6,14 +6,15 @@ jest.mock('./useToolbarItems', () => ({
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axeComponent } from 'pp365-jest-config/lib/axe'
 import * as React from 'react'
 import { ProjectTimelineContext } from '../context'
 import { TimelineList } from './TimelineList'
 
 /**
- * The timeline's list view: the timeline items under the columns the list defines, with typed
- * cells, sorting and selection. Asserted through roles and text, so it holds whichever grid renders
- * the rows.
+ * The timeline's list view on the shared list shell (D52): the timeline items under the columns
+ * the list defines, with typed cells, sorting and selection, and a search box over what the cells
+ * show while the web part shows the list's commands. Asserted through roles and text.
  */
 
 const listColumns = [
@@ -52,13 +53,13 @@ const listItems = [
   { Title: 'Milepæl A', GtStartDate: '2026-01-05T00:00:00Z', GtBudget: '100', GtOwner: null }
 ]
 
-function renderList() {
+function renderList(props: Record<string, any> = { showTimelineListCommands: false }) {
   const setState = jest.fn()
   render(
     <ProjectTimelineContext.Provider
       value={
         {
-          props: { showTimelineListCommands: false },
+          props,
           state: { data: { listItems, listColumns }, selectedItems: [] },
           setState
         } as any
@@ -134,5 +135,27 @@ describe('TimelineList', () => {
       })
     )
     expect(setState.mock.calls[setState.mock.calls.length - 1][0].selectedItems).toHaveLength(1)
+  })
+  it("finds the rows by what their cells show, a person's name or a date as it reads", async () => {
+    const user = setupUser()
+    renderList({ showTimelineListCommands: true })
+    const search = screen.getByRole('searchbox')
+    await user.type(search, 'Kari')
+    expect(rowTitles()).toEqual(['Milepæl B'])
+    await user.clear(search)
+    await user.type(search, '05.01.2026')
+    expect(rowTitles()).toEqual(['Milepæl A'])
+  })
+
+  it('breaks no rule axe can check, with its search box and commands', async () => {
+    renderList({ showTimelineListCommands: true })
+    expect(await axeComponent(document.body)).toHaveNoViolations()
+  })
+
+  it("leaves out the search box and the commands while the web part hides the list's commands", () => {
+    renderList()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    // The list's own title stays, over the table it names.
+    expect(screen.getByRole('grid', { name: 'Tidslinjeinnhold' })).toBeInTheDocument()
   })
 })

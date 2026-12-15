@@ -1,41 +1,67 @@
-import { FluentProvider, IdPrefixProvider } from '@fluentui/react-components'
+import { FluentProvider, IdPrefixProvider, Toaster } from '@fluentui/react-components'
+import { customLightTheme, ListGrid, ListGridColumnMenu, ListHeader } from 'pp365-shared-library'
 import * as React from 'react'
-import { FC, useContext } from 'react'
+import { FC } from 'react'
 import styles from './TimelineList.module.scss'
 import { useTimelineList } from './useTimelineList'
-import { ProjectTimelineContext } from '../context'
-import { DataGridList, Toolbar, customLightTheme } from 'pp365-shared-library'
 
-/** Displays timeline items in a selectable table with optional editing commands. */
+/**
+ * The project timeline's list on the shared list shell (D52): the header with the list's title,
+ * a search box, the commands and the filters, over the shared table with its selection, sorting
+ * and column menu.
+ */
 export const TimelineList: FC = () => {
-  const context = useContext(ProjectTimelineContext)
-  const { columns, menuItems, farMenuItems, defaultSortState, onSelection, fluentProviderId } =
-    useTimelineList()
+  const {
+    fluentProviderId,
+    toasterId,
+    title,
+    searchBox,
+    menuItems,
+    farMenuItems,
+    filterPanelProps,
+    hideCommands,
+    items,
+    columns,
+    selectedItems,
+    onSelectionChange,
+    onColumnHeaderClick,
+    onColumnHeaderContextMenu,
+    onSort,
+    menu,
+    onDismissMenu,
+    confirmDialog
+  } = useTimelineList()
 
   return (
     <IdPrefixProvider value={fluentProviderId}>
       <FluentProvider theme={customLightTheme} className={styles.timelineList}>
-        {context.props.showTimelineListCommands && (
-          <div className={styles.commandBar}>
-            <div>
-              <Toolbar items={menuItems} farItems={farMenuItems} />
-            </div>
-          </div>
-        )}
+        <ListHeader
+          title={title}
+          searchBox={searchBox}
+          menuItems={menuItems}
+          farMenuItems={farMenuItems}
+          filterPanelProps={filterPanelProps}
+          hideCommands={hideCommands}
+        />
         <div className={styles.scrollContainer}>
-          <DataGridList
-            items={context.state.data.listItems}
+          <ListGrid
+            title={title}
+            items={items}
             columns={columns}
-            sortable
-            defaultSortState={defaultSortState}
+            getRowId={(item) => item.Id ?? item.Title}
             getRowName={(item) => item.Title}
-            selectionMode='multiselect'
-            selectedItems={context.state.selectedItems}
-            onSelectionChange={onSelection}
+            selectedItems={selectedItems}
+            onSelectionChange={onSelectionChange}
+            onColumnHeaderClick={onColumnHeaderClick}
+            onColumnHeaderContextMenu={onColumnHeaderContextMenu}
             subtleSelection
-            fitColumnsToContainer
+            justified
+            embedded
           />
         </div>
+        <ListGridColumnMenu menu={menu} onSort={onSort} onDismiss={onDismissMenu} />
+        {confirmDialog}
+        <Toaster toasterId={toasterId} />
       </FluentProvider>
     </IdPrefixProvider>
   )

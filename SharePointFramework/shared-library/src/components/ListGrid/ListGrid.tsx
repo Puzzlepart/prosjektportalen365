@@ -274,6 +274,7 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                       <TableSelectionCell
                         role='gridcell'
                         type={single ? 'radio' : 'checkbox'}
+                        subtle={props.subtleSelection}
                         checked={selection.isSelected(entry.item)}
                         onClick={(event: MouseEvent) => {
                           // The row would toggle it a second time.

@@ -1,96 +1,92 @@
-import { Persona, TableCellLayout } from '@fluentui/react-components'
-import React, { useContext } from 'react'
-import { ProjectTimelineContext } from '../context'
+import { Persona } from '@fluentui/react-components'
 import { get } from '@microsoft/sp-lodash-subset'
+import { formatShortDate, getUserPhoto, IListColumn } from 'pp365-shared-library'
 import { tryParseCurrency } from 'pp365-shared-library/lib/util/tryParseCurrency'
-import { formatShortDate, IDataGridColumn, getUserPhoto } from 'pp365-shared-library'
+import React, { ReactNode, useContext, useMemo } from 'react'
+import { ProjectTimelineContext } from '../context'
 
-/** Builds sortable timeline-list columns with type-specific value renderers. */
-export const useColumns = (): IDataGridColumn[] => {
-  const context = useContext(ProjectTimelineContext)
+/**
+ * A column's data type, in lower case, as the timeline's data gives it (`data.type`).
+ *
+ * @param column The column
+ */
+export function columnType(column: IListColumn): string {
+  return String(column?.data?.type ?? '').toLowerCase()
+}
 
-  const renderPersona = (item) => {
+/** Whether a field has a value to show. */
+const hasValue = (value: unknown) => value !== null && value !== undefined && value !== ''
+
+/**
+ * What a timeline row's cell says, as text: a date in SharePoint's UI language, a whole number,
+ * an amount, a person's or a lookup's title, else the value; empty without one. The list searches
+ * and filters by it, so that both find what the cell shows.
+ *
+ * @param item The timeline row
+ * @param column The column
+ */
+export function cellText(item: Record<string, any>, column: IListColumn): string {
+  const value = get(item, column.fieldName, null)
+  if (!hasValue(value)) return ''
+  switch (columnType(column)) {
+    case 'counter':
+    case 'number':
+      return String(parseInt(value))
+    case 'date':
+    case 'datetime':
+      return formatShortDate(value)
+    case 'currency':
+      return tryParseCurrency(value)
+    case 'user':
+    case 'lookup':
+      return value?.Title ?? ''
+    default:
+      return String(value)
+  }
+}
+
+/**
+ * A timeline row's cell: a person with their picture, or the cell's text, titled with it for a
+ * column that cuts it off. The table lays it out.
+ *
+ * @param item The timeline row
+ * @param column The column
+ */
+function renderCell(item: Record<string, any>, column: IListColumn): ReactNode {
+  const value = get(item, column.fieldName, null)
+  if (!hasValue(value)) return null
+  if (columnType(column) === 'user') {
     return (
       <Persona
-        {...item}
-        title={item.Title}
-        name={item.Title}
+        title={value.Title}
+        name={value.Title}
         size='small'
         // The name is beside the picture: read once, not twice (WCAG 1.1.1).
-        avatar={{
-          'aria-hidden': true,
-          image: {
-            src: getUserPhoto(item.EMail)
-          }
-        }}
-        style={{ marginTop: 6 }}
+        avatar={{ 'aria-hidden': true, image: { src: getUserPhoto(value.EMail) } }}
       />
     )
   }
+  const text = cellText(item, column)
+  return <span title={text}>{text}</span>
+}
 
-  return context.state?.data?.listColumns.map((column) => {
-    if (!column.fieldName) return null
-
-    return {
-      columnId: column.fieldName,
-      defaultWidth: column.maxWidth,
-      minWidth: column.minWidth,
-      compare: (a, b) => {
-        switch (column?.data?.type.toLowerCase()) {
-          case 'number':
-          case 'counter':
-          case 'currency':
-            return a[column.fieldName] - b[column.fieldName]
-          case 'user':
-          case 'lookup':
-            return (a[column.fieldName]?.Title ?? '').localeCompare(
-              b[column.fieldName]?.Title ?? ''
-            )
-          case 'date':
-          case 'datetime':
-            return new Date(a[column.fieldName]).getTime() - new Date(b[column.fieldName]).getTime()
-          default:
-            return (a[column.fieldName] ?? '').localeCompare(b[column.fieldName] ?? '')
-        }
-      },
-      renderHeaderCell: () => {
-        return column.name
-      },
-      renderCell: (item) => {
-        const value = get(item, column.fieldName, null)
-        let cellValue
-
-        if (value !== null && value !== undefined && value !== '') {
-          switch (column?.data?.type.toLowerCase()) {
-            case 'counter':
-            case 'number':
-              cellValue = parseInt(value)
-              break
-            case 'date':
-            case 'datetime':
-              cellValue = formatShortDate(value)
-              break
-            case 'currency':
-              cellValue = tryParseCurrency(value)
-              break
-            case 'user':
-              cellValue = renderPersona(value)
-              break
-            case 'lookup':
-              cellValue = value.Title
-              break
-            default:
-              cellValue = value
-              break
-          }
-        }
-
-        return (
-          <TableCellLayout truncate title={cellValue}>
-            <>{cellValue}</>
-          </TableCellLayout>
-        )
-      }
-    }
-  })
+/**
+ * The timeline list's columns for the shared table: those the list defines, each keyed by its
+ * field and rendered by its data type. The same columns while the list's are the same.
+ */
+export function useColumns(): IListColumn[] {
+  const context = useContext(ProjectTimelineContext)
+  const listColumns = context.state?.data?.listColumns
+  return useMemo(
+    () =>
+      (listColumns ?? [])
+        .filter((column) => column?.fieldName)
+        .map((column) => ({
+          ...column,
+          key: column.fieldName,
+          minWidth: column.minWidth ?? 100,
+          onRender: (item: Record<string, any>) => renderCell(item, column)
+        })),
+    [listColumns]
+  )
 }

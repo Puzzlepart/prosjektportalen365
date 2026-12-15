@@ -141,6 +141,12 @@ export interface IListGridProps {
   lockedItems?: Record<string, any>[]
 
   /**
+   * Shows a row's check only while the row is hovered, focused or selected, as the project
+   * timeline's list did: a list that is mostly read, and selected now and then.
+   */
+  subtleSelection?: boolean
+
+  /**
    * Tab enters the table at the first row the user can change, not at the header's «Velg alle»:
    * from there the rows were reached only with the arrow keys, down through the column headers
    * (Puzzlepart/prosjektportalen365-testing#130). The arrow keys move from there as before.
