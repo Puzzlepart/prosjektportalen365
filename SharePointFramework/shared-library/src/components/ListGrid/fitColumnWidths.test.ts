@@ -1,13 +1,15 @@
-import { IDataGridColumn } from './types'
-import { COLUMN_PADDING, fitColumnWidths } from './fitColumnWidths'
+import { COLUMN_PADDING, fitColumnWidths, IFitColumn } from './fitColumnWidths'
 
 /**
  * Sharing a container across columns: proportional to their preferred widths after Fluent's
  * per-column padding is set aside, floored at each column's minimum, and untouched when there is
  * no width to share.
  */
-const column = (columnId: string, minWidth: number, defaultWidth?: number): IDataGridColumn =>
-  ({ columnId, minWidth, defaultWidth }) as IDataGridColumn
+const column = (columnId: string, minWidth: number, defaultWidth?: number): IFitColumn => ({
+  columnId,
+  minWidth,
+  defaultWidth
+})
 
 describe('fitColumnWidths', () => {
   it('shares the container in proportion to the preferred widths', () => {

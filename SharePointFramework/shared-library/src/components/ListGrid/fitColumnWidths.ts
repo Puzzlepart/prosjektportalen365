@@ -1,5 +1,15 @@
 import { TableColumnSizingOptions } from '@fluentui/react-components'
-import { IDataGridColumn } from './types'
+
+/**
+ * A column as the fit sizes it: its id, its least width, the width it would rather have, and
+ * whether it keeps that width (`fixed`, an icon's).
+ */
+export interface IFitColumn {
+  columnId: string | number
+  minWidth?: number
+  defaultWidth?: number
+  fixed?: boolean
+}
 
 /**
  * The horizontal padding Fluent's column sizing adds to every column: the `padding` of its column
@@ -25,10 +35,10 @@ export const COLUMN_PADDING = 16
  * is shared for `0` or less
  */
 export function fitColumnWidths(
-  columns: Array<IDataGridColumn & { fixed?: boolean }>,
+  columns: IFitColumn[],
   containerWidth: number
 ): TableColumnSizingOptions {
-  const preferred = (column: IDataGridColumn) => column.defaultWidth ?? column.minWidth ?? 0
+  const preferred = (column: IFitColumn) => column.defaultWidth ?? column.minWidth ?? 0
   const fixedWidth = columns
     .filter((column) => column.fixed)
     .reduce((sum, column) => sum + Math.max(column.minWidth ?? 0, preferred(column)), 0)

@@ -11,8 +11,7 @@ import { ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { IListColumn } from '../../types'
 import { format } from '../../util/format'
 import { nameColumnResizeHandle } from '../../util/nameColumnResizeHandle'
-import { fitColumnWidths } from '../DataGridList/fitColumnWidths'
-import { useContainerWidth } from '../DataGridList/useContainerWidth'
+import { fitColumnWidths } from './fitColumnWidths'
 import {
   IListGridCell,
   IListGridProps,
@@ -21,6 +20,7 @@ import {
   ListGridEntry,
   ResizeColumn
 } from './types'
+import { useContainerWidth } from './useContainerWidth'
 import { useListSelection } from './useListSelection'
 
 /**

@@ -33,9 +33,8 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
 `detecting-accessibility-issues` skill (`microsoft/vscode-documentdb`, MIT), rewritten for PP365.
 
 1. **Icon-only buttons** get `aria-label` from the strings (`BasePanel`'s close button:
-   `strings.CloseText`; `DataGridList` names its selection checks with `DataGridSelectAllLabel`
-   and `DataGridSelectRowLabel`, the hub's grid with `ListSelectRowLabel` and
-   `ListSelectGroupLabel`). `title` alone shows only on hover and is the last name a browser
+   `strings.CloseText`; `ListGrid`, every list's table, names its selection checks with
+   `ListSelectAllLabel`, `ListSelectNamedRowLabel` (by the row) and `ListSelectGroupLabel`). `title` alone shows only on hover and is the last name a browser
    computes: do not rely on it. With a `Tooltip`, `relationship="label"`
    when the trigger has no text, `relationship="description"` when it has; never copy the tooltip
    into `aria-label` as well, or it is read twice.
@@ -94,7 +93,7 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
    heading or the breadcrumb's current crumb, and on going back to the link left
    (the shared `useNavigationFocus`, with `ListItemView`'s heading and the links marked
    `NAVIGATION_KEY_ATTRIBUTE`; `DocumentTemplateDialog/useFolderFocus.ts`); keep a
-   toolbar mounted while its action runs. A `DataGridList` draws its rows a render after the
+   toolbar mounted while its action runs. A list draws its rows a render after the
    screen, and a list fetched from SharePoint later still: look for the link again for a while,
    and leave the focus alone if the user has moved it meanwhile (`useFolderFocus`).
 8. **Related controls form a group**: `role="group"` with `aria-labelledby` (a toolbar section, a
@@ -515,10 +514,10 @@ checked by hand and with which reader and browser: axe finds only part of what W
 - Where a picker for one holds its one value, it has no input, and the field's label and hint
   belong to nothing: name the list of the values after the field and describe it by the hint
   (`PeoplePicker`, «Nytteeier, valgte personer», from `useFieldContext_unstable`).
-- Tab into a Fluent `DataGrid` lands on the first focusable in it, the header's «Velg alle», and the
-  next Tab leaves it: the rows were reached only with the arrows. `DataGridList` marks where Tab
-  enters (`data-tabster` `focusable.isDefault` on the first cell of the first row not in
-  `lockedItems`). To press Tab and the arrows in Jest, give Tabster a layout first
+- Tab into a table lands on the first focusable in it, the header's «Velg alle», and the next Tab
+  leaves it: the rows were reached only with the arrows. `ListGrid` with `enterAtFirstRow` marks
+  where Tab enters (`data-tabster` `focusable.isDefault` on the check of the first row not in
+  `lockedItems`, which are disabled and passed over), as the pickers ask (D53). To press Tab and the arrows in Jest, give Tabster a layout first
   (`pp365-jest-config/lib/tabsterLayout`): jsdom's `offsetParent` is always null, and Tabster
   takes every element for hidden, so the focus fell to the page.
 - A dialog or popover with text before its first action opens with the focus on its surface, not on

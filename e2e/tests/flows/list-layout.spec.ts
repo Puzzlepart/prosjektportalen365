@@ -14,7 +14,7 @@ import { configuredUrl, expect, test, WEB_PART } from '../fixtures/pp365'
 /**
  * Read-only: the lists look alike and keep their column headers in view. Every list has the
  * typography of 1.14's v8 lists (column names 14px semibold, values 12px in the lighter grey,
- * links at the values' size): the hub's grid inherited 14px from its provider, `DataGridList`
+ * links at the values' size): the hub's grid inherited 14px from its provider, the dialogs' lists
  * set its column names at 12px and the dynamic list its values in a dark grey until phase 5. The
  * program administration's column headers stick to the page as it scrolls, and to the top of the
  * add dialog's list as its rows scroll; on the page the list once scrolled its own rows, which

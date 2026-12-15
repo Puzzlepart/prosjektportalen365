@@ -13,6 +13,8 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 ### Forbedringer
 
 - `Dynamisk liste` har samme tabell og topptekst som hubens lister: tabellen er ett tabulatorstopp med piltaster mellom cellene, kolonneoverskriftene blir stående når radene rulles, Shift-klikk velger flere rader, og tall og datoer sorteres etter verdi. Ny, rediger og slett spør i Prosjektportalens egen dialog i stedet for nettleserens
+- Listen under prosjektets tidslinje har fått samme topptekst og tabell som `Dynamisk liste`: søk og filtre på det cellene viser, sortering etter kolonnens type og en kolonnemeny som sorterer begge veier og endrer bredden fra tastaturet. `Slett` spør nå før den sletter, og sier fra hvordan det gikk
+- Tabellene i `Hent dokumentmal`, oppsettveiviseren, statusrapportens seksjoner, listevisningen i `Prosjektliste` og dialogen med målinger bruker nå den samme tabellen som hubens lister. Piltastene går mellom avkrysningene, lenkene og kolonneoverskriftene, som i de andre listene, og avkrysningen for en rad malen krever, er deaktivert, så piltastene går forbi den
 
 ### Fjernet
 

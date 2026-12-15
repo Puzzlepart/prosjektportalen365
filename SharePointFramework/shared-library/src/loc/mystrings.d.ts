@@ -150,9 +150,6 @@ declare interface ISharedLibraryStrings {
   ShowInstrumentLinkText: string
   ProjectInformationPanelButton: string
   MeasurementSheetName: string
-  DataGridSelectAllLabel: string
-  DataGridSelectRowLabel: string
-  DataGridSelectNamedRowLabel: string
   ListSelectAllLabel: string
   ListSelectRowLabel: string
   ListSelectNamedRowLabel: string

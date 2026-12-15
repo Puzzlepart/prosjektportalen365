@@ -2,7 +2,7 @@
   padding: 0 32px 32px 32px;
 
   // A table inside a section, dialog or panel (`embedded`): no list page's margins, and where its
-  // columns do not fit it scrolls sideways in its own box, as the v8 list and `DataGridList` did,
+  // columns do not fit it scrolls sideways in its own box, as the v8 list and Fluent's DataGrid did,
   // rather than drawing past what holds it.
   &.embedded {
     padding: 0;
@@ -82,7 +82,7 @@
       contain-intrinsic-size: auto 44px;
 
       // The values at 12px in the lighter grey, and links at the size of the text around them, as
-      // 1.14's v8 list showed them and as the other lists do (`DataGridList`, the dynamic list):
+      // 1.14's v8 list showed them, in every list (the hub's, the dynamic list's, the dialogs'):
       // the table would take the provider's 14px, and Fluent's `Link` sets 14px of its own.
       :global(.fui-TableCell) {
         font-size: var(--fontSizeBase200);
