@@ -7,7 +7,9 @@ import { IProjectListProps, IProjectListState } from './types'
  * Fetch enriched projects and the portfolio insight-group visibility flag. A fetch that fails is
  * counted for usage statistics, once, by its error code. The sites that await the project setup
  * are looked up beside them and handed over when they arrive, so the projects never wait for
- * them; that lookup resolves none when it fails.
+ * them; that lookup resolves none when it fails. When it tells that the cached memberships
+ * lacked a new project of the user's, the projects are fetched once more, so a project whose
+ * setup has just been run is among the user's own.
  */
 export function useProjectListDataFetch(
   props: IProjectListProps,
@@ -22,15 +24,11 @@ export function useProjectListDataFetch(
       secondaryField: props.secondaryField,
       includeClosed: props.showClosedProjects
     }
-    if (props.awaitingSetupMaxAgeDays > 0 && props.dataAdapter.fetchProjectsAwaitingSetup) {
-      void props.dataAdapter
-        .fetchProjectsAwaitingSetup(props.awaitingSetupMaxAgeDays, fields)
-        .then((awaitingSetup) => {
-          if (awaitingSetup?.length) setState({ awaitingSetup })
-        })
-        .catch((): void => undefined)
-    }
-    void Promise.all([
+    const lookup =
+      props.awaitingSetupMaxAgeDays > 0 && props.dataAdapter.fetchProjectsAwaitingSetup
+        ? props.dataAdapter.fetchProjectsAwaitingSetup(props.awaitingSetupMaxAgeDays, fields)
+        : undefined
+    const loaded = Promise.all([
       props.dataAdapter.fetchEnrichedProjects(fields),
       props.dataAdapter.isUserInGroup(resource.Security_SiteGroup_PortfolioInsight_Title)
     ])
@@ -40,6 +38,7 @@ export function useProjectListDataFetch(
           isDataLoaded: true,
           isUserInPortfolioManagerGroup
         })
+        return true
       })
       .catch((error) => {
         telemetry.trackError(error)
@@ -48,6 +47,15 @@ export function useProjectListDataFetch(
           isDataLoaded: true,
           error: error?.message ?? String(error)
         })
+        return false
       })
+    void lookup
+      ?.then(async (found) => {
+        if (found?.projects?.length) setState({ awaitingSetup: found.projects })
+        // After the first fetch, which would else put its older projects over these.
+        if (!found?.membershipStale || !(await loaded)) return
+        setState({ projects: await props.dataAdapter.fetchEnrichedProjects(fields) })
+      })
+      .catch((): void => undefined)
   }, [])
 }

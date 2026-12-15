@@ -30,6 +30,7 @@ import {
   groupLatestReportBySeries,
   parseScopedSiteId,
   IGraphGroup,
+  invalidateProjectsCache,
   IPortalDataServiceConfiguration,
   ItemFieldValues,
   PortalDataService,
@@ -62,6 +63,7 @@ import {
   findSitesAwaitingSetup,
   IGroupSiteProbe,
   IOwnedGroup,
+  isMembershipCacheStale,
   selectAwaitingSetupCandidates
 } from './awaitingSetup'
 import * as config from './config'
@@ -73,6 +75,7 @@ import {
   IHubContext,
   IPortfolioViewData,
   IPortfolioWebPartsDataAdapter,
+  IProjectsAwaitingSetup,
   IProjectsData,
   PortfolioInstance
 } from './types'
@@ -890,32 +893,40 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    * run on, as projects marked `isAwaitingSetup`. The owned groups come from Microsoft Graph, so
    * a new site is found before the search index knows it. Resolves none when the lookup fails:
    * the project list shows without them.
+   *
+   * The same groups tell whether the cached memberships are older than a project of the user's.
+   * They are then dropped, and `membershipStale` tells the caller to fetch the projects again.
    */
   public async fetchProjectsAwaitingSetup(
     maxAgeDays: number,
     fields?: IEnrichedProjectsFields
-  ): Promise<ProjectListModel[]> {
-    if (!(maxAgeDays > 0)) return []
+  ): Promise<IProjectsAwaitingSetup> {
+    if (!(maxAgeDays > 0)) return { projects: [], membershipStale: false }
+    let membershipStale = false
     try {
       const hubSiteId = this._spfxContext.pageContext.site.id.toString()
-      const [items, groups] = await Promise.all([
+      const [items, groups, memberOfGroups] = await Promise.all([
         this._fetchProjectItems(hubSiteId, fields),
         msGraph.Get<IOwnedGroup[]>('/me/ownedObjects/$/microsoft.graph.group', [
           'id',
           'displayName',
           'createdDateTime',
           'groupTypes'
-        ])
+        ]),
+        this._fetchProjectMemberOfGroups(hubSiteId)
       ])
-      const candidates = selectAwaitingSetupCandidates(
+      const projectGroupIds = items.map((item) => item.GtGroupId)
+      membershipStale = isMembershipCacheStale(
         groups ?? [],
-        items.map((item) => item.GtGroupId),
-        maxAgeDays
+        projectGroupIds,
+        (memberOfGroups ?? []).map((group) => group.id)
       )
+      if (membershipStale) invalidateProjectsCache('memberOf', hubSiteId)
+      const candidates = selectAwaitingSetupCandidates(groups ?? [], projectGroupIds, maxAgeDays)
       const sites = await findSitesAwaitingSetup(candidates, hubSiteId, (groupId) =>
         this._probeGroupSite(groupId)
       )
-      return sites.map((site) => {
+      const projects = sites.map((site) => {
         const model = new ProjectListModel(site.title, {
           GtSiteId: site.siteId,
           GtGroupId: site.groupId,
@@ -926,12 +937,13 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
         model.hasUserAccess = true
         return model
       })
+      return { projects, membershipStale }
     } catch (error) {
       Logger.log({
         message: `(DataAdapter) could not look up projects awaiting setup: ${error?.message}`,
         level: LogLevel.Warning
       })
-      return []
+      return { projects: [], membershipStale }
     }
   }
 

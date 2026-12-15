@@ -10,11 +10,11 @@ import { useProjectListDataFetch } from './useProjectListDataFetch'
 /**
  * Render the fetch hook with an adapter stand-in and record partial state updates.
  */
-function fetchWith(dataAdapter: Record<string, any>) {
+function fetchWith(dataAdapter: Record<string, any>, props: Record<string, any> = {}) {
   const setState = jest.fn()
   /** Run the fetch effect with the supplied adapter and state-update recorder. */
   const Probe: React.FC = () => {
-    useProjectListDataFetch({ dataAdapter } as any, setState)
+    useProjectListDataFetch({ dataAdapter, ...props } as any, setState)
     return null
   }
   render(
@@ -43,7 +43,9 @@ describe('useProjectListDataFetch', () => {
   })
 
   it("hands over the sites that await the setup when they arrive, looked up with the web part's age limit", async () => {
-    const fetchProjectsAwaitingSetup = jest.fn(() => Promise.resolve([{ title: 'Nytt' }]))
+    const fetchProjectsAwaitingSetup = jest.fn(() =>
+      Promise.resolve({ projects: [{ title: 'Nytt' }], membershipStale: false })
+    )
     const setState = jest.fn()
     const Probe: React.FC = () => {
       useProjectListDataFetch(
@@ -75,7 +77,9 @@ describe('useProjectListDataFetch', () => {
   })
 
   it('does not look for sites that await the setup when the age limit is 0', async () => {
-    const fetchProjectsAwaitingSetup = jest.fn(() => Promise.resolve([]))
+    const fetchProjectsAwaitingSetup = jest.fn(() =>
+      Promise.resolve({ projects: [], membershipStale: false })
+    )
     const setState = jest.fn()
     const Probe: React.FC = () => {
       useProjectListDataFetch(
@@ -98,6 +102,58 @@ describe('useProjectListDataFetch', () => {
     )
     await waitFor(() => expect(setState).toHaveBeenCalled())
     expect(fetchProjectsAwaitingSetup).not.toHaveBeenCalled()
+  })
+
+  it('fetches the projects once more, after the first fetch, when the cached memberships lacked a new project', async () => {
+    const fetchEnrichedProjects = jest
+      .fn()
+      .mockResolvedValueOnce([{ title: 'Alfa' }])
+      .mockResolvedValueOnce([{ title: 'Alfa' }, { title: 'Nytt' }])
+    const setState = jest.fn()
+    const Probe: React.FC = () => {
+      useProjectListDataFetch(
+        {
+          awaitingSetupMaxAgeDays: 60,
+          dataAdapter: {
+            fetchEnrichedProjects,
+            isUserInGroup: () => Promise.resolve(false),
+            fetchProjectsAwaitingSetup: () =>
+              Promise.resolve({ projects: [], membershipStale: true })
+          }
+        } as any,
+        setState
+      )
+      return null
+    }
+    render(
+      <TelemetryProvider component='ProjectListWebPart'>
+        <Probe />
+      </TelemetryProvider>
+    )
+    await waitFor(() => expect(setState).toHaveBeenCalledTimes(2))
+    expect(setState).toHaveBeenLastCalledWith({
+      projects: [{ title: 'Alfa' }, { title: 'Nytt' }]
+    })
+    expect(fetchEnrichedProjects).toHaveBeenCalledTimes(2)
+  })
+
+  it('fetches the projects once when the cached memberships are current', async () => {
+    const fetchEnrichedProjects = jest.fn(() => Promise.resolve([{ title: 'Alfa' }]))
+    const fetchProjectsAwaitingSetup = jest.fn(() =>
+      Promise.resolve({ projects: [], membershipStale: false })
+    )
+    const setState = fetchWith(
+      {
+        fetchEnrichedProjects,
+        isUserInGroup: () => Promise.resolve(false),
+        fetchProjectsAwaitingSetup
+      },
+      { awaitingSetupMaxAgeDays: 60 }
+    )
+    await waitFor(() => expect(setState).toHaveBeenCalled())
+    await waitFor(() => expect(fetchProjectsAwaitingSetup).toHaveBeenCalled())
+    expect(fetchEnrichedProjects).toHaveBeenCalledTimes(1)
+    expect(setState).toHaveBeenCalledTimes(1)
   })
 
   it('hands over the error, with no projects, when the fetch fails, and counts it once by its code', async () => {

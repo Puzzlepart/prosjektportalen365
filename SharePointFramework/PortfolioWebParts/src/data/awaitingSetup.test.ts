@@ -4,6 +4,7 @@ import {
   IGroupSiteProbe,
   IOwnedGroup,
   isAwaitingSetup,
+  isMembershipCacheStale,
   PROJECT_SETUP_COMPONENT_IDS,
   selectAwaitingSetupCandidates
 } from './awaitingSetup'
@@ -106,5 +107,28 @@ describe('findSitesAwaitingSetup', () => {
     expect(sites).toEqual([
       { groupId: 'ready', siteId: 'site-ready', title: 'Gruppe ready', url: '/sites/ready' }
     ])
+  })
+})
+
+describe('isMembershipCacheStale', () => {
+  const minutesOld = (minutes: number) => minutes / (24 * 60)
+
+  it('is stale when a group made just now has a project and is not among the memberships', () => {
+    expect(isMembershipCacheStale([group('a', minutesOld(10))], ['A'], ['b'], NOW)).toBe(true)
+  })
+
+  it('is current when the memberships have the group, whatever the braces and the case', () => {
+    expect(isMembershipCacheStale([group('a', minutesOld(10))], ['a'], ['{A}'], NOW)).toBe(false)
+  })
+
+  it('is current when the group has no project yet: its site awaits the setup', () => {
+    expect(isMembershipCacheStale([group('a', minutesOld(10))], [], [], NOW)).toBe(false)
+  })
+
+  it('never counts an older group, which the user may own without being a member of', () => {
+    expect(isMembershipCacheStale([group('a', 2)], ['a'], [], NOW)).toBe(false)
+    expect(
+      isMembershipCacheStale([group('a', 0, { createdDateTime: undefined })], ['a'], [], NOW)
+    ).toBe(false)
   })
 })

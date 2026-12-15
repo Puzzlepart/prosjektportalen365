@@ -13,6 +13,12 @@ export const PROJECT_SETUP_COMPONENT_IDS: readonly string[] = [
 /** How many of the newest candidate groups are looked up, at up to three requests each. */
 export const AWAITING_SETUP_CANDIDATE_LIMIT = 10
 
+/**
+ * How long ago, at most, a group was created for the cached memberships to be older than it. The
+ * memberships are kept for 30 minutes (`projectsCache`); the rest is slack for clocks that differ.
+ */
+export const MEMBERSHIP_CACHE_WINDOW_MINUTES = 60
+
 /** A group the user owns, as Microsoft Graph gives it. */
 export interface IOwnedGroup {
   id: string
@@ -73,6 +79,34 @@ export function selectAwaitingSetupCandidates(
     })
     .sort((a, b) => Date.parse(b.createdDateTime) - Date.parse(a.createdDateTime))
     .slice(0, AWAITING_SETUP_CANDIDATE_LIMIT)
+}
+
+/**
+ * Whether the cached memberships are older than a project of the user's: a group the user owns
+ * that was created within {@link MEMBERSHIP_CACHE_WINDOW_MINUTES}, has an item in the Projects
+ * list and is not among the cached memberships. Such a project would be left out of the user's
+ * own projects until the cache expires. An older group is never counted, so an owner who is not
+ * a member of a group does not make the cache look stale for good.
+ *
+ * @param groups The groups the user owns
+ * @param projectGroupIds The `GtGroupId` of every item of the Projects list
+ * @param memberGroupIds The ids of the groups the cache says the user is a member of
+ * @param now The current time
+ */
+export function isMembershipCacheStale(
+  groups: IOwnedGroup[],
+  projectGroupIds: string[],
+  memberGroupIds: string[],
+  now: Date = new Date()
+): boolean {
+  const oldest = now.getTime() - MEMBERSHIP_CACHE_WINDOW_MINUTES * 60 * 1000
+  const projects = new Set(projectGroupIds.map(normalizeGuid))
+  const memberOf = new Set(memberGroupIds.map(normalizeGuid))
+  return groups.some((group) => {
+    const id = normalizeGuid(group.id)
+    const created = Date.parse(group.createdDateTime ?? '')
+    return projects.has(id) && !memberOf.has(id) && !isNaN(created) && created >= oldest
+  })
 }
 
 /**
