@@ -18,7 +18,8 @@ and before slice 8 confirmed P12 (D41), and before slice 9 P13 (D42) and what th
 (D46) and the guide on the wiki (D47), before slice 11 the e2e flow's own process (D48), the
 local trial (D49) and the manual's draft (D50), and before slice 13 the tables moved one by
 one (D51, which changes P19), the timeline list on the shell (D52, P20) and the pickers'
-keyboard (D53); no point is open. V1 was tried on the test tenant on
+keyboard (D53), and after it the front page's project list on the shared header with its views
+at the web part's width (D54); no point is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -465,6 +466,14 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   the links and the column headers, as in every other list, not cell by cell as in Fluent's
   `DataGrid`. A row the template requires shows as checked and cannot be changed, and Tab
   enters the table at the first row that can.
+- **D54. The front page's project list on the shared header, its views at the web part's width**
+  (after slice 13, 2026-12-15, the user's «Topptekst og bredder»): the search box and the
+  toolbar over the projects are `ListHeader`, flush with the tabs and the cards (`embedded`), in
+  place of a copy of their own, whose search box stayed 227 px wide on every width. The list view
+  fills the web part and scrolls sideways where its columns do not fit, in place of 996 px; the
+  cards share a row between as many as fit at 240 px, in place of 240 px each in at most 1024.
+  The tabs and the cards stay the project list's own: nothing else shows projects as cards or
+  its selections as tabs.
 
 ### Proposed, not confirmed
 
@@ -2391,4 +2400,9 @@ Efforts are rough estimates.
   neither touching what the slice changed: the dynamic list's deletion test, whose confirmation
   dialog Fluent's modalizer kept hidden for a moment after the one before it, now waits until the
   dialog's button can be reached; and `ProjectInformationPanel`'s focus test, a load flake since
-  slice 6.
+  slice 6. The fix (`e13b0a613`, run 49572300644) passed ProjectWebParts and failed in
+  PortfolioWebParts, which the first failure had held back: the project list's search
+  announcement comes 500 ms after the last key, and CI ran the file almost five times slower than
+  a laptop (46 s against 10), past the test's 2 s wait. The seven tests that wait for an
+  announcement wait 10 s now, with the rule in the testing skill (`c8d8b2aa1`, after the front
+  page's search box fix `c9fff52b7`); run 49579054962 green, in 28 minutes.
