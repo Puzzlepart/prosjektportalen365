@@ -77,6 +77,11 @@ export interface IListGridProps {
   compact?: boolean
 
   /**
+   * The rows' height, of Fluent's three (the project list's density). Overrides `compact`.
+   */
+  size?: 'extra-small' | 'small' | 'medium'
+
+  /**
    * Share the grid's width across the columns in proportion to their preferred widths.
    */
   justified?: boolean

@@ -27,23 +27,31 @@ export interface IListGridSort {
  * @param items The rows, as the search and the filters leave them
  * @param columns The columns shown
  * @param initialSort The sort the list starts with; none keeps the rows' order
+ * @param compareFor A column's own order, where its field's value does not read as it sorts (a
+ * person, by name; tags, by their text); none sorts by the field's value
  */
 export function useListGridSort<T extends Record<string, any>>(
   items: T[],
   columns: IListColumn[],
-  initialSort?: IListGridSort
+  initialSort?: IListGridSort,
+  compareFor?: (column: IListColumn) => ((a: T, b: T) => number) | undefined
 ) {
   const [sort, setSort] = useState<IListGridSort | undefined>(initialSort)
 
   const sortedItems = useMemo(() => {
     const column = sort && columns.find((c) => c.fieldName === sort.fieldName)
     if (!column) return items
+    const compare = compareFor?.(column)
+    if (compare) {
+      const sorted = [...items].sort(compare)
+      return sort.descending ? sorted.reverse() : sorted
+    }
     return sortItems(
       [...items],
       { fieldName: column.fieldName, dataType: column['dataType'] },
       !sort.descending
     )
-  }, [items, columns, sort])
+  }, [items, columns, sort, compareFor])
 
   const sortedColumns = useMemo(
     () =>

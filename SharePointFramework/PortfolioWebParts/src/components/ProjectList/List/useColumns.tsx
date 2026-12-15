@@ -1,4 +1,4 @@
-import { Avatar, AvatarProps, Link, TableCellLayout } from '@fluentui/react-components'
+import { Avatar, AvatarProps, Link } from '@fluentui/react-components'
 import { GlobeLocationFilled, TagMultipleFilled } from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
 import { OverflowTagMenu, ProjectLogo } from 'pp365-shared-library'
@@ -6,7 +6,6 @@ import React, { useContext } from 'react'
 import _ from 'underscore'
 import { getFieldOptionKey } from '../getFieldOptionKey'
 import { ProjectMenu } from '../ProjectMenu'
-import styles from './List.module.scss'
 import { ListContext } from './context'
 import { IListColumn } from './types'
 
@@ -20,7 +19,10 @@ function person(user: AvatarProps | undefined): AvatarProps {
   return { ...avatar, 'aria-hidden': true }
 }
 
-/** Build sortable project columns and hide metadata disabled by the caller. */
+/**
+ * Build the project columns for the shared table and hide metadata disabled by the caller. The
+ * logo and menu columns have no name and keep their width; the others sort (`useList`).
+ */
 export const useColumns = (): IListColumn[] => {
   const context = useContext(ListContext)
 
@@ -65,179 +67,129 @@ export const useColumns = (): IListColumn[] => {
 
   const shouldDisplay = context.shouldDisplay ?? (() => true)
 
+  // A column's text, for the title the cell shows on hover; the cells' own layout is the table's.
   const allColumns: IListColumn[] = [
     {
-      columnId: 'logo',
-      defaultWidth: 48,
+      key: 'logo',
+      name: '',
       minWidth: 48,
-      compare: () => null,
-      renderHeaderCell: () => null,
-      renderCell: (item) => {
+      maxWidth: 48,
+      isResizable: false,
+      onRender: (item) => (
         // The logo beside the title's link: hidden, or the project is read twice.
-        return (
-          <div aria-hidden>
-            <ProjectLogo
-              title={item.title}
-              url={item.url}
-              renderMode='list'
-              size={context.size !== 'medium' ? '32px' : '48px'}
-              fallbackImageUrl={item.templateImageUrl}
-            />
-          </div>
-        )
-      }
+        <div aria-hidden>
+          <ProjectLogo
+            title={item.title}
+            url={item.url}
+            renderMode='list'
+            size={context.size !== 'medium' ? '32px' : '48px'}
+            fallbackImageUrl={item.templateImageUrl}
+          />
+        </div>
+      )
     },
     {
-      columnId: 'title',
-      defaultWidth: 280,
-      compare: (a, b) => {
-        return (a.title ?? '').localeCompare(b.title ?? '')
-      },
-      renderHeaderCell: () => {
-        return strings.TitleLabel
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout truncate title={item.title}>
-            {item.hasUserAccess ? (
-              <Link href={item.url} target='_blank' title={item.title}>
-                {item.title}
-              </Link>
-            ) : (
-              <>{item.title}</>
-            )}
-          </TableCellLayout>
+      key: 'title',
+      fieldName: 'title',
+      name: strings.TitleLabel,
+      minWidth: 100,
+      maxWidth: 280,
+      onRender: (item) =>
+        item.hasUserAccess ? (
+          <Link href={item.url} target='_blank' title={item.title}>
+            {item.title}
+          </Link>
+        ) : (
+          <span title={item.title}>{item.title}</span>
         )
-      }
     },
     {
-      columnId: 'phase',
-      defaultWidth: 100,
-      compare: (a, b) => {
-        return (a.phase || '').localeCompare(b.phase || '')
-      },
-      renderHeaderCell: () => {
-        return strings.PhaseLabel
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout truncate title={item.phase}>
-            {item.phase || ''}
-          </TableCellLayout>
-        )
-      }
+      key: 'phase',
+      fieldName: 'phase',
+      name: strings.PhaseLabel,
+      minWidth: 100,
+      maxWidth: 100,
+      onRender: (item) => <span title={item.phase}>{item.phase || ''}</span>
     },
     {
-      columnId: 'primaryField',
-      defaultWidth: 180,
-      compare: () => {
-        return -1
-      },
-      renderHeaderCell: () => {
-        return primaryField
-      },
-      renderCell: (item) => {
+      key: 'primaryField',
+      fieldName: 'primaryField',
+      name: primaryField,
+      minWidth: 100,
+      maxWidth: 180,
+      onRender: (item) => {
         const tags = getField(item, context.primaryField)
+        // Unnamed: the column's header names the tags, and a cell is read by the name of a list in
+        // it, «Prosjekttype» instead of «Anlegg» (prosjektportalen365-testing#137).
         return (
-          <TableCellLayout truncate content={{ className: styles.tagCell }}>
-            {/* Unnamed: the column's header names the tags, and a cell is read by the name of a
-                list in it, «Prosjekttype» instead of «Anlegg» (prosjektportalen365-testing#137). */}
-            <OverflowTagMenu
-              tags={tags}
-              icon={GlobeLocationFilled}
-              hidden={!tags.length}
-              isTagPreview={true}
-            />
-          </TableCellLayout>
+          <OverflowTagMenu
+            tags={tags}
+            icon={GlobeLocationFilled}
+            hidden={!tags.length}
+            isTagPreview={true}
+          />
         )
       }
     },
     {
-      columnId: 'secondaryField',
-      defaultWidth: 180,
-      compare: () => {
-        return -1
-      },
-      renderHeaderCell: () => {
-        return secondaryField
-      },
-      renderCell: (item) => {
+      key: 'secondaryField',
+      fieldName: 'secondaryField',
+      name: secondaryField,
+      minWidth: 100,
+      maxWidth: 180,
+      onRender: (item) => {
         const tags = getField(item, context.secondaryField)
         return (
-          <TableCellLayout truncate content={{ className: styles.tagCell }}>
-            <OverflowTagMenu
-              tags={tags}
-              icon={TagMultipleFilled}
-              hidden={!tags.length}
-              isTagPreview={true}
-            />
-          </TableCellLayout>
+          <OverflowTagMenu
+            tags={tags}
+            icon={TagMultipleFilled}
+            hidden={!tags.length}
+            isTagPreview={true}
+          />
         )
       }
     },
     {
-      columnId: 'primaryUserRole',
-      defaultWidth: 180,
-      compare: (a, b) => {
-        return (a.primaryUser?.name ?? '').localeCompare(b.primaryUser?.name ?? '')
-      },
-      renderHeaderCell: () => {
-        return primaryUserRole
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout
-            truncate
-            title={`${primaryUserRole}: ${item.primaryUser?.name ?? strings.NotSet}`}
-          >
-            <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.primaryUser)} />{' '}
-            {item.primaryUser?.name}
-          </TableCellLayout>
-        )
-      }
+      key: 'primaryUserRole',
+      fieldName: 'primaryUserRole',
+      name: primaryUserRole,
+      minWidth: 100,
+      maxWidth: 180,
+      onRender: (item) => (
+        <span title={`${primaryUserRole}: ${item.primaryUser?.name ?? strings.NotSet}`}>
+          <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.primaryUser)} />{' '}
+          {item.primaryUser?.name}
+        </span>
+      )
     },
     {
-      columnId: 'secondaryUserRole',
-      defaultWidth: 180,
-      compare: (a, b) => {
-        return (a.secondaryUser?.name ?? '').localeCompare(b.secondaryUser?.name ?? '')
-      },
-      renderHeaderCell: () => {
-        return secondaryUserRole
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout
-            truncate
-            title={`${secondaryUserRole}: ${item.secondaryUser?.name ?? strings.NotSet}`}
-          >
-            <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.secondaryUser)} />{' '}
-            {item.secondaryUser?.name}
-          </TableCellLayout>
-        )
-      }
+      key: 'secondaryUserRole',
+      fieldName: 'secondaryUserRole',
+      name: secondaryUserRole,
+      minWidth: 100,
+      maxWidth: 180,
+      onRender: (item) => (
+        <span title={`${secondaryUserRole}: ${item.secondaryUser?.name ?? strings.NotSet}`}>
+          <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.secondaryUser)} />{' '}
+          {item.secondaryUser?.name}
+        </span>
+      )
     },
     {
-      columnId: 'actions',
-      defaultWidth: 40,
+      key: 'actions',
+      name: '',
       minWidth: 40,
-      compare: () => {
-        return -1
-      },
-      renderHeaderCell: () => {
-        return null
-      },
-      renderCell: (item) => {
-        return (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-            <ProjectMenu
-              project={item}
-              context={context}
-              size={context.size !== 'medium' ? 'small' : 'medium'}
-            />
-          </div>
-        )
-      }
+      maxWidth: 40,
+      isResizable: false,
+      onRender: (item) => (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+          <ProjectMenu
+            project={item}
+            context={context}
+            size={context.size !== 'medium' ? 'small' : 'medium'}
+          />
+        </div>
+      )
     }
   ]
 
@@ -250,7 +202,7 @@ export const useColumns = (): IListColumn[] => {
   }
 
   return allColumns.filter((col) => {
-    const metadataKey = metadataKeyByColumnId[col.columnId as string]
+    const metadataKey = metadataKeyByColumnId[col.key]
     return metadataKey ? shouldDisplay(metadataKey) : true
   })
 }

@@ -123,6 +123,12 @@ export function useListGrid(props: IListGridProps): IListGridState {
     widerOf(column.minWidth, props.getColumnMinWidth?.(column))
   )
   const leastWidthsKey = leastWidths.join(',')
+  // Keyed on what sizes the columns, not on the array: a list that builds its columns on every
+  // render (the project list's) would otherwise have them sized again each time, and lose a width
+  // the user dragged.
+  const columnsKey = columns
+    .map((column) => [column.key, column.minWidth, column.maxWidth, column.isResizable].join(':'))
+    .join('|')
   const columnSizingOptions = useMemo(
     () =>
       createColumnSizingOptions(
@@ -130,11 +136,11 @@ export function useListGrid(props: IListGridProps): IListGridState {
         leastWidths,
         justified ? containerWidth - fixedCellsWidth : undefined
       ),
-    [columns, leastWidthsKey, justified, containerWidth, fixedCellsWidth]
+    [columnsKey, leastWidthsKey, justified, containerWidth, fixedCellsWidth]
   )
   const tableColumns = useMemo(
     () => columns.map((column) => createTableColumn({ columnId: column.key })),
-    [columns]
+    [columnsKey]
   )
   const { columnSizing_unstable: columnSizing, tableRef } = useTableFeatures(
     { columns: tableColumns, items: [] },

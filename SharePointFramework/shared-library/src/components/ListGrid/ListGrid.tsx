@@ -114,7 +114,7 @@ export const ListGrid: FC<IListGridProps> = (props) => {
         aria-busy={!!props.loading}
         noNativeElements
         sortable={headerInteractive}
-        size={props.compact ? 'small' : 'medium'}
+        size={props.size ?? (props.compact ? 'small' : 'medium')}
         className={styles.table}
       >
         <TableHeader className={styles.header}>
@@ -154,15 +154,17 @@ export const ListGrid: FC<IListGridProps> = (props) => {
             {props.columns.map((column) => {
               const addon = getHeaderAddon(column)
               const hasAddon = addon !== undefined
+              // A column without a name (a logo's, a menu's) has nothing to sort or name a button by.
+              const interactive = headerInteractive && !!column.name
               return (
                 <TableHeaderCell
                   key={column.key}
                   {...getHeaderCellProps(column)}
-                  sortable={headerInteractive}
+                  sortable={interactive}
                   sortDirection={sortDirection(column)}
                   className={mergeClasses(styles.headerCell, hasAddon && styles.headerCellStacked)}
                   button={{
-                    ...(headerInteractive && {
+                    ...(interactive && {
                       onClick: onHeaderClick(column),
                       onContextMenu: onHeaderContextMenu(column)
                     }),

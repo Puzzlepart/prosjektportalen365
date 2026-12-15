@@ -46,13 +46,13 @@ function renderList(projects: any[], context: Partial<IListContext> = {}) {
 }
 
 /**
- * The project titles in the order the rows show them.
+ * The project titles in the order the rows show them: the title's cell, after the logo's.
  */
 const rowTitles = () =>
   screen
     .getAllByRole('row')
     .slice(1)
-    .map((row) => row.querySelector('a, span')?.textContent)
+    .map((row) => row.querySelectorAll('[role="gridcell"]')[1]?.textContent)
 
 const setupUser = () => userEvent.setup({ pointerEventsCheck: 0 })
 

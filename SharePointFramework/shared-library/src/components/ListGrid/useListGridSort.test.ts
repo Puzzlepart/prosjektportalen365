@@ -69,4 +69,23 @@ describe('useListGridSort', () => {
     rerender({ rows: items, cols: [COLUMNS[1]] })
     expect(result.current.items).toBe(items)
   })
+  it('sorts a column by its own order where the caller gives one, and turns it the other way', () => {
+    // A person sorts by name, which the field's value (an object) does not read as.
+    const people = [
+      { Lead: { name: 'Åse' } },
+      { Lead: { name: 'Bjørn' } },
+      { Lead: { name: 'Anne' } }
+    ]
+    const columns = [{ key: 'Lead', fieldName: 'Lead', name: 'Leder', minWidth: 100 }]
+    const byName = (a: Record<string, any>, b: Record<string, any>) =>
+      a.Lead.name.localeCompare(b.Lead.name, 'nb')
+    const { result } = renderHook(() =>
+      useListGridSort(people, columns, { fieldName: 'Lead', descending: false }, (column) =>
+        column.key === 'Lead' ? byName : undefined
+      )
+    )
+    expect(result.current.items.map((row) => row.Lead.name)).toEqual(['Anne', 'Bjørn', 'Åse'])
+    act(() => result.current.toggleSort(columns[0]))
+    expect(result.current.items.map((row) => row.Lead.name)).toEqual(['Åse', 'Bjørn', 'Anne'])
+  })
 })

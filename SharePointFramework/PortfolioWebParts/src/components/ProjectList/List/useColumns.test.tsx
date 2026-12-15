@@ -3,16 +3,18 @@
 jest.mock('../ProjectMenu', () => ({ ProjectMenu: () => null }))
 
 import { Link } from '@fluentui/react-components'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import * as strings from 'PortfolioWebPartsStrings'
 import * as React from 'react'
 import { IListContext, ListContext } from './context'
 import { useColumns } from './useColumns'
+import { useList } from './useList'
 
 /**
  * The project list's columns as the list view gets them: their headers from the configured
- * project columns, which metadata they show, and what each cell holds for a project. The cells
- * are read as the elements they make; the list itself is rendered in List.test.tsx.
+ * project columns, which metadata they show, and what each cell holds for a project (its
+ * `onRender`, which the shared table lays out). The cells are read as the elements they make; the
+ * list itself is rendered in List.test.tsx, and the order a header's click gives by `useList`.
  */
 const PROJECT_COLUMNS = [
   {
@@ -33,7 +35,7 @@ function columnsWith(context: Partial<IListContext> = {}) {
     </ListContext.Provider>
   )
   const columns = renderHook(() => useColumns(), { wrapper }).result.current
-  return (id: string) => columns.find((column) => column.columnId === id)
+  return (id: string) => columns.find((column) => column.key === id)
 }
 
 const project = (overrides: Record<string, any> = {}) =>
@@ -49,9 +51,9 @@ const project = (overrides: Record<string, any> = {}) =>
   }) as any
 
 /** The tags a field cell shows: its tag menu's tags, and whether the menu is hidden. */
-function tagsOf(cell: React.ReactElement) {
-  const menu = (cell.props as any).children
-  return { tags: menu.props.tags, hidden: menu.props.hidden, text: menu.props.text }
+function tagsOf(menu: React.ReactElement) {
+  const props = menu.props as any
+  return { tags: props.tags, hidden: props.hidden, text: props.text }
 }
 
 describe('the project list columns', () => {
@@ -71,9 +73,9 @@ describe('the project list columns', () => {
         {children}
       </ListContext.Provider>
     )
-    expect(
-      renderHook(() => useColumns(), { wrapper }).result.current.map((c) => c.columnId)
-    ).toEqual(allIds)
+    expect(renderHook(() => useColumns(), { wrapper }).result.current.map((c) => c.key)).toEqual(
+      allIds
+    )
     const noPeople = ({ children }: { children: React.ReactNode }) => (
       <ListContext.Provider
         value={
@@ -88,7 +90,7 @@ describe('the project list columns', () => {
       </ListContext.Provider>
     )
     expect(
-      renderHook(() => useColumns(), { wrapper: noPeople }).result.current.map((c) => c.columnId)
+      renderHook(() => useColumns(), { wrapper: noPeople }).result.current.map((c) => c.key)
     ).toEqual(['logo', 'title', 'phase', 'primaryField', 'secondaryField', 'actions'])
   })
 
@@ -99,18 +101,19 @@ describe('the project list columns', () => {
       primaryUserField: 'GtProjectManager',
       secondaryUserField: 'GtNotAColumn'
     })
-    expect(column('primaryField').renderHeaderCell()).toBe('Tjenesteområde')
-    expect(column('secondaryField').renderHeaderCell()).toBe('Prosjekttype')
-    expect(column('primaryUserRole').renderHeaderCell()).toBe('Prosjektleder')
-    expect(column('secondaryUserRole').renderHeaderCell()).toBe(strings.SecondaryUserFieldLabel)
+    expect(column('primaryField').name).toBe('Tjenesteområde')
+    expect(column('secondaryField').name).toBe('Prosjekttype')
+    expect(column('primaryUserRole').name).toBe('Prosjektleder')
+    expect(column('secondaryUserRole').name).toBe(strings.SecondaryUserFieldLabel)
     const defaults = columnsWith()
-    expect(defaults('primaryField').renderHeaderCell()).toBe(strings.PrimaryFieldLabel)
-    expect(defaults('secondaryField').renderHeaderCell()).toBe(strings.SecondaryFieldLabel)
-    expect(defaults('primaryUserRole').renderHeaderCell()).toBe(strings.PrimaryUserFieldLabel)
-    expect(defaults('title').renderHeaderCell()).toBe(strings.TitleLabel)
-    expect(defaults('phase').renderHeaderCell()).toBe(strings.PhaseLabel)
-    expect(defaults('logo').renderHeaderCell()).toBeNull()
-    expect(defaults('actions').renderHeaderCell()).toBeNull()
+    expect(defaults('primaryField').name).toBe(strings.PrimaryFieldLabel)
+    expect(defaults('secondaryField').name).toBe(strings.SecondaryFieldLabel)
+    expect(defaults('primaryUserRole').name).toBe(strings.PrimaryUserFieldLabel)
+    expect(defaults('title').name).toBe(strings.TitleLabel)
+    expect(defaults('phase').name).toBe(strings.PhaseLabel)
+    // Nameless: their headers are plain, with no button to name (the shared table).
+    expect(defaults('logo').name).toBe('')
+    expect(defaults('actions').name).toBe('')
   })
 
   it("heads the web part's default text fields with the project columns they belong to", () => {
@@ -132,27 +135,24 @@ describe('the project list columns', () => {
       primaryField: 'GtProjectServiceAreaText',
       secondaryField: 'GtProjectTypeText'
     })
-    expect(column('primaryField').renderHeaderCell()).toBe('Tjenesteområde')
-    expect(column('secondaryField').renderHeaderCell()).toBe('Prosjekttype')
+    expect(column('primaryField').name).toBe('Tjenesteområde')
+    expect(column('secondaryField').name).toBe('Prosjekttype')
   })
 
   it('links the title for a project the user can open, and writes it for one they cannot', () => {
     const column = columnsWith()
-    const linked = column('title').renderCell(project()) as React.ReactElement
-    expect((linked.props as any).children.type).toBe(Link)
-    expect((linked.props as any).children.props.href).toBe('/sites/svommehall')
-    const plain = column('title').renderCell(
-      project({ hasUserAccess: false })
-    ) as React.ReactElement
-    expect((plain.props as any).children.type).toBe(React.Fragment)
+    const linked = column('title').onRender(project()) as React.ReactElement
+    expect(linked.type).toBe(Link)
+    expect((linked.props as any).href).toBe('/sites/svommehall')
+    const plain = column('title').onRender(project({ hasUserAccess: false })) as React.ReactElement
+    expect(plain.type).toBe('span')
+    expect((plain.props as any).title).toBe('Ny svømmehall')
   })
 
   it('writes the phase, or nothing without one', () => {
     const column = columnsWith()
-    expect((column('phase').renderCell(project()) as any).props.children).toBe('Gjennomføre')
-    expect((column('phase').renderCell(project({ phase: undefined })) as any).props.children).toBe(
-      ''
-    )
+    expect((column('phase').onRender(project()) as any).props.children).toBe('Gjennomføre')
+    expect((column('phase').onRender(project({ phase: undefined })) as any).props.children).toBe('')
   })
 
   it("tags a field's values from the field, else from its text, and hides the tags without values", () => {
@@ -160,7 +160,7 @@ describe('the project list columns', () => {
       primaryField: 'GtProjectServiceArea',
       secondaryField: 'GtProjectType'
     })
-    const cell = (id: string, data: any) => tagsOf(column(id).renderCell(project({ data })) as any)
+    const cell = (id: string, data: any) => tagsOf(column(id).onRender(project({ data })) as any)
     expect(cell('primaryField', { GtProjectServiceArea: 'Kultur;Idrett' })).toEqual({
       tags: ['Kultur', 'Idrett'],
       hidden: false
@@ -178,33 +178,32 @@ describe('the project list columns', () => {
       }
     )
     expect(cell('secondaryField', { GtProjectType: 42 })).toEqual({ tags: [], hidden: true })
-    expect(tagsOf(columnsWith()('primaryField').renderCell(project()) as any)).toEqual({
+    expect(tagsOf(columnsWith()('primaryField').onRender(project()) as any)).toEqual({
       tags: [],
       hidden: true
     })
-    expect(tagsOf(column('primaryField').renderCell(project({ data: undefined })) as any)).toEqual({
+    expect(tagsOf(column('primaryField').onRender(project({ data: undefined })) as any)).toEqual({
       tags: [],
       hidden: true
     })
-    // The tags take the cell's whole width, so those behind +n come back when the column widens.
-    // Their list has no name of its own: the header names them, and a cell was read by the list's
+    // The tags' list has no name of its own: the header names them, and a cell was read by the list's
     // name, «Prosjekttype» instead of «Anlegg» (Puzzlepart/prosjektportalen365-testing#137).
+    // The shared table gives a cell's content the column's width (`ListGrid`'s own test).
     for (const id of ['primaryField', 'secondaryField']) {
-      expect((column(id).renderCell(project()) as any).props.content.className).toMatch(/tagCell/)
-      expect(tagsOf(column(id).renderCell(project()) as any).text).toBeUndefined()
+      expect(tagsOf(column(id).onRender(project()) as any).text).toBeUndefined()
     }
   })
 
   it('titles a person cell with the role and the person, or the role and "not set"', () => {
     const column = columnsWith({ primaryUserField: 'GtProjectManager' })
-    expect((column('primaryUserRole').renderCell(project()) as any).props.title).toBe(
+    expect((column('primaryUserRole').onRender(project()) as any).props.title).toBe(
       'Prosjektleder: Kari Nordmann'
     )
     expect(
-      (column('primaryUserRole').renderCell(project({ primaryUser: undefined })) as any).props.title
+      (column('primaryUserRole').onRender(project({ primaryUser: undefined })) as any).props.title
     ).toBe(`Prosjektleder: ${strings.NotSet}`)
     expect(
-      (column('secondaryUserRole').renderCell(project({ secondaryUser: undefined })) as any).props
+      (column('secondaryUserRole').onRender(project({ secondaryUser: undefined })) as any).props
         .title
     ).toBe(`${strings.SecondaryUserFieldLabel}: ${strings.NotSet}`)
   })
@@ -216,39 +215,47 @@ describe('the project list columns', () => {
     ] as const) {
       const column = columnsWith({ size })
       // The logo sits in a wrapper hidden from screen readers, beside the title's link.
-      expect((column('logo').renderCell(project()) as any).props.children.props.size).toBe(logo)
+      expect((column('logo').onRender(project()) as any).props.children.props.size).toBe(logo)
       expect(
-        (column('primaryUserRole').renderCell(project()) as any).props.children[0].props.size
+        (column('primaryUserRole').onRender(project()) as any).props.children[0].props.size
       ).toBe(avatar)
       expect(
-        (column('secondaryUserRole').renderCell(project()) as any).props.children[0].props.size
+        (column('secondaryUserRole').onRender(project()) as any).props.children[0].props.size
       ).toBe(avatar)
-      expect((column('actions').renderCell(project()) as any).props.children.props.size).toBe(menu)
+      expect((column('actions').onRender(project()) as any).props.children.props.size).toBe(menu)
     }
   })
 
-  it('sorts by title, phase and people, treating a missing value as empty, and leaves the rest unsorted', () => {
-    const column = columnsWith()
-    const a = project({
-      title: 'Alfa',
-      phase: 'Konsept',
-      primaryUser: { name: 'Anne' },
-      secondaryUser: { name: 'Bjørn' }
-    })
-    const empty = project({
-      title: undefined,
-      phase: undefined,
-      primaryUser: undefined,
-      secondaryUser: undefined
-    })
-    expect(column('title').compare(a, empty)).toBeGreaterThan(0)
-    expect(column('title').compare(empty, empty)).toBe(0)
-    expect(column('phase').compare(empty, a)).toBeLessThan(0)
-    expect(column('primaryUserRole').compare(a, empty)).toBeGreaterThan(0)
-    expect(column('secondaryUserRole').compare(empty, a)).toBeLessThan(0)
-    expect(column('logo').compare(a, empty)).toBeNull()
-    for (const id of ['primaryField', 'secondaryField', 'actions']) {
-      expect(column(id).compare(a, empty)).toBe(-1)
-    }
+  it('sorts by title until a header is clicked, then people by name and tags by their text, in Norwegian order, and the other way on a second click', () => {
+    const projects = [
+      project({ title: 'Bryggen', primaryUser: { name: 'Åse' }, data: { GtProjectType: 'Veg' } }),
+      project({ title: 'Alfa', primaryUser: { name: 'Bjørn' }, data: { GtProjectType: 'Anlegg' } }),
+      project({ title: 'Ørsta', primaryUser: undefined, data: {} })
+    ]
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ListContext.Provider
+        value={
+          {
+            projects,
+            projectColumns: PROJECT_COLUMNS,
+            size: 'medium',
+            secondaryField: 'GtProjectType'
+          } as any
+        }
+      >
+        {children}
+      </ListContext.Provider>
+    )
+    const { result } = renderHook(() => useList(), { wrapper })
+    const titles = () => result.current.items.map((item) => item.title)
+    const header = (key: string) => result.current.columns.find((column) => column.key === key)
+    expect(titles()).toEqual(['Alfa', 'Bryggen', 'Ørsta'])
+    act(() => result.current.onColumnHeaderClick(header('primaryUserRole')))
+    expect(titles()).toEqual(['Ørsta', 'Alfa', 'Bryggen'])
+    act(() => result.current.onColumnHeaderClick(header('primaryUserRole')))
+    expect(titles()).toEqual(['Bryggen', 'Alfa', 'Ørsta'])
+    act(() => result.current.onColumnHeaderClick(header('secondaryField')))
+    expect(titles()).toEqual(['Ørsta', 'Alfa', 'Bryggen'])
+    expect(header('secondaryField').isSorted).toBe(true)
   })
 })

@@ -176,6 +176,15 @@ describe('ListGrid', () => {
     expect(container.firstElementChild.className).toMatch(/embedded/)
   })
 
+  it('leaves the header of a column without a name plain, though the others sort (WCAG 4.1.2)', () => {
+    // The project list's logo and menu columns: a header button would have no name.
+    const columns = [{ key: 'logo', name: '', minWidth: 48 }, ...COLUMNS]
+    render(grid({ columns, onColumnHeaderClick: jest.fn() }))
+    const headers = screen.getAllByRole('columnheader')
+    expect(within(headers[1]).queryByRole('button')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Tittel' })).toBeInTheDocument()
+  })
+
   it('adds its class name to the container', () => {
     const { container } = render(grid({ className: 'programGrid' }))
     expect(container.firstElementChild).toHaveClass('programGrid')
@@ -290,6 +299,23 @@ describe('ListGrid', () => {
     expect(screen.queryByText('Fr Øk Kv')).toBeNull()
     expect(screen.getByRole('button', { name: 'Fase' })).toBe(button)
     expect(button).toHaveFocus()
+  })
+
+  it('keeps a width the user set when the list builds the same columns anew', () => {
+    // The project list builds its columns on every render.
+    const onColumnHeaderClick = jest.fn()
+    const columns = () => [{ ...COLUMNS[0] }, { ...TWO_COLUMNS[1] }]
+    const { rerender } = render(grid({ columns: columns(), onColumnHeaderClick }))
+    fireEvent.click(screen.getByText('Tittel'))
+    const resizeColumn = onColumnHeaderClick.mock.calls[0][2]
+    const handle = () => document.querySelector<HTMLElement>('.fui-TableResizeHandle')
+    act(() =>
+      resizeColumn({ preventDefault: jest.fn(), nativeEvent: { stopPropagation: jest.fn() } })
+    )
+    fireEvent.keyDown(handle(), { key: 'ArrowRight' })
+    expect(handle()).toHaveAttribute('aria-valuetext', '120 piksler')
+    rerender(grid({ columns: columns(), onColumnHeaderClick }))
+    expect(handle()).toHaveAttribute('aria-valuetext', '120 piksler')
   })
 
   it('keeps a column at least as wide as its data needs, also when the data comes later to the same columns', () => {
