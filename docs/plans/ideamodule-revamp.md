@@ -2406,3 +2406,31 @@ Efforts are rough estimates.
   a laptop (46 s against 10), past the test's 2 s wait. The seven tests that wait for an
   announcement wait 10 s now, with the rule in the testing skill (`c8d8b2aa1`, after the front
   page's search box fix `c9fff52b7`); run 49579054962 green, in 28 minutes.
+
+### The front page's project list (D54, 2026-12-15)
+
+Asked by the user beside slice 13: the search box over the front page's projects takes all the
+width there is, and the list streamlined further (D54).
+
+- `c9fff52b7`: the search box had `width: inherit`, which takes only `auto` from a flex item, so
+  it stayed 227 px wide on every width under a row capped at 1024 px. It fills the row beside the
+  toolbar now; the hub's smoke test holds it.
+- `d7c32234c`: the search box and the toolbar are `ListHeader`, which gained `embedded` (no
+  padding or background of its own, flush with the tabs and the cards); `Commands` renders it
+  and its stylesheet is gone. The list view fills the web part, where it had 996 px, and scrolls
+  sideways where its columns do not fit. The cards share a row between as many as fit at 240 px
+  (`ProjectList/cardLayout.ts`), where each had 240 px in at most 1024, by a count without the
+  gaps; the card's sizes are reckoned from `--pp-project-card-width`, so the project card web
+  part keeps 240 px. The search box is named «Søk...» while the projects load, where it had no
+  name. The smoke test holds the cards to the search row.
+- Verified locally: `ListHeader`'s 9 tests, and the project list's, the cards' and the project
+  card web part's 10 files, `cardLayout` among them.
+- Browser round with the local bundle on the test hub's front page, writing nothing: at 1920,
+  1440, 1100, 760 and 400 px the search box, the tabs and the cards start at the web part's edge;
+  the cards are 282, 304, 303, 338 and 328 px, four to one on a row, and the row ends 4 to 6 px
+  before the search row; at 400 px the toolbar goes under the search box. The list view fills
+  1172 and 946 px, and scrolls sideways inside the web part at 760 and 400 (816 px of columns).
+  No page errors.
+- Not verified: the project card web part in the browser (Jest covers it); the smoke test runs
+  after a test-channel deployment, and fails on the deployed front page until then.
+- CI: run 49585454271 green, in 26 minutes.
