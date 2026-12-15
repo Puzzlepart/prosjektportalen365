@@ -8,6 +8,10 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Forbedringer
 
+- Siden `Konfigurasjon` på porteføljeområdet har fått `Malpakkekatalog` som eget element. Lenken åpner katalogen direkte, uten at man må finne knappen på listen `Maloppsett`
+- Siden `Konfigurasjon` lenker nå til `Grupper på området` og `Termlagringsbehandling`, to av SharePoints egne sider som mange lette etter. `Grupper på området` erstatter `Porteføljeinnsyn`, som gikk til samme side
+- Lenkene på siden `Konfigurasjon` er gruppert på nytt: `Standardinnhold`, `Hjelp og lenker`, `Porteføljedata` og `Innstillinger og drift` erstatter `Lister og bibliotek`, `Konfigurasjon`, `Prosjektdata` og `Avansert`. `Idékonfigurasjon` ligger nå under `Idémodul`, `Tidslinjekonfigurasjon` under `Kolonner og visninger`, og `Ressursallokering` og `Arkiveringslogg` har fått lenker
+
 ### Feilrettinger
 
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)

@@ -4447,32 +4447,35 @@
   <data name="WebParts_ProjectStatusHeader_Title" xml:space="preserve">
     <value>Project Status Header</value>
   </data>
-  <data name="WebParts_QuickLinks_AccessAndRoles_PortfolioInsight_Description" xml:space="preserve">
-    <value>Grant specific users access to all projects in the portfolio</value>
+  <data name="WebParts_QuickLinks_AccessAndRoles_SiteGroups_Description" xml:space="preserve">
+    <value>Manage the site groups, including who has insight into all projects in the portfolio</value>
   </data>
-  <data name="WebParts_QuickLinks_AccessAndRoles_PortfolioInsight_Title" xml:space="preserve">
-    <value>Portfolio Insight</value>
+  <data name="WebParts_QuickLinks_AccessAndRoles_SiteGroups_Title" xml:space="preserve">
+    <value>Site Groups</value>
   </data>
   <data name="WebParts_QuickLinks_AccessAndRoles_Title" xml:space="preserve">
     <value>Access and Roles</value>
   </data>
-  <data name="WebParts_QuickLinks_Advanced_Title" xml:space="preserve">
-    <value>Advanced</value>
+  <data name="WebParts_QuickLinks_ColumnsViews_TermStore_Description" xml:space="preserve">
+    <value>Manage the term sets behind the project columns. Changes require permissions in the term store</value>
+  </data>
+  <data name="WebParts_QuickLinks_ColumnsViews_TermStore_Title" xml:space="preserve">
+    <value>Term Store Management</value>
   </data>
   <data name="WebParts_QuickLinks_ColumnsViews_Title" xml:space="preserve">
     <value>Columns and Views</value>
   </data>
-  <data name="WebParts_QuickLinks_Configuration_Title" xml:space="preserve">
-    <value>Configuration</value>
+  <data name="WebParts_QuickLinks_HelpAndLinks_Title" xml:space="preserve">
+    <value>Help and Links</value>
   </data>
   <data name="WebParts_QuickLinks_IdeaModule_Title" xml:space="preserve">
     <value>Idea Module</value>
   </data>
-  <data name="WebParts_QuickLinks_ListsLibaries_Title" xml:space="preserve">
-    <value>Lists and Libraries</value>
+  <data name="WebParts_QuickLinks_PortfolioData_ResourceAllocation_Description" xml:space="preserve">
+    <value>Contains the resource allocations in the portfolio</value>
   </data>
-  <data name="WebParts_QuickLinks_ProjectData_Title" xml:space="preserve">
-    <value>Project Data</value>
+  <data name="WebParts_QuickLinks_PortfolioData_Title" xml:space="preserve">
+    <value>Portfolio Data</value>
   </data>
   <data name="WebParts_QuickLinks_ProjectTemplatesSetup_ProjectExtensions_Description" xml:space="preserve">
     <value>Manage template extensions (JSON format)</value>
@@ -4486,8 +4489,20 @@
   <data name="WebParts_QuickLinks_ProjectTemplatesSetup_ProjectTemplates_Title" xml:space="preserve">
     <value>Template files</value>
   </data>
+  <data name="WebParts_QuickLinks_ProjectTemplatesSetup_TemplatePackageCatalog_Description" xml:space="preserve">
+    <value>Find, install and update template packages from the central catalog</value>
+  </data>
+  <data name="WebParts_QuickLinks_ProjectTemplatesSetup_TemplatePackageCatalog_Title" xml:space="preserve">
+    <value>Template Package Catalog</value>
+  </data>
   <data name="WebParts_QuickLinks_ProjectTemplatesSetup_Title" xml:space="preserve">
     <value>Project Templates and Setup</value>
+  </data>
+  <data name="WebParts_QuickLinks_SettingsOperations_Title" xml:space="preserve">
+    <value>Settings and Operations</value>
+  </data>
+  <data name="WebParts_QuickLinks_StandardContent_Title" xml:space="preserve">
+    <value>Standard Content</value>
   </data>
   <data name="WebParts_RiskProximity_Title" xml:space="preserve">
     <value>Risk Proximity</value>

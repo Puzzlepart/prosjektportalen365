@@ -28,6 +28,7 @@ central **`prosjektportalen-hosting`** catalog. A portal administrator can:
 | Models | `src/models/` (`ICatalog`, `ICatalogPackage`, `IPackageManifest`, `TemplateOptionsItem`, enums, …) |
 | Services | `src/services/` — `CatalogService` (catalog + changelog), `TemplateOptionsService` (read/cross-ref/write), `PackageInstaller` (Mode A), `featureFlags` |
 | Visibility | Shown only on the Maloppsett list (`Lists/TemplateOptions` URL) for users with `ManageWeb` |
+| Direct link | `<hub>/Lists/Maloppsett/AllItems.aspx?openCatalog=1` opens the catalog as the page loads, under the same conditions as the command (`openCatalogLink.ts`). The parameter is taken out of the address, so a reload does not open it again. The hub's configuration page (`Templates/Portfolio/Objects/ClientSidePages/Konfigurasjon.xml`) links to it as «Malpakkekatalog» |
 | Registration | `Templates/Portfolio/Objects/CustomActions.xml` (ClientSideComponentId `75f97492-…`) + `channels/*.json` (`TemplatePackageCatalog`) |
 | New Maloppsett fields | `Templates/Portfolio/Objects/Lists/Maloppsett.xml` (`PpPkg*`) + `Resources.*.resx` |
 | Hub web | `SPDataAdapter.portalDataService.web` |

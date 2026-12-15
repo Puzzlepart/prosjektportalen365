@@ -21,6 +21,7 @@ import { TemplatePackageCatalog } from 'components/TemplatePackageCatalog'
 import { featureFlags } from 'services'
 import SPDataAdapter from '../../data/SPDataAdapter'
 import { startCommandSetTelemetry } from '../../helpers/commandSetTelemetry'
+import { takeOpenCatalogRequest } from './openCatalogLink'
 import { ITemplatePackageCatalogCommandProperties } from './types'
 
 declare const DEBUG: boolean
@@ -53,6 +54,8 @@ export default class TemplatePackageCatalogCommandSet extends BaseListViewComman
     // carries the param — modern SharePoint rewrites the query string during
     // SPA navigation, so reading it first when the drawer opens is too late.
     featureFlags.showHiddenPackages()
+    // The same goes for a link that asks for the catalog (`?openCatalog=1`).
+    const openRequested = takeOpenCatalogRequest()
     this._openCmd = this.tryGetCommand(OPEN_COMMAND)
     if (!this._openCmd) return
     this._openCmd.title = strings.TemplatePackageCatalogCommandTitle
@@ -82,6 +85,16 @@ export default class TemplatePackageCatalogCommandSet extends BaseListViewComman
     this.context.listView.listViewStateChangedEvent.add(this, this._onListViewStateChanged)
 
     this._updateVisibility()
+    this._openFromLink(openRequested)
+  }
+
+  /**
+   * Opens the catalog for a link that asked for it (`?openCatalog=1`, as the hub's configuration
+   * page links to it), under the same conditions as the command: on the Maloppsett list, for an
+   * authorized admin.
+   */
+  private _openFromLink(requested: boolean): void {
+    if (requested && this._openCmd?.visible) this._open()
   }
 
   /**
@@ -105,6 +118,8 @@ export default class TemplatePackageCatalogCommandSet extends BaseListViewComman
 
   private _onListViewStateChanged = (): void => {
     this._updateVisibility()
+    // SharePoint may keep the command set when it navigates to the list within the page.
+    this._openFromLink(takeOpenCatalogRequest())
   }
 
   @override
@@ -113,6 +128,11 @@ export default class TemplatePackageCatalogCommandSet extends BaseListViewComman
     // Run from SharePoint's "Mer" menu, the catalog was hidden from screen readers by SharePoint
     // as the menu closed; it opens once the menu has (WCAG 4.1.2).
     await whenHostMenuHasClosed()
+    this._open()
+  }
+
+  /** Renders the catalog into its placeholder on the page. */
+  private _open(): void {
     // The catalog opens in a place of its own, from SharePoint's command button, with no trigger
     // of Fluent's to give the focus back to: it goes back to the button as it closes (WCAG 2.4.3).
     const opener = document.activeElement as HTMLElement | null

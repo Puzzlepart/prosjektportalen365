@@ -123,6 +123,54 @@ describe('TemplatePackageCatalogCommandSet', () => {
     window.history.replaceState({}, '', '/')
   })
 
+  it('opens the catalog for a link that asks for it, and takes the request out of the address', async () => {
+    window.history.replaceState({}, '', `${TEMPLATE_OPTIONS}/AllItems.aspx?OpenCatalog=1&viewid=7`)
+    await act(async () => {
+      await catalogCommand()
+    })
+    expect(window.location.search).toBe('?viewid=7')
+    act(() => {
+      fireEvent.click(screen.getByText(/Katalog fra/))
+    })
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('opens it for such a link when SharePoint navigates to the list within the page', async () => {
+    const { context, changed } = await catalogCommand('/sites/pp365/Lists/Prosjekter')
+    window.history.replaceState({}, '', `${TEMPLATE_OPTIONS}/AllItems.aspx?openCatalog=true`)
+    context.pageContext.list.serverRelativeUrl = TEMPLATE_OPTIONS
+    await act(() => changed())
+    expect(window.location.search).toBe('')
+    act(() => {
+      fireEvent.click(screen.getByText(/Katalog fra/))
+    })
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('opens nothing for such a link on another list, for a user who cannot manage the hub, or for another value', async () => {
+    window.history.replaceState({}, '', '/sites/pp365/Lists/Prosjekter/AllItems.aspx?openCatalog=1')
+    await act(async () => {
+      await catalogCommand('/sites/pp365/Lists/Prosjekter')
+    })
+    expect(screen.queryByText(/Katalog fra/)).toBeNull()
+
+    adapter.sp.web.currentUserHasPermissions.mockImplementation(() => Promise.resolve(false))
+    window.history.replaceState({}, '', `${TEMPLATE_OPTIONS}/AllItems.aspx?openCatalog=1`)
+    await act(async () => {
+      await catalogCommand()
+    })
+    expect(screen.queryByText(/Katalog fra/)).toBeNull()
+
+    adapter.sp.web.currentUserHasPermissions.mockImplementation(() => Promise.resolve(true))
+    window.history.replaceState({}, '', `${TEMPLATE_OPTIONS}/AllItems.aspx?openCatalog=0`)
+    await act(async () => {
+      await catalogCommand()
+    })
+    expect(screen.queryByText(/Katalog fra/)).toBeNull()
+    expect(window.location.search).toBe('?openCatalog=0')
+    window.history.replaceState({}, '', '/')
+  })
+
   it('opens the catalog on top of the page and removes it when it is dismissed', async () => {
     const { command } = await catalogCommand()
     await act(() => command.onExecute(execute(OPEN)))
