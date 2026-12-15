@@ -48,7 +48,7 @@ Veiviseren leser malfila som raden brukeren velger i `Maloppsett`, peker på (ko
 | `TimelineContentTypeId` | Innholdstypen for tidslinjeelementer. Uten den hopper veiviseren over oppsettet av tidslinjen. Finnes ikke i kildefilene | `Tidslinje innholdstype` (`GtTimelineContentType`) |
 | `TermSetIds` | Termsett per felt (under) | `Prosjektfase Termsett ID` (`GtProjectPhaseTermId`), for `GtProjectPhase` |
 
-Parameterne lagres som JSON i det skjulte feltet `TemplateParameters` i prosjektets egenskapsliste, og `Prosjektstatus` henter `ProjectStatusContentTypeId` derfra. Når veiviseren kjøres på nytt fra `Prosjektinformasjon`, beholdes de lagrede parameterne.
+Parameterne lagres som JSON i det skjulte feltet `TemplateParameters` i prosjektets egenskapsliste, og `Prosjektstatus` henter `ProjectStatusContentTypeId` derfra. Når veiviseren kjøres på nytt fra `Prosjektinformasjon`, beholdes de lagrede parameterne. Et skjermet prosjekt får også `ShieldedProject: true` der, bare til informasjon. Kjøres veiviseren på nytt uten mal, henter `ShieldProjectData` innholdstypene til listene derfra.
 
 ### TermSetIds
 
@@ -74,12 +74,13 @@ Oppgavene kjører i denne rekkefølgen (`ProjectExtensions/src/extensions/projec
 
 1. `PreTask` henter malen og parameterne. For en vanlig mal sjekker den at hver parameterverdi med `0x` er en innholdstype på huben, og at termsettet for `GtProjectPhase` finnes; ellers stopper veiviseren. Sjekken hoppes over når utvidelsens egenskap `forceTemplate` er satt. En mal fra malpakkekatalogen (`Malpakketype` = `Importert` eller `Sentral` i `Maloppsett`) peker på `Standardmal`, og pakkens egen prosjektmal legges oppå den (`packageTemplate.ts`). En importert pakkes mal hentes fra `Malbibliotek/pp-packages/<PpPkgId>/template.json`, der importen lagret den, og en sentral pakkes (skymal) fra `.pppkg`-fila raden peker på. Pakkens `Parameters` går foran Standardmals, termsettene nøkkel for nøkkel. En skymal sjekkes ikke mot huben. Til og med 1.15.0 ble en importert pakkes egen mal aldri lagt på, og en skymal med `Parameters` ble lagt på alene, uten innholdstypene Standardmal lager og pakkenes lister binder.
 2. `SitePermissions`.
-3. `SetupProjectInformation` lager egenskapslisten fra innholdstypen i `ProjectContentTypeId` og legger prosjektet til i hublisten `Prosjekter`.
+3. `SetupProjectInformation` lager egenskapslisten fra innholdstypen i `ProjectContentTypeId` og legger prosjektet til i hublisten `Prosjekter`. For et skjermet prosjekt lager den først den lokale statuslisten, og prosjektet legges ikke til i `Prosjekter` (se [Skjermede prosjekter](../spfx/skjermede-prosjekter.md)).
 4. `ProvisionSiteFields` kopierer kolonnene i gruppen `ProvisionSiteFields`.
 5. `ApplyTemplate` legger på malen med sp-js-provisioning, for en mal fra katalogen pakkens egen mal oppå den, og deretter hvert valgt prosjekttillegg (`Prosjekttillegg`) uten `Hooks`. Har et senere lag (pakkens mal eller et valgt tillegg) sin egen `QuickLaunch` eller `TopNavigationBar` i `Navigation`, legges det forrige laget på uten den menyen, så den siste menyen blir den prosjektet får. Motorens advarsler og feil kommer i den avanserte loggen under steget.
-6. `SetTaxonomyFields` kobler feltene i `TermSetIds`.
-7. `CopyListData` kopierer det valgte listeinnholdet (`Listeinnhold`), også Planner-oppgaver og tidslinjeelementer.
-8. `CustomActions` og `Hooks` (malens, pakkemalens og tilleggenes).
+6. `ShieldProjectData`, bare for et skjermet prosjekt: lager og fullfører listene for prosjektdata på prosjektområdet med hubens innholdstyper, og gir innsynsgruppen lesetilgang til dem.
+7. `SetTaxonomyFields` kobler feltene i `TermSetIds`.
+8. `CopyListData` kopierer det valgte listeinnholdet (`Listeinnhold`), også Planner-oppgaver og tidslinjeelementer.
+9. `CustomActions` og `Hooks` (malens, pakkemalens og tilleggenes).
 
 Veiviseren kjører bare når området settes opp, eller når en administrator kjører den på nytt. Hvordan eksisterende prosjekter ellers får endringer, står i [Maler](maler.md), «Slik når innholdet prosjektområdene».
 
