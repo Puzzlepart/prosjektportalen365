@@ -1,11 +1,4 @@
-import {
-  FluentProvider,
-  IdPrefixProvider,
-  Popover,
-  PopoverSurface,
-  PopoverTrigger,
-  Tooltip
-} from '@fluentui/react-components'
+import { FluentProvider, IdPrefixProvider, Tooltip } from '@fluentui/react-components'
 import { ConditionalWrapper } from 'pp365-shared-library/lib/components'
 import { customLightTheme, tryParseCurrency, tryParsePercentage } from 'pp365-shared-library'
 import strings from 'ProjectWebPartsStrings'
@@ -19,49 +12,54 @@ import { useStatusElement } from './useStatusElement'
 /** Displays a section's status icon, value, comment and optional total. */
 export const StatusElement: FC<IStatusElementProps> = (props) => {
   const { headerProps } = useContext(SectionContext)
-  const { commentProps, iconSize, useWrapper, fluentProviderId, iconName, commentId, hasComment } =
-    useStatusElement(props)
+  const {
+    commentProps,
+    iconSize,
+    useWrapper,
+    setTooltipHost,
+    tooltipTarget,
+    fluentProviderId,
+    iconName,
+    commentId,
+    hasComment
+  } = useStatusElement(props)
   const Label = props.asHeading ? 'h3' : 'div'
   return (
     <IdPrefixProvider value={fluentProviderId}>
       <FluentProvider theme={customLightTheme}>
         <ConditionalWrapper
           condition={useWrapper}
-          wrapper={(children: ReactNode) =>
-            props.iconsOnly ? (
-              <Popover openOnHover mouseLeaveDelay={300} positioning='below'>
-                <PopoverTrigger disableButtonEnhancement>
-                  <button
-                    type='button'
-                    className={styles.tooltipHost}
-                    aria-label={iconName}
-                    aria-describedby={hasComment ? commentId : undefined}
-                    aria-haspopup='dialog'
-                  >
-                    {children}
-                    {hasComment && <span id={commentId} hidden {...commentProps} />}
-                  </button>
-                </PopoverTrigger>
-                <PopoverSurface aria-label={iconName}>
-                  <div className={styles.tooltipContent}>
-                    <StatusElement />
-                  </div>
-                </PopoverSurface>
-              </Popover>
-            ) : (
-              <Tooltip
-                withArrow
-                relationship='description'
-                content={
-                  <div className={styles.tooltipContent}>
-                    <StatusElement />
-                  </div>
-                }
+          wrapper={(children: ReactNode) => (
+            // An icon shown alone is named by its section and status, and described by the comment
+            // alone: as the tooltip's description it was read «Fremdrift: Foran plan Fremdrift
+            // Foran plan», the name twice.
+            <Tooltip
+              withArrow
+              relationship={props.iconsOnly ? 'inaccessible' : 'description'}
+              positioning={{ target: tooltipTarget }}
+              content={
+                <div className={styles.tooltipContent}>
+                  <StatusElement />
+                </div>
+              }
+            >
+              <span
+                ref={setTooltipHost}
+                className={styles.tooltipHost}
+                {...(props.iconsOnly
+                  ? {
+                      tabIndex: 0,
+                      role: 'img',
+                      'aria-label': iconName,
+                      'aria-describedby': hasComment ? commentId : undefined
+                    }
+                  : {})}
               >
-                <span className={styles.tooltipHost}>{children}</span>
-              </Tooltip>
-            )
-          }
+                {children}
+                {props.iconsOnly && hasComment && <span id={commentId} hidden {...commentProps} />}
+              </span>
+            </Tooltip>
+          )}
         >
           {props.iconsOnly ? (
             <StatusElementIcon iconSize={iconSize} />
