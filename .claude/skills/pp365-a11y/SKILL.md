@@ -280,7 +280,13 @@ checked by hand and with which reader and browser: axe finds only part of what W
 - A Fluent `Tooltip` hides itself when its surface has «escaped» the target's clipping context: a
   tooltip on something in a cell that clips its content (`TableCellLayout`) never showed. Place it
   against a virtual element, which has no clipping ancestors: `positioning={{ target: {
-  getBoundingClientRect } }}` (`UserColumn`'s `PersonInitials`).
+  getBoundingClientRect } }}` (`UserColumn`'s `PersonInitials`; `useStatusElement`, whose cell in
+  the status summary has `overflow: hidden`). Any ancestor that clips does it, and it came with a
+  Fluent upgrade, not a change of ours: the status summary on the project's front page showed in
+  1.14 and never from 1.15.0 (#1814). The tooltip is in the page then, with `visibility: hidden`
+  and `data-popper-escaped`, which is how to tell this from a tooltip that never opens. jsdom lays
+  nothing out, so a Jest test can only hold the tooltip to its stand-in (`StatusElement.test.tsx`);
+  seeing it takes a browser.
 - A row that moves in the page (a reordered list) loses the focus of the button in it: give the
   focus back after the render, to an element that can take it; `display: none` cannot, so fade
   such controls out instead (`EditViewColumnsPanel`). A
