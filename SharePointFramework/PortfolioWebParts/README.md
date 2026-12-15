@@ -79,6 +79,8 @@ Et område regnes med når alt dette gjelder:
 
 Gruppene hentes fra Microsoft Graph (`/me/ownedObjects`, dekket av `Directory.Read.All`), så området vises før søkeindeksen kjenner det. Feiler oppslaget, vises prosjektlista uten disse områdene.
 
+Lista tegnes med disse områdene på plass, så kortene ikke flytter seg rett etter at den er vist: den venter på oppslaget i inntil 5 sekunder etter at prosjektene er hentet. Tar oppslaget lengre tid, vises prosjektene, og områdene legges til når de kommer.
+
 #### Feltfilter
 
 Feltfilter sammenligner mot rå feltverdier fra `Prosjekter`-lista, f.eks. `GtProjectPhaseText` eller `GtIsParentProject`. En vanlig verdi betyr likhet:

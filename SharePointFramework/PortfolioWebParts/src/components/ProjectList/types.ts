@@ -195,8 +195,9 @@ export interface IProjectListState {
   projects?: ProjectListModel[]
 
   /**
-   * The sites the user owns that the project setup has not been run on. They arrive after the
-   * projects, and are in no vertical but the ones marked `showsAwaitingSetup`.
+   * The sites the user owns that the project setup has not been run on. They arrive with the
+   * projects, or after them when their lookup took longer than the list waits for it, and are in
+   * no vertical but the ones marked `showsAwaitingSetup`.
    */
   awaitingSetup?: ProjectListModel[]
 
