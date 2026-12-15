@@ -43,15 +43,25 @@ function channelAliases(): Record<string, string[]> {
 const events = Object.keys(TELEMETRY_EVENTS) as Array<keyof typeof TELEMETRY_EVENTS>
 
 /**
+ * Extensions the contract keeps after they left the solutions: the old idea flow's three list
+ * commands, taken out of PortfolioExtensions in 1.16 (D33 in docs/plans/ideamodule-revamp.md).
+ * Hubs on 1.15 still count with them, and the receiving side reads the same contract.
+ */
+const RETIRED_EXTENSIONS = ['IdeaProcessing', 'IdeaProjectData', 'IdeaRegistration']
+
+/**
  * The contract is what may leave the tenant. Its component list must follow the components the
  * solutions really have, and every event must name components and a release.
  */
 describe('the usage statistics contract', () => {
-  it('names every component of the main channel, except ProjectUpgrade and the library', () => {
+  it('names every component of the main channel, except ProjectUpgrade and the library, and the retired ones', () => {
     const aliases = channelAliases()
     const all = Object.keys(aliases).reduce<string[]>((list, key) => list.concat(aliases[key]), [])
-    expect(all).toHaveLength(30)
-    const expected = all.filter((alias) => alias !== 'ProjectUpgrade' && alias !== 'SharedLibrary')
+    expect(all).toHaveLength(27)
+    RETIRED_EXTENSIONS.forEach((alias) => expect(all).not.toContain(alias))
+    const expected = all
+      .filter((alias) => alias !== 'ProjectUpgrade' && alias !== 'SharedLibrary')
+      .concat(RETIRED_EXTENSIONS)
     expect([...TELEMETRY_COMPONENTS].sort()).toEqual(expected.sort())
     expect(TELEMETRY_COMPONENTS).toHaveLength(28)
     expect(TELEMETRY_COMPONENTS).toContain('ProgramAdministrationWebpart')
@@ -66,9 +76,9 @@ describe('the usage statistics contract', () => {
     ]
     expect([...TELEMETRY_WEB_PARTS].sort()).toEqual(webParts.sort())
     expect(TELEMETRY_WEB_PARTS).toHaveLength(20)
-    const extensions = [...aliases.PortfolioExtensions, ...aliases.ProjectExtensions].filter(
-      (alias) => alias !== 'ProjectUpgrade'
-    )
+    const extensions = [...aliases.PortfolioExtensions, ...aliases.ProjectExtensions]
+      .filter((alias) => alias !== 'ProjectUpgrade')
+      .concat(RETIRED_EXTENSIONS)
     expect([...TELEMETRY_EXTENSIONS].sort()).toEqual(extensions.sort())
   })
 
