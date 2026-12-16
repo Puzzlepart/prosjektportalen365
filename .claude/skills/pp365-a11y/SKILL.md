@@ -166,6 +166,10 @@ checked by hand and with which reader and browser: axe finds only part of what W
   rules; `color-contrast` is off (jsdom has no layout). Requiring the module registers the matcher.
   A missing name gets a failing test first, `getByRole(role, { name })` where the tree is small
   (pp365-testing on slow queries in large Fluent trees).
+  Scan a component drawn alone, never a part of a drawn web part: the scan's time grows with what
+  else is in the document. The awaiting-setup card took 4.1 s to scan in the project list's
+  drawing and 0.07 s alone, by the same 13 rules on the same elements, and in CI the first went
+  past the 30 s a test has (`AwaitingSetupCard.test.tsx`, 2026-12-16).
 - **Browser**: `scanAccessibility(page, { component, include, exclude })` from
   `e2e/tests/fixtures/a11y.ts`. Web parts come from `channelWebPartsOnPage(page)` (the channel
   under test's ids, so another channel's package is never scanned as ours); dialogs, drawers and

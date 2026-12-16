@@ -32,7 +32,6 @@ import {
 import * as React from 'react'
 import { ProjectList } from './ProjectList'
 import { announced } from 'pp365-jest-config/lib/announce'
-import { axeComponent } from 'pp365-jest-config/lib/axe'
 
 /**
  * Create a project fixture with access, phase and persona data for list and card views.
@@ -183,26 +182,6 @@ describe('ProjectList', () => {
     await user.click(screen.getByRole('tab', { name: strings.ProjectsAccessHeaderText }))
     expect(screen.queryByText('Nytt prosjekt')).toBeNull()
     expect(screen.queryByText(strings.AwaitingSetupLabel)).toBeNull()
-  })
-
-  it('breaks no rule axe can check in the card of a site that awaits the setup (WCAG 2.1 A and AA)', async () => {
-    // The card alone, in one drawing of the list: the list view's grid is scanned in `List.test.tsx`,
-    // where it is drawn without the web part around it. Both in one test here took more than the
-    // 30 seconds a test has in CI.
-    const awaiting = project('Nytt prosjekt', {
-      isUserMember: true,
-      isAwaitingSetup: true,
-      phase: undefined
-    })
-    renderList({ projects: projects(), awaitingSetup: [awaiting] }, 'tiles')
-    const complete = await screen.findByRole('link', {
-      name: format(strings.CompleteSetupAriaLabel, 'Nytt prosjekt')
-    })
-    // The link says what it completes, and starts with the text it shows (WCAG 2.4.4, 2.5.3).
-    expect(complete.getAttribute('aria-label').startsWith(complete.textContent)).toBe(true)
-    expect(
-      await axeComponent(complete.closest('[role="group"]') as HTMLElement)
-    ).toHaveNoViolations()
   })
 
   it('tells that a site awaits the setup where the list shows the phase, and finds it by a search', async () => {
