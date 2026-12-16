@@ -352,7 +352,15 @@ $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_Inst
 $InstallationEntry = Add-PnPListItem -List $InstallationEntriesList.Id -Values $InstallEntry -ErrorAction SilentlyContinue
 
 if ($null -ne $InstallationEntry) {
-    $AttachmentOutput = Add-PnPListItemAttachment -List $InstallationEntriesList.Id -Identity $InstallationEntry.Id -Path $LogFilePath -ErrorAction SilentlyContinue
+    # The list goes by title: PnP.PowerShell 3.5.0 throws a NullReferenceException in this cmdlet
+    # when -List is an id or a list object. The run is done by now, so a failed attachment is a
+    # warning and never fails it.
+    try {
+        $AttachmentOutput = Add-PnPListItemAttachment -List $InstallationEntriesList.Title -Identity $InstallationEntry.Id -Path $LogFilePath -ErrorAction Stop
+    }
+    catch {
+        Write-Host "[WARNING] The run was logged, but the log file could not be attached to the entry. The log file is at $LogFilePath. $($_.Exception.Message)" -ForegroundColor Yellow
+    }
 }
 
     
