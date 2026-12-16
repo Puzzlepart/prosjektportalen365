@@ -21,8 +21,9 @@ one (D51, which changes P19), the timeline list on the shell (D52, P20) and the 
 keyboard (D53), and after it the front page's project list on the shared header with its views
 at the web part's width (D54), and before slice 14 the column menu and the two panels in the
 shared library (D55, which changes P21), «Vis/skjul kolonner» in both overviews' column menus
-(D56), empty cells blank in every list (D57, with P22) and one export function (D58); no point
-is open. V1 was tried on the test tenant on
+(D56), empty cells blank in every list (D57, with P22) and one export function (D58), and after
+it made a project from an idea the very last, built only when the user asks (D59); no point is
+open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -494,6 +495,9 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D58. One export function for the three lists** (before slice 14): the portfolio overview's,
   the aggregated overview's and the dynamic list's export hooks become one in the shared library,
   each list passing what it needs (its rows, a value's export form, the measurements sheet).
+- **D59. A project from an idea comes last, and only on the user's word** (after slice 14, on
+  2026-12-16; sharpens D40): slice 16 is built after everything else, and not before the user
+  asks for it.
 
 ### Proposed, not confirmed
 
@@ -967,7 +971,7 @@ Efforts are rough estimates.
     - Effort: S (1 to 2 days).
 16. **A project from an idea (D40).**
     - Depends on: the others; designed when they are done, with Bestillingsportalen, which orders
-      the projects.
+      the projects. Built last, and only when the user asks (D59).
     - Files: `shared-library` `PortalDataService.updateIdeaData` (D26), the text the setup writes
       (ProjectExtensions' `IdeaDecisionStatusApprovedAndSynced`), and whatever the design adds.
     - Done when: a project set up from an idea sets «Godkjent og synkronisert» on the idea's list,
@@ -985,7 +989,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D58. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D59. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
