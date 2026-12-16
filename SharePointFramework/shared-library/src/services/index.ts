@@ -5,5 +5,6 @@ export { default as ExcelExportService } from './ExcelExportService'
 export * from './ExcelExportService'
 // The hook by its own file: callers' tests mock the service's folder, which would hide it.
 export * from './ExcelExportService/useExportToExcel'
+export * from './ExcelExportService/useListExcelExport'
 export * from './ProjectDataService'
 export * from './CloudTemplate'

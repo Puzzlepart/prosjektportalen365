@@ -1,7 +1,5 @@
-import _ from 'lodash'
 import strings from 'PortfolioWebPartsStrings'
-import { useExportToExcel } from 'pp365-shared-library'
-import { useCallback } from 'react'
+import { useListExcelExport } from 'pp365-shared-library'
 import { IPortfolioAggregationContext } from '../context'
 import { getFilteredItems } from '../usePortfolioAggregationFilteredItems'
 
@@ -37,40 +35,31 @@ function toExportedItems(context: IPortfolioAggregationContext, items: Record<st
 }
 
 /**
- * Hook that provides functionality for exporting data to Excel.
- *
- * Exports the selected rows, or else the rows the list shows (filtered and searched as the list
+ * The aggregated overview's export to Excel, on the lists' one export (`useListExcelExport`,
+ * D58): the selected rows, or else the rows the list shows (filtered and searched as the list
  * does), with trend values as their achievement, and a measurements sheet when the category has
- * measurements. The export itself, its usage statistics and the toast when it fails are the
- * shared library's (`useExportToExcel`), counted for the web part the overview is in.
+ * measurements.
  */
 export function useExcelExport(context: IPortfolioAggregationContext) {
-  const exportItems = useExportToExcel(context.toasterId)
-
-  const exportToExcel = useCallback(() => {
-    const getItems = () =>
-      toExportedItems(
-        context,
-        !_.isEmpty(context.state.selectedItems)
-          ? context.state.selectedItems
-          : getFilteredItems(context.state)
-      )
-    exportItems(getItems, context.state.columns, {
-      name: context.props.title,
-      measurementsSheetConfiguration: context.state.allColumnsForCategory
-        ? {
-            renameKeys: {
-              Title: { name: strings.MeasurementSheetTitleKey },
-              Value: { name: getColumnName(context, 'GtMeasurementValue') },
-              Comment: { name: getColumnName(context, 'GtMeasurementComment') },
-              Achievement: { name: getColumnName(context, 'MeasurementAchievement') },
-              Date: { name: getColumnName(context, 'GtMeasurementDate'), dataType: 'date' }
-            },
-            titleKey: getColumnName(context, 'Title')
-          }
-        : undefined
-    })
-  }, [context.state, context.props, exportItems])
-
+  const exportToExcel = useListExcelExport({
+    toasterId: context.toasterId,
+    selectedItems: () => context.state.selectedItems,
+    shownItems: () => getFilteredItems(context.state),
+    toExported: (items) => toExportedItems(context, items),
+    columns: context.state.columns,
+    name: context.props.title,
+    measurementsSheetConfiguration: context.state.allColumnsForCategory
+      ? {
+          renameKeys: {
+            Title: { name: strings.MeasurementSheetTitleKey },
+            Value: { name: getColumnName(context, 'GtMeasurementValue') },
+            Comment: { name: getColumnName(context, 'GtMeasurementComment') },
+            Achievement: { name: getColumnName(context, 'MeasurementAchievement') },
+            Date: { name: getColumnName(context, 'GtMeasurementDate'), dataType: 'date' }
+          },
+          titleKey: getColumnName(context, 'Title')
+        }
+      : undefined
+  })
   return { exportToExcel }
 }
