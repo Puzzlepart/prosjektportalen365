@@ -2457,3 +2457,64 @@ width there is, and the list streamlined further (D54).
 - Not verified: the project card web part in the browser (Jest covers it); the smoke test runs
   after a test-channel deployment, and fails on the deployed front page until then.
 - CI: run 49585454271 green, in 26 minutes.
+
+### Slice 14: the column menu, the two panels, the cells and the export, shared (2026-12-16)
+
+Before the slice the user decided D55 to D58 (2026-12-16): the column menu and the two panels in
+the shared library, the menu for every list with its commands chosen by the web part (changing
+P21); «Vis/skjul kolonner» in both overviews' column menus; empty cells blank in every list (with
+P22); one export function.
+
+- Part 1 (`5a682ef86`): `ListGridColumnMenu` is every list's column menu. A list chooses its
+  commands by what it passes: the overviews their own orders, grouping and column settings
+  (`canManage`, `locked`, `disabledReason`, `isAddColumn`) from a small hook over their
+  reducers; the dynamic list, the timeline list and the idea overview sorting and width. The sort
+  is named by the column's type (`getSortLabels`), and the menu checks the list's sort and
+  grouping from the items, where the overviews' menus checked only the last choice made in them.
+  `renderMenuItem` moved to the library and gives a submenu a `MenuList` of its own. The portfolio
+  overview's column settings got «Vis eller skjul kolonner» (D56), under the add column's rule:
+  the column menu offered adding a column in a program view, and the aggregated overview's showing
+  or hiding was open to those who cannot change columns. Nine texts moved to the library.
+- Parts 2 and 3 (`0a4ec6087`): `ColumnFormPanel` and `ViewFormPanel` in the library, each overview
+  passing its list through a hook (`IColumnFormList`, `IViewFormList`: the writing of a column or
+  view, the fields its rows add, its texts); the writing and its tests stay with each overview,
+  the panels' own tests moved with them. No theme provider inside the panels; the width limits
+  alike in both lists (a minimum width up to the default width, which goes to 1000); the column
+  panel's search property message, which it never showed, gone. `columnIdentity` moved to the
+  library; 64 texts added there, 45 taken out of PortfolioWebParts.
+- Part 4 (`b7b5911bf`): one cell renderer (`renderItemColumn(item, column, options)`, P22): the hub's
+  lists add their cell types and their title cell (`PORTFOLIO_CELLS`), `ConfigColumn` moved to the
+  library, and an empty value is an empty cell in every list (D57); the view of one item keeps its
+  «-» for a field without a value.
+- Part 5 (`228ee97c3`): `useListExcelExport`, the lists' one export (D58); each list's
+  `useExcelExport` only builds its options, and the lists' export tests stand as they were.
+- Verified locally after parts 4 and 5: the library's 137 test files and 15 runtime tests
+  (coverage 83.54 / 85.55 / 73.06 / 83.54 against 78 / 82 / 61 / 78), PortfolioWebParts' 70 (85.18 /
+  85.16 / 83.36 / 85.18 against 67 / 78 / 56 / 67), ProjectWebParts' 74 (73.22 / 74.94 / 71.75 /
+  73.22 against 60 / 72 / 58 / 60); `validate-loc` with nothing missing in either solution after
+  each move of texts.
+- Browser round with the local bundles on the test hub, writing nothing:
+  - Part 1, the e2e user's session: both overviews' column menus name the sort by the column's
+    type («A til Å» on «Tittel», «Minste til største» on «Prosjektnummer», rendered as a number)
+    and check it after a sort; «Kolonneinnstillinger» is a menu now, with «Rediger», «Vis eller
+    skjul kolonner» and «Legg til kolonne», and ArrowDown moves in it, where the deployed version
+    stayed on «Rediger»; «Egendefinert sortering» shows «Logisk rekkefølge»; the add column's own
+    menu.
+  - Parts 2 and 3, the user's Chrome, as the e2e user cannot change columns: both overviews'
+    column and view panels opened, read and closed with «Avbryt». The portfolio overview's has the
+    pages, «Presiser» and «Grupperbar»; the aggregated overview's the sort order kept, «Oppdater
+    visningsmodus globalt» and the category, read-only. The view panels: a default view's sort
+    order disabled and the warning, as the test hub has four views marked as default (1, 6, 7
+    and 12); the personal view hidden for it; the data source's category and level read-only.
+    One provider in each panel, none of their own.
+  - Part 4: the portfolio overview's first rows have the same cells as deployed (the title cell's
+    link and button, tags, the phase's icon, people, the status report strip, empty cells empty);
+    the dynamic list leaves «Prosjektnummer» empty where the deployed one shows «-», and its column
+    menu checks «A til Å» on «Tittel» and names «Endret» «Eldste til nyeste».
+- Not verified: an export in the browser (a download; the hub's smoke test exports after a
+  test-channel deployment); a save or a delete in the panels (they write to the hub; the
+  overviews' tests cover what reaches it); the e2e flows `column-header-menu`,
+  `edit-view-columns-drag`, `edit-view-columns-header`, `portfolio-overview-column` and
+  `portfolio-overview-title-button`, which run after a test-channel deployment.
+- CI: part 1 green (run 49762195142, in 19 minutes), parts 2 and 3 green (run 49767045027, in 26
+  minutes), parts 4 and 5 green (run 49771947812, in 17 minutes).
