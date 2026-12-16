@@ -19,6 +19,10 @@ if (-not $GevinstTilNytte.IsPresent) {
 
 Write-Host "`t`tEnsuring v6 benefit terminology (gevinst -> nytte) for site fields, lists and navigation"
 
+# A rename that fails does not keep the others from being tried: each is counted, and the step
+# fails at the end, so the site is reported as failed with every rename it could take done.
+$retitleFailures = 0
+
 # --- Feltvisningsnavn (web-nivå) -------------------------------------------------
 $FieldRetitleMap = @(
     @{ InternalName = "GtGainsResponsible"; OldTitles = @("Gevinstansvarlig", "Gains responsible"); NewTitleResource = "SiteFields_GtGainsResponsible_DisplayName" },
@@ -42,6 +46,7 @@ foreach ($Entry in $FieldRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle field [$($Entry.InternalName)]: $($_.Exception.Message)" -ForegroundColor Yellow
+        $retitleFailures++
     }
 }
 
@@ -81,6 +86,7 @@ foreach ($Entry in $ListRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle list [$($Entry.List)]: $($_.Exception.Message)" -ForegroundColor Yellow
+        $retitleFailures++
     }
 }
 
@@ -111,6 +117,7 @@ foreach ($Entry in $ListFieldRetitleMap) {
     }
     catch {
         Write-Host "`t`t[WARNING] Failed to retitle list field [$($Entry.InternalName)]: $($_.Exception.Message)" -ForegroundColor Yellow
+        $retitleFailures++
     }
 }
 
@@ -128,7 +135,7 @@ $NavRetitleMap = @(
     @{ OldTitles = @("Gevinstarbeid"); NewTitle = "Nyttearbeid" }
 )
 try {
-    $NavNodes = @(@(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction SilentlyContinue) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction SilentlyContinue) | Where-Object { $null -ne $_ })
+    $NavNodes = @(@(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction Stop) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction Stop) | Where-Object { $null -ne $_ })
     while ($NavNodes.Count -gt 0) {
         foreach ($Node in $NavNodes) {
             $Entry = $NavRetitleMap | Where-Object { $_.OldTitles -contains $Node.Title } | Select-Object -First 1
@@ -153,4 +160,9 @@ try {
 }
 catch {
     Write-Host "`t`t[WARNING] Failed to retitle navigation nodes: $($_.Exception.Message)" -ForegroundColor Yellow
+    $retitleFailures++
+}
+
+if ($retitleFailures -gt 0) {
+    throw "$retitleFailures rename(s) to the v6 benefit terminology failed"
 }

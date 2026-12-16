@@ -2805,7 +2805,7 @@ _Each slice adds its entry below._
 - Done: the page is live as wiki/Bruksstatistikk (wiki commit `3ec04df`, at the user's word), with
   a link under «Personvern og sikkerhet» in `_Sidebar`. It went out without the draft banner, the
   notes for legal and the section on roles and legal basis; deletion on request goes to
-  kontakt@prosjektportalen.no.
+  support@prosjektportalen.no.
 - Verified: the page answers 200, its raw text equals the approved text, and the menu has the link.
 - Left: the section on roles and legal basis, and the bracketed sentences, once L1 to L6 are signed
   off; the draft in `docs/plans/usage-logging-wiki/Bruksstatistikk.md` keeps them.
