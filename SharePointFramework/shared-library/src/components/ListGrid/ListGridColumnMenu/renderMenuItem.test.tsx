@@ -1,6 +1,6 @@
 import { Menu, MenuList, MenuPopover, MenuProps, MenuTrigger } from '@fluentui/react-components'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { IMenuItem } from 'pp365-shared-library'
+import { IMenuItem } from '../../../types'
 import * as React from 'react'
 import { renderMenuItem } from './renderMenuItem'
 

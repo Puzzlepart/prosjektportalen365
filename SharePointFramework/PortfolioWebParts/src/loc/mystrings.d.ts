@@ -193,7 +193,6 @@ declare interface IPortfolioWebPartsStrings {
     NotMovedListsLabel: string
     NotMovedAdminText: string
   }
-  AddColumnLabel: string
   AllProjectsHeaderText: string
   AllProjectsSearchBoxPlaceholderText: string
   BooleanOff: string
@@ -209,9 +208,7 @@ declare interface IPortfolioWebPartsStrings {
   ColumnRenderDataTypePropertiesHeaderText: string
   ColumnRenderDescription: string
   ColumnRenderLabel: string
-  ColumnResizeLabel: string
   ColumnSettingsDisabledTooltip: string
-  ColumnSettingsLabel: string
   ColumnVisibilityDescription: string
   ColumnVisibilityLabel: string
   CommandBarGroupName: string
@@ -226,7 +223,6 @@ declare interface IPortfolioWebPartsStrings {
   ConfirmDeleteResponseAbort: string
   ConfirmDeleteResponseConfirm: string
   CreatedTooltipText: string
-  CustomSortsText: string
   DataSourceCategoryDescription: string
   DataSourceCategoryError: string
   DataSourceCategoryLabel: string
@@ -268,7 +264,6 @@ declare interface IPortfolioWebPartsStrings {
   DisplayNameLabel: string
   DisplayNamePortfolioOverviewDescription: string
   EditColumnHeaderText: string
-  EditColumnLabel: string
   EditProjectListQuickLaunch: string
   EditViewColumnsPanelHeaderText: string
   EditViewColumnsPanelHelpText: string
@@ -284,7 +279,6 @@ declare interface IPortfolioWebPartsStrings {
   FiltersString: string
   FilterText: string
   GeneralGroupName: string
-  GroupByColumnLabel: string
   HideVerticalsLabel: string
   HideVerticalsDescription: string
   IconNameDescription: string
@@ -387,7 +381,6 @@ declare interface IPortfolioWebPartsStrings {
   ShowFieldPortfolioLabel: string
   ShowFieldProjectStatusLabel: string
   ShowFiltersLabel: string
-  ShowHideColumnsLabel: string
   ShowProgramViewsLabel: string
   ShowProjectLogoFieldLabel: string
   ShowRenderModeSelectorDescription: string
@@ -400,11 +393,9 @@ declare interface IPortfolioWebPartsStrings {
   ShowSortByLabel: string
   ShowViewSelectorLabel: string
   SiteTitleLabel: string
-  SortAscLabel: string
   SortByFieldDescription: string
   SortByFieldLabel: string
   SortCardsByLabel: string
-  SortDescLabel: string
   SortOrderDescription: string
   SortOrderLabel: string
   StartDateLabel: string

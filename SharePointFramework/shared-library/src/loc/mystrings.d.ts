@@ -159,6 +159,18 @@ declare interface ISharedLibraryStrings {
   ListSortAscendingLabel: string
   ListSortDescendingLabel: string
   ListResizeColumnLabel: string
+  ListSortAToZLabel: string
+  ListSortZToALabel: string
+  ListSortSmallestFirstLabel: string
+  ListSortLargestFirstLabel: string
+  ListSortOldestFirstLabel: string
+  ListSortNewestFirstLabel: string
+  ListCustomSortsLabel: string
+  ListGroupByColumnLabel: string
+  ListColumnSettingsLabel: string
+  ListEditColumnLabel: string
+  ListShowHideColumnsLabel: string
+  ListAddColumnLabel: string
   ListSearchBoxPlaceholder: string
   ListErrorTitle: string
   ListDeleteConfirmTitle: string

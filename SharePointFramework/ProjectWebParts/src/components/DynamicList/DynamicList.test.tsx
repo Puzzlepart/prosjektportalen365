@@ -226,10 +226,9 @@ describe('DynamicList', () => {
     const status = () => screen.getByText('Status').closest('[role="columnheader"]')
     fireEvent.contextMenu(screen.getByText('Status'))
     const menu = document.querySelector<HTMLElement>('[role="menu"]')
+    // The sorts are check items, checked for the direction in force (the shared column menu).
     expect(
-      within(menu)
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent)
+      Array.from(menu.querySelectorAll('[role^="menuitem"]')).map((item) => item.textContent)
     ).toEqual([
       libraryStrings.ListSortAscendingLabel,
       libraryStrings.ListSortDescendingLabel,

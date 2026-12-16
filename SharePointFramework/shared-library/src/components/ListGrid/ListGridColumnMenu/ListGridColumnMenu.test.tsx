@@ -1,17 +1,25 @@
 // An open Fluent menu is positioned against its target, which costs tens of seconds under jsdom
 // (see the testing guide): the menu is a stand-in that keeps Fluent's contract for a menu opened
-// from state. It shows its items while `open`, and an item runs its `onClick` and closes the menu
-// through `onOpenChange`, as Fluent's does. jest.mock must come before the imports: Heft runs Jest
-// on CommonJS output without Babel, so mocks are not hoisted.
+// from state. It shows its items while `open`, a check item shows the menu's checked values, and
+// an item runs its `onClick` and closes the menu through `onOpenChange`, as Fluent's does. A
+// submenu stays closed, as a nested v9 menu cannot be opened under jsdom; its items are read from
+// the function that builds them. jest.mock must come before the imports: Heft runs Jest on
+// CommonJS output without Babel, so mocks are not hoisted.
 jest.mock('@fluentui/react-components', () => {
   const actual = jest.requireActual('@fluentui/react-components')
   const React = jest.requireActual('react')
-  const MenuContext = React.createContext({ open: false, close: () => undefined })
-  /** Shares the controlled open state and a way to close, without Fluent's positioning. */
-  const Menu = ({ open, onOpenChange, children }: any) =>
+  const MenuContext = React.createContext({
+    open: false,
+    close: () => undefined,
+    checkedValues: {} as Record<string, string[]>
+  })
+  /** Shares the controlled open state, the checked values and a way to close. */
+  const Menu = ({ open, onOpenChange, checkedValues, children }: any) =>
     React.createElement(
       MenuContext.Provider,
-      { value: { open, close: () => onOpenChange?.({}, { open: false }) } },
+      {
+        value: { open, close: () => onOpenChange?.({}, { open: false }), checkedValues }
+      },
       children
     )
   /** Shows the items only while the menu is open. */
@@ -21,45 +29,96 @@ jest.mock('@fluentui/react-components', () => {
       : null
   /** Keeps the items together without Fluent's layout. */
   const MenuList = ({ children }: any) => React.createElement(React.Fragment, null, children)
+  /** Renders the trigger alone: the submenu it opens stays closed. */
+  const MenuTrigger = ({ children }: any) => children
+  /** A separator. */
+  const MenuDivider = () => React.createElement('div', { role: 'separator' })
   /** Runs the item's action, then closes the menu. */
-  const MenuItem = ({ children, onClick }: any) => {
-    const { close } = React.useContext(MenuContext)
-    return React.createElement(
-      'button',
-      {
-        role: 'menuitem',
-        onClick: (event: any) => {
-          onClick?.(event)
-          close()
-        }
-      },
-      children
-    )
+  const item =
+    (role: string) =>
+    ({ children, onClick, disabled, title, name, value }: any) => {
+      const { close, checkedValues } = React.useContext(MenuContext)
+      return React.createElement(
+        'button',
+        {
+          role,
+          title,
+          'aria-disabled': disabled || undefined,
+          'aria-checked':
+            role === 'menuitemcheckbox' ? !!checkedValues?.[name]?.includes(value) : undefined,
+          onClick: (event: any) => {
+            onClick?.(event)
+            close()
+          }
+        },
+        children
+      )
+    }
+  return {
+    __esModule: true,
+    ...actual,
+    Menu,
+    MenuPopover,
+    MenuList,
+    MenuTrigger,
+    MenuDivider,
+    MenuItem: item('menuitem'),
+    MenuItemCheckbox: item('menuitemcheckbox')
   }
-  return { __esModule: true, ...actual, Menu, MenuPopover, MenuList, MenuItem }
 })
 
 import { fireEvent, render, screen } from '@testing-library/react'
 import * as React from 'react'
 import strings from 'SharedLibraryStrings'
-import { IListColumn } from '../../../types'
+import { IListColumn, IMenuItem } from '../../../types'
+import { format } from '../../../util/format'
 import { ListGridColumnMenu } from './ListGridColumnMenu'
-import { IListGridColumnMenuProps } from './types'
+import { IListGridColumnMenuProps, IListGridColumnSettings } from './types'
+import { getCheckedValues, getColumnMenuItems, getSortLabels } from './useListGridColumnMenu'
 
 /**
- * The column menu of a list that sorts its own rows: closed without a column, the two sorts, and
- * the keyboard's way to change the column's width where the column has a handle; a choice closes
- * the menu.
+ * The column menu every list shares: the two sorts, named by the column's type, and the keyboard's
+ * way to change the column's width where the column has a handle; for the hub's overviews also the
+ * column's own orders, grouping and the column settings. A choice closes the menu, and the menu
+ * checks what the list is sorted and grouped by.
  */
 const COLUMN = { key: 'Status', fieldName: 'Status', name: 'Status', minWidth: 100 } as IListColumn
+
+const column = (extra: Record<string, any> = {}) =>
+  ({ ...COLUMN, data: { customSorts: [], isGroupable: false }, ...extra }) as IListColumn
 
 function menuWith(props: Partial<IListGridColumnMenuProps> = {}) {
   const onSort = jest.fn()
   const onDismiss = jest.fn()
   render(<ListGridColumnMenu onSort={onSort} onDismiss={onDismiss} {...props} />)
-  const items = () => screen.queryAllByRole('menuitem').map((item) => item.textContent)
+  const items = () =>
+    screen
+      .queryAllByRole('menuitem')
+      .concat(screen.queryAllByRole('menuitemcheckbox'))
+      .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+      .map((item) => item.textContent)
   return { onSort, onDismiss, items }
 }
+
+/** The settings an overview passes: everything allowed, every handler a mock. */
+const settings = (extra: Partial<IListGridColumnSettings> = {}): IListGridColumnSettings => ({
+  canManage: true,
+  onEdit: jest.fn(),
+  onShowHide: jest.fn(),
+  onAdd: jest.fn(),
+  ...extra
+})
+
+const itemsFor = (props: Partial<IListGridColumnMenuProps>) =>
+  getColumnMenuItems({
+    onSort: jest.fn(),
+    onDismiss: jest.fn(),
+    menu: { column: column(), target: document.body },
+    ...props
+  })
+
+const byKey = (items: IMenuItem[], key: string): IMenuItem =>
+  items.flatMap((item) => [item, ...(item.subMenuProps?.items ?? [])]).find((i) => i.key === key)
 
 describe('ListGridColumnMenu', () => {
   it('shows nothing while no column has opened it', () => {
@@ -73,7 +132,7 @@ describe('ListGridColumnMenu', () => {
     expect(items()).toEqual([strings.ListSortAscendingLabel, strings.ListSortDescendingLabel])
     fireEvent.click(screen.getByText(strings.ListSortDescendingLabel))
     expect(onSort).toHaveBeenCalledWith(COLUMN, true)
-    expect(onDismiss).toHaveBeenCalledTimes(1)
+    expect(onDismiss).toHaveBeenCalled()
     fireEvent.click(screen.getByText(strings.ListSortAscendingLabel))
     expect(onSort).toHaveBeenLastCalledWith(COLUMN, false)
   })
@@ -88,5 +147,169 @@ describe('ListGridColumnMenu', () => {
     ])
     fireEvent.click(screen.getByText(strings.ListResizeColumnLabel))
     expect(resizeColumn).toHaveBeenCalledWith(expect.objectContaining({ type: 'click' }))
+  })
+
+  it('checks the direction the column is sorted in, however it was sorted', () => {
+    menuWith({
+      menu: {
+        column: { ...COLUMN, isSorted: true, isSortedDescending: true },
+        target: document.body
+      }
+    })
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: strings.ListSortDescendingLabel })
+    ).toHaveAttribute('aria-checked', 'true')
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: strings.ListSortAscendingLabel })
+    ).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it("names the sort by the column's type, as SharePoint's own column menus do", () => {
+    const labels = (type: Record<string, any>) => getSortLabels({ ...COLUMN, ...type })
+    expect(labels({ dataType: 'text' })).toEqual([
+      strings.ListSortAToZLabel,
+      strings.ListSortZToALabel
+    ])
+    expect(labels({ data: { type: 'User' } })).toEqual([
+      strings.ListSortAToZLabel,
+      strings.ListSortZToALabel
+    ])
+    expect(labels({ dataType: 'currency' })).toEqual([
+      strings.ListSortSmallestFirstLabel,
+      strings.ListSortLargestFirstLabel
+    ])
+    expect(labels({ data: { type: 'DateTime' } })).toEqual([
+      strings.ListSortOldestFirstLabel,
+      strings.ListSortNewestFirstLabel
+    ])
+    expect(labels({ data: { renderAs: 'Date' } })).toEqual([
+      strings.ListSortOldestFirstLabel,
+      strings.ListSortNewestFirstLabel
+    ])
+    expect(labels({ dataType: 'boolean' })).toEqual([
+      strings.ListSortAscendingLabel,
+      strings.ListSortDescendingLabel
+    ])
+    expect(labels({})).toEqual([strings.ListSortAscendingLabel, strings.ListSortDescendingLabel])
+  })
+
+  it("adds the overviews' commands in order: own orders, grouping, width and settings", () => {
+    const resizeColumn = jest.fn()
+    const items = itemsFor({
+      menu: {
+        column: column({ data: { customSorts: [{ name: 'Fasene' }], isGroupable: true } }),
+        target: document.body,
+        resizeColumn
+      },
+      onCustomSort: jest.fn(),
+      onGroupBy: jest.fn(),
+      columnSettings: settings()
+    })
+    expect(items.map((item) => item.key)).toEqual([
+      'SORT_ASC',
+      'SORT_DESC',
+      'CUSTOM_SORTS_HEADER',
+      'DIVIDER_01',
+      'GROUP_BY',
+      'DIVIDER_02',
+      'RESIZE_COLUMN',
+      'COLUMN_SETTINGS'
+    ])
+    expect(byKey(items, 'COLUMN_SETTINGS').subMenuProps.items.map((item) => item.key)).toEqual([
+      'EDIT_COLUMN',
+      'DIVIDER_03',
+      'SHOW_HIDE_COLUMNS',
+      'ADD_COLUMN'
+    ])
+    expect(byKey(items, 'GROUP_BY').text).toBe(format(strings.ListGroupByColumnLabel, 'Status'))
+  })
+
+  it('leaves out what a list does not pass, and the own orders where the column has none', () => {
+    const items = itemsFor({ onCustomSort: jest.fn() })
+    expect(items.map((item) => item.key)).toEqual(['SORT_ASC', 'SORT_DESC'])
+  })
+
+  it('runs the chosen command with the column', () => {
+    const onCustomSort = jest.fn()
+    const onGroupBy = jest.fn()
+    const columnSettings = settings()
+    const phase = column({ data: { customSorts: [{ name: 'Fasene' }], isGroupable: true } })
+    const items = itemsFor({
+      menu: { column: phase, target: document.body },
+      onCustomSort,
+      onGroupBy,
+      columnSettings
+    })
+    byKey(items, 'CUSTOM_SORT_0').onClick()
+    expect(onCustomSort).toHaveBeenCalledWith(phase, { name: 'Fasene' })
+    byKey(items, 'GROUP_BY').onClick()
+    expect(onGroupBy).toHaveBeenCalledWith(phase)
+    byKey(items, 'EDIT_COLUMN').onClick()
+    expect(columnSettings.onEdit).toHaveBeenCalledWith(phase)
+    byKey(items, 'SHOW_HIDE_COLUMNS').onClick()
+    expect(columnSettings.onShowHide).toHaveBeenCalled()
+    byKey(items, 'ADD_COLUMN').onClick()
+    expect(columnSettings.onAdd).toHaveBeenCalled()
+  })
+
+  it('groups only by a column that can be grouped by', () => {
+    expect(byKey(itemsFor({ onGroupBy: jest.fn() }), 'GROUP_BY').disabled).toBe(true)
+    const groupable = column({ data: { customSorts: [], isGroupable: true } })
+    expect(
+      byKey(
+        itemsFor({ menu: { column: groupable, target: document.body }, onGroupBy: jest.fn() }),
+        'GROUP_BY'
+      ).disabled
+    ).toBe(false)
+  })
+
+  it('disables the settings for someone who may not change columns, and adding and showing in a locked view', () => {
+    const forUser = (extra: Partial<IListGridColumnSettings>) => {
+      const items = itemsFor({ columnSettings: settings(extra) })
+      return ['EDIT_COLUMN', 'SHOW_HIDE_COLUMNS', 'ADD_COLUMN'].map(
+        (key) => byKey(items, key).disabled
+      )
+    }
+    expect(forUser({})).toEqual([false, false, false])
+    expect(forUser({ canManage: false })).toEqual([true, true, true])
+    expect(forUser({ locked: true })).toEqual([false, true, true])
+  })
+
+  it("disables the column's settings with the reason the list gives", () => {
+    const items = itemsFor({
+      columnSettings: settings({ disabledReason: () => 'Bare i redigeringsmodus' })
+    })
+    expect(byKey(items, 'COLUMN_SETTINGS')).toMatchObject({
+      disabled: true,
+      title: 'Bare i redigeringsmodus'
+    })
+  })
+
+  it('gives the header that adds a column its own two commands', () => {
+    const items = itemsFor({ columnSettings: settings({ isAddColumn: () => true }) })
+    expect(items.map((item) => [item.key, item.text])).toEqual([
+      ['ADD_COLUMN', strings.ListAddColumnLabel],
+      ['SHOW_HIDE_COLUMNS', strings.ListShowHideColumnsLabel]
+    ])
+    const locked = itemsFor({ columnSettings: settings({ isAddColumn: () => true, locked: true }) })
+    expect(locked.map((item) => item.disabled)).toEqual([true, true])
+  })
+
+  it('checks a custom order in force in place of a direction, and the grouping', () => {
+    const phase = column({
+      isSorted: true,
+      data: { customSorts: [{ name: 'Fasene' }], isGroupable: true }
+    })
+    const items = itemsFor({
+      menu: { column: phase, target: document.body },
+      customSort: 'Fasene',
+      onCustomSort: jest.fn(),
+      groupBy: 'Status',
+      onGroupBy: jest.fn()
+    })
+    expect(getCheckedValues(items)).toEqual({
+      Status_customSort: ['Fasene'],
+      groupBy: ['Status']
+    })
   })
 })

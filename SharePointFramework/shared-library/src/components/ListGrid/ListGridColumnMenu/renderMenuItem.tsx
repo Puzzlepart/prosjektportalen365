@@ -4,18 +4,28 @@ import {
   MenuItem,
   MenuItemCheckbox,
   MenuItemProps,
+  MenuList,
   MenuPopover,
   MenuProps,
   MenuTrigger
 } from '@fluentui/react-components'
-import { FluentIconName, getFluentIcon } from 'pp365-shared-library/lib/icons'
 import React from 'react'
-import { IMenuItem } from 'pp365-shared-library'
+import { FluentIconName, getFluentIcon } from '../../../icons'
+import { IMenuItem } from '../../../types'
 
 /**
- * Render a column-menu command, checkable item, divider or nested submenu.
+ * Render a column-menu command, checkable item, divider or nested submenu. A submenu gets the
+ * menu's checked values too: a nested v9 menu keeps its own, and showed no check without them.
+ *
+ * @param item The item
+ * @param onOpenChange Closes the menu after an item's click
+ * @param checkedValues The checked items' values, by their name
  */
-export function renderMenuItem(item: IMenuItem, onOpenChange: MenuProps['onOpenChange']) {
+export function renderMenuItem(
+  item: IMenuItem,
+  onOpenChange: MenuProps['onOpenChange'],
+  checkedValues?: MenuProps['checkedValues']
+) {
   switch (item.itemType) {
     case 'divider':
       return <MenuDivider key={item.key} />
@@ -47,16 +57,22 @@ export function renderMenuItem(item: IMenuItem, onOpenChange: MenuProps['onOpenC
         )
       }
       if (item.subMenuProps?.items) {
-        const { onClick: _closeMenu, ...triggerProps } = baseProps
+        // The trigger opens its submenu: without the click that closes the menu.
+        const triggerProps: MenuItemProps = { ...baseProps, onClick: undefined }
         return (
-          <Menu key={item.key}>
+          <Menu key={item.key} checkedValues={checkedValues}>
             <MenuTrigger disableButtonEnhancement>
               <MenuItem {...triggerProps} hasSubmenu>
                 {item.text}
               </MenuItem>
             </MenuTrigger>
+            {/* In a list of its own: the checks and the arrow keys are the list's. */}
             <MenuPopover>
-              {item.subMenuProps?.items.map((item) => renderMenuItem(item, onOpenChange))}
+              <MenuList>
+                {item.subMenuProps?.items.map((item) =>
+                  renderMenuItem(item, onOpenChange, checkedValues)
+                )}
+              </MenuList>
             </MenuPopover>
           </Menu>
         )
