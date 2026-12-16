@@ -12,6 +12,10 @@ import * as React from 'react'
 import { PortfolioAggregationContext } from '../context'
 import { ViewFormPanel } from './index'
 
+// The view panel's texts are the shared library's; the solution has no typings for its
+// string module.
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
 /**
  * The aggregated overview's view form with its own hook: editing the current view says so in its
  * heading, and the search query shows the view being edited, which arrives after the form opens,
@@ -57,17 +61,19 @@ afterEach(async () => {
 describe('ViewFormPanel (aggregated overview) with its own hook', () => {
   it('heads the form for the view edited as such and shows its search query, then those of a new view', () => {
     const { newView } = renderForm()
-    expect(screen.getByText(strings.EditViewHeaderText)).toBeInTheDocument()
-    expect(screen.queryByText(strings.NewViewHeaderText)).toBeNull()
-    expect(field(strings.SearchQueryLabel)).toHaveValue(QUERY_EDITED)
+    expect(screen.getByText(libraryStrings.ViewFormEditHeaderText)).toBeInTheDocument()
+    expect(screen.queryByText(libraryStrings.ViewFormNewHeaderText)).toBeNull()
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue(QUERY_EDITED)
     // The view has no icon: the field is empty, not the new view's icon left in it.
-    expect(field(strings.IconNameLabel)).toHaveValue('')
-    fireEvent.change(field(strings.SearchQueryLabel), { target: { value: 'Endret spørring' } })
-    expect(field(strings.SearchQueryLabel)).toHaveValue('Endret spørring')
+    expect(field(libraryStrings.ViewFormIconNameLabel)).toHaveValue('')
+    fireEvent.change(field(libraryStrings.ViewFormSearchQueryLabel), {
+      target: { value: 'Endret spørring' }
+    })
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue('Endret spørring')
     newView()
     // A new view starts from the current one's search query.
-    expect(screen.getByText(strings.NewViewHeaderText)).toBeInTheDocument()
-    expect(field(strings.SearchQueryLabel)).toHaveValue(QUERY_CURRENT)
+    expect(screen.getByText(libraryStrings.ViewFormNewHeaderText)).toBeInTheDocument()
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue(QUERY_CURRENT)
   })
 
   it('opens a data source saved without a search query, with save disabled until it has one', () => {
@@ -86,7 +92,7 @@ describe('ViewFormPanel (aggregated overview) with its own hook', () => {
         <ViewFormPanel />
       </PortfolioAggregationContext.Provider>
     )
-    expect(field(strings.SearchQueryLabel)).toHaveValue('')
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue('')
     expect(screen.getByText(strings.SaveButtonLabel).closest('button')).toHaveAttribute(
       'aria-disabled',
       'true'

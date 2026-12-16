@@ -200,17 +200,9 @@ declare interface IPortfolioWebPartsStrings {
   BooleanNo: string
   BooleanYes: string
   CancelButtonLabel: string
-  ColumnCategoryDescription: string
-  ColumnCategoryLabel: string
-  ColumnFieldLockedText: string
-  ColumnFieldLockedDescription: string
-  ColumnFormSaveDisabledReason: string
   ColumnRenderDataTypePropertiesHeaderText: string
   ColumnRenderDescription: string
-  ColumnRenderLabel: string
   ColumnSettingsDisabledTooltip: string
-  ColumnVisibilityDescription: string
-  ColumnVisibilityLabel: string
   CommandBarGroupName: string
   CompactViewText: string
   ConfigItemTitleFieldDescription: string
@@ -220,8 +212,6 @@ declare interface IPortfolioWebPartsStrings {
   ConfirmDeleteProjectColumnTitle: string
   ConfirmDeleteProjectContentColumnSubText: string
   ConfirmDeleteProjectContentColumnTitle: string
-  ConfirmDeleteResponseAbort: string
-  ConfirmDeleteResponseConfirm: string
   CreatedTooltipText: string
   DataSourceCategoryDescription: string
   DataSourceCategoryError: string
@@ -230,9 +220,7 @@ declare interface IPortfolioWebPartsStrings {
   DataSourceGroupName: string
   DataSourceItemNotFound: string
   DataSourceLabel: string
-  DataSourceLevelDescription: string
   DataSourceLevelLabel: string
-  ReadOnlyFromDataSourceText: string
   DataSourceNotFound: string
   DefaultDataSourceViewLabel: string
   DefaultRenderModeDescription: string
@@ -256,18 +244,12 @@ declare interface IPortfolioWebPartsStrings {
   VerticalConfigRequiresAccessTitle: string
   VerticalConfigIsDefaultTitle: string
   VerticalConfigSearchBoxPlaceholderTitle: string
-  DefaultViewDescription: string
   DefaultViewLabel: string
-  DefaultViewSetWarningMessage: string
-  DeleteButtonLabel: string
   DisplayNameDescription: string
-  DisplayNameLabel: string
   DisplayNamePortfolioOverviewDescription: string
-  EditColumnHeaderText: string
   EditProjectListQuickLaunch: string
   EditViewColumnsPanelHeaderText: string
   EditViewColumnsPanelHelpText: string
-  EditViewHeaderText: string
   EditViewText: string
   EmptyMessageDescription: string
   EndDateLabel: string
@@ -281,32 +263,18 @@ declare interface IPortfolioWebPartsStrings {
   GeneralGroupName: string
   HideVerticalsLabel: string
   HideVerticalsDescription: string
-  IconNameDescription: string
-  IconNameLabel: string
   IncludeViewNameInExcelExportFilenameLabel: string
-  InternalNameDescription: string
-  InternalNameLabel: string
-  IsGroupableDescription: string
-  IsGroupableLabel: string
-  IsRefinableDescription: string
-  IsRefinableLabel: string
   IsResizableLabel: string
   ListLayoutModeJustifiedLabel: string
   ListViewGroupName: string
   ListViewText: string
   LoadingText: string
-  MaxWidthDescription: string
-  MaxWidthLabel: string
-  MinWidthDescription: string
-  MinWidthLabel: string
   MoveLeftLabel: string
   MoveRightLabel: string
   MyProjectsHeaderText: string
   MyProjectsSearchBoxPlaceholderText: string
   NameLabel: string
-  NewColumnHeaderText: string
   NewLabel: string
-  NewViewHeaderText: string
   NewViewText: string
   NoAccessMessage: string
   NoDefaultViewMessage: string
@@ -316,8 +284,6 @@ declare interface IPortfolioWebPartsStrings {
   OpenInNewTabLabel: string
   ParentProjectsHeaderText: string
   ParentProjectsSearchBoxPlaceholderText: string
-  PersonalViewDescription: string
-  PersonalViewLabel: string
   PersonalViewsHeaderText: string
   PhaseLabel: string
   PortfolioAggregationNotConfiguredMessage: string
@@ -367,13 +333,7 @@ declare interface IPortfolioWebPartsStrings {
   SearchBoxPlaceholderText: string
   SearchBoxPlaceholderTextDescription: string
   SearchBoxPlaceholderTextLabel: string
-  SearchPropertyDescription: string
-  SearchPropertyFoundMessage: string
   SearchPropertyFoundTitle: string
-  SearchPropertyInUseMessage: string
-  SearchPropertyLabel: string
-  SearchPropertyPlaceholder: string
-  SearchQueryLabel: string
   SelectProgramText: string
   ShowCommandBarLabel: string
   ShowExcelExportButtonLabel: string
@@ -396,20 +356,15 @@ declare interface IPortfolioWebPartsStrings {
   SortByFieldDescription: string
   SortByFieldLabel: string
   SortCardsByLabel: string
-  SortOrderDescription: string
   SortOrderLabel: string
   StartDateLabel: string
   StatusReportsCountLabel: string
   TileViewGroupName: string
   TitleLabel: string
-  TitleColumnDeleteDisabledReason: string
   LockedColumnDeleteDisabledReason: string
-  ColumnDeleteErrorText: string
   ViewSaveErrorText: string
   PortfolioSwitchErrorTitle: string
   PortfolioSwitchErrorText: string
-  ViewFormSaveDisabledReason: string
-  TitleDescription: string
   ToggleColumnFormPanelLabel: string
   UseChangesButtonText: string
   UseDynamicColorsDescription: string

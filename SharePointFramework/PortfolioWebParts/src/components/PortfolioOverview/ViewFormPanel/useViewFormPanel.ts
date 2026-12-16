@@ -1,145 +1,106 @@
 import strings from 'PortfolioWebPartsStrings'
-import _ from 'lodash'
-import { PortfolioOverviewView, SPPortfolioOverviewViewItem } from 'pp365-shared-library'
+import {
+  IViewFormPanelProps,
+  IViewFormValues,
+  PortfolioOverviewView,
+  SPPortfolioOverviewViewItem
+} from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
-import { useEffect, useState } from 'react'
-import { CHANGE_VIEW, SET_VIEW_FORM_PANEL } from '../reducer'
-import { useEditableView } from './useEditableView'
-import { useId } from '@fluentui/react-components'
+import { useMemo } from 'react'
 import { usePortfolioOverviewContext } from '../context'
+import { CHANGE_VIEW, SET_VIEW_FORM_PANEL } from '../reducer'
 
 /**
- * Validate and save portfolio views and manage the view editor's dismissal. A view the list has
- * taken, new or edited, is counted for usage statistics, for the web part the overview is in. A
- * save the list refuses is told in the form, which stays open with what was typed, and counted
- * once by its error code.
+ * The portfolio overview's view panel, as the shared `ViewFormPanel` takes it: the rows of
+ * «Porteføljevisninger», with a sort order, the default view (one view at a time) and the
+ * personal view. A new view gets the columns, refiners and grouping of the view it is made from;
+ * an edited one keeps them. A saved view is shown, the form closes, and the save is counted for
+ * usage statistics, once, for the web part the overview is in; a save the list refuses throws on
+ * to the panel, which tells of it and counts it by its code.
  */
-export function useViewFormPanel() {
+export function useViewFormPanel(): IViewFormPanelProps | undefined {
   const context = usePortfolioOverviewContext()
-  const { view, setView, isEditing } = useEditableView()
   const telemetry = useTelemetry()
-  // A save writes to the views list in the hub, where SharePoint enforces the permission. A user
-  // the menu let in but the list refuses must be told, not left with a form that did nothing.
-  const [saveError, setSaveError] = useState<string>()
-
-  // The form stays mounted while it is closed, and its cancel button closes it past `onDismiss`:
-  // a refusal it told of is gone whenever it closes or opens again.
-  useEffect(() => setSaveError(undefined), [context?.state.viewForm])
-
-  /**
-   * Close the view editor.
-   */
-  const onDismiss = () => {
-    context.dispatch(SET_VIEW_FORM_PANEL({ isOpen: false }))
-  }
-
-  /**
-   * Saves the changes made to the view. If the view is being edited, the changes are updated in the
-   * `PORTFOLIO_VIEWS` list. If the view is new, a new item is added to the `PORTFOLIO_VIEWS` list.
-   * Close the editor after switching to the saved view.
-   *
-   * If the view is being edited, the `Title`, `GtSortOrder`, `GtSearchQuery`, `GtPortfolioIsPersonalView`,
-   * `GtPortfolioIsDefaultView`, and `GtPortfolioFabricIcon` properties are updated.
-   *
-   * If the view is new, the `GtPortfolioColumnsId`, `GtPortfolioRefinersId`, `GtPortfolioGroupById`,
-   * and `GtPortfolioColumnOrder` properties are set in addition to the properties mentioned above.
-   *
-   * A save the list refuses leaves the form open and says so in it; the refusal is counted for
-   * usage statistics, once, by its error code.
-   */
-  const onSave = async () => {
-    setSaveError(undefined)
-    const { currentView } = context.state
-    let properties: SPPortfolioOverviewViewItem = {
-      Title: view.get('title'),
-      GtSortOrder: view.get('sortOrder'),
-      GtSearchQuery: view.get('searchQuery'),
-      GtPortfolioIsPersonalView: view.get('isPersonalView'),
-      GtPortfolioIsDefaultView: view.get('isDefaultView'),
-      GtPortfolioFabricIcon: view.get('iconName')
+  const edited = context?.state.viewForm?.view
+  const values = useMemo<IViewFormValues>(() => {
+    const view = edited ?? new PortfolioOverviewView().createDefault('', context?.state.currentView)
+    return {
+      title: view.title ?? '',
+      sortOrder: view.sortOrder,
+      searchQuery: view.searchQuery ?? '',
+      iconName: view.iconName ?? '',
+      isDefaultView: view.isDefaultView,
+      isPersonalView: view.isPersonal
     }
-    try {
-      if (isEditing) {
-        await context.props.dataAdapter.portalDataService.updateItemInList(
-          'PORTFOLIO_VIEWS',
-          currentView.id as number,
-          properties
-        )
-        const updatedView = new PortfolioOverviewView({
-          ...properties,
-          Id: currentView.id as number,
-          GtPortfolioColumnsId: currentView.columnIds,
-          GtPortfolioRefinersId: currentView.refinerIds,
-          GtPortfolioGroupById: currentView.groupById,
-          GtPortfolioColumnOrder: JSON.stringify(currentView.columnOrder)
-        }).configure(currentView.columns)
+  }, [context?.state.viewForm, context?.state.currentView])
+  if (!context) return undefined
 
-        const viewIndex = context.props.configuration.views.findIndex(
-          (v) => v.id === currentView.id
-        )
-        if (viewIndex !== -1) {
-          context.props.configuration.views[viewIndex] = updatedView
-        }
-
-        context.dispatch(CHANGE_VIEW(updatedView))
-      } else {
-        properties = {
-          ...properties,
-          GtPortfolioColumnsId: currentView.columnIds,
-          GtPortfolioRefinersId: currentView.refinerIds,
-          GtPortfolioGroupById: currentView.groupById,
-          GtPortfolioColumnOrder: JSON.stringify(currentView.columnOrder)
-        }
-        const view = await context.props.dataAdapter.portalDataService.addItemToList(
-          'PORTFOLIO_VIEWS',
-          properties
-        )
-
-        const newView = new PortfolioOverviewView({
-          ...properties,
-          Id: view.Id
-        }).configure(currentView.columns)
-
-        context.props.configuration.views.push(newView)
-        context.dispatch(CHANGE_VIEW(newView))
-      }
-    } catch (error) {
-      telemetry.trackError(error)
-      setSaveError(strings.ViewSaveErrorText)
-      return
+  /**
+   * Writes the view to `PORTFOLIO_VIEWS`, shows it, counts it and closes the form.
+   */
+  const save = async (view: IViewFormValues, isEditing: boolean) => {
+    const { currentView } = context.state
+    const viewSettings = {
+      GtPortfolioColumnsId: currentView.columnIds,
+      GtPortfolioRefinersId: currentView.refinerIds,
+      GtPortfolioGroupById: currentView.groupById,
+      GtPortfolioColumnOrder: JSON.stringify(currentView.columnOrder)
+    }
+    const properties: SPPortfolioOverviewViewItem = {
+      Title: view.title,
+      GtSortOrder: view.sortOrder,
+      GtSearchQuery: view.searchQuery,
+      GtPortfolioIsPersonalView: view.isPersonalView,
+      GtPortfolioIsDefaultView: view.isDefaultView,
+      GtPortfolioFabricIcon: view.iconName
+    }
+    if (isEditing) {
+      await context.props.dataAdapter.portalDataService.updateItemInList(
+        'PORTFOLIO_VIEWS',
+        currentView.id as number,
+        properties
+      )
+      const updatedView = new PortfolioOverviewView({
+        ...properties,
+        ...viewSettings,
+        Id: currentView.id as number
+      }).configure(currentView.columns)
+      const index = context.props.configuration.views.findIndex((v) => v.id === currentView.id)
+      if (index !== -1) context.props.configuration.views[index] = updatedView
+      context.dispatch(CHANGE_VIEW(updatedView))
+    } else {
+      const added = await context.props.dataAdapter.portalDataService.addItemToList(
+        'PORTFOLIO_VIEWS',
+        { ...properties, ...viewSettings }
+      )
+      const newView = new PortfolioOverviewView({
+        ...properties,
+        ...viewSettings,
+        Id: added.Id
+      }).configure(currentView.columns)
+      context.props.configuration.views.push(newView)
+      context.dispatch(CHANGE_VIEW(newView))
     }
     // The list has taken the view by now: a save it refused never gets here.
     telemetry.track('view.saved')
     context.dispatch(SET_VIEW_FORM_PANEL({ isOpen: false }))
   }
 
-  /**
-   * Save is disabled if the view title is less than 2 characters or the search query is less than 51 characters.
-   * A view saved without a search query has none, and the form failed as it opened to edit it.
-   */
-  const isSaveDisabled =
-    (view.get('title') ?? '').length < 2 || (view.get('searchQuery') ?? '').length < 51
-
-  /**
-   * `true` if any of the views is set as the default view and the current view is not the default view.
-   */
-  const isDefaultViewSet = _.some(
-    context.props.configuration.views,
-    (v) => v.isDefaultView && v.id !== view.get('id')
-  )
-
-  const fluentProviderId = useId('fp-view-form-panel')
-  const defaultViewWarningId = useId('default-view-warning')
-
   return {
-    onSave: !isSaveDisabled ? onSave : undefined,
-    isEditing,
-    onDismiss,
-    view,
-    setView,
-    isDefaultViewSet,
-    saveError,
-    fluentProviderId,
-    defaultViewWarningId
-  } as const
+    open: !!context.state.viewForm?.isOpen,
+    isEditing: !!edited,
+    values,
+    list: {
+      save,
+      searchQueryDescription: strings.PortfolioViewSearchQueryDescription,
+      sortOrder: true,
+      defaultView: {
+        isSetElsewhere: (context.props.configuration?.views ?? []).some(
+          (v) => v.isDefaultView && v.id !== edited?.id
+        )
+      },
+      personalView: true
+    },
+    onDismiss: () => context.dispatch(SET_VIEW_FORM_PANEL({ isOpen: false }))
+  }
 }

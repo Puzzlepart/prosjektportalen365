@@ -1,5 +1,5 @@
-import strings from 'PortfolioWebPartsStrings'
-import { format } from 'pp365-shared-library'
+import strings from 'SharedLibraryStrings'
+import { format } from '../../util/format'
 import { lockedWhenEditing } from './lockedWhenEditing'
 
 /**
@@ -13,13 +13,13 @@ describe('lockedWhenEditing', () => {
   it("adds to an existing column's description that the field cannot change (WCAG 3.3.2)", () => {
     expect(lockedWhenEditing('Feltets interne navn.', true)).toBe(
       format(
-        strings.ColumnFieldLockedDescription,
+        strings.ColumnFormFieldLockedDescription,
         'Feltets interne navn.',
-        strings.ColumnFieldLockedText
+        strings.ColumnFormFieldLockedText
       )
     )
     expect(lockedWhenEditing('Feltets interne navn.', true)).toContain(
-      strings.ColumnFieldLockedText
+      strings.ColumnFormFieldLockedText
     )
   })
 })

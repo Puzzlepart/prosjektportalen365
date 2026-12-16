@@ -17,6 +17,10 @@ import * as React from 'react'
 import { PortfolioAggregationContext } from '../context'
 import { ColumnFormPanel } from './ColumnFormPanel'
 
+// The column panel's texts are the shared library's; the solution has no typings for its
+// string module.
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
 /**
  * The aggregated overview's column form with its own hook: the fields show the values of the column
  * the form has, which arrives after the form opens; a save keeps what the form does not edit and
@@ -115,12 +119,12 @@ afterEach(async () => {
 describe('ColumnFormPanel (aggregated overview) with its own hook', () => {
   it('shows whether the column it has can be grouped by, though the switch was used for another', () => {
     const { open } = renderForm({ isOpen: true, column: status() })
-    expect(field(strings.IsGroupableLabel)).toBeChecked()
+    expect(field(libraryStrings.ColumnFormIsGroupableLabel)).toBeChecked()
     // The switch kept what was done to it, and showed that for the next column the form got.
-    fireEvent.click(field(strings.IsGroupableLabel))
-    expect(field(strings.IsGroupableLabel)).not.toBeChecked()
+    fireEvent.click(field(libraryStrings.ColumnFormIsGroupableLabel))
+    expect(field(libraryStrings.ColumnFormIsGroupableLabel)).not.toBeChecked()
     open({ isOpen: true, column: phase() })
-    expect(field(strings.IsGroupableLabel)).toBeChecked()
+    expect(field(libraryStrings.ColumnFormIsGroupableLabel)).toBeChecked()
   })
 
   it('shows the numbers the column has, and an empty max width for a column without one', () => {
@@ -128,8 +132,8 @@ describe('ColumnFormPanel (aggregated overview) with its own hook', () => {
     const consoleError = jest.spyOn(console, 'error')
     renderForm({ isOpen: true, column: project() })
     expect(field(strings.SortOrderLabel)).toHaveValue(5)
-    expect(field(strings.MinWidthLabel)).toHaveValue(175)
-    expect(field(strings.MaxWidthLabel)).toHaveValue(null)
+    expect(field(libraryStrings.ColumnFormMinWidthLabel)).toHaveValue(175)
+    expect(field(libraryStrings.ColumnFormMaxWidthLabel)).toHaveValue(null)
     expect(controlWarnings(consoleError)).toEqual([])
     consoleError.mockRestore()
   })
@@ -141,7 +145,9 @@ describe('ColumnFormPanel (aggregated overview) with its own hook', () => {
       isOpen: true,
       column: project()
     })
-    fireEvent.change(field(strings.DisplayNameLabel), { target: { value: 'Prosjektnavn' } })
+    fireEvent.change(field(libraryStrings.ColumnFormDisplayNameLabel), {
+      target: { value: 'Prosjektnavn' }
+    })
     fireEvent.click(button(strings.SaveButtonLabel))
     await waitFor(() =>
       expect(dispatch).toHaveBeenCalledWith(
@@ -167,10 +173,10 @@ describe('ColumnFormPanel (aggregated overview) with its own hook', () => {
       isOpen: true,
       column: column(43, 'Ansvarlig', 'GtDeliveryOwnerOWSUSER', { GtColMinWidth: null })
     })
-    expect(field(strings.MinWidthLabel)).toHaveValue(100)
+    expect(field(libraryStrings.ColumnFormMinWidthLabel)).toHaveValue(100)
     await save(dispatch)
     expect(updateProjectContentColumn.mock.calls[0][1].GtColMinWidth).toBeUndefined()
-    fireEvent.change(field(strings.MinWidthLabel), { target: { value: '150' } })
+    fireEvent.change(field(libraryStrings.ColumnFormMinWidthLabel), { target: { value: '150' } })
     await save(dispatch)
     expect(updateProjectContentColumn.mock.calls[1][1].GtColMinWidth).toBe(150)
   })
@@ -178,14 +184,14 @@ describe('ColumnFormPanel (aggregated overview) with its own hook', () => {
   it('says so when the list refused to delete the column (WCAG 3.3.1)', async () => {
     // The form did nothing: the column stayed, without a word of why.
     const { dispatch, deleteItemFromList } = renderForm({ isOpen: true, column: status() }, false)
-    fireEvent.click(button(strings.DeleteButtonLabel))
+    fireEvent.click(button(libraryStrings.ColumnFormDeleteButtonLabel))
     const question = await screen.findByText(strings.ConfirmDeleteProjectContentColumnSubText)
     fireEvent.click(
       within(question.closest('[role="dialog"]') as HTMLElement).getByText(
-        strings.ConfirmDeleteResponseConfirm
+        libraryStrings.ColumnFormDeleteConfirmLabel
       )
     )
-    expect(await screen.findByText(strings.ColumnDeleteErrorText)).toBeInTheDocument()
+    expect(await screen.findByText(libraryStrings.ColumnFormDeleteErrorText)).toBeInTheDocument()
     expect(deleteItemFromList).toHaveBeenCalledWith('PROJECT_CONTENT_COLUMNS', 40)
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'COLUMN_DELETED' }))
     // The data service keeps no answer from the list: the refusal has no status to be counted by.
@@ -210,11 +216,11 @@ describe('ColumnFormPanel (aggregated overview) with its own hook', () => {
     deleteItemFromList.mockRejectedValueOnce(
       Object.assign(new Error('Tjenesten svarte ikke'), { status: 503 })
     )
-    fireEvent.click(button(strings.DeleteButtonLabel))
+    fireEvent.click(button(libraryStrings.ColumnFormDeleteButtonLabel))
     const question = await screen.findByText(strings.ConfirmDeleteProjectContentColumnSubText)
     fireEvent.click(
       within(question.closest('[role="dialog"]') as HTMLElement).getByText(
-        strings.ConfirmDeleteResponseConfirm
+        libraryStrings.ColumnFormDeleteConfirmLabel
       )
     )
     expect(await screen.findByText('Tjenesten svarte ikke')).toBeInTheDocument()
@@ -228,40 +234,62 @@ describe('ColumnFormPanel (aggregated overview) with its own hook', () => {
   it('keeps a locked column and the title column from being deleted, saying why (WCAG 3.3.2)', () => {
     // The project column could be deleted from its own column menu, through this form.
     const { open } = renderForm({ isOpen: true, column: project() })
-    expect(button(strings.DeleteButtonLabel)).toHaveAttribute('aria-disabled', 'true')
-    expect(button(strings.DeleteButtonLabel)).toHaveAttribute(
+    expect(button(libraryStrings.ColumnFormDeleteButtonLabel)).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+    expect(button(libraryStrings.ColumnFormDeleteButtonLabel)).toHaveAttribute(
       'title',
       strings.LockedColumnDeleteDisabledReason
     )
     open({ isOpen: true, column: title() })
-    expect(button(strings.DeleteButtonLabel)).toHaveAttribute(
+    expect(button(libraryStrings.ColumnFormDeleteButtonLabel)).toHaveAttribute(
       'title',
-      strings.TitleColumnDeleteDisabledReason
+      libraryStrings.ColumnFormTitleColumnDeleteDisabledReason
     )
     open({ isOpen: true, column: status() })
-    expect(button(strings.DeleteButtonLabel)).not.toHaveAttribute('aria-disabled', 'true')
+    expect(button(libraryStrings.ColumnFormDeleteButtonLabel)).not.toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
   })
 
   it('refuses a new column on a managed property another column shows, the locked project column too, and says which (WCAG 3.3.1)', () => {
     renderForm({ isOpen: true })
-    fireEvent.change(field(strings.InternalNameLabel), { target: { value: 'SiteTitle2' } })
-    fireEvent.change(field(strings.DisplayNameLabel), { target: { value: 'Prosjektnavn' } })
-    fireEvent.change(field(strings.SearchPropertyLabel), { target: { value: 'SiteTitle' } })
-    const message = format(strings.SearchPropertyInUseMessage, 'Prosjekt')
+    fireEvent.change(field(libraryStrings.ColumnFormInternalNameLabel), {
+      target: { value: 'SiteTitle2' }
+    })
+    fireEvent.change(field(libraryStrings.ColumnFormDisplayNameLabel), {
+      target: { value: 'Prosjektnavn' }
+    })
+    fireEvent.change(field(libraryStrings.ColumnFormSearchPropertyLabel), {
+      target: { value: 'SiteTitle' }
+    })
+    const message = format(libraryStrings.ColumnFormSearchPropertyInUseMessage, 'Prosjekt')
     expect(screen.getByText(message)).toBeInTheDocument()
-    expect(field(strings.SearchPropertyLabel)).toHaveAttribute('aria-invalid', 'true')
+    expect(field(libraryStrings.ColumnFormSearchPropertyLabel)).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    )
     const save = screen.getByText(strings.SaveButtonLabel).closest('button')
     expect(save).toHaveAttribute('aria-disabled', 'true')
     expect(save).toHaveAttribute('title', message)
     // Search ignores the case of a managed property's name, and the spaces around it.
-    fireEvent.change(field(strings.SearchPropertyLabel), { target: { value: ' title ' } })
+    fireEvent.change(field(libraryStrings.ColumnFormSearchPropertyLabel), {
+      target: { value: ' title ' }
+    })
     expect(
-      screen.getByText(format(strings.SearchPropertyInUseMessage, 'Tittel'))
+      screen.getByText(format(libraryStrings.ColumnFormSearchPropertyInUseMessage, 'Tittel'))
     ).toBeInTheDocument()
     // A column deleted since the page loaded leaves its property free, though the configuration
     // read then still has it.
-    fireEvent.change(field(strings.SearchPropertyLabel), { target: { value: 'GtOldOWSTEXT' } })
-    expect(field(strings.SearchPropertyLabel)).not.toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(field(libraryStrings.ColumnFormSearchPropertyLabel), {
+      target: { value: 'GtOldOWSTEXT' }
+    })
+    expect(field(libraryStrings.ColumnFormSearchPropertyLabel)).not.toHaveAttribute(
+      'aria-invalid',
+      'true'
+    )
     expect(save).not.toHaveAttribute('aria-disabled', 'true')
   })
 })

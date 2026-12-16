@@ -2,7 +2,7 @@ import { createReducer } from '@reduxjs/toolkit'
 import strings from 'PortfolioWebPartsStrings'
 import { ProjectColumn, setUrlHash, format, sortItems } from 'pp365-shared-library'
 import _ from 'underscore'
-import { isSameColumn } from '../../EditViewColumnsPanel/columnIdentity'
+import { isSameColumn } from 'pp365-shared-library'
 import { IPortfolioOverviewHashState, IPortfolioOverviewState } from '../types'
 import {
   CHANGE_VIEW,

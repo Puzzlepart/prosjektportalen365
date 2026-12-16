@@ -1,34 +1,33 @@
 import { useRestoreFocusTarget } from '@fluentui/react-components'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import strings from 'PortfolioWebPartsStrings'
-import { format } from 'pp365-shared-library'
 import * as React from 'react'
-import { PortfolioOverviewContext } from '../../context'
-import { ColumnFormPanelFooter } from './index'
+import strings from 'SharedLibraryStrings'
+import { format } from '../../util/format'
+import { ColumnFormPanelFooter, IColumnFormPanelFooterProps } from './ColumnFormPanelFooter'
 
 /**
- * The footer's contract, asserted through roles and Norwegian texts so it
- * survives the confirm dialog moving from `pzl-react-reusable-components` to
- * the shared Fluent UI v9 one. Nothing here touches Fluent internals.
+ * The column panel's footer, asserted through roles and Norwegian texts: save and cancel, delete
+ * only for an existing column and after the list's question, and why a button cannot be used,
+ * within the keyboard's reach.
  */
-function renderFooter(props: Partial<React.ComponentProps<typeof ColumnFormPanelFooter>> = {}) {
+function renderFooter(props: Partial<IColumnFormPanelFooterProps> = {}) {
   const onSave = jest.fn().mockResolvedValue(undefined)
+  const onCancel = jest.fn()
   const onDeleteColumn = jest.fn().mockResolvedValue(undefined)
-  const dispatch = jest.fn()
   const user = userEvent.setup()
   render(
-    <PortfolioOverviewContext.Provider value={{ dispatch } as any}>
-      <ColumnFormPanelFooter
-        onSave={onSave}
-        onDeleteColumn={onDeleteColumn}
-        isEditing={false}
-        isSaveDisabled={false}
-        {...props}
-      />
-    </PortfolioOverviewContext.Provider>
+    <ColumnFormPanelFooter
+      onSave={onSave}
+      onCancel={onCancel}
+      onDeleteColumn={onDeleteColumn}
+      isEditing={false}
+      isSaveDisabled={false}
+      deleteConfirmation={{ title: 'Vil du slette?', subText: 'Kolonnen slettes fra listen.' }}
+      {...props}
+    />
   )
-  return { onSave, onDeleteColumn, dispatch, user }
+  return { onSave, onCancel, onDeleteColumn, user }
 }
 
 describe('ColumnFormPanelFooter', () => {
@@ -74,7 +73,7 @@ describe('ColumnFormPanelFooter', () => {
   })
 
   it('names what else keeps save from saving when the form gives a reason (WCAG 3.3.1)', () => {
-    const reason = format(strings.SearchPropertyInUseMessage, 'Prosjektnummer')
+    const reason = format(strings.ColumnFormSearchPropertyInUseMessage, 'Prosjektnummer')
     renderFooter({ isSaveDisabled: true, saveDisabledReason: reason })
     expect(screen.getByRole('button', { name: 'Lagre' })).toHaveAccessibleDescription(reason)
   })
@@ -83,35 +82,33 @@ describe('ColumnFormPanelFooter', () => {
     renderFooter({
       isEditing: true,
       isDeleteDisabled: true,
-      deleteDisabledReason: strings.TitleColumnDeleteDisabledReason
+      deleteDisabledReason: strings.ColumnFormTitleColumnDeleteDisabledReason
     })
     const remove = screen.getByRole('button', { name: 'Slett' })
     expect(remove).toHaveAttribute('aria-disabled', 'true')
-    expect(remove).toHaveAccessibleDescription(strings.TitleColumnDeleteDisabledReason)
+    expect(remove).toHaveAccessibleDescription(strings.ColumnFormTitleColumnDeleteDisabledReason)
   })
 
-  it('closes the panel on cancel without saving', async () => {
-    const { dispatch, onSave, user } = renderFooter()
+  it('cancels without saving', async () => {
+    const { onCancel, onSave, user } = renderFooter()
     await user.click(screen.getByRole('button', { name: 'Avbryt' }))
-    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  it('asks for confirmation before deleting, and deletes when confirmed', async () => {
+  it("asks the list's question before deleting, and deletes when confirmed", async () => {
     const { onDeleteColumn, user } = renderFooter({ isEditing: true })
     await user.click(screen.getByRole('button', { name: 'Slett' }))
-    // The confirm dialog is the gate: the column must not be deleted on the
-    // first click alone.
+    // The question is the gate: the column must not be deleted on the first click alone.
     expect(await screen.findByText('Vil du slette?')).toBeVisible()
     expect(onDeleteColumn).not.toHaveBeenCalled()
-    // Scoped to the dialog, because the footer's own delete button carries the
-    // same label.
+    // Scoped to the dialog, because the footer's own delete button carries the same label.
     const dialog = within(screen.getByRole('dialog'))
     await user.click(dialog.getByRole('button', { name: 'Slett' }))
     await waitFor(() => expect(onDeleteColumn).toHaveBeenCalledTimes(1))
   })
 
-  it('does not delete when the confirmation is dismissed', async () => {
+  it('does not delete when the question is answered no', async () => {
     const { onDeleteColumn, user } = renderFooter({ isEditing: true })
     await user.click(screen.getByRole('button', { name: 'Slett' }))
     expect(await screen.findByText('Vil du slette?')).toBeVisible()

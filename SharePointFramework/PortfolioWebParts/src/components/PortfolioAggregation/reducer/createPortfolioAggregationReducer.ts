@@ -40,7 +40,7 @@ import resource from 'SharedResources'
 import { ProjectContentColumn } from 'pp365-shared-library/lib/models/ProjectContentColumn'
 import { format, sortItems } from 'pp365-shared-library'
 import { parseDisplayValue } from '../createGroups'
-import { isSameColumn } from '../../EditViewColumnsPanel/columnIdentity'
+import { isSameColumn } from 'pp365-shared-library'
 
 /**
  * Sorts the rows by the sort column as the list sorts (`sortItems`), or by project name when there

@@ -1,6 +1,6 @@
 import { IListColumn, arrayMove } from 'pp365-shared-library'
 import { useEffect, useMemo, useState } from 'react'
-import { isSameColumn } from './columnIdentity'
+import { isSameColumn } from 'pp365-shared-library'
 import { EditViewColumnsPanelSortMode, IEditViewColumnsPanelProps } from './types'
 
 /**

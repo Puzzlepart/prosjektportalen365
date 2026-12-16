@@ -171,6 +171,70 @@ declare interface ISharedLibraryStrings {
   ListEditColumnLabel: string
   ListShowHideColumnsLabel: string
   ListAddColumnLabel: string
+  ColumnFormNewHeaderText: string
+  ColumnFormEditHeaderText: string
+  ColumnFormErrorTitle: string
+  ColumnFormSortOrderLabel: string
+  ColumnFormSortOrderDescription: string
+  ColumnFormInternalNameLabel: string
+  ColumnFormInternalNameDescription: string
+  ColumnFormSearchPropertyLabel: string
+  ColumnFormSearchPropertyDescription: string
+  ColumnFormSearchPropertyPlaceholder: string
+  ColumnFormSearchPropertyInUseMessage: string
+  ColumnFormDisplayNameLabel: string
+  ColumnFormMinWidthLabel: string
+  ColumnFormMinWidthDescription: string
+  ColumnFormMaxWidthLabel: string
+  ColumnFormMaxWidthDescription: string
+  ColumnFormRenderLabel: string
+  ColumnFormVisibilityLabel: string
+  ColumnFormVisibilityDescription: string
+  ColumnFormIsRefinableLabel: string
+  ColumnFormIsRefinableDescription: string
+  ColumnFormIsGroupableLabel: string
+  ColumnFormIsGroupableDescription: string
+  ColumnFormCategoryLabel: string
+  ColumnFormCategoryDescription: string
+  ColumnFormReadOnlyFromDataSourceText: string
+  ColumnFormFieldLockedText: string
+  ColumnFormFieldLockedDescription: string
+  ColumnFormSaveDisabledReason: string
+  ColumnFormSaveButtonLabel: string
+  ColumnFormCancelButtonLabel: string
+  ColumnFormDeleteButtonLabel: string
+  ColumnFormDeleteConfirmLabel: string
+  ColumnFormDeleteAbortLabel: string
+  ColumnFormDeleteErrorText: string
+  ColumnFormTitleColumnDeleteDisabledReason: string
+  ColumnFormTextFieldPlaceholder: string
+  ColumnFormMultiChoicePlaceholder: string
+  ViewFormNewHeaderText: string
+  ViewFormEditHeaderText: string
+  ViewFormErrorTitle: string
+  ViewFormSaveErrorText: string
+  ViewFormSortOrderLabel: string
+  ViewFormSortOrderDescription: string
+  ViewFormTitleLabel: string
+  ViewFormTitleDescription: string
+  ViewFormSearchQueryLabel: string
+  ViewFormIconNameLabel: string
+  ViewFormIconNameDescription: string
+  ViewFormIconPlaceholder: string
+  ViewFormTextFieldPlaceholder: string
+  ViewFormDefaultViewLabel: string
+  ViewFormDefaultViewDescription: string
+  ViewFormDefaultViewSetWarningMessage: string
+  ViewFormPersonalViewLabel: string
+  ViewFormPersonalViewDescription: string
+  ViewFormDataSourceCategoryLabel: string
+  ViewFormDataSourceCategoryDescription: string
+  ViewFormDataSourceLevelLabel: string
+  ViewFormDataSourceLevelDescription: string
+  ViewFormReadOnlyFromDataSourceText: string
+  ViewFormSaveDisabledReason: string
+  ViewFormSaveButtonLabel: string
+  ViewFormCancelButtonLabel: string
   ListSearchBoxPlaceholder: string
   ListErrorTitle: string
   ListDeleteConfirmTitle: string

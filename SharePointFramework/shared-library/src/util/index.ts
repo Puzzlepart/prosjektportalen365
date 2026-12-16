@@ -1,3 +1,4 @@
+export * from './columnIdentity'
 export * from './injectStyles'
 export * from './parseUrlHash'
 export * from './setUrlHash'

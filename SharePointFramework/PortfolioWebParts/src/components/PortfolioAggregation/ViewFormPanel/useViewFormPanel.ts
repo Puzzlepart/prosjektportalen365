@@ -1,114 +1,94 @@
 import strings from 'PortfolioWebPartsStrings'
-import { DataSource, SPDataSourceItem } from 'pp365-shared-library'
-import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
-import { useEffect, useState } from 'react'
+import {
+  DataSource,
+  IViewFormPanelProps,
+  IViewFormValues,
+  SPDataSourceItem
+} from 'pp365-shared-library'
+import { useMemo } from 'react'
 import { usePortfolioAggregationContext } from '../context'
 import { SET_VIEW_FORM_PANEL } from '../reducer'
-import { useEditableView } from './useEditableView'
-import { useId } from '@fluentui/react-components'
 
 /**
- * Validate and save aggregation data-source views and manage editor dismissal. A save the list
- * refuses is told in the form, which stays open with what was typed, and counted for usage
- * statistics, once, by its error code.
+ * The aggregated overview's view panel, as the shared `ViewFormPanel` takes it: the rows of
+ * «Datakilder» in the web part's category and level, which the panel shows and keeps. A new view
+ * gets the columns, refiners and grouping of the view it is made from; the form closes with the
+ * saved view. A save the list refuses throws on to the panel, which tells of it and counts it by
+ * its code.
  */
-export function useViewFormPanel() {
+export function useViewFormPanel(): IViewFormPanelProps {
   const context = usePortfolioAggregationContext()
-  const { view, setView, isEditing } = useEditableView()
-  const telemetry = useTelemetry()
-  // A save writes to the data sources list in the hub, where SharePoint enforces the permission.
-  // A user the menu let in but the list refuses must be told, not left with a form that did
-  // nothing: the error was thrown on to a button's click handler, which shows no one anything.
-  const [saveError, setSaveError] = useState<string>()
-
-  // The form stays mounted while it is closed, and its cancel button closes it past `onDismiss`:
-  // a refusal it told of is gone whenever it closes or opens again.
-  useEffect(() => setSaveError(undefined), [context.state.viewForm])
-
-  /**
-   * Dismisses the form panel by dispatching the `SET_VIEW_FORM_PANEL` action.
-   */
-  const onDismiss = () => {
-    context.dispatch(SET_VIEW_FORM_PANEL({ isOpen: false }))
-  }
+  const edited = context.state.viewForm?.view
+  const values = useMemo<IViewFormValues>(
+    () =>
+      edited
+        ? { title: edited.title, searchQuery: edited.searchQuery, iconName: edited.iconName }
+        : {
+            title: '',
+            searchQuery: context.state.currentView?.searchQuery ?? '',
+            iconName: 'AppsList'
+          },
+    [context.state.viewForm, context.state.currentView]
+  )
 
   /**
-   * Save the data-source view, copying columns, refiners and grouping for a new view. A save the
-   * list refuses leaves the form open and says so in it.
+   * Writes the view to `DATA_SOURCES` and closes the form with it.
    */
-  const onSave = async () => {
-    setSaveError(undefined)
+  const save = async (view: IViewFormValues, isEditing: boolean) => {
     const { currentView } = context.state
-    let properties: SPDataSourceItem = {
-      Title: view.get('title'),
-      GtSearchQuery: view.get('searchQuery'),
-      GtIconName: view.get('iconName')
+    const properties: SPDataSourceItem = {
+      Title: view.title,
+      GtSearchQuery: view.searchQuery,
+      GtIconName: view.iconName
     }
-    try {
-      if (isEditing) {
-        await context.props.dataAdapter.portalDataService.updateItemInList(
-          'DATA_SOURCES',
-          currentView.id as number,
-          properties
-        )
-        context.dispatch(
-          SET_VIEW_FORM_PANEL({
-            isOpen: false,
-            submitAction: 'edit',
-            view: currentView.update(properties)
-          })
-        )
-      } else {
-        properties = {
-          ...properties,
-          GtProjectContentColumnsId: currentView.columnIds,
-          GtProjectContentRefinersId: currentView.refinerIds,
-          GtProjectContentGroupById: currentView.groupById,
-          GtDataSourceCategory: context.props.dataSourceCategory,
-          GtDataSourceLevel: [context.props.configuration?.level]
-        }
-        const newView = await context.props.dataAdapter.portalDataService.addItemToList(
-          'DATA_SOURCES',
-          properties
-        )
-
-        context.dispatch(
-          SET_VIEW_FORM_PANEL({
-            isOpen: false,
-            submitAction: 'add',
-            view: new DataSource(
-              {
-                ...properties,
-                Id: newView.Id
-              },
-              currentView.columns
-            )
-          })
-        )
+    if (isEditing) {
+      await context.props.dataAdapter.portalDataService.updateItemInList(
+        'DATA_SOURCES',
+        currentView.id as number,
+        properties
+      )
+      context.dispatch(
+        SET_VIEW_FORM_PANEL({
+          isOpen: false,
+          submitAction: 'edit',
+          view: currentView.update(properties)
+        })
+      )
+    } else {
+      const newProperties: SPDataSourceItem = {
+        ...properties,
+        GtProjectContentColumnsId: currentView.columnIds,
+        GtProjectContentRefinersId: currentView.refinerIds,
+        GtProjectContentGroupById: currentView.groupById,
+        GtDataSourceCategory: context.props.dataSourceCategory,
+        GtDataSourceLevel: [context.props.configuration?.level]
       }
-    } catch (error) {
-      telemetry.trackError(error)
-      setSaveError(strings.ViewSaveErrorText)
+      const added = await context.props.dataAdapter.portalDataService.addItemToList(
+        'DATA_SOURCES',
+        newProperties
+      )
+      context.dispatch(
+        SET_VIEW_FORM_PANEL({
+          isOpen: false,
+          submitAction: 'add',
+          view: new DataSource({ ...newProperties, Id: added.Id }, currentView.columns)
+        })
+      )
     }
   }
-
-  /**
-   * Determines whether the save button should be disabled based on the length of the view title and search query.
-   * A data source saved without a search query has none, and the form failed as it opened to edit
-   * it.
-   */
-  const isSaveDisabled =
-    (view.get('title') ?? '').length < 2 || (view.get('searchQuery') ?? '').length < 51
-
-  const fluentProviderId = useId('fp-view-form-panel')
 
   return {
-    onSave: !isSaveDisabled ? onSave : undefined,
-    isEditing,
-    onDismiss,
-    view,
-    setView,
-    saveError,
-    fluentProviderId
-  } as const
+    open: !!context.state.viewForm?.isOpen,
+    isEditing: !!edited,
+    values,
+    list: {
+      save,
+      searchQueryDescription: strings.PortfolioAggregationViewSearchQueryDescription,
+      dataSource: {
+        category: context.props.dataSourceCategory,
+        level: context.props.configuration?.level
+      }
+    },
+    onDismiss: () => context.dispatch(SET_VIEW_FORM_PANEL({ isOpen: false }))
+  }
 }
