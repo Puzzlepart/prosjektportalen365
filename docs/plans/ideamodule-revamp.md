@@ -19,7 +19,10 @@ and before slice 8 confirmed P12 (D41), and before slice 9 P13 (D42) and what th
 local trial (D49) and the manual's draft (D50), and before slice 13 the tables moved one by
 one (D51, which changes P19), the timeline list on the shell (D52, P20) and the pickers'
 keyboard (D53), and after it the front page's project list on the shared header with its views
-at the web part's width (D54); no point is open. V1 was tried on the test tenant on
+at the web part's width (D54), and before slice 14 the column menu and the two panels in the
+shared library (D55, which changes P21), «Vis/skjul kolonner» in both overviews' column menus
+(D56), empty cells blank in every list (D57, with P22) and one export function (D58); no point
+is open. V1 was tried on the test tenant on
 2026-12-08. The Slice log says what is built.
 Branch: `feat/ideamodule-revamp`, cut from `releases/1.16` (`2a6f5efe1`). Target: 1.16.0. The old
 flow's list commands leave in 1.16 (D33, which changes D8).
@@ -474,6 +477,23 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   cards share a row between as many as fit at 240 px, in place of 240 px each in at most 1024.
   The tabs and the cards stay the project list's own: nothing else shows projects as cards or
   its selections as tabs.
+- **D55. The column menu and the two panels go to the shared library** (before slice 14, on
+  2026-12-16; changes P21): one column menu, reusable by every list where it makes sense, its
+  commands chosen by the web part (the overviews: sort, their custom sorts, group by, width and
+  the column settings; the dynamic list, the timeline list and the idea overview: sort and
+  width); and one column panel and one view panel, each taking the configuration list it works
+  on, made so that other lists can take them too. The menu labels its sort by the column's type,
+  as SharePoint's own column menus do («A til Å», «Minste til største», «Eldste til nyeste»,
+  else «Sorter stigende»), so the overviews keep their «A til Å».
+- **D56. «Vis/skjul kolonner» in both overviews' column menus** (before slice 14): the
+  portfolio overview's menu gets the command the aggregated overview has. The panel itself is
+  in both already (under «Legg til kolonne»); only the command in the column menu was missing.
+- **D57. Empty cells are blank in every list** (before slice 14; confirms P22): one cell
+  renderer for every list, the portfolio's own cells registered in the shared registry, and the
+  dynamic list's «-» for an empty value goes.
+- **D58. One export function for the three lists** (before slice 14): the portfolio overview's,
+  the aggregated overview's and the dynamic list's export hooks become one in the shared library,
+  each list passing what it needs (its rows, a value's export form, the measurements sheet).
 
 ### Proposed, not confirmed
 
@@ -923,6 +943,9 @@ Efforts are rough estimates.
     - Files: `PortfolioWebParts/src/components/{PortfolioOverview,PortfolioAggregation}`
       (`ColumnContextMenu`, `ColumnFormPanel`, `ViewFormPanel`, `ToolbarItems/useExcelExport`),
       `List/ItemColumn`.
+    - Built in parts, each a green commit (D55 to D58): the shared column menu for every list,
+      with «Vis/skjul kolonner» in both overviews; the shared column panel; the shared view
+      panel; one cell renderer with blank empty cells; one export function.
     - Done when: both overviews use the same three parts; `column-header-menu`,
       `edit-view-columns-drag`, `edit-view-columns-header`, `portfolio-overview-column` and
       `portfolio-overview-title-button` are green.
@@ -962,7 +985,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D53. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D58. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
