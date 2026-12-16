@@ -1,4 +1,5 @@
-import { IRenderItemColumnProps, ProjectColumnConfigDictionaryItem } from 'pp365-shared-library'
+import { ProjectColumnConfigDictionaryItem } from '../../../models/ProjectColumnConfig'
+import { IRenderItemColumnProps } from '../types'
 
 /** Cell value and its matching project-column display configuration. */
 export interface IConfigColumnProps

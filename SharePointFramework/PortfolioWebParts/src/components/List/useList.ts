@@ -1,6 +1,11 @@
-import { ColumnRenderComponentRegistry, IListColumn, ResizeColumn } from 'pp365-shared-library'
+import {
+  ColumnRenderComponentRegistry,
+  IListColumn,
+  ResizeColumn,
+  useOnRenderItemColumn
+} from 'pp365-shared-library'
 import { ReactNode, RefObject, useEffect, useMemo, useRef, useState } from 'react'
-import { useOnRenderItemColumn } from './ItemColumn'
+import { PORTFOLIO_CELLS } from './ItemColumn'
 import { IListProps } from './types'
 import { useAddColumn } from './useAddColumn'
 
@@ -54,7 +59,7 @@ function getColumnMinWidth(column: IListColumn): number | undefined {
  */
 export function useList(props: IListProps<any>) {
   const { addColumn } = useAddColumn(props.isAddColumnEnabled)
-  const onRenderItemColumn = useOnRenderItemColumn()
+  const onRenderItemColumn = useOnRenderItemColumn(PORTFOLIO_CELLS)
   const columns = useMemo(
     () =>
       [...props.columns, addColumn].filter(

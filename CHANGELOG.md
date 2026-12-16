@@ -17,6 +17,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Tabellene i `Hent dokumentmal`, oppsettveiviseren, statusrapportens seksjoner, listevisningen i `Prosjektliste` og dialogen med målinger bruker nå den samme tabellen som hubens lister. Piltastene går mellom avkrysningene, lenkene og kolonneoverskriftene, som i de andre listene, og avkrysningen for en rad malen krever, er deaktivert, så piltastene går forbi den
 - Flisene i `Prosjektliste` fordeler seg over hele webdelens bredde, og kortene blir bredere der det er plass. Søkefeltet og verktøylinjen over dem er de samme som i hubens lister
 - Kolonnemenyen er den samme i alle lister. Sorteringen heter etter kolonnens type, som i SharePoints egne lister («A til Å», «Minste til største», «Eldste til nyeste»), og menyen viser med en hake hvilken sortering og gruppering som gjelder. `Porteføljeoversikt` har fått «Vis eller skjul kolonner» i kolonnemenyen, som `Aggregert oversikt` har
+- En tom celle er tom i alle lister. `Dynamisk liste` viste «-» der en verdi manglet; visningen av ett element viser fortsatt «-» for et felt uten verdi
 
 ### Fjernet
 

@@ -2,7 +2,8 @@ import { stringIsNullOrEmpty } from '@pnp/core'
 import React, { FC } from 'react'
 import { IConfigColumnProps } from './types'
 import { Tooltip } from '@fluentui/react-components'
-import { getFluentIconWithFallback, withDefaults } from 'pp365-shared-library'
+import { getFluentIconWithFallback } from '../../../icons'
+import { withDefaults } from '../../../util/withDefaults'
 import styles from './ConfigColumn.module.scss'
 
 const CONFIG_COLUMN_DEFAULT_PROPS: Partial<IConfigColumnProps> = {

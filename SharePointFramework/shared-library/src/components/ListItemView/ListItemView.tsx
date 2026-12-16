@@ -45,7 +45,9 @@ export const ListItemView: FC<IListItemViewProps> = (props) => {
             {props.columns.map((column) => (
               <div key={column.key} className={styles.field}>
                 <dt className={styles.name}>{column.name}</dt>
-                <dd className={styles.value}>{renderItemColumn(props.item, column)}</dd>
+                {/* A field without a value says so, where an empty cell in a list says nothing
+                    (D57). */}
+                <dd className={styles.value}>{renderItemColumn(props.item, column) ?? '-'}</dd>
               </div>
             ))}
           </dl>
