@@ -52,25 +52,40 @@ foreach ($Entry in $FieldRetitleMap) {
 
 # --- Gevinstlistene: listetittel og listespesifikke felt --------------------------
 # Listene identifiseres på URL (endres aldri); tittelen omdøpes kun fra kjent standard.
-$BenefitsAnalysisUrl = ((Get-Resource -Name "Navigation_BenefitsAnalysis_Url") -replace "/AllItems\.aspx$", "")
-$BenefitsFollowupUrl = ((Get-Resource -Name "Navigation_BenefitsFollowup_Url") -replace "/AllItems\.aspx$", "")
+# Ressursene gir URL-en nye områder får. Fra 1.14 er den norske URL-en selv i nytte-
+# terminologi, mens lister opprettet før 1.14 ligger på den gamle: begge prøves, ellers
+# finnes ingen liste på nettopp de områdene steget er til for.
+$BenefitListUrls = [ordered]@{
+    Analysis = @(((Get-Resource -Name "Navigation_BenefitsAnalysis_Url") -replace "/AllItems\.aspx$", ""), "Lists/Gevinstanalyse og gevinstrealiseringsplan")
+    Followup = @(((Get-Resource -Name "Navigation_BenefitsFollowup_Url") -replace "/AllItems\.aspx$", ""), "Lists/Gevinstoppflging")
+}
+$BenefitLists = @{}
+foreach ($Key in $BenefitListUrls.Keys) {
+    foreach ($ListUrl in ($BenefitListUrls[$Key] | Select-Object -Unique)) {
+        $List = Get-PnPList -Identity $ListUrl -ErrorAction SilentlyContinue
+        if ($null -ne $List) {
+            $BenefitLists[$Key] = @{ List = $List; Url = $ListUrl }
+            break
+        }
+    }
+}
 
 $ListRetitleMap = @(
-    @{ Url = $BenefitsAnalysisUrl; OldTitles = @("Gevinstanalyse og gevinstrealiseringsplan", "Benefits analysis and realization plan"); NewTitleResource = "Lists_BenefitsAnalysis_Title" },
-    @{ Url = $BenefitsFollowupUrl; OldTitles = @("Gevinstoppfølging", "Benefits follow-up", "Benefit Followup"); NewTitleResource = "Lists_BenefitsFollowup_Title" }
+    @{ List = "Analysis"; OldTitles = @("Gevinstanalyse og gevinstrealiseringsplan", "Benefits analysis and realization plan"); NewTitleResource = "Lists_BenefitsAnalysis_Title" },
+    @{ List = "Followup"; OldTitles = @("Gevinstoppfølging", "Benefits follow-up", "Benefit Followup"); NewTitleResource = "Lists_BenefitsFollowup_Title" }
 )
 foreach ($Entry in $ListRetitleMap) {
     try {
-        $List = Get-PnPList -Identity $Entry.Url -ErrorAction SilentlyContinue
-        if ($null -eq $List) { continue }
+        if (-not $BenefitLists.ContainsKey($Entry.List)) { continue }
+        $List = $BenefitLists[$Entry.List].List
         $NewTitle = Get-Resource -Name $Entry.NewTitleResource
         if ($List.Title -ne $NewTitle -and $Entry.OldTitles -contains $List.Title) {
             Set-PnPList -Identity $List.Id -Title $NewTitle >$null
-            Write-Host "`t`t[SUCCESS] List at [$($Entry.Url)]: [$($List.Title)] -> [$NewTitle]" -ForegroundColor Green
+            Write-Host "`t`t[SUCCESS] List at [$($BenefitLists[$Entry.List].Url)]: [$($List.Title)] -> [$NewTitle]" -ForegroundColor Green
         }
     }
     catch {
-        Write-Host "`t`t[WARNING] Failed to retitle list at [$($Entry.Url)]: $($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Host "`t`t[WARNING] Failed to retitle list [$($Entry.List)]: $($_.Exception.Message)" -ForegroundColor Yellow
         $retitleFailures++
     }
 }
@@ -79,25 +94,25 @@ foreach ($Entry in $ListRetitleMap) {
 # pushdown, så hvert listefelt omdøpes her — vaktet på listefeltets egen tittel),
 # tittelfeltet («Gevinst» -> «Nyttevirkning») og oppslagsfeltene på oppfølgingslisten.
 $ListFieldRetitleMap = @(
-    @{ ListUrl = $BenefitsAnalysisUrl; InternalName = "GtGainsResponsible"; OldTitles = @("Gevinstansvarlig", "Gains responsible"); NewTitleResource = "SiteFields_GtGainsResponsible_DisplayName" },
-    @{ ListUrl = $BenefitsAnalysisUrl; InternalName = "GtGainsOwner"; OldTitles = @("Gevinsteier", "Gains owner"); NewTitleResource = "SiteFields_GtGainsOwner_DisplayName" },
-    @{ ListUrl = $BenefitsAnalysisUrl; InternalName = "GtGainsTurnover"; OldTitles = @("Gevinstomsetting", "Gain turnover"); NewTitleResource = "SiteFields_GtGainsTurnover_DisplayName" },
-    @{ ListUrl = $BenefitsAnalysisUrl; InternalName = "GtGainsType"; OldTitles = @("Gevinsttype", "Type of gain"); NewTitleResource = "SiteFields_GtGainsType_DisplayName" },
-    @{ ListUrl = $BenefitsAnalysisUrl; InternalName = "GtPrereqProfitAchievement"; OldTitles = @("Forutsetninger for gevinstoppnåelse", "Prerequisites for gain achievement"); NewTitleResource = "SiteFields_GtPrereqProfitAchievement_DisplayName" },
-    @{ ListUrl = $BenefitsAnalysisUrl; InternalName = "Title"; OldTitles = @("Gevinst", "Benefit"); NewTitleResource = "ListFields_Benefit_DisplayName" },
-    @{ ListUrl = $BenefitsFollowupUrl; InternalName = "GtGainLookup"; OldTitles = @("Gevinst", "Gain"); NewTitleResource = "ListFields_GainLookup_DisplayName" },
-    @{ ListUrl = $BenefitsFollowupUrl; InternalName = "GtGainLookup_ID"; OldTitles = @("Gevinst-ID", "Gain ID"); NewTitleResource = "ListFields_GainLookup_ID_DisplayName" }
+    @{ List = "Analysis"; InternalName = "GtGainsResponsible"; OldTitles = @("Gevinstansvarlig", "Gains responsible"); NewTitleResource = "SiteFields_GtGainsResponsible_DisplayName" },
+    @{ List = "Analysis"; InternalName = "GtGainsOwner"; OldTitles = @("Gevinsteier", "Gains owner"); NewTitleResource = "SiteFields_GtGainsOwner_DisplayName" },
+    @{ List = "Analysis"; InternalName = "GtGainsTurnover"; OldTitles = @("Gevinstomsetting", "Gain turnover"); NewTitleResource = "SiteFields_GtGainsTurnover_DisplayName" },
+    @{ List = "Analysis"; InternalName = "GtGainsType"; OldTitles = @("Gevinsttype", "Type of gain"); NewTitleResource = "SiteFields_GtGainsType_DisplayName" },
+    @{ List = "Analysis"; InternalName = "GtPrereqProfitAchievement"; OldTitles = @("Forutsetninger for gevinstoppnåelse", "Prerequisites for gain achievement"); NewTitleResource = "SiteFields_GtPrereqProfitAchievement_DisplayName" },
+    @{ List = "Analysis"; InternalName = "Title"; OldTitles = @("Gevinst", "Benefit"); NewTitleResource = "ListFields_Benefit_DisplayName" },
+    @{ List = "Followup"; InternalName = "GtGainLookup"; OldTitles = @("Gevinst", "Gain"); NewTitleResource = "ListFields_GainLookup_DisplayName" },
+    @{ List = "Followup"; InternalName = "GtGainLookup_ID"; OldTitles = @("Gevinst-ID", "Gevinst:ID", "Gain ID"); NewTitleResource = "ListFields_GainLookup_ID_DisplayName" }
 )
 foreach ($Entry in $ListFieldRetitleMap) {
     try {
-        $List = Get-PnPList -Identity $Entry.ListUrl -ErrorAction SilentlyContinue
-        if ($null -eq $List) { continue }
+        if (-not $BenefitLists.ContainsKey($Entry.List)) { continue }
+        $List = $BenefitLists[$Entry.List].List
         $Field = Get-PnPField -List $List.Id -Identity $Entry.InternalName -ErrorAction SilentlyContinue
         if ($null -eq $Field) { continue }
         $NewTitle = Get-Resource -Name $Entry.NewTitleResource
         if ($Field.Title -ne $NewTitle -and $Entry.OldTitles -contains $Field.Title) {
             Set-PnPField -List $List.Id -Identity $Entry.InternalName -Values @{ Title = $NewTitle } >$null
-            Write-Host "`t`t[SUCCESS] List field [$($Entry.InternalName)] at [$($Entry.ListUrl)]: [$($Field.Title)] -> [$NewTitle]" -ForegroundColor Green
+            Write-Host "`t`t[SUCCESS] List field [$($Entry.InternalName)] at [$($BenefitLists[$Entry.List].Url)]: [$($Field.Title)] -> [$NewTitle]" -ForegroundColor Green
         }
     }
     catch {
@@ -107,23 +122,40 @@ foreach ($Entry in $ListFieldRetitleMap) {
 }
 
 # --- Navigasjonstitler -------------------------------------------------------------
+# PnP.PowerShell 3.2.0 (den som følger med pakken) har ingen Set-PnPNavigationNode, så
+# tittelen settes på CSOM-noden Get-PnPNavigationNode returnerer. Analyse- og
+# oppfølgingsnodene ligger på nivå 2, under «Gevinstoversikt», og Get-PnPNavigationNode
+# gir bare nivå 1: menyene gås derfor gjennom nivå for nivå.
 $NavRetitleMap = @(
     @{ OldTitles = @("Gevinstoversikt", "Benefits Overview"); NewTitleResource = "Navigation_BenefitsOverview_Title" },
     @{ OldTitles = @("Gevinstanalyse og gevinstrealiseringsplan", "Benefits Analysis and Realization Plan"); NewTitleResource = "Navigation_BenefitsAnalysis_Title" },
-    @{ OldTitles = @("Gevinstoppfølging", "Benefits Followup", "Benefits follow-up"); NewTitleResource = "Navigation_BenefitsFollowup_Title" }
+    @{ OldTitles = @("Gevinstoppfølging", "Benefits Followup", "Benefits follow-up"); NewTitleResource = "Navigation_BenefitsFollowup_Title" },
+    # Ikke en standardtittel fra malene våre, men brukt som overordnet menypunkt i
+    # virksomheters egne maler (sett hos en kunde 2026-12). Ingen ressurs: tittelen står her.
+    @{ OldTitles = @("Gevinstarbeid"); NewTitle = "Nyttearbeid" }
 )
 try {
-    $NavNodes = @(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction Stop) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction Stop)
-    foreach ($Node in $NavNodes) {
-        if ($null -eq $Node) { continue }
-        $Entry = $NavRetitleMap | Where-Object { $_.OldTitles -contains $Node.Title } | Select-Object -First 1
-        if ($null -ne $Entry) {
-            $NewTitle = Get-Resource -Name $Entry.NewTitleResource
-            if ($Node.Title -ne $NewTitle) {
-                Set-PnPNavigationNode -Identity $Node.Id -Title $NewTitle >$null
-                Write-Host "`t`t[SUCCESS] Navigation node: [$($Node.Title)] -> [$NewTitle]" -ForegroundColor Green
+    $NavNodes = @(@(Get-PnPNavigationNode -Location QuickLaunch -ErrorAction Stop) + @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction Stop) | Where-Object { $null -ne $_ })
+    while ($NavNodes.Count -gt 0) {
+        foreach ($Node in $NavNodes) {
+            $Entry = $NavRetitleMap | Where-Object { $_.OldTitles -contains $Node.Title } | Select-Object -First 1
+            if ($null -ne $Entry) {
+                $NewTitle = if ($Entry.NewTitle) { $Entry.NewTitle } else { Get-Resource -Name $Entry.NewTitleResource }
+                if ($Node.Title -ne $NewTitle) {
+                    $OldTitle = $Node.Title
+                    $Node.Title = $NewTitle
+                    $Node.Update()
+                    # Rett etter Update(): kjøres en annen PnP-cmdlet mens endringen venter,
+                    # bytter PnP ut tilkoblingens kontekst, og endringen forkastes uten feil.
+                    Invoke-PnPQuery
+                    Write-Host "`t`t[SUCCESS] Navigation node: [$OldTitle] -> [$NewTitle]" -ForegroundColor Green
+                }
             }
         }
+        # Barna til hele nivået hentes i én forespørsel.
+        foreach ($Node in $NavNodes) { $Node.Context.Load($Node.Children) }
+        Invoke-PnPQuery
+        $NavNodes = @($NavNodes | ForEach-Object { $_.Children } | Where-Object { $null -ne $_ })
     }
 }
 catch {
