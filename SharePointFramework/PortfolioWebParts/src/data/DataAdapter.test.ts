@@ -1,8 +1,9 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
-// Babel, so mocks are not hoisted. Microsoft Graph answers no groups. Every `@pnp/*` import maps to
-// the one PnP stub, so the mock of `@pnp/core` is all of them in this file: it keeps the stub and
-// only lets `PnPClientStorage` keep what the card caches in `stored`, as localStorage keeps it
-// from one load of the page to the next, and `spfi` give a test's project site (`pnp.spfi`).
+// Babel, so mocks are not hoisted. Microsoft Graph answers no groups unless a test spies on its
+// `Get`, and restores it. Every `@pnp/*` import maps to the one PnP stub, so the mock of
+// `@pnp/core` is all of them in this file: it keeps the stub and only lets `PnPClientStorage` keep
+// what the card caches in `stored`, as localStorage keeps it from one load of the page to the
+// next, and `spfi` give a test's project site (`pnp.spfi`).
 const stored = new Map<string, any>()
 const pnp: { spfi?: (url: string) => any } = {}
 jest.mock('msgraph-helper', () => ({
@@ -36,10 +37,12 @@ jest.mock('clean-deep', () => {
   return Object.assign((...args: any[]) => cleanDeep(...args), { __esModule: true })
 })
 
+import msGraph from 'msgraph-helper'
 import strings from 'PortfolioWebPartsStrings'
 import { clearProjectsCache, format, groupLatestReportBySeries } from 'pp365-shared-library'
 import { errorCodeFrom, errorHttpStatusFrom } from 'pp365-shared-library/lib/telemetry'
 import resource from 'SharedResources'
+import { PROJECT_SETUP_COMPONENT_IDS } from './awaitingSetup'
 import { DataAdapter } from './DataAdapter'
 
 /** The `Gt` fields of the hub's Projects list and their types: `SPProjectItem`'s, and a number. */
@@ -660,5 +663,57 @@ describe('shielded projects, as search answers the queries for them', () => {
       name: 'Lise Prosjektleder',
       role: 'GtProjectManager'
     })
+  })
+
+  it("leaves a shielded project of the user's out of the sites awaiting the setup, and reads it once for the list and the lookup", async () => {
+    // The lookup read only the hub's list, which has no entry for a shielded project, so a new
+    // one of the user's was taken for a site awaiting the setup: its site was read on every load,
+    // and while the setup's extension was on it the list showed the project twice.
+    const BETA_GROUP = 'bbbbbbbb-1111-0000-0000-000000000002'
+    const GAMMA_GROUP = 'cccccccc-1111-0000-0000-000000000003'
+    const created = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    const owned = [
+      { id: BETA_GROUP, displayName: 'Beta', createdDateTime: created, groupTypes: ['Unified'] },
+      { id: GAMMA_GROUP, displayName: 'Gamma', createdDateTime: created, groupTypes: ['Unified'] }
+    ]
+    const graph = jest
+      .spyOn(msGraph, 'Get')
+      .mockImplementation(((apiUrl: string) =>
+        Promise.resolve(apiUrl.startsWith('/me/ownedObjects') ? owned : [])) as any)
+    try {
+      const { adapter } = adapterOnHub()
+      ;(adapter as any)._sp.search = searchAs(() => [
+        { Title: 'Beta', SiteId: BETA, SPWebUrl: shieldedUrl, Path: shieldedUrl }
+      ])
+      const readItem = jest
+        .spyOn(adapter as any, '_fetchShieldedProjectItem')
+        .mockResolvedValue({ Id: 1, Title: 'Beta', GtSiteId: BETA, GtGroupId: BETA_GROUP })
+      // Every site the lookup reads carries the setup's extension, as Beta's does after
+      // «Kjør oppsettveiviser» until the setup has run.
+      const probe = jest
+        .spyOn(adapter as any, '_probeGroupSite')
+        .mockImplementation((groupId: string) =>
+          Promise.resolve({
+            url: `https://contoso.sharepoint.com/sites/${groupId}`,
+            siteId: groupId,
+            hubSiteId: 'hub-1',
+            customActionComponentIds: [PROJECT_SETUP_COMPONENT_IDS[0]]
+          })
+        )
+      const [, { projects }] = await Promise.all([
+        adapter.fetchEnrichedProjects(CARD_FIELDS),
+        adapter.fetchProjectsAwaitingSetup(60, CARD_FIELDS)
+      ])
+      expect(projects.map((project) => project.title)).toEqual(['Gamma'])
+      expect(probe.mock.calls).toEqual([[GAMMA_GROUP]])
+      expect(readItem).toHaveBeenCalledTimes(1)
+      expect(readItem).toHaveBeenCalledWith(
+        shieldedUrl,
+        expect.arrayContaining(['GtGroupId']),
+        CARD_FIELDS
+      )
+    } finally {
+      graph.mockRestore()
+    }
   })
 })
