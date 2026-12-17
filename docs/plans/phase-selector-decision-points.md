@@ -23,7 +23,8 @@ the mark as D30 has it, seen on the test hub, and the logical order (P24) with i
 which is run on the test hub, where AC16 is seen in the browser with the project that stands in BP6.
 Of slice 10 the texts are written: the changelog, the release notes, the guide's rows and a draft of
 the wiki section, which is published with the release. The templates' tests run in the pull
-request's build from 2026-12-14.
+request's build from 2026-12-14. The release branch is merged into this one on 2026-12-17, after
+the pull request came in conflict with it (see the Slice log).
 
 Issue: [#1823](https://github.com/Puzzlepart/prosjektportalen365/issues/1823), milestone 1.16.0.
 Pull request: [#1825](https://github.com/Puzzlepart/prosjektportalen365/pull/1825), into
@@ -1768,3 +1769,46 @@ Kept on the test tenant from the second import, until the user says delete: the 
 test 2)», rows 32 and 33 in `Listeinnhold`, row 32 in `Maloppsett` («Standardmal med
 beslutningspunkter (test 2)») and the folder
 `Malbibliotek/pp-packages/pp-standardmal-beslutningspunkter-test2`.
+
+### The release branch merged in (2026-12-17)
+
+On the user's «Ja, flett inn». `releases/1.16` got twelve commits on 2026-12-15 and 16, and the pull
+request was in conflict with it from the 15th. GitHub runs no pull request build while a pull
+request conflicts, so the last one was on `f3a81dee6`: the three pushes after it, the generator's
+fix among them, were tested here and built by no one.
+
+Four files conflicted, and each keeps both sides:
+
+- **`CHANGELOG.md` and `testoversikt.md`:** both branches' lines, this branch's after the release
+  branch's in each section. The overview keeps this branch's line on the templates' tests and takes
+  the release branch's line on the scripts' tests.
+- **`Install/Scripts/PreInstallUpgrade.ps1`:** both branches had added a check for a term set at
+  the same place. Both stay, since they answer a term store that cannot be read differently on
+  purpose. `Test-TermSetInTermStore` (#1818, template 1.8.1) counts it as a missing term set, so a
+  failed check never skips a template. `Test-TermSetExists` (this branch, template 1.16.0) throws to
+  its caller, which warns and applies nothing: applied to a term set that is there, the template
+  puts back terms a customer has removed. The comment on the second says so now.
+- **The project list's `useColumns.tsx`:** a site that awaits the setup (#1807) says so in the phase
+  column, in plain text as on the release branch, and a project shows its phase as the tag with the
+  arrow icon (D30). The list's tests hold both.
+
+What the merge changes for what is written above:
+
+- **The Planner buckets come in the phases' order** (#1810): the setup now makes them by the lowest
+  sort order among each bucket's tasks, not by their names. For the package's rows that is Idé,
+  Konsept, Planlegge, Gjennomføre, Avslutte, Realisere. D26's reason, the notes read from the
+  setup's code on 2026-12-10 and the plan of `BP1823TestD` say «alphabetical»: that was the setup
+  then. The tasks of a bucket are made in their sort order as before, so a decision task is still
+  the last one made in its bucket, and the package's texts stand. Not tried on the tenant.
+
+Checked on the merged tree, before the merge was committed (`39cd5820a`):
+
+- `rush rebuild` of every project: all twelve operations pass, six with the lint warnings they had,
+  338 test files and 2936 tests, none failed and no coverage floor missed.
+- `npm run test:tasks`: 200 of 200, where it was 145: the release branch brought five test files
+  for the install and upgrade scripts. Its test of `PreInstallUpgrade.ps1` takes the 1.8.1 step and
+  its two functions out of the script by name, and finds one of each.
+- `check-skills` and `check-channel-ids`, and the script parses in pwsh without errors.
+
+Not tried: the merged project list in the browser, with a site that awaits the setup beside a
+project with a phase tag.
