@@ -9,6 +9,7 @@ import {
   IListData,
   IListGridColumnMenuTarget,
   ListMenuItem,
+  NAVIGATION_KEY_ATTRIBUTE,
   ResizeColumn,
   useColumnRenderComponentRegistry,
   useExportToExcel,
@@ -129,7 +130,8 @@ export function useIdeaOverview() {
   const onDismissMenu = useCallback(() => setMenu(undefined), [])
 
   /**
-   * The idea's link: its address, and a plain click that opens it in the module.
+   * The idea's link: its address, and a plain click that opens it in the module. It takes the
+   * focus back when the idea it opened closes (`useNavigationFocus`, by the idea's id).
    *
    * @param item The idea's row
    */
@@ -137,6 +139,7 @@ export function useIdeaOverview() {
     const target = { processId: process.id, view: view.view.key, ideaId: item.Id }
     return {
       href: context.hrefFor(target),
+      [NAVIGATION_KEY_ATTRIBUTE]: String(item.Id),
       onClick: (event: MouseEvent<HTMLAnchorElement>) => {
         if (!isPlainClick(event)) return
         event.preventDefault()

@@ -1,7 +1,14 @@
 import { Hamburger, Tooltip, useId } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
 import resource from 'SharedResources'
-import { format, sortAlphabetically, useListItemActions, useNotify } from 'pp365-shared-library'
+import {
+  format,
+  NAVIGATION_FOCUS_ATTRIBUTE,
+  sortAlphabetically,
+  useListItemActions,
+  useNavigationFocus,
+  useNotify
+} from 'pp365-shared-library'
 import React, {
   MouseEvent,
   RefObject,
@@ -12,6 +19,7 @@ import React, {
   useState
 } from 'react'
 import { IIdeaModuleContext } from './context'
+import { CONTENT_MENU_FOCUS_TARGET } from './focusTargets'
 import { getIdeaPhase, getPhaseName, IDEA_PHASES } from './ideaFlow'
 import {
   getLocationHash,
@@ -26,6 +34,36 @@ import { NAVIGATE } from './reducer'
 import { IdeaPhase, IIdea, IIdeaModuleLocation, IIdeaModuleNotice, IIdeaModuleProps } from './types'
 import { useIdeaModuleDataFetch } from './useIdeaModuleDataFetch'
 import { useIdeaModuleState } from './useIdeaModuleState'
+
+/**
+ * Where an opened view or process takes the focus (`useNavigationFocus`): the menu's current view
+ * while the menu is open (Fluent's menu is a `div` with the role, not a `nav`), its button beside
+ * the content while it is closed, and on the start page its heading.
+ */
+const NAVIGATION_FOLDER_FOCUS = [
+  '[role="navigation"] [aria-current="page"]',
+  `[${CONTENT_MENU_FOCUS_TARGET}]`,
+  `[${NAVIGATION_FOCUS_ATTRIBUTE}]`
+].join(', ')
+
+/**
+ * Where the module is, as a list's folders for `useNavigationFocus`: the picker of processes at
+ * the root, a process's start page (and its settings and notices) below it, and a view of its ideas
+ * below that. The keys are the start page cards' (`process2`, `all`), which take the focus back.
+ *
+ * @param page What the module shows
+ * @param processId The process shown
+ * @param viewKey The view shown
+ */
+export function getNavigationFolder(
+  page: IdeaModulePage,
+  processId?: number,
+  viewKey?: string
+): string {
+  if (!processId || page === 'loading' || page === 'processes') return ''
+  const processFolder = `process${processId}`
+  return page === 'view' && viewKey ? `${processFolder}/${viewKey}` : processFolder
+}
 
 /** The screens on which the menu leaves the ideas no room beside it. */
 export const NARROW_SCREEN_QUERY = '(max-width: 480px)'
@@ -228,6 +266,21 @@ export function useIdeaModule(props: IIdeaModuleProps) {
   else if (!process) page = 'processes'
   else if (!view) page = 'start'
 
+  // A view, a process or an idea opened from a link replaces the link, which dropped the focus to
+  // the page's start (WCAG 2.4.3): the new view takes it, and going back the link left does. Only
+  // then, so the menu, which stays, keeps it on the link the user chose, and the module leaves it
+  // alone as the page loads.
+  const containerRef = useRef<HTMLDivElement>(null)
+  useNavigationFocus(
+    {
+      isItemOpen: page === 'view' && !!state.location.ideaId,
+      itemKey: state.location.ideaId ? String(state.location.ideaId) : undefined,
+      folderPath: getNavigationFolder(page, process?.id, view?.view.key)
+    },
+    containerRef,
+    { onlyWhenLost: true, folderFocusSelector: NAVIGATION_FOLDER_FOCUS }
+  )
+
   /** The open view's ideas in the menu, by phase, each phase's ideas by title. */
   const menuGroups = useMemo<IIdeaMenuGroup[]>(() => {
     if (!view) return []
@@ -315,6 +368,7 @@ export function useIdeaModule(props: IIdeaModuleProps) {
         <Hamburger
           ref={ref}
           aria-expanded={isOpen}
+          {...(ref === contentButtonRef ? { [CONTENT_MENU_FOCUS_TARGET]: '' } : {})}
           onClick={() => {
             isToggled.current = true
             setIsOpen(!isOpen)
@@ -357,6 +411,7 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     renderHamburger,
     menuButtonRef,
     contentButtonRef,
+    containerRef,
     isOpen,
     fluentProviderId,
     toasterId,

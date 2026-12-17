@@ -32,6 +32,13 @@ export const SCORE_FOCUS_TARGET = 'data-idea-score'
 export const SETTINGS_FOCUS_TARGET = 'data-idea-settings'
 
 /**
+ * Marks the menu's button beside the content, shown while the menu is closed: where a view opened
+ * from a start page card takes the focus then, as it takes it on the menu's current view while the
+ * menu is open (`useNavigationFocus`).
+ */
+export const CONTENT_MENU_FOCUS_TARGET = 'data-idea-content-menu'
+
+/**
  * Gives the focus to the element marked with an attribute, once the page has drawn it: a panel or
  * dialog that closes gives the focus back only after keyboard use (Fluent's restorer), and the
  * element that opened it may have been drawn anew (WCAG 2.4.3).

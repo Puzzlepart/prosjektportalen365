@@ -168,32 +168,45 @@ describe('IdeaModule', () => {
     expect(await axeComponent(container)).toHaveNoViolations()
   })
 
-  it('opens an idea from the overview and from the menu, and goes back to the start page', async () => {
+  it('opens an idea from the overview and from the menu, and goes back to the start page, the focus where the user is (WCAG 2.4.3)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 })
     renderModule({ dataAdapter: processorAdapter() })
-    await user.click(await screen.findByRole('link', { name: 'Til beslutning 1 idé' }))
+    const startHeading = await screen.findByRole('heading', {
+      level: 2,
+      name: strings.Idea.StartPageHeading
+    })
+    // The page loaded: the module leaves the focus where the page has it.
+    expect(startHeading).not.toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'Til beslutning 1 idé' }))
     const grid = await screen.findByRole('grid', { name: strings.Idea.ViewDecideTitle })
-    await user.click(within(grid).getByRole('link', { name: 'Solceller på taket' }))
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Solceller på taket' })
-    ).toBeInTheDocument()
-    expect(window.location.hash).toBe('#view=decide&ideaId=2')
-    // The menu keeps the view's ideas, and its entry leads back to the view's overview.
     const menu = screen.getByRole('navigation')
+    // The card left with the start page: the menu's current view has the focus.
+    expect(within(menu).getByRole('link', { name: strings.Idea.ViewDecideTitle })).toHaveFocus()
+    await user.click(within(grid).getByRole('link', { name: 'Solceller på taket' }))
+    const title = await screen.findByRole('heading', { level: 2, name: 'Solceller på taket' })
+    // The idea's link left with the table: its title has the focus.
+    expect(title).toHaveFocus()
+    expect(window.location.hash).toBe('#view=decide&ideaId=2')
+    // The menu keeps the view's ideas, and its entry leads back to the view's overview. The menu
+    // stays, so its links keep the focus.
     expect(within(menu).queryByRole('link', { name: 'Grønt tak' })).toBeNull()
     await user.click(within(menu).getByRole('link', { name: strings.Idea.ViewDecideTitle }))
     expect(
       await screen.findByRole('grid', { name: strings.Idea.ViewDecideTitle })
     ).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: strings.Idea.ViewDecideTitle })).toHaveFocus()
     await user.click(within(menu).getByRole('link', { name: 'Solceller på taket' }))
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Solceller på taket' })
     ).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Solceller på taket' })).toHaveFocus()
     await user.click(within(menu).getByRole('link', { name: strings.Idea.StartNavText }))
     expect(
       await screen.findByRole('heading', { level: 2, name: strings.Idea.StartPageHeading })
     ).toBeInTheDocument()
     expect(window.location.hash).toBe('')
+    // The menu left with the view: the card of the view left has the focus.
+    expect(screen.getByRole('link', { name: 'Til beslutning 1 idé' })).toHaveFocus()
   })
 
   it('opens the view and the idea the address names, and «Alle ideer» for a queue the user does not have', async () => {

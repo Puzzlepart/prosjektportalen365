@@ -87,6 +87,7 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
     renderHamburger,
     menuButtonRef,
     contentButtonRef,
+    containerRef,
     isOpen,
     fluentProviderId,
     toasterId,
@@ -97,7 +98,7 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
   return (
     <IdeaModuleContext.Provider value={context}>
       <IdPrefixProvider value={fluentProviderId}>
-        <FluentProvider theme={customLightTheme}>
+        <FluentProvider theme={customLightTheme} ref={containerRef}>
           {page === 'loading' && (
             <Spinner
               className={styles.loading}

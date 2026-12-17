@@ -122,6 +122,13 @@ describe('Toolbar', () => {
     expect(screen.getByText('Skjult')).not.toBeVisible()
   })
 
+  it('renders no toolbar for far items it has none of, which would be read as an empty one', () => {
+    const { rerender } = render(<Toolbar items={[new ListMenuItem('Ny')]} />)
+    expect(screen.getAllByRole('toolbar')).toHaveLength(1)
+    rerender(<Toolbar items={[new ListMenuItem('Ny')]} farItems={[new ListMenuItem('Filtrer')]} />)
+    expect(screen.getAllByRole('toolbar')).toHaveLength(2)
+  })
+
   it('marks its buttons as where the focus goes back to when what they opened from state closes (WCAG 2.4.3)', () => {
     // Fluent gives the focus back only to an element marked so; a panel opened from state, such
     // as the filter panel, has no trigger of Fluent's to mark it.

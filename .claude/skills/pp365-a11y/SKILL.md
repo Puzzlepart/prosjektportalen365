@@ -95,7 +95,13 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
    `NAVIGATION_KEY_ATTRIBUTE`; `DocumentTemplateDialog/useFolderFocus.ts`); keep a
    toolbar mounted while its action runs. A list draws its rows a render after the
    screen, and a list fetched from SharePoint later still: look for the link again for a while,
-   and leave the focus alone if the user has moved it meanwhile (`useFolderFocus`).
+   and leave the focus alone if the user has moved it meanwhile (`useFolderFocus`). A view with
+   a menu that stays beside it (the idea module) passes `useNavigationFocus` `onlyWhenLost`: the
+   focus moves only when the element that had it left the page, so a menu link keeps it and a
+   page load moves nothing. Fluent's `NavDrawer` is a `div` with `role="navigation"`, not a
+   `nav`: its current item is `[role="navigation"] [aria-current="page"]` (`folderFocusSelector`).
+   In a test, keep the views apart (a `key`, an element of their own): React reuses a link in the
+   same place for the next view's, and the focus stays on it.
 8. **Related controls form a group**: `role="group"` with `aria-labelledby` (a toolbar section, a
    pair of move buttons).
 9. **Colour** comes from Fluent's tokens, not hex: 4.5:1 for text, 3:1 for large text and for

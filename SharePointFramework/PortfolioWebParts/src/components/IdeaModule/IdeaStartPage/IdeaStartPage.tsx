@@ -1,6 +1,10 @@
 import { Button, Switch } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { getFluentIcon } from 'pp365-shared-library'
+import {
+  getFluentIcon,
+  NAVIGATION_FOCUS_ATTRIBUTE,
+  NAVIGATION_KEY_ATTRIBUTE
+} from 'pp365-shared-library'
 import React, { FC } from 'react'
 import { REGISTER_FOCUS_TARGET, SETTINGS_FOCUS_TARGET } from '../focusTargets'
 import styles from './IdeaStartPage.module.scss'
@@ -29,7 +33,10 @@ export const IdeaStartPage: FC = () => {
     <div className={styles.startPage}>
       <div className={styles.header}>
         <div className={styles.headingRow}>
-          <h2 className={styles.heading}>{heading}</h2>
+          {/* Focusable from code, as a process opens from the picker, whose card leaves the page. */}
+          <h2 className={styles.heading} tabIndex={-1} {...{ [NAVIGATION_FOCUS_ATTRIBUTE]: '' }}>
+            {heading}
+          </h2>
           {settings && (
             <Button
               as='a'
@@ -65,8 +72,10 @@ export const IdeaStartPage: FC = () => {
             </>
           )
           // Named by its title and count; its description is read after them, not in its name,
-          // so a list of the page's links stays short.
+          // so a list of the page's links stays short. Its key takes the focus back to it when
+          // the view or process it opened goes back to the start page.
           const describedBy = card.description ? card.descriptionId : undefined
+          const navigationKey = { [NAVIGATION_KEY_ATTRIBUTE]: card.key }
           return (
             <li key={card.key}>
               {card.href ? (
@@ -75,6 +84,7 @@ export const IdeaStartPage: FC = () => {
                   href={card.href}
                   onClick={card.onClick}
                   aria-describedby={describedBy}
+                  {...navigationKey}
                 >
                   {content}
                 </a>

@@ -7,7 +7,12 @@ import {
   Divider
 } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { getFluentIcon, ListItemView, UserMessage } from 'pp365-shared-library'
+import {
+  getFluentIcon,
+  ListItemView,
+  NAVIGATION_FOCUS_ATTRIBUTE,
+  UserMessage
+} from 'pp365-shared-library'
 import React, { FC } from 'react'
 import {
   DECIDE_FOCUS_TARGET,
@@ -71,8 +76,12 @@ export const IdeaPage: FC = () => {
       <div className={styles.ideaHeader}>
         <IdeaPhaseBar />
         {/* Below the page's title, as a web part's heading is (WCAG 1.3.1). Focusable from code,
-            for «Se idéen» in the receipt. */}
-        <h2 className={styles.ideaTitle} tabIndex={-1} {...{ [TITLE_FOCUS_TARGET]: '' }}>
+            for «Se idéen» in the receipt, and as the idea opens from a link that leaves the page. */}
+        <h2
+          className={styles.ideaTitle}
+          tabIndex={-1}
+          {...{ [TITLE_FOCUS_TARGET]: '', [NAVIGATION_FOCUS_ATTRIBUTE]: '' }}
+        >
           {idea.item.Title}
         </h2>
         {(canRecommend ||

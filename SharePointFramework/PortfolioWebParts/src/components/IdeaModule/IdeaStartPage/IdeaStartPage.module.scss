@@ -25,6 +25,12 @@
       font-size: var(--fontSizeBase600);
       line-height: var(--lineHeightBase600);
       font-weight: var(--fontWeightSemibold);
+
+      // Focused from code only (a process opened from the picker): no ring for a heading the
+      // user cannot tab to, as the idea page's title.
+      &:focus {
+        outline: none;
+      }
     }
 
     .intro {

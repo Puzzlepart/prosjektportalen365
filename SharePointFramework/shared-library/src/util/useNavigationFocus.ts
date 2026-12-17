@@ -39,38 +39,88 @@ function linkTo(root: HTMLElement, key?: string): HTMLElement | undefined {
   )
 }
 
+/** How `useNavigationFocus` moves the focus. */
+export interface INavigationFocusOptions {
+  /**
+   * Moves the focus only when the change took it away: the element in the list that had it has
+   * left the page, and nothing else has it. A menu that stays as the view changes keeps the focus
+   * on the link the user chose, and a list that settles where it is as the page loads leaves the
+   * focus alone (the idea module).
+   */
+  onlyWhenLost?: boolean
+
+  /**
+   * Where an opened folder takes the focus: the first element the selector finds. By default the
+   * folder trail's current folder, `nav [aria-current="page"]`.
+   */
+  folderFocusSelector?: string
+}
+
+/**
+ * Whether the focus is nowhere, though an element in the list had it, which has left the page.
+ *
+ * @param lastFocused The element in the list that had the focus last
+ */
+function isFocusLost(lastFocused: Element | undefined): boolean {
+  const active = document.activeElement
+  const isNowhere = !active || active === document.body || !active.isConnected
+  return isNowhere && !!lastFocused && !lastFocused.isConnected
+}
+
 /**
  * Keeps the focus where the user is when a list moves to another view (WCAG 2.4.3). The link that
  * opened an item or a folder leaves the page as the view changes, which drops the focus to the
  * page's start. An opened item takes the focus on the element marked `NAVIGATION_FOCUS_ATTRIBUTE`
  * (its heading, as `ListItemView` marks it), an opened folder on the folder trail's current folder
- * (`nav [aria-current="page"]`), and going back gives it to the link marked
- * `NAVIGATION_KEY_ATTRIBUTE` with the key of the item or folder left.
+ * (`nav [aria-current="page"]`, or what `folderFocusSelector` finds), and going back gives it to
+ * the link marked `NAVIGATION_KEY_ATTRIBUTE` with the key of the item or folder left. An item
+ * closed as the folder changes, which leaves no link to it, goes by the folder.
  *
  * @param location Where the list is
  * @param container The list's container
+ * @param options How the focus is moved
  */
-export function useNavigationFocus(location: IListLocation, container: RefObject<HTMLElement>) {
+export function useNavigationFocus(
+  location: IListLocation,
+  container: RefObject<HTMLElement>,
+  options: INavigationFocusOptions = {}
+) {
   const { isItemOpen, itemKey } = location
   const folder = location.folderPath ?? ''
+  const { onlyWhenLost, folderFocusSelector = 'nav [aria-current="page"]' } = options
   const previous = useRef({ isItemOpen, folder, itemKey })
+  const lastFocused = useRef<Element | undefined>(undefined)
+
+  // The element in the list that had the focus last, to tell a change that took the focus away
+  // from one that found it elsewhere.
+  useEffect(() => {
+    const root = container.current
+    if (!root || !onlyWhenLost) return undefined
+    const onFocusIn = (event: FocusEvent) => {
+      lastFocused.current = event.target as Element
+    }
+    root.addEventListener('focusin', onFocusIn)
+    return () => root.removeEventListener('focusin', onFocusIn)
+  }, [container, onlyWhenLost])
 
   useEffect(() => {
     const before = previous.current
     previous.current = { isItemOpen, folder, itemKey }
     const root = container.current
     if (!root) return
+    if (onlyWhenLost && !isFocusLost(lastFocused.current)) return
 
     let target: HTMLElement | null | undefined
     if (isItemOpen && !before.isItemOpen) {
       target = root.querySelector<HTMLElement>(`[${NAVIGATION_FOCUS_ATTRIBUTE}]`)
     } else if (!isItemOpen && before.isItemOpen) {
       target = linkTo(root, before.itemKey)
-    } else if (folder !== before.folder) {
+    }
+    if (!target && folder !== before.folder) {
       const wentDown = before.folder ? folder.startsWith(`${before.folder}/`) : !!folder
       // Going up, the folder left is the first one below the folder now shown.
       target = wentDown
-        ? root.querySelector<HTMLElement>('nav [aria-current="page"]')
+        ? root.querySelector<HTMLElement>(folderFocusSelector)
         : linkTo(root, before.folder.slice(folder ? folder.length + 1 : 0).split('/')[0])
     }
     target?.focus()
