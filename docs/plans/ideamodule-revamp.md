@@ -2582,3 +2582,28 @@ done asks for. With the local bundle on `IdemodulTestNy`.
   (73.22 / 74.94 / 71.75 / 73.22) and ProgramWebParts' 14 (51.69 / 84.31 / 82.66 / 51.69), every
   floor kept; ESLint clean on the changed files.
 - CI: the fix (`0effd04ea`) green in run 50031796467, in 26 minutes.
+
+### releases/1.16 merged in (2026-12-17)
+
+At the user's word («Ja, slå inn»), before the pull request: the twelve commits on `releases/1.16`
+since the branch was cut, merged in as `ecb7fcd4a`.
+
+- The conflicts: the changelog, the test overview and two skills kept both sides (the changelog's
+  two «Merk» sections made one); DataGridList's types stay deleted, as 1.16 changed only a comment
+  there.
+- #1807 («Venter på oppsett» in `Mine prosjekter`) had changed the project list's columns for
+  `DataGridList`, which the list left in slice 13. Carried over to the shared table: the phase
+  column says that the site awaits the setup, such a site has no quick links, and it sorts ahead of
+  the projects by any column (`useList`'s `compareFor`), with a test. #1807's test of the sort
+  buttons expected the two fields not to sort; on the shared table they sort by their tags' text
+  (slice 13), and the test now says so. The card of a site that awaits the setup had a fixed
+  240 px; it takes the width the list gives every card now, as a project's card does.
+- Verified: `rush rebuild` of every project green (3 046 Jest tests, every floor kept),
+  `test:tasks` 200 of 200, `validate-loc` with nothing missing, `check-skills`. In the browser,
+  with the local bundle on the test hub: in «Mine prosjekter» the site that awaits the setup comes
+  first, as wide as the cards beside it (304 px; 4 px taller, as on the deployed 1.16, #1807's own);
+  in the list view it is the first row, its phase «Venter på oppsett» and no menu, the other rows
+  with theirs.
+- CI: the merge (`ecb7fcd4a`) green in run 50039599596, in 27 minutes. The pull request opened as a
+  draft the same day, at the user's word: #1828, to `releases/1.16`, which names its overlaps with
+  #1825, #1809, #1826 and #1827.
