@@ -8,6 +8,7 @@ import { Site, spfi, SPFI } from '@pnp/sp/presets/all'
 import { PermissionKind } from '@pnp/sp/security'
 import { IWeb, Web } from '@pnp/sp/webs'
 import { merge } from 'lodash'
+import resource from 'SharedResources'
 import strings from 'SharedLibraryStrings'
 import initJsom, { ExecuteJsomQuery as executeQuery } from 'spfx-jsom'
 import _ from 'underscore'
@@ -49,7 +50,18 @@ import { TelemetryResolvedSiteType } from '../../telemetry/siteInfo'
 import { readSiteType } from '../../telemetry/siteType'
 import { normalizeGuid, TelemetryUsageSnapshot } from '../../telemetry/validate'
 import { DataService } from '../DataService'
+import {
+  isBuiltOnContentType,
+  isListContentTypeOf
+} from '../ShieldedProjectService/contentTypeLineage'
+import {
+  getSiteColumnSchema,
+  IListFieldSchema,
+  isHiddenByContentType
+} from '../ShieldedProjectService/listFields'
+import { findSiteColumn, getProjectPropertiesListSettings } from './projectPropertiesList'
 import { hasHubId, resolveHubUrl } from './resolveHubUrl'
+import { TAXONOMY_HIDDEN_LIST_TITLE, termNumbersOf, withTermNames } from './termNames'
 import {
   GetStatusReportsOptions,
   IPortalDataServiceConfiguration,
@@ -58,6 +70,11 @@ import {
   NoAccessToPortfolioError,
   PortalDataServiceDefaultConfiguration,
   PortalDataServiceList,
+  SHIELDED_PROJECT_DATA_LISTS,
+  SHIELDED_PROJECT_HUB_ONLY_LISTS,
+  ShieldedProjectHubListError,
+  ShieldedProjectState,
+  ShieldedProjectUnresolvedError,
   SyncListParams
 } from './types'
 import { countFlagged, readItemCount, readNewestInstallation, readSiteFlags } from './usageQueries'
@@ -69,6 +86,9 @@ import { countFlagged, readItemCount, readNewestInstallation, readSiteFlags } fr
 export interface IItemUpdateResultData {
   etag: string
 }
+
+/** A site column of the hub, as much of it as it takes to make a project site the same one. */
+type HubSiteColumn = Pick<IListFieldSchema, 'InternalName' | 'SchemaXml'>
 
 /** What the hub answered `_probeHubAccess`. */
 interface IHubAccessProbe {
@@ -133,9 +153,29 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   private _deniedLists = new Set<PortalDataServiceList>()
 
   /**
-   * Whether the hub list can be read: the hub is available and the list has not denied access.
+   * Where the current site keeps its project data. Settled by `configure` on a project site; a
+   * shielded project reads and writes its status reports on its own site, never on the hub.
+   */
+  public shieldedProjectState: ShieldedProjectState = 'none'
+
+  /**
+   * Whether the current site is a shielded project, or might be one because the check failed.
+   * Either way, nothing about the project is written to the hub.
+   */
+  public get isShieldedProject(): boolean {
+    return this.shieldedProjectState !== 'none'
+  }
+
+  /**
+   * Whether the list can be read. A list with project data is read on the project site for a
+   * shielded project, and not at all while that is unresolved; any other list is read on the hub
+   * when the hub is available and the list has not denied access.
    */
   public isListAvailable(list: PortalDataServiceList): boolean {
+    if (SHIELDED_PROJECT_DATA_LISTS.includes(list)) {
+      if (this.shieldedProjectState === 'shielded') return true
+      if (this.shieldedProjectState === 'unresolved') return false
+    }
     return this.isAvailable && !this._deniedLists.has(list)
   }
 
@@ -190,6 +230,14 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   }
 
   /**
+   * The web that holds the project's data: the project site for a shielded project, otherwise the
+   * hub. Throws while it is unresolved whether the project is shielded.
+   */
+  public getProjectDataWeb(): IWeb {
+    return this._webFor('PROJECT_STATUS')
+  }
+
+  /**
    * Handles a denied access to the hub. A denied `Globale innstillinger` (or a call that names
    * no list) makes the hub unavailable; another list is only marked as denied, so the hub's other
    * lists are still read.
@@ -199,6 +247,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    */
   private _handleAvailabilityError(error: any, source: string, list?: PortalDataServiceList): void {
     if (!isUnauthorizedError(error)) return
+    // The list is on the project site, so its denial says nothing about the hub.
+    if (list && this._isRoutedToProject(list)) return
     if (list && list !== 'GLOBAL_SETTINGS') {
       if (this._deniedLists.has(list)) return
       Logger.write(
@@ -232,8 +282,36 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
     super.onConfigureStart(merge({ ...PortalDataServiceDefaultConfiguration }, configuration))
     this._sp = createSpfiInstance(this._configuration.spfxContext)
     await this.onInit(configuration?.url)
+    await this._resolveShieldedProject()
     await this._settleHubAccess()
     return super.onConfigured()
+  }
+
+  /**
+   * Settles `shieldedProjectState` for the current site. A project site is shielded when it has its
+   * own list for status reports, which the extension «Skjerming» adds. The hub itself, a configured
+   * `url` and a site outside any hub keep `none`. A failed check gives `unresolved`, so a shielded
+   * project is never taken for one that writes to the hub.
+   */
+  private async _resolveShieldedProject(): Promise<void> {
+    const legacyPageContext = this._configuration.spfxContext?.pageContext?.legacyPageContext
+    const siteId: string = legacyPageContext?.siteId ?? ''
+    const hubSiteId: string = legacyPageContext?.hubSiteId ?? ''
+    if (this._configuration.url || stringIsNullOrEmpty(hubSiteId)) return
+    if (siteId.toLowerCase().indexOf(hubSiteId.toLowerCase()) !== -1) return
+    const title = this._configuration.listNames.PROJECT_STATUS.replace(/'/g, "''")
+    try {
+      const lists = await this._sp.web.lists.filter(`Title eq '${title}'`).select('Id')()
+      this.shieldedProjectState = lists.length > 0 ? 'shielded' : 'none'
+    } catch (error) {
+      Logger.write(
+        `(PortalDataService) (_resolveShieldedProject) Could not determine whether the project is shielded. Project data is neither read nor written. Error: ${
+          error?.message ?? error
+        }`,
+        LogLevel.Warning
+      )
+      this.shieldedProjectState = 'unresolved'
+    }
   }
 
   /**
@@ -356,7 +434,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
     webUrl: string,
     constructor: new (item: any, web: IWeb) => T
   ): Promise<T[]> {
-    if (!this.isListAvailable('PROJECTS')) return []
+    const shieldedParents = await this._getShieldedParentProjects(webUrl, constructor)
+    if (!this.isListAvailable('PROJECTS')) return shieldedParents
     try {
       const childProjectItems = await this.getItems(
         this._configuration.listNames.PROJECTS,
@@ -385,6 +464,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
         .select('Id', 'GtParentProjects')()
 
       const uniqueProjects = new Map<string, T>()
+      shieldedParents.forEach((p) => uniqueProjects.set(p['url'], p))
 
       childProjectItems
         .filter((p) => (p['childProjects'] ? p['childProjects'].includes(webUrl) : true))
@@ -438,6 +518,61 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
 
       return Array.from(uniqueProjects.values())
     } catch (error) {
+      return shieldedParents
+    }
+  }
+
+  /**
+   * Shielded programs and parent projects that have the project as a child: they keep
+   * `GtChildProjects` on their own site, so search finds them, trimmed to what the user may read.
+   * Their properties item is on the project site itself, which tells them from the hub's entries.
+   *
+   * @param webUrl Web URL of the project
+   * @param constructor Constructor / model class
+   */
+  private async _getShieldedParentProjects<T>(
+    webUrl: string,
+    constructor: new (item: any, web: IWeb) => T
+  ): Promise<T[]> {
+    try {
+      const siteId = this._configuration.spfxContext.pageContext.site.id.toString()
+      const { PrimarySearchResults } = await this._sp.search({
+        Querytext: `ContentTypeId:0x0100805E9E4FEAAB4F0EABAB2600D30DB70C* (GtChildProjectsOWSMTXT:"${siteId}" OR GtChildProjectsOWSMTXT:"${webUrl}")`,
+        RowLimit: 50,
+        TrimDuplicates: false,
+        SelectProperties: [
+          'Title',
+          'SPWebUrl',
+          'SiteId',
+          'GtSiteIdOWSTEXT',
+          'GtChildProjectsOWSMTXT',
+          'GtIsParentProjectOWSBOOL'
+        ]
+      })
+      const normalize = (id: unknown) => `${id ?? ''}`.replace(/[{}]/g, '').toLowerCase()
+      return (PrimarySearchResults as Record<string, any>[])
+        .filter(
+          (result) =>
+            normalize(result.SiteId) === normalize(result.GtSiteIdOWSTEXT) &&
+            `${result.GtChildProjectsOWSMTXT ?? ''}`.includes(siteId)
+        )
+        .map(
+          (result) =>
+            new constructor(
+              {
+                Title: result.Title,
+                GtSiteUrl: result.SPWebUrl,
+                GtChildProjects: result.GtChildProjectsOWSMTXT,
+                GtIsParentProject: true
+              },
+              this._sp.web
+            )
+        )
+    } catch (error) {
+      Logger.write(
+        `(PortalDataService) (getParentProjects) Could not search for shielded parent projects: ${error?.message}`,
+        LogLevel.Info
+      )
       return []
     }
   }
@@ -451,10 +586,17 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
     constructor: new (item: any, web: IWeb) => T
   ): Promise<T[]> {
     try {
-      const list = this._getList('PROJECTS')
-      const [currentProject] = await list.items
-        .filter(`GtSiteUrl eq '${webUrl}'`)
-        .select('Id', 'GtChildProjects')()
+      if (this.shieldedProjectState === 'unresolved') return []
+      // A shielded program keeps its children on its own site; it has no entry in the hub.
+      const [currentProject] =
+        this.shieldedProjectState === 'shielded'
+          ? await this._sp.web.lists
+              .getByTitle(resource.Lists_ProjectProperties_Title)
+              .items.select('Id', 'GtChildProjects')
+              .top(1)()
+          : await this._getList('PROJECTS')
+              .items.filter(`GtSiteUrl eq '${webUrl}'`)
+              .select('Id', 'GtChildProjects')()
 
       if (!currentProject?.GtChildProjects) {
         return []
@@ -748,32 +890,37 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   /**
    * Sync list with project properties from hub site.
    *
-   * Skips fields that has `ShowInEditForm` set to `FALSE`
+   * A field the list lacks is added from the project site's site column of that name, unless that
+   * one is hidden from the edit form; any other field is made on the list from the hub's schema.
+   * For a shielded project every field comes from a site column, made first from the hub's site
+   * column where the site lacks it (`fromSiteColumns`): search gives the portfolio the values of
+   * such a field only. A field the hub's content type hides in its forms is the exception. It
+   * stays a column of the list's own, hidden as the content type has it, as for any project: the
+   * site column is the status report list's too, where a report fills the field in.
    */
   public async syncList(params: SyncListParams): Promise<ISyncListReturnType> {
     const fieldsAdded: SPField[] = []
+    const fromSiteColumns = params.fromSiteColumns ?? this.isShieldedProject
     const web = spfi(params.url).using(AssignFrom(this._sp.web)).web
     const { jsomContext } = await initJsom(params.url, { loadTaxonomy: true })
+    const { enableContentTypes, settings } = getProjectPropertiesListSettings(
+      this.isShieldedProject
+    )
     const [hubContentType, targetSiteFields, ensureList] = await Promise.all([
       this._getContentType(params.contentTypeId),
       this._getSiteFields(web),
-      web.lists.ensure(params.listName, '', 100, false, {
-        Hidden: true,
-        EnableAttachments: false,
-        EnableVersioning: true
-      })
+      web.lists.ensure(params.listName, '', 100, enableContentTypes, settings)
     ])
     const listFields = await this.getListFields(params.listName, undefined, web)
     const spList = jsomContext.web.get_lists().getByTitle(params.listName)
+    // Read when the first field is to come from a site column, and not at all for a list in sync.
+    let hubSiteColumns: Promise<HubSiteColumn[]>
+    const getHubSiteColumns = () => {
+      if (!hubSiteColumns) hubSiteColumns = this._getHubSiteColumns()
+      return hubSiteColumns
+    }
     for (const field of hubContentType.Fields) {
-      const [[listField], [siteField]] = [
-        listFields.filter((fld) => fld.InternalName === field.InternalName),
-        targetSiteFields.filter(
-          (fld) =>
-            fld.InternalName === field.InternalName &&
-            fld.SchemaXml.indexOf('ShowInEditForm="FALSE"') === -1
-        )
-      ]
+      const [listField] = listFields.filter((fld) => fld.InternalName === field.InternalName)
       if (listField) {
         Logger.log({
           message: `(PortalDataService) (syncList) Field [${field.InternalName}] already exists on list [${params.listName}].`,
@@ -790,6 +937,14 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
         if (params.progressFunc) {
           params.progressFunc(format(strings.SyncListAddingField, field.Title))
         }
+        const keepsOwnColumn =
+          fromSiteColumns && isHiddenByContentType(field, await getHubSiteColumns())
+        const siteField = keepsOwnColumn
+          ? undefined
+          : (findSiteColumn(targetSiteFields, field.InternalName, fromSiteColumns) ??
+            (fromSiteColumns
+              ? await this._createSiteColumn(web, field, await getHubSiteColumns())
+              : undefined))
         if (siteField) {
           const fldToAdd = jsomContext.web
             .get_fields()
@@ -833,6 +988,54 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
       await ensureList.list.items.add(params.properties)
     }
     return { ...ensureList, fieldsAdded }
+  }
+
+  /**
+   * Makes a hub field a site column on the project site, from the hub's site column of that name:
+   * the field's own schema is what the content type says of it. Where that fails, the sync goes
+   * on and makes the field on the list instead, as for a project that is not shielded.
+   *
+   * @param web The project site
+   * @param field The field, as the hub's content type has it
+   * @param hubSiteColumns The hub's site columns
+   *
+   * @returns The field, or nothing when the site column could not be made
+   */
+  private async _createSiteColumn<T extends { InternalName: string; SchemaXml: string }>(
+    web: IWeb,
+    field: T,
+    hubSiteColumns: HubSiteColumn[]
+  ): Promise<T | undefined> {
+    try {
+      await web.fields.createFieldAsXml(
+        transformFieldXml(getSiteColumnSchema(field, hubSiteColumns))
+      )
+      return field
+    } catch (error) {
+      Logger.log({
+        message: `(PortalDataService) (syncList) Could not make [${field.InternalName}] a site column on the project site, so the list gets a column of its own, whose values search does not give the portfolio.`,
+        data: error,
+        level: LogLevel.Warning
+      })
+      return undefined
+    }
+  }
+
+  /**
+   * The hub's site columns, for a site column of the project site to be made from. Where they
+   * cannot be read, the site column is made from the field as the hub's content type has it.
+   */
+  private async _getHubSiteColumns(): Promise<HubSiteColumn[]> {
+    try {
+      return await this.web.fields.select('InternalName', 'SchemaXml')<HubSiteColumn[]>()
+    } catch (error) {
+      Logger.log({
+        message: `(PortalDataService) (syncList) Could not read the hub's site columns, so a site column of the project site is made from the field as the hub's content type has it.`,
+        data: error,
+        level: LogLevel.Warning
+      })
+      return []
+    }
   }
 
   /**
@@ -1043,6 +1246,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
     list: PortalDataServiceList,
     properties: Record<string, any>
   ): Promise<T> {
+    this._assertWritable(list)
     try {
       const itemAddResult = await this._getList(list).items.add(properties)
       return itemAddResult as T
@@ -1059,6 +1263,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
     itemId: number,
     properties: Record<string, any>
   ): Promise<T> {
+    this._assertWritable(list)
     try {
       const itemUpdateResult = await this._getList(list).items.getById(itemId).update(properties)
       return itemUpdateResult as unknown as T
@@ -1075,6 +1280,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    * @returns `true` when the item was moved to the recycle bin, `false` when it could not be
    */
   public async deleteItemFromList(list: PortalDataServiceList, itemId: number): Promise<boolean> {
+    this._assertWritable(list)
     try {
       await this._getList(list).items.getById(itemId).recycle()
       return true
@@ -1117,7 +1323,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
         userFields,
         useCaching
       )
-      const reports = reportItems.map((i) => {
+      const termNames = await this._getTermNames(termNumbersOf(reportItems), useCaching)
+      const reports = withTermNames(reportItems, termNames).map((i) => {
         const itemFieldValues = ItemFieldValues.create({
           fieldValues: { ...i, ...(userFieldValues.get(i.Id) ?? {}) },
           fieldValuesAsText: i.FieldValuesAsText
@@ -1138,6 +1345,46 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
       this._handleAvailabilityError(error, 'getStatusReports', 'PROJECT_STATUS')
       return []
     }
+  }
+
+  /**
+   * The names of the terms with the given numbers (`WssId`) in the hidden list of terms of the
+   * site that holds the status reports, in the site's language when it is Norwegian or English.
+   * Nothing is read without numbers. A list that cannot be read gives no names, and the reports
+   * keep the texts SharePoint gave.
+   *
+   * @param numbers The terms' numbers
+   * @param useCaching Whether the read is cached
+   */
+  private async _getTermNames(
+    numbers: number[],
+    useCaching: boolean
+  ): Promise<Map<number, string>> {
+    const names = new Map<number, string>()
+    if (numbers.length === 0) return names
+    const language = this._configuration.spfxContext?.pageContext?.web?.language
+    const nameColumns = [1033, 1044].includes(language) ? [`Term${language}`, 'Term'] : ['Term']
+    try {
+      const list = this._webFor('PROJECT_STATUS').lists.getByTitle(TAXONOMY_HIDDEN_LIST_TITLE)
+      for (let start = 0; start < numbers.length; start += 100) {
+        const batch = numbers.slice(start, start + 100)
+        let query = list.items
+          .select('ID', ...nameColumns)
+          .filter(batch.map((n) => `ID eq ${n}`).join(' or '))
+          .top(batch.length)
+        if (useCaching) query = query.using(DefaultCaching)
+        for (const row of await query<Record<string, any>[]>()) {
+          const name = nameColumns.map((column) => row[column]).find(Boolean)
+          if (name) names.set(row.ID, name)
+        }
+      }
+    } catch (error) {
+      Logger.write(
+        `(PortalDataService) (_getTermNames) Could not read the names of the terms in the status reports: ${error?.message}`,
+        LogLevel.Warning
+      )
+    }
+    return names
   }
 
   /**
@@ -1200,8 +1447,19 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    * attachment object.
    */
   public async getStatusReportAttachments(report: StatusReport): Promise<StatusReport> {
-    const attachmentsFolder = await this.ensureAttachmentsFolder(report)
-    const attachmentFiles = await attachmentsFolder.files.using(DefaultCaching)()
+    const web = this._webFor('PROJECT_STATUS_ATTACHMENTS')
+    let attachmentFiles: { Name: string; ServerRelativeUrl: string }[] = []
+    try {
+      // Read only: a report without attachments has no folder, and a reader may not create one.
+      attachmentFiles = await this._getList('PROJECT_STATUS_ATTACHMENTS')
+        .rootFolder.folders.getByUrl(report.id.toString())
+        .files.using(DefaultCaching)()
+    } catch (error) {
+      Logger.write(
+        `(PortalDataService) (getStatusReportAttachments) No attachments read for report ${report.id}: ${error?.message}`,
+        LogLevel.Info
+      )
+    }
     const attachmentFilesContent = await Promise.all(
       attachmentFiles.map(async ({ Name: name, ServerRelativeUrl: url }) => {
         const attachment: StatusReportAttachment = {
@@ -1209,7 +1467,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
           url
         }
         if (url.indexOf('.txt') !== -1 || url.indexOf('.json') !== -1) {
-          attachment.content = await this.web.getFileByServerRelativePath(url).getText()
+          attachment.content = await web.getFileByServerRelativePath(url).getText()
         }
         return attachment
       })
@@ -1235,13 +1493,16 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   /**
    * Get list fields
    *
-   * @param web Web (default: `this.web`)
+   * @param web Web (default: the web that holds the list)
    */
   public async getListFields(
     list: PortalDataServiceList | string,
     filter?: string,
-    web: IWeb = this.web
+    web?: IWeb
   ): Promise<SPField[]> {
+    web =
+      web ??
+      (this._configuration.listNames[list] ? this._webFor(list as PortalDataServiceList) : this.web)
     let fields = web.lists
       .getByTitle(this._configuration.listNames[list] || list)
       .fields.select(...getClassProperties(SPField))
@@ -1255,13 +1516,13 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   /**
    * Gets fields for the specified content type.
    *
-   * @param web Web (default: `this.web`)
+   * @param parent The web or the list that has the content type (default: `this.web`)
    */
   public async getContentTypeFields(
     contentTypeId: string,
-    web: IWeb = this.web
+    parent: Pick<IWeb, 'contentTypes'> = this.web
   ): Promise<SPField[]> {
-    const { Fields } = await this.web.contentTypes
+    const { Fields } = await parent.contentTypes
       .getById(contentTypeId)
       .select(
         getClassProperties(SPField)
@@ -1270,6 +1531,36 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
       )
       .expand('Fields')<ISPContentType>()
     return this._mapFields(Fields)
+  }
+
+  /**
+   * The fields a status report is edited by: those of the status report content type, read where
+   * the reports are. A shielded project has them on its own list for status reports, in the list's
+   * copy of the content type: the content type on the project site itself is created without
+   * fields, and the fields are added to the list (`ShieldedProjectService`). A list set up with a
+   * template's own content type has a copy of that one, which is built on the one asked for.
+   * Other projects read the hub's content type. Throws while it is unresolved whether the project
+   * is shielded.
+   *
+   * @param contentTypeId ID of the status report content type
+   */
+  public async getStatusReportFields(contentTypeId: string): Promise<SPField[]> {
+    if (!this._isRoutedToProject('PROJECT_STATUS')) return this.getContentTypeFields(contentTypeId)
+    const list = this._getList('PROJECT_STATUS')
+    const ids = (await list.contentTypes.select('StringId')<{ StringId: string }[]>()).map(
+      ({ StringId }) => StringId
+    )
+    const listContentTypeId =
+      ids.find((id) => isListContentTypeOf(id, contentTypeId)) ??
+      ids.find((id) => isBuiltOnContentType(id, contentTypeId))
+    if (!listContentTypeId) {
+      Logger.write(
+        `(PortalDataService) (getStatusReportFields) The project's list for status reports has no content type built on ${contentTypeId}, so a report has no fields to edit.`,
+        LogLevel.Warning
+      )
+      return []
+    }
+    return this.getContentTypeFields(listContentTypeId, list)
   }
 
   /**
@@ -1396,7 +1687,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    * `null` is returned.
    */
   public async getProjectDetails(): Promise<IProjectDetails> {
-    if (!this.isListAvailable('PROJECTS')) return null
+    if (this.shieldedProjectState === 'shielded') return this._getShieldedProjectDetails()
+    if (this.isShieldedProject || !this.isListAvailable('PROJECTS')) return null
     try {
       const siteId = this._configuration.spfxContext.pageContext.site.id
       const [project] = await this._getList('PROJECTS').items.filter(`GtSiteId eq '${siteId}'`)()
@@ -1408,6 +1700,31 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
       } as IProjectDetails
     } catch (error) {
       this._handleAvailabilityError(error, 'getProjectDetails', 'PROJECTS')
+      return null
+    }
+  }
+
+  /**
+   * Project details of a shielded project, from its properties item on the project site: it has
+   * no entry in the hub.
+   */
+  private async _getShieldedProjectDetails(): Promise<IProjectDetails> {
+    try {
+      const [item] = await this._sp.web.lists
+        .getByTitle(resource.Lists_ProjectProperties_Title)
+        .items.select('Id', 'Title', 'GtIsParentProject', 'GtIsProgram')
+        .top(1)()
+      if (!item) return null
+      return {
+        id: item.Id,
+        title: item.Title,
+        isParentProject: item.GtIsParentProject || item.GtIsProgram
+      }
+    } catch (error) {
+      Logger.write(
+        `(PortalDataService) (getProjectDetails) Could not read the shielded project's properties: ${error?.message}`,
+        LogLevel.Warning
+      )
       return null
     }
   }
@@ -1490,10 +1807,49 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   }
 
   /**
-   * Resolves a logical hub-list key to its configured SharePoint list.
+   * Resolves a logical list key to its configured SharePoint list on the web that holds it.
    */
   private _getList(list: PortalDataServiceList): IList {
-    return this.web.lists.getByTitle(this._configuration.listNames[list])
+    return this._webFor(list).lists.getByTitle(this._configuration.listNames[list])
+  }
+
+  /**
+   * Whether the list is read and written on the project site rather than on the hub.
+   *
+   * @param list List
+   */
+  private _isRoutedToProject(list: PortalDataServiceList): boolean {
+    return SHIELDED_PROJECT_DATA_LISTS.includes(list) && this.shieldedProjectState !== 'none'
+  }
+
+  /**
+   * The web that holds the list. A shielded project keeps its project data on its own site; while
+   * that is unresolved, its project data lists are not reached at all. Every other list is on the
+   * hub.
+   *
+   * @param list List
+   */
+  private _webFor(list: PortalDataServiceList): IWeb {
+    if (!SHIELDED_PROJECT_DATA_LISTS.includes(list)) return this.web
+    switch (this.shieldedProjectState) {
+      case 'shielded':
+        return this._sp.web
+      case 'unresolved':
+        throw ShieldedProjectUnresolvedError()
+      default:
+        return this.web
+    }
+  }
+
+  /**
+   * Throws when a shielded project would write to a hub list with data about every project.
+   *
+   * @param list List
+   */
+  private _assertWritable(list: PortalDataServiceList): void {
+    if (this.isShieldedProject && SHIELDED_PROJECT_HUB_ONLY_LISTS.includes(list)) {
+      throw ShieldedProjectHubListError(this._configuration.listNames[list])
+    }
   }
 
   /**

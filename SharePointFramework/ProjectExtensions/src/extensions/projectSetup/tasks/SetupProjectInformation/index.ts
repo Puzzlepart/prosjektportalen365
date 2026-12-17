@@ -5,14 +5,18 @@ import * as strings from 'ProjectExtensionsStrings'
 import { IProjectSetupData } from 'extensions/projectSetup'
 import { NO_TEMPLATE_ID } from '../../constants'
 import { recordListContent } from '../../listContentRecord'
-import { ITemplateRecord, recordTemplate } from '../../templateRecord'
+import { ITemplateRecord, recordTemplate, withEntryFlags } from '../../templateRecord'
 import resource from 'SharedResources'
 import { SPDataAdapter } from '../../../../data'
 import { BaseTask, BaseTaskError, IBaseTaskParams } from '../@BaseTask'
+import { startShielding } from '../ShieldProjectData'
 import { OnProgressCallbackFunction } from '../types'
 
 /**
- * Synchronizes local project properties and registers the project on the hub when permitted.
+ * Synchronizes local project properties and registers the project on the hub when permitted. A
+ * shielded setup first makes the project's list for status reports (`startShielding`), which
+ * makes the project shielded before its properties are stored, and reads the project's entry on
+ * the hub, only for whether it is a program or a parent project.
  */
 export class SetupProjectInformation extends BaseTask {
   private _templateParameters: Record<string, any>
@@ -21,6 +25,12 @@ export class SetupProjectInformation extends BaseTask {
    * The project's properties as they were, read before a setup without a template writes them.
    */
   private _storedProperties?: ITemplateRecord
+
+  /**
+   * The program and parent project flags of the project's entry on the hub, read in a shielded
+   * setup before its properties are stored.
+   */
+  private _projectEntry?: Pick<ITemplateRecord, 'GtIsProgram' | 'GtIsParentProject'>
 
   constructor(data: IProjectSetupData) {
     super('SetupProjectInformation', data)
@@ -34,13 +44,33 @@ export class SetupProjectInformation extends BaseTask {
     super.initExecute(params, onProgress)
     try {
       this._templateParameters = params.templateSchema.Parameters
+      if (this.data.isShieldedProject) {
+        // Before anything of the project is stored: a setup that stops later writes nothing to
+        // the hub, and «Kjør oppsettveiviser» completes the shielding.
+        await startShielding(params)
+        this.logInformation('Made the list for status reports: the project is shielded from here')
+        this._projectEntry = await this._getProjectEntry()
+      }
       await this._syncPropertiesList()
-      if (this.data.hasHubWriteAccess === false) {
+      if (this.data.isShieldedProject) {
+        // Not a warning: a shielded project is kept out of the hub on purpose.
+        this.logInformation(strings.ShieldedProjectHubWriteSkippedLogText)
+        this.onProgress(
+          strings.SetupProjectInformationText,
+          strings.ShieldedProjectHubWriteSkippedLogText,
+          'AlignCenter',
+          { message: strings.ShieldedProjectHubWriteSkippedLogText, level: 'info' }
+        )
+      } else if (this.data.hasHubWriteAccess === false) {
         this._logHubWriteSkipped(strings.HubWriteSkippedLogText)
       } else {
         await this._addEntryToHub()
       }
-      if (this.data.projectData && this.data.hasHubWriteAccess !== false) {
+      if (
+        this.data.projectData &&
+        this.data.hasHubWriteAccess !== false &&
+        !this.data.isShieldedProject
+      ) {
         await SPDataAdapter.portalDataService.updateIdeaData(
           this.data.projectData,
           strings.IdeaDecisionStatusApprovedAndSynced
@@ -84,7 +114,10 @@ export class SetupProjectInformation extends BaseTask {
         const { list } = await this.params.portalDataService.syncList({
           url: this.params.webAbsoluteUrl,
           listName: resource.Lists_ProjectProperties_Title,
-          contentTypeId: this._templateParameters.ProjectContentTypeId
+          contentTypeId: this._templateParameters.ProjectContentTypeId,
+          // The portfolio finds a shielded project's properties by search, which gives the values
+          // of the fields added from a site column only. The project is not shielded yet here.
+          fromSiteColumns: !!this.data.isShieldedProject
         })
         this.onProgress(
           strings.SetupProjectInformationText,
@@ -134,7 +167,8 @@ export class SetupProjectInformation extends BaseTask {
   /**
    * Builds project metadata, preserving earlier list-content records and omitting versions without
    * a template. Without a template the project keeps its template and program or parent status,
-   * and the new extensions are added to its own.
+   * and the new extensions are added to its own. A shielded project is also a program or a parent
+   * project when its entry on the hub says so.
    */
   private _createPropertiesItem(
     params: IBaseTaskParams,
@@ -143,10 +177,13 @@ export class SetupProjectInformation extends BaseTask {
     const isNoTemplate = this.data.selectedTemplate?.id === NO_TEMPLATE_ID
     const properties: Record<string, string | boolean | number> = {
       Title: params.context.pageContext.web.title,
-      ...recordTemplate(
-        this.data.selectedTemplate,
-        this.data.selectedExtensions ?? [],
-        isNoTemplate ? this._storedProperties : undefined
+      ...withEntryFlags(
+        recordTemplate(
+          this.data.selectedTemplate,
+          this.data.selectedExtensions ?? [],
+          isNoTemplate ? this._storedProperties : undefined
+        ),
+        this._projectEntry
       ),
       GtProjectListContent: recordListContent(
         this.data.addedListContent,
@@ -159,6 +196,36 @@ export class SetupProjectInformation extends BaseTask {
       properties.GtCurrentVersion = params.templateSchema.Version
     }
     return properties
+  }
+
+  /**
+   * The program and parent project flags of the project's entry in the hub's list of projects,
+   * read only. A project set up before it was shielded keeps there whether it is a program or a
+   * parent project, which its own properties can lack. Nothing for a project without an entry, or
+   * when the entry cannot be read: the setup goes on with what the template and the project's own
+   * properties say.
+   */
+  private async _getProjectEntry(): Promise<
+    Pick<ITemplateRecord, 'GtIsProgram' | 'GtIsParentProject'> | undefined
+  > {
+    const groupId = this.params.context.pageContext.legacyPageContext?.groupId
+    if (!groupId || !this.params.entityService) return undefined
+    try {
+      const entry = await this.params.entityService.getEntityItem(groupId)
+      if (!entry) return undefined
+      const { GtIsProgram, GtIsParentProject } = entry
+      if (GtIsProgram || GtIsParentProject) {
+        this.logInformation(
+          "The project's entry on the hub marks it as a program or a parent project: its own properties are marked the same"
+        )
+      }
+      return { GtIsProgram, GtIsParentProject }
+    } catch (error) {
+      this.logWarning(
+        `Could not read the project's entry on the hub, so its program and parent flags are not taken from it: ${error?.message}`
+      )
+      return undefined
+    }
   }
 
   /**

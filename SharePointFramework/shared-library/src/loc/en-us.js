@@ -160,6 +160,20 @@ define([], function () {
     DataGridSelectAllLabel: 'Select all',
     DataGridSelectRowLabel: 'Select row',
     DataGridSelectNamedRowLabel: 'Select {0}',
-    ProjectPropertiesNotFoundErrorText: 'The project properties were not found in the list "{0}".'
+    ProjectPropertiesNotFoundErrorText: 'The project properties were not found in the list "{0}".',
+    ShieldedProjectUnresolvedErrorTitle: 'Project data is not available',
+    ShieldedProjectUnresolvedErrorText:
+      'Could not determine whether the project is shielded. Project data is not shown or saved until this is resolved. Reload the page, or contact an administrator.',
+    ShieldedProjectUnresolvedReadOnlyTitle: 'Cannot be changed now',
+    ShieldedProjectUnresolvedReadOnlyText:
+      'Could not determine whether the project is shielded, so nothing here can be changed until this is resolved. Reload the page, or contact an administrator.',
+    ShieldedProjectHubListErrorText:
+      'The project is shielded, and its data is not stored in the list "{0}" on the portfolio site.',
+    ShieldedProjectContentTypeIdErrorText:
+      'The content type "{0}" was created with the ID {1} on the project site, not {2} as on the portfolio site.',
+    ShieldedIndicatorText: 'Shielded',
+    ShieldedIndicatorInfoTitle: 'The project is shielded',
+    ShieldedIndicatorInfoText:
+      'Status reports, project properties and the archive log are stored here on the project site, not on the portfolio site. Only those with access to the project site, and the group {0}, can see them, also in the portfolio overview. Shielding cannot be removed.'
   }
 })

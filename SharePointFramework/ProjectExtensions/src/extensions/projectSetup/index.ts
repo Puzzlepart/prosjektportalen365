@@ -51,6 +51,7 @@ import { NAVIGATION_NODES_STORAGE_KEY, SKIP_ALREADY_SETUP_KEY } from './constant
 import { deleteCustomizer } from './deleteCustomizer'
 import { isAddedBefore } from './listContentRecord'
 import { siteTypeAfterSetup, trackSetupCheckFailure, trackSetupStopped } from './setupTelemetry'
+import { getShieldingNotice } from './shieldingNotice'
 import { TemplateQuickLaunch } from './templateQuickLaunch'
 import * as Tasks from './tasks'
 import { IProjectSetupData, IProjectSetupProperties, ProjectSetupValidation } from './types'
@@ -231,6 +232,16 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
         siteId: this.context.pageContext.site.id.toString(),
         webUrl: this.context.pageContext.web.absoluteUrl
       })
+      // A setup on a guess would shield an ordinary project for good, or write a shielded one to
+      // the hub. The customizer stays on a new project, so a reload asks again.
+      if (SPDataAdapter.portalDataService?.shieldedProjectState === 'unresolved') {
+        throw new ProjectSetupError(
+          'ShieldingUnresolved',
+          strings.ShieldingUnresolvedErrorMessage,
+          strings.ShieldingUnresolvedErrorStack,
+          'warning'
+        )
+      }
 
       let data = await this._fetchData()
       ListLogger.init(
@@ -251,6 +262,10 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
 
       const provisioningInfo = await this._getSetupInfo(data)
       data = { ...data, ...provisioningInfo }
+      // Shielding cannot be removed: a project that is shielded already stays shielded.
+      data.isShieldedProject =
+        SPDataAdapter.portalDataService?.shieldedProjectState === 'shielded' ||
+        (data.selectedExtensions ?? []).some((extension) => extension.shieldsProjectData)
       this._renderProgressDialog({
         progressIndicator: {
           label: strings.ProgressDialogLabel,
@@ -275,7 +290,7 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
           .getByTitle(resource.Lists_ProjectProperties_Title)
           .items.getById(1)
           .update({ GtIsParentProject: true, GtChildProjects: JSON.stringify([]) })
-        if (data.hasHubWriteAccess !== false) {
+        if (data.hasHubWriteAccess !== false && !data.isShieldedProject) {
           await this._ensureParentProjectPatch()
         }
       }
@@ -338,21 +353,27 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
     }
   }
 
-  /** Summarizes logged task failures and missing portfolio registration before dismissal. */
+  /**
+   * Summarizes logged task failures, missing portfolio registration, and what a project that was
+   * shielded in this run keeps on the hub, before dismissal.
+   */
   private _getCompletionWarning(data: IProjectSetupData): IProgressDialogProps['warning'] {
+    // A shielded project is not registered in the hub on purpose.
     const notRegistered =
-      data.hasHubWriteAccess === false
+      data.hasHubWriteAccess === false && !data.isShieldedProject
         ? {
             title: strings.ProjectNotRegisteredInHubTitle,
             text: format(strings.ProjectNotRegisteredInHubMessage, resource.Lists_Projects_Title)
           }
         : undefined
+    // At most one of the two: the first is for a project that is not shielded.
+    const notice = data.isShieldedProject ? data.shieldingNotice : notRegistered
     const errorCount = this._getErrorEntries().length
-    if (errorCount === 0) return notRegistered
+    if (errorCount === 0) return notice
     const text = format(strings.SetupCompletedWithErrorsMessage, errorCount)
     return {
       title: strings.SetupCompletedWithErrorsTitle,
-      text: notRegistered ? `${text}\n\n**${notRegistered.title}.** ${notRegistered.text}` : text
+      text: notice ? `${text}\n\n**${notice.title}.** ${notice.text}` : text
     }
   }
 
@@ -816,6 +837,18 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
         // List may not exist for new projects
       }
 
+      // A project that is set up already keeps what it has on the hub if it is shielded now. The
+      // setup removes nothing: it tells what stays, where the extension is chosen and when done.
+      const shieldingNotice =
+        hasExistingTemplate &&
+        !this._portalDataService.isShieldedProject &&
+        extensions.some((extension) => extension.shieldsProjectData)
+          ? getShieldingNotice(
+              this._portalDataService.url,
+              this.context.pageContext.site.id.toString()
+            )
+          : undefined
+
       return {
         ...data,
         extensions,
@@ -824,7 +857,8 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
         projectData,
         hasExistingTemplate,
         addedListContent,
-        hasHubWriteAccess
+        hasHubWriteAccess,
+        shieldingNotice
       } as IProjectSetupData
     } catch (error) {
       throw new ProjectSetupError(

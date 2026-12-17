@@ -349,7 +349,12 @@ export async function setOriginalSourceSiteId(
     updateBody.Title = pageTitle
   }
 
-  const pageFields = fields.filter((field) => !['GtSiteId', 'GtHubSiteId'].includes(field))
+  // A shielded project's values stay on its own site: the page is on the news site, the hub by
+  // default, where everyone who may read it would see them. Its site and hub ids tie it to the
+  // project, as for any project.
+  const pageFields = SPDataAdapter.isShieldedProject
+    ? []
+    : fields.filter((field) => !['GtSiteId', 'GtHubSiteId'].includes(field))
   // The page is made by now: a hub that does not let the user read `Prosjekter` (a member of
   // «Minimum lesetilganger på hub») leaves it with the site and hub ids, rather than failing it.
   try {

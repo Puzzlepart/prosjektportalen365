@@ -1,9 +1,11 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
-// Babel, so mocks are not hoisted. Microsoft Graph answers no groups. Every `@pnp/*` import maps to
-// the one PnP stub, so the mock of `@pnp/core` is all of them in this file: it keeps the stub and
-// only lets `PnPClientStorage` keep what the card caches in `stored`, as localStorage keeps it
-// from one load of the page to the next.
+// Babel, so mocks are not hoisted. Microsoft Graph answers no groups unless a test spies on its
+// `Get`, and restores it. Every `@pnp/*` import maps to the one PnP stub, so the mock of
+// `@pnp/core` is all of them in this file: it keeps the stub and only lets `PnPClientStorage` keep
+// what the card caches in `stored`, as localStorage keeps it from one load of the page to the
+// next, and `spfi` give a test's project site (`pnp.spfi`).
 const stored = new Map<string, any>()
+const pnp: { spfi?: (url: string) => any } = {}
 jest.mock('msgraph-helper', () => ({
   __esModule: true,
   default: { Get: () => Promise.resolve([]) }
@@ -19,14 +21,28 @@ jest.mock('@pnp/core', () => {
     }
   }
   return new Proxy(stub, {
-    get: (target, prop) => (prop === 'PnPClientStorage' ? PnPClientStorage : target[prop])
+    get: (target, prop) => {
+      if (prop === 'PnPClientStorage') return PnPClientStorage
+      if (prop === 'spfi' && pnp.spfi) return pnp.spfi
+      return target[prop]
+    }
   })
 })
+// `clean-deep` is a function the adapter imports as a namespace. TypeScript's CommonJS output
+// wraps a namespace import in an object unless the module says it is an ES module, so the
+// function says so here and stays one, as it is in the bundle.
+jest.mock('clean-deep', () => {
+  const actual = jest.requireActual('clean-deep')
+  const cleanDeep = typeof actual === 'function' ? actual : actual.default
+  return Object.assign((...args: any[]) => cleanDeep(...args), { __esModule: true })
+})
 
+import msGraph from 'msgraph-helper'
 import strings from 'PortfolioWebPartsStrings'
 import { clearProjectsCache, format, groupLatestReportBySeries } from 'pp365-shared-library'
 import { errorCodeFrom, errorHttpStatusFrom } from 'pp365-shared-library/lib/telemetry'
 import resource from 'SharedResources'
+import { PROJECT_SETUP_COMPONENT_IDS } from './awaitingSetup'
 import { DataAdapter } from './DataAdapter'
 
 /** The `Gt` fields of the hub's Projects list and their types: `SPProjectItem`'s, and a number. */
@@ -82,8 +98,9 @@ const CARD_FIELDS = {
  * `requests` records the selects and the field reads.
  *
  * @param fieldsReadable Whether the list's fields can be read
+ * @param hubHasEntry Whether the Projects list has the project's entry: not for a shielded one
  */
-function adapterOnHub(fieldsReadable = true) {
+function adapterOnHub(fieldsReadable = true, hubHasEntry = true) {
   const requests = { selects: [] as string[][], fieldReads: 0 }
   const isPerson = (name: string) => PROJECT_LIST_FIELDS[name] === 'User'
   const isSelectable = (name: string) =>
@@ -103,11 +120,13 @@ function adapterOnHub(fieldsReadable = true) {
       async *[Symbol.asyncIterator]() {
         const invalid = selected.find((name) => !isSelectable(name))
         if (invalid) throw new Error(`The field or property '${invalid}' cannot be selected.`)
-        yield [
-          Object.fromEntries(
-            selected.filter((name) => name in PROJECT).map((name) => [name, PROJECT[name]])
-          )
-        ]
+        yield hubHasEntry
+          ? [
+              Object.fromEntries(
+                selected.filter((name) => name in PROJECT).map((name) => [name, PROJECT[name]])
+              )
+            ]
+          : []
       }
     }
     return query
@@ -149,6 +168,29 @@ function adapterOnHub(fieldsReadable = true) {
 
 /** Every field the adapter has asked the Projects list's items for. */
 const selected = (requests: { selects: string[][] }) => ([] as string[]).concat(...requests.selects)
+
+/**
+ * Search as SharePoint answers a query: a row has the properties the query selects that the item
+ * has, each under the name the query gives it first. The site's address asked for as `SPWebURL`
+ * comes back as `SPWebURL`, and is not there as `SPWebUrl`.
+ *
+ * @param itemsOf The items a query template finds, by the index's names for their properties
+ */
+function searchAs(itemsOf: (queryTemplate: string) => Record<string, any>[]) {
+  return jest.fn((query: any) => {
+    const names: string[] = query.SelectProperties ?? []
+    const results = itemsOf(`${query.QueryTemplate}`).map((item) => {
+      const row: Record<string, any> = {}
+      for (const name of names) {
+        const property = Object.keys(item).find((key) => key.toLowerCase() === name.toLowerCase())
+        const given = Object.keys(row).some((key) => key.toLowerCase() === name.toLowerCase())
+        if (property && !given) row[name] = item[property]
+      }
+      return row
+    })
+    return Promise.resolve({ PrimarySearchResults: results, TotalRows: results.length })
+  })
+}
 
 beforeEach(() => {
   clearProjectsCache()
@@ -383,8 +425,7 @@ describe.each(ROW_BUILDERS)('%s, for the status report column', (builder) => {
 
   /**
    * Each row's title and report id, as the builder makes the rows of these projects and reports.
-   * `_fetchDataForView` is stubbed with what it would give: it searches, and the `clean-deep` it
-   * calls is a namespace import, which is no function in the CommonJS build Jest runs.
+   * `_fetchDataForView` is stubbed with what it would give: it searches.
    */
   const rowsOf = async (projects: Record<string, any>[], reports: Record<string, any>[]) => {
     const { adapter } = adapterOnHub()
@@ -407,6 +448,44 @@ describe.each(ROW_BUILDERS)('%s, for the status report column', (builder) => {
     ])
   })
 
+  it("names the project's own site for a shielded project and for its report, which search finds outside the hub, and none for what lies in the hub", async () => {
+    const hubUrl = 'https://contoso.sharepoint.com/sites/portefolje'
+    const shieldedUrl = 'https://contoso.sharepoint.com/sites/skjermet'
+    // Alfa has an entry and a report in the hub's lists. Beta is shielded: its properties item
+    // and its report are on its own site, whose ID search gives in another form than the item.
+    const projects = [
+      { GtSiteIdOWSTEXT: ALFA, Title: 'Alfa', SiteId: 'hub-1', SPWebUrl: hubUrl },
+      {
+        GtSiteIdOWSTEXT: BETA,
+        Title: 'Beta',
+        SiteId: `{${BETA.toUpperCase()}}`,
+        SPWebUrl: shieldedUrl
+      }
+    ]
+    const reports = [
+      { GtSiteIdOWSTEXT: ALFA, ListItemId: '12', SiteId: '{HUB-1}', SPWebUrl: hubUrl },
+      { GtSiteIdOWSTEXT: BETA, ListItemId: '3', SiteId: BETA, SPWebUrl: shieldedUrl }
+    ]
+    const { adapter } = adapterOnHub()
+    jest.spyOn(adapter as any, '_fetchDataForView').mockResolvedValue({
+      projects,
+      sites: projects.map(({ GtSiteIdOWSTEXT, Title }) => ({ SiteId: GtSiteIdOWSTEXT, Title })),
+      statusReportsBySite: groupLatestReportBySeries(reports),
+      managedProperties: []
+    })
+    const { items } = await adapter[builder]({} as any, {} as any, 'hub-1')
+    expect(items.map((item) => [item.Title, item.StatusReportId, item.StatusReportWebUrl])).toEqual(
+      [
+        ['Alfa', 12, undefined],
+        ['Beta', 3, shieldedUrl]
+      ]
+    )
+    // The insight group's rows also name where the information panel reads the project from.
+    if (builder === 'fetchDataForManagerView') {
+      expect(items.map((item) => item.ProjectWebUrl)).toEqual([undefined, shieldedUrl])
+    }
+  })
+
   it("keeps the report's id over a project property of the same name", async () => {
     // The id is set after the row's spreads, so the project can neither overwrite it nor give one.
     const projects = PROJECTS.map((project) => ({ ...project, StatusReportId: 99 }))
@@ -416,5 +495,225 @@ describe.each(ROW_BUILDERS)('%s, for the status report column', (builder) => {
       ['Beta', undefined],
       ['Gamma', undefined]
     ])
+  })
+})
+
+// Search names a property in its answer as the query names it. The stand-ins above answer by the
+// names the code reads, so a query that asked for the site's address under another name passed
+// them: in a tenant the hub's project list found no shielded project.
+describe('shielded projects, as search answers the queries for them', () => {
+  const ALFA = 'aaaaaaaa-0000-0000-0000-000000000001'
+  const BETA = 'bbbbbbbb-0000-0000-0000-000000000002'
+  const hubUrl = 'https://contoso.sharepoint.com/sites/portefolje'
+  const alfaUrl = 'https://contoso.sharepoint.com/sites/alfa'
+  const shieldedUrl = 'https://contoso.sharepoint.com/sites/skjermet'
+
+  /** Beta is shielded: its properties item is on its own site. */
+  const BETA_ITEM = {
+    Title: 'Beta',
+    GtSiteIdOWSTEXT: BETA,
+    SiteId: BETA,
+    SPWebUrl: shieldedUrl,
+    Path: `${shieldedUrl}/Lists/Properties/DispForm.aspx?ID=1`
+  }
+
+  it("finds the sites of the hub's shielded projects, for the project list and the aggregations", async () => {
+    const { adapter } = adapterOnHub()
+    ;(adapter as any)._sp.search = searchAs(() => [BETA_ITEM])
+    expect(await (adapter as any)._findShieldedProjects('hub-1')).toEqual([shieldedUrl])
+  })
+
+  it("names a shielded project's own site in the insight group's rows, where the information panel reads the project", async () => {
+    const { adapter } = adapterOnHub()
+    ;(adapter as any)._sp.search = searchAs((query) => {
+      // The insight group may read Beta's lists for project data, and not open its site.
+      if (query.includes('contentclass:STS_Site')) {
+        return [{ Title: 'Alfa', SiteId: ALFA, Path: alfaUrl, SPWebUrl: alfaUrl }]
+      }
+      // No report is published.
+      if (query.includes('0x010022252E35737A413FB56A1BA53862F6D5')) return []
+      return [
+        { Title: 'Alfa', GtSiteIdOWSTEXT: ALFA, SiteId: 'hub-1', SPWebUrl: hubUrl },
+        BETA_ITEM
+      ]
+    })
+    const { items } = await adapter.fetchDataForManagerView(
+      { searchQuery: 'ContentTypeId:0x0100805E9E4FEAAB4F0EABAB2600D30DB70C*' } as any,
+      { columns: [{ fieldName: 'Title' }], refiners: [] } as any,
+      'hub-1'
+    )
+    expect(items.map((item) => [item.Title, item.ProjectWebUrl, item.SPWebUrl])).toEqual([
+      ['Alfa', undefined, alfaUrl],
+      ['Beta', shieldedUrl, undefined]
+    ])
+  })
+
+  it("reads a shielded project's properties item when the list lacks a field asked for, with fewer fields each time", async () => {
+    // A project site's properties list as PnPjs reaches it: each `items` is a query of its own,
+    // and `select` and `expand` stay on the query they are called on, as PnPjs keeps them.
+    // SharePoint refuses a field the list lacks. The attempts shared one query, so the last, with
+    // no fields, sent those of the first: the project list lost every shielded project.
+    const sent: string[][] = []
+    const listFields = ['Title', 'GtSiteId', 'GtProjectOwner', 'GtProjectManager']
+    const query = () => {
+      let selected: string[] = []
+      let expanded: string[] = []
+      const invocable: any = () => {
+        sent.push(selected)
+        const missing = [...selected.map((name) => name.split('/')[0]), ...expanded].find(
+          (name) => !listFields.includes(name)
+        )
+        return missing
+          ? Promise.reject(new Error(`The field or property '${missing}' does not exist.`))
+          : Promise.resolve([{ Id: 1, Title: 'Beta', GtSiteId: BETA }])
+      }
+      invocable.select = (...names: string[]) => {
+        selected = names
+        return invocable
+      }
+      invocable.expand = (...names: string[]) => {
+        expanded = names
+        return invocable
+      }
+      invocable.top = () => invocable
+      return invocable
+    }
+    const web = {
+      lists: {
+        getByTitle: () => ({
+          get items() {
+            return query()
+          }
+        })
+      }
+    }
+    pnp.spfi = () => ({ using: () => ({ web }) })
+    try {
+      const { adapter } = adapterOnHub()
+      const item = await (adapter as any)._fetchShieldedProjectItem(
+        shieldedUrl,
+        ['Title', 'GtSiteId', 'GtProjectNumber', 'GtProjectOwnerId'],
+        CARD_FIELDS
+      )
+      expect(item).toMatchObject({ Title: 'Beta', GtSiteId: BETA })
+      expect(sent).toEqual([
+        [
+          'Title',
+          'GtSiteId',
+          'GtProjectNumber',
+          'GtProjectOwner/Title',
+          'GtProjectOwner/EMail',
+          'GtProjectManager/Title',
+          'GtProjectManager/EMail'
+        ],
+        ['Title', 'GtSiteId', 'GtProjectNumber'],
+        []
+      ])
+    } finally {
+      pnp.spfi = undefined
+    }
+  })
+
+  it("reads the card of a shielded project from its own site, which the hub's list has no entry for", async () => {
+    const { adapter } = adapterOnHub(true, false)
+    ;(adapter as any)._sp.search = searchAs(() => [
+      { Title: 'Beta', SiteId: BETA, SPWebUrl: shieldedUrl, Path: shieldedUrl }
+    ])
+    const readItem = jest
+      .spyOn(adapter as any, '_fetchShieldedProjectItem')
+      .mockResolvedValue({ Id: 1, Title: 'Beta', GtSiteId: BETA })
+    const project = await adapter.fetchEnrichedProject(BETA, undefined, CARD_FIELDS)
+    expect(readItem).toHaveBeenCalledWith(shieldedUrl, expect.any(Array), CARD_FIELDS)
+    expect(project.title).toBe('Beta')
+    expect(project.hasUserAccess).toBe(true)
+  })
+
+  it("shows the people of a shielded project's card as its own site has them, not the hub's users with the same IDs", async () => {
+    // The card read the item without its person fields, so IDs 7 and 9, the project site's,
+    // were looked up among the hub's users: the card named the hub's Kari and Ola.
+    const projectSitePeople: Record<string, { Title: string; Email: string }> = {
+      GtProjectOwner: { Title: 'Per Prosjekteier', Email: 'per@contoso.no' },
+      GtProjectManager: { Title: 'Lise Prosjektleder', Email: 'lise@contoso.no' }
+    }
+    const { adapter } = adapterOnHub(true, false)
+    ;(adapter as any)._sp.search = searchAs(() => [
+      { Title: 'Beta', SiteId: BETA, SPWebUrl: shieldedUrl, Path: shieldedUrl }
+    ])
+    // As the read on the project site gives the item: `__users` holds the people of the person
+    // fields it is given, and none without them.
+    jest
+      .spyOn(adapter as any, '_fetchShieldedProjectItem')
+      .mockImplementation((_webUrl: string, _select: string[], fields?: any) =>
+        Promise.resolve({
+          Id: 1,
+          Title: 'Beta',
+          GtSiteId: BETA,
+          GtProjectOwnerId: 7,
+          GtProjectManagerId: 9,
+          __users: Object.fromEntries(
+            [fields?.primaryUserField, fields?.secondaryUserField]
+              .filter(Boolean)
+              .map((field: string) => [field, projectSitePeople[field]])
+          )
+        })
+      )
+    const project = await adapter.fetchEnrichedProject(BETA, undefined, CARD_FIELDS)
+    expect(project.primaryUser).toMatchObject({ name: 'Per Prosjekteier', role: 'GtProjectOwner' })
+    expect(project.secondaryUser).toMatchObject({
+      name: 'Lise Prosjektleder',
+      role: 'GtProjectManager'
+    })
+  })
+
+  it("leaves a shielded project of the user's out of the sites awaiting the setup, and reads it once for the list and the lookup", async () => {
+    // The lookup read only the hub's list, which has no entry for a shielded project, so a new
+    // one of the user's was taken for a site awaiting the setup: its site was read on every load,
+    // and while the setup's extension was on it the list showed the project twice.
+    const BETA_GROUP = 'bbbbbbbb-1111-0000-0000-000000000002'
+    const GAMMA_GROUP = 'cccccccc-1111-0000-0000-000000000003'
+    const created = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    const owned = [
+      { id: BETA_GROUP, displayName: 'Beta', createdDateTime: created, groupTypes: ['Unified'] },
+      { id: GAMMA_GROUP, displayName: 'Gamma', createdDateTime: created, groupTypes: ['Unified'] }
+    ]
+    const graph = jest
+      .spyOn(msGraph, 'Get')
+      .mockImplementation(((apiUrl: string) =>
+        Promise.resolve(apiUrl.startsWith('/me/ownedObjects') ? owned : [])) as any)
+    try {
+      const { adapter } = adapterOnHub()
+      ;(adapter as any)._sp.search = searchAs(() => [
+        { Title: 'Beta', SiteId: BETA, SPWebUrl: shieldedUrl, Path: shieldedUrl }
+      ])
+      const readItem = jest
+        .spyOn(adapter as any, '_fetchShieldedProjectItem')
+        .mockResolvedValue({ Id: 1, Title: 'Beta', GtSiteId: BETA, GtGroupId: BETA_GROUP })
+      // Every site the lookup reads carries the setup's extension, as Beta's does after
+      // «Kjør oppsettveiviser» until the setup has run.
+      const probe = jest
+        .spyOn(adapter as any, '_probeGroupSite')
+        .mockImplementation((groupId: string) =>
+          Promise.resolve({
+            url: `https://contoso.sharepoint.com/sites/${groupId}`,
+            siteId: groupId,
+            hubSiteId: 'hub-1',
+            customActionComponentIds: [PROJECT_SETUP_COMPONENT_IDS[0]]
+          })
+        )
+      const [, { projects }] = await Promise.all([
+        adapter.fetchEnrichedProjects(CARD_FIELDS),
+        adapter.fetchProjectsAwaitingSetup(60, CARD_FIELDS)
+      ])
+      expect(projects.map((project) => project.title)).toEqual(['Gamma'])
+      expect(probe.mock.calls).toEqual([[GAMMA_GROUP]])
+      expect(readItem).toHaveBeenCalledTimes(1)
+      expect(readItem).toHaveBeenCalledWith(
+        shieldedUrl,
+        expect.arrayContaining(['GtGroupId']),
+        CARD_FIELDS
+      )
+    } finally {
+      graph.mockRestore()
+    }
   })
 })

@@ -8,7 +8,7 @@ import { Toaster } from '@fluentui/react-components'
  * Edits or creates a status report using the configured report fields.
  */
 export const EditStatusPanel: FC = () => {
-  const { headerText, isOpen, onDismiss, fields, fieldValues, submit, reportListId } =
+  const { headerText, isOpen, onDismiss, fields, fieldValues, submit, reportListId, targetWeb } =
     useEditStatusPanel()
 
   return (
@@ -19,7 +19,7 @@ export const EditStatusPanel: FC = () => {
         fieldValues={fieldValues}
         fields={fields}
         dataAdapter={SPDataAdapter}
-        targetWeb={SPDataAdapter.portalDataService?.web}
+        targetWeb={targetWeb}
         targetListId={reportListId}
         submit={submit}
         hiddenFields={['Title']}

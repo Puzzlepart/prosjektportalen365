@@ -13,6 +13,16 @@ jest.mock('../../../../data', () => ({
     getMappedProjectProperties: () => Promise.resolve({})
   }
 }))
+// The first step of a shielded setup is a stand-in too: `steps` records it and the sync of the
+// properties list, in order, and `shielding.fails` makes it fail.
+const steps: string[] = []
+const shielding = { fails: false }
+jest.mock('../ShieldProjectData', () => ({
+  startShielding: () => {
+    steps.push('startShielding')
+    return shielding.fails ? Promise.reject(new Error('Tilgang nektet')) : Promise.resolve()
+  }
+}))
 
 import strings from 'ProjectExtensionsStrings'
 import { SetupProjectInformation } from '.'
@@ -38,7 +48,12 @@ function taskParams(createNewEntity: jest.Mock) {
   })
   return {
     templateSchema: { Parameters: { ProjectContentTypeId: '0x0100abc' }, Version: '1.15.0' },
-    portalDataService: { syncList: () => Promise.resolve({ list: { items } }) },
+    portalDataService: {
+      syncList: () => {
+        steps.push('syncList')
+        return Promise.resolve({ list: { items } })
+      }
+    },
     entityService: { getEntityItem: jest.fn(() => Promise.resolve(undefined)), createNewEntity },
     properties: {},
     context: {
@@ -61,6 +76,8 @@ const warnings = (onProgress: jest.Mock) =>
 
 beforeEach(() => {
   hub.ideaUpdates = []
+  steps.length = 0
+  shielding.fails = false
 })
 
 describe('SetupProjectInformation', () => {
@@ -106,6 +123,95 @@ describe('SetupProjectInformation', () => {
     expect(createNewEntity).not.toHaveBeenCalled()
     expect(hub.ideaUpdates).toEqual([])
     expect(warnings(onProgress)).toEqual([strings.HubWriteSkippedLogText])
+  })
+
+  it('stores the project properties but registers nothing on the hub for a shielded project', async () => {
+    const createNewEntity = jest.fn(() => Promise.resolve({}))
+    const params = taskParams(createNewEntity)
+    const onProgress = jest.fn()
+    await new SetupProjectInformation(setupData({ isShieldedProject: true })).execute(
+      params,
+      onProgress
+    )
+    expect(params.items.add).toHaveBeenCalled()
+    // Read for whether the project is a program or a parent project, and nothing more.
+    expect(params.entityService.getEntityItem).toHaveBeenCalledWith('group-1')
+    expect(createNewEntity).not.toHaveBeenCalled()
+    expect(hub.ideaUpdates).toEqual([])
+    expect(warnings(onProgress)).toEqual([])
+    expect(onProgress).toHaveBeenCalledWith(
+      expect.anything(),
+      strings.ShieldedProjectHubWriteSkippedLogText,
+      expect.anything(),
+      expect.objectContaining({ level: 'info' })
+    )
+  })
+
+  it('marks a shielded project a program or a parent project as its entry on the hub does, which its own properties lacked', async () => {
+    const createNewEntity = jest.fn(() => Promise.resolve({}))
+    const params = taskParams(createNewEntity)
+    params.entityService.getEntityItem = jest.fn(() =>
+      Promise.resolve({ GtIsProgram: true, GtIsParentProject: false, Title: 'Frisbeegolfbane' })
+    )
+    await new SetupProjectInformation(setupData({ isShieldedProject: true })).execute(
+      params,
+      jest.fn()
+    )
+    expect(params.items.add).toHaveBeenCalledWith(
+      expect.objectContaining({ GtIsProgram: true, GtIsParentProject: false })
+    )
+    expect(createNewEntity).not.toHaveBeenCalled()
+  })
+
+  it("stores a shielded project's properties with the template's flags when its entry on the hub cannot be read", async () => {
+    const params = taskParams(jest.fn(() => Promise.resolve({})))
+    params.entityService.getEntityItem = jest.fn(() =>
+      Promise.reject(Object.assign(new Error('Access is denied.'), { status: 403 }))
+    )
+    const onProgress = jest.fn()
+    await new SetupProjectInformation(setupData({ isShieldedProject: true })).execute(
+      params,
+      onProgress
+    )
+    expect(params.items.add).toHaveBeenCalledWith(
+      expect.objectContaining({ GtIsProgram: false, GtIsParentProject: false })
+    )
+    expect(warnings(onProgress)).toEqual([])
+  })
+
+  it('takes no flags from the hub in a setup that does not shield the project', async () => {
+    const params = taskParams(jest.fn(() => Promise.resolve({})))
+    // The entry exists, so the setup registers nothing; its flags are the hub's own to keep.
+    params.entityService.getEntityItem = jest.fn(() => Promise.resolve({ GtIsProgram: true }))
+    await new SetupProjectInformation(setupData()).execute(params, jest.fn())
+    expect(params.items.add).toHaveBeenCalledWith(
+      expect.objectContaining({ GtIsProgram: false, GtIsParentProject: false })
+    )
+  })
+
+  it('makes the list for status reports before it stores the properties of a shielded project, so a setup that stops later leaves the project shielded', async () => {
+    const params = taskParams(jest.fn(() => Promise.resolve({})))
+    await new SetupProjectInformation(setupData({ isShieldedProject: true })).execute(
+      params,
+      jest.fn()
+    )
+    expect(steps).toEqual(['startShielding', 'syncList'])
+  })
+
+  it('makes no list for status reports in a setup that does not shield the project', async () => {
+    const params = taskParams(jest.fn(() => Promise.resolve({})))
+    await new SetupProjectInformation(setupData()).execute(params, jest.fn())
+    expect(steps).toEqual(['syncList'])
+  })
+
+  it('stores nothing of a shielded project when its list for status reports cannot be made', async () => {
+    shielding.fails = true
+    const params = taskParams(jest.fn(() => Promise.resolve({})))
+    await expect(
+      new SetupProjectInformation(setupData({ isShieldedProject: true })).execute(params, jest.fn())
+    ).rejects.toMatchObject({ message: strings.SetupProjectInformationErrorMessage })
+    expect(steps).toEqual(['startShielding'])
+    expect(params.items.add).not.toHaveBeenCalled()
   })
 
   it('goes on without the hub, and tells the other tasks, when the hub rejects the project entry', async () => {
