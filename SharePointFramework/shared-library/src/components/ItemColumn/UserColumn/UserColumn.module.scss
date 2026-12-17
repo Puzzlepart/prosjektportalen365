@@ -2,6 +2,8 @@
   display: flex;
   gap: 8;
   align-items: center;
+  // Inside the button that opens the person's card too, the name is cut short, not the cell.
+  min-width: 0;
 }
 
 .truncatedText {

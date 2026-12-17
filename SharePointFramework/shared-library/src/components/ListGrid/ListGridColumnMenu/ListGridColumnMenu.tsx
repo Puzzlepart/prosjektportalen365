@@ -21,7 +21,8 @@ import { useListGridColumnMenu } from './useListGridColumnMenu'
  * renders in a portal, so it carries the providers of its own.
  */
 export const ListGridColumnMenu: FC<IListGridColumnMenuProps> = (props) => {
-  const { items, checkedValues, onOpenChange, fluentProviderId } = useListGridColumnMenu(props)
+  const { items, checkedValues, layout, onOpenChange, fluentProviderId } =
+    useListGridColumnMenu(props)
   return (
     <Menu
       open={!!props.menu}
@@ -32,7 +33,7 @@ export const ListGridColumnMenu: FC<IListGridColumnMenuProps> = (props) => {
       <IdPrefixProvider value={fluentProviderId}>
         <FluentProvider theme={customLightTheme}>
           <MenuPopover>
-            <MenuList>
+            <MenuList {...layout}>
               {items.map((item) => renderMenuItem(item, onOpenChange, checkedValues))}
             </MenuList>
           </MenuPopover>

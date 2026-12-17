@@ -12,6 +12,7 @@ import {
 import React from 'react'
 import { FluentIconName, getFluentIcon } from '../../../icons'
 import { IMenuItem } from '../../../types'
+import { getMenuListLayout } from './useListGridColumnMenu'
 
 /**
  * Render a column-menu command, checkable item, divider or nested submenu. A submenu gets the
@@ -68,7 +69,7 @@ export function renderMenuItem(
             </MenuTrigger>
             {/* In a list of its own: the checks and the arrow keys are the list's. */}
             <MenuPopover>
-              <MenuList>
+              <MenuList {...getMenuListLayout(item.subMenuProps.items)}>
                 {item.subMenuProps?.items.map((item) =>
                   renderMenuItem(item, onOpenChange, checkedValues)
                 )}

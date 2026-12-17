@@ -24,12 +24,14 @@ export interface IListGridColumnMenuTarget {
 
 /**
  * The commands under «Kolonneinnstillinger», for a list whose columns can be changed (the hub's
- * overviews): edit the column, show or hide the view's columns, and add a column.
+ * overviews): edit the column, show or hide the view's columns, and add a column. The toolbar's
+ * «Handlinger» takes the last two from here too (`createColumnActionsMenuItem`).
  */
 export interface IListGridColumnSettings {
   /**
-   * Whether the user may change the list's columns. Without it the commands show, disabled: the
-   * columns are kept on the hub, where SharePoint has the last word.
+   * Whether the user may change the list's columns. Without it the column menu's commands show,
+   * disabled, and the toolbar's «Handlinger» is hidden: the columns are kept on the hub, where
+   * SharePoint has the last word.
    */
   canManage: boolean
 
@@ -59,12 +61,6 @@ export interface IListGridColumnSettings {
    * Opens the panel for a new column.
    */
   onAdd: () => void
-
-  /**
-   * The header that adds a column («Legg til kolonne»), whose menu holds only adding a column and
-   * showing or hiding the view's columns.
-   */
-  isAddColumn?: (column: IListColumn) => boolean
 }
 
 /**

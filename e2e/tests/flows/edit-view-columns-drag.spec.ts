@@ -30,7 +30,7 @@ test('portfolio overview: a column being dragged in "Vis eller skjul kolonner" s
   const overview = webPart(page, /porteføljeoversikt|portfolio overview/i).first()
   test.skip(
     !(await openShowHideColumns(overview)),
-    'the test user is not a site admin, so "Legg til kolonne" is not offered'
+    'the test user may not change the columns, so «Handlinger» is not offered'
   )
   const drag = await dragFirstColumn(page)
   expect(drag.box.x + drag.box.width / 2, 'the dragged column is inside the viewport').toBeLessThan(

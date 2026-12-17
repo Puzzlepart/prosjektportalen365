@@ -164,19 +164,4 @@ describe('useColumnContextMenu', () => {
       false
     )
   })
-
-  it('gives the add column its own two commands, locked with the columns', () => {
-    const addColumn = { key: 'ADD_COLUMN', fieldName: '', name: 'Legg til kolonne' } as any
-    expect(menuFor(addColumn, { props: SITE_ADMIN }).items.map((i) => [i.key, i.disabled])).toEqual(
-      [
-        ['ADD_COLUMN', false],
-        ['SHOW_HIDE_COLUMNS', false]
-      ]
-    )
-    expect(
-      menuFor(addColumn, { props: { ...SITE_ADMIN, lockedColumns: true } }).items.map(
-        (i) => i.disabled
-      )
-    ).toEqual([true, true])
-  })
 })

@@ -48,8 +48,8 @@ export function getSortLabels(column: IListColumn): [ascending: string, descendi
 }
 
 /**
- * The commands under «Kolonneinnstillinger», or, for the header that adds a column, its own two.
- * Showing or hiding the view's columns and adding one follow the same rule wherever they are.
+ * The commands under «Kolonneinnstillinger». Showing or hiding the view's columns and adding one
+ * follow the same rule here as in the toolbar's «Handlinger» (`createColumnActionsMenuItem`).
  */
 function getColumnSettingsItems(
   column: IListColumn,
@@ -70,7 +70,6 @@ function getColumnSettingsItems(
     disabled: isViewLocked,
     onClick: () => settings.onAdd()
   }
-  if (settings.isAddColumn?.(column)) return [add, showHide]
   const disabledReason = settings.disabledReason?.(column)
   return [
     {
@@ -89,8 +88,9 @@ function getColumnSettingsItems(
             onClick: () => settings.onEdit(column)
           },
           { key: 'DIVIDER_03', itemType: 'divider' },
-          showHide,
-          add
+          // In «Handlinger»'s order, so the two read the same wherever they are.
+          add,
+          showHide
         ]
       }
     }
@@ -107,9 +107,6 @@ function getColumnSettingsItems(
 export function getColumnMenuItems(props: IListGridColumnMenuProps): IMenuItem[] {
   if (!props.menu) return []
   const { column, resizeColumn } = props.menu
-  if (props.columnSettings?.isAddColumn?.(column)) {
-    return getColumnSettingsItems(column, props.columnSettings)
-  }
   const [ascending, descending] = getSortLabels(column)
   const isDirectionSorted = column.isSorted && !props.customSort
   const customSorts: IMenuItem[] = props.onCustomSort
@@ -196,8 +193,26 @@ export function getCheckedValues(items: IMenuItem[]): MenuProps['checkedValues']
 }
 
 /**
- * Component logic hook for `ListGridColumnMenu`: the open column's commands, what is checked, and
- * the closing of the menu.
+ * How a menu list lines its items up: a column for the checks where any item can be checked, and
+ * one for the icons where any item has one, kept free in every item. Without them Fluent gives
+ * only a checkable item the check's room, so a sort's icon stood to the right of «Endre
+ * kolonnebredde»'s.
+ *
+ * @param items The list's items
+ */
+export function getMenuListLayout(items: IMenuItem[]): {
+  hasCheckmarks: boolean
+  hasIcons: boolean
+} {
+  return {
+    hasCheckmarks: items.some((item) => item.canCheck),
+    hasIcons: items.some((item) => !!item.iconProps?.iconName)
+  }
+}
+
+/**
+ * Component logic hook for `ListGridColumnMenu`: the open column's commands, what is checked, how
+ * the menu lines them up, and the closing of the menu.
  *
  * @param props The menu's props
  */
@@ -205,8 +220,9 @@ export function useListGridColumnMenu(props: IListGridColumnMenuProps) {
   const fluentProviderId = useId('fp-list-grid-column-menu')
   const items = getColumnMenuItems(props)
   const checkedValues = getCheckedValues(items)
+  const layout = getMenuListLayout(items)
   const onOpenChange: MenuProps['onOpenChange'] = (_event, data) => {
     if (!data.open) props.onDismiss()
   }
-  return { items, checkedValues, onOpenChange, fluentProviderId } as const
+  return { items, checkedValues, layout, onOpenChange, fluentProviderId } as const
 }

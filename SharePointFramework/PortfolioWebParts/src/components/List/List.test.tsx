@@ -135,7 +135,7 @@ describe('List', () => {
     expect(follows(heading, search)).toBe(true)
     expect(follows(search, toolbar)).toBe(true)
     expect(follows(toolbar, firstHeader)).toBe(true)
-    expect(columnHeaders()).toEqual(['Tittel', 'Fase', strings.ToggleColumnFormPanelLabel])
+    expect(columnHeaders()).toEqual(['Tittel', 'Fase'])
   })
 
   it('gives a column name an element of its own, with the whole name as its tooltip', () => {
@@ -247,22 +247,21 @@ describe('List', () => {
     expect(handle).toHaveAttribute('aria-valuetext', '226 piksler')
   })
 
-  it('leaves out hidden columns, and the add column when it is disabled', () => {
+  it('leaves out hidden columns', () => {
     renderList({
       columns: [
         column('Title', 'Tittel'),
         column('GtProjectPhase', 'Fase', { data: { isHidden: true } }),
         column('GtBudgetTotal', 'Budsjett', { internalName: 'GtBudgetTotal' })
       ],
-      hiddenColumns: ['GtBudgetTotal'],
-      isAddColumnEnabled: false
+      hiddenColumns: ['GtBudgetTotal']
     })
     expect(columnHeaders()).toEqual(['Tittel'])
   })
 
-  it('has the add column unless it is disabled, as the overview relies on', () => {
+  it("has no column of its own after the view's: adding one is in the toolbar's «Handlinger» since 1.16", () => {
     renderList()
-    expect(columnHeaders()).toEqual(['Tittel', 'Fase', strings.ToggleColumnFormPanelLabel])
+    expect(columnHeaders()).toEqual(['Tittel', 'Fase'])
   })
 
   it('reports a click and a right click on a column header to onColumnContextMenu', async () => {

@@ -371,7 +371,6 @@ declare interface IPortfolioWebPartsStrings {
   ViewSaveErrorText: string
   PortfolioSwitchErrorTitle: string
   PortfolioSwitchErrorText: string
-  ToggleColumnFormPanelLabel: string
   UseChangesButtonText: string
   UseDynamicColorsDescription: string
   UseDynamicColorsLabel: string

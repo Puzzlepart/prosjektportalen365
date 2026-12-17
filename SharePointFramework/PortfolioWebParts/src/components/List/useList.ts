@@ -7,7 +7,6 @@ import {
 import { ReactNode, RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { PORTFOLIO_CELLS } from './ItemColumn'
 import { IListProps } from './types'
-import { useAddColumn } from './useAddColumn'
 
 /**
  * Height of an element, kept up to date as it changes.
@@ -52,21 +51,21 @@ function getColumnMinWidth(column: IListColumn): number | undefined {
 }
 
 /**
- * Component logic hook for `List`: the columns to show (the add column last, hidden ones left
- * out), the cell renderer, the column header click, what a column's data type adds to its header
- * and its width, and the height of the pinned command bar, under which the column headers are
- * pinned.
+ * Component logic hook for `List`: the columns to show (hidden ones left out), the cell renderer,
+ * the column header click, what a column's data type adds to its header and its width, and the
+ * height of the pinned command bar, under which the column headers are pinned. Adding a column and
+ * showing or hiding the view's columns are in the toolbar's «Handlinger» since 1.16, not in a
+ * column of their own at the end.
  */
 export function useList(props: IListProps<any>) {
-  const { addColumn } = useAddColumn(props.isAddColumnEnabled)
   const onRenderItemColumn = useOnRenderItemColumn(PORTFOLIO_CELLS)
   const columns = useMemo(
     () =>
-      [...props.columns, addColumn].filter(
+      props.columns.filter(
         (column: IListColumn & { internalName?: string }) =>
           !column?.data?.isHidden && !props.hiddenColumns?.includes(column?.internalName)
       ),
-    [props.columns, props.hiddenColumns, props.isAddColumnEnabled]
+    [props.columns, props.hiddenColumns]
   )
   const onColumnHeaderClick = (
     column: IListColumn,

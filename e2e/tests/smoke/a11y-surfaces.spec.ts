@@ -9,6 +9,7 @@ import {
   WEB_PART,
   webPartByAlias
 } from '../fixtures/pp365'
+import { columnActions, SHOW_HIDE_COLUMNS } from '../fixtures/edit-view-columns'
 import { restGet } from '../fixtures/rest'
 
 /**
@@ -125,10 +126,8 @@ async function columnHeaderButton(list: Locator) {
   const headers = list.getByRole('columnheader')
   const texts = await headers.allInnerTexts()
   // By the end of its text: a header's icon is a glyph of the icon font before it, which trim()
-  // leaves, so "Legg til kolonne" was taken for a column.
-  const index = texts.findIndex(
-    (text) => /\p{L}/u.test(text) && !/(tittel|title|legg til kolonne|add column)\s*$/i.test(text)
-  )
+  // leaves.
+  const index = texts.findIndex((text) => /\p{L}/u.test(text) && !/(tittel|title)\s*$/i.test(text))
   expect(index, `a column besides the title among: ${texts.join(' | ')}`).toBeGreaterThan(-1)
   return headers.nth(index).getByRole('button').first()
 }
@@ -243,23 +242,24 @@ test.describe('the portfolio overview', () => {
 
   test('"Vis eller skjul kolonner"', async ({ page, openPage, resolvePage }) => {
     const overview = await openOverview(page, openPage, resolvePage)
-    const addColumn = overview
-      .getByRole('columnheader', { name: /legg til kolonne|add column/i })
-      .getByRole('button')
-      .first()
-    if (!(await addColumn.isVisible())) {
-      return notOffered('EditViewColumnsPanel', 'only site admins get the "add column" header')
+    await waitForListData(overview)
+    const actions = columnActions(overview)
+    if (!(await actions.isVisible())) {
+      return notOffered(
+        'EditViewColumnsPanel',
+        'only those who may change the columns get «Handlinger»'
+      )
     }
-    await addColumn.click()
+    await actions.click()
     await page
       .locator(SURFACES.menu)
       .last()
-      .getByRole('menuitem', { name: /vis eller skjul kolonner|show or hide columns/i })
+      .getByRole('menuitem', { name: SHOW_HIDE_COLUMNS })
       .click()
     await scanAndClose(page, {
       component: 'EditViewColumnsPanel',
       surface: SURFACES.drawer,
-      focusBack: addColumn
+      focusBack: actions
     })
   })
 

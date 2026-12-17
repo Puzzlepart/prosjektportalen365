@@ -67,6 +67,13 @@ export interface IListGridProps {
   groups?: IListGroup[]
 
   /**
+   * The field the rows are grouped by, where the grouping is by a column (the overviews' «Grupper
+   * etter»). Its header shows it: an icon after the column's name, and a description that a screen
+   * reader reads with the header.
+   */
+  groupedBy?: string
+
+  /**
    * Show placeholder rows instead of the items while the data loads.
    */
   loading?: boolean

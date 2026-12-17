@@ -24,7 +24,7 @@ test('local: a column being dragged in "Vis eller skjul kolonner" stays in view'
   const overview = webPart(page, /porteføljeoversikt|portfolio overview/i).first()
   test.skip(
     !(await openShowHideColumns(overview)),
-    'the test user is not a site admin, so "Legg til kolonne" is not offered'
+    'the test user may not change the columns, so «Handlinger» is not offered'
   )
   expect(
     (await localBundles(page)).length,

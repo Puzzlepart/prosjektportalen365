@@ -47,6 +47,21 @@
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+
+        // The tag that holds the name of the column the list is grouped by: it gives way as the
+        // name does, the name ending in an ellipsis and the icon keeping its size.
+        .headerGroupedTag {
+          flex-shrink: 1;
+          min-width: 0;
+          max-width: 100%;
+
+          // The name as the other headers have it, their size and weight, not the tag's own.
+          .headerName {
+            font-size: var(--fontSizeBase300);
+            font-weight: var(--fontWeightSemibold);
+            line-height: var(--lineHeightBase300);
+          }
+        }
       }
 
       .headerIcon {

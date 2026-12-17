@@ -12,25 +12,44 @@ import {
 } from 'pp365-shared-library/lib/telemetry/__fixtures__/testFixtures'
 import * as React from 'react'
 import resource from 'SharedResources'
-import { SET_DATA_SOURCE, TOGGLE_COMPACT } from '../reducer'
+import {
+  SET_DATA_SOURCE,
+  TOGGLE_COLUMN_FORM_PANEL,
+  TOGGLE_COMPACT,
+  TOGGLE_EDIT_VIEW_COLUMNS_PANEL
+} from '../reducer'
 import { useToolbarItems } from './useToolbarItems'
+
+// The shared «Handlinger»'s texts: the solution has no typings for the library's string module.
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
 
 /**
  * The aggregated overview's toolbar: the list and compact choices and the data sources in the
  * view selector. A data source and a layout picked there are counted, once per pick, for the web
  * part the overview is in: the hub's or a program's. A pick of what is shown already is not.
+ * «Handlinger», between the view selector and the filter, adds a column and shows or hides the
+ * view's columns, for a site administrator where the web part does not lock the columns.
  */
 const DELIVERIES = { id: 1, title: 'Alle leveranser', iconName: 'Box' }
 const LATE = { id: 2, title: 'Forsinkede leveranser', iconName: 'Clock' }
 
-function toolbar(state: Record<string, any>, alias = 'PortfolioAggregationWebPart') {
+function toolbar(
+  state: Record<string, any>,
+  alias = 'PortfolioAggregationWebPart',
+  props: Record<string, any> = {}
+) {
   const dispatch = jest.fn()
   let items: ListMenuItem[] = []
   /** Capture toolbar commands and the actions their callbacks dispatch. */
   const Probe: React.FC = () => {
     items = useToolbarItems({
-      state: { views: [], ...state },
-      props: { showViewSelector: true, showExcelExportButton: true, showFilters: true },
+      state: { views: [], columns: [], ...state },
+      props: {
+        showViewSelector: true,
+        showExcelExportButton: true,
+        showFilters: true,
+        ...props
+      },
       dispatch
     } as any)
     return null
@@ -43,8 +62,11 @@ function toolbar(state: Record<string, any>, alias = 'PortfolioAggregationWebPar
   const viewSelector = items.find((i) => i.items?.some((c) => c.name === 'renderMode'))
   const [list, compact] = viewSelector.items.filter((i) => i.name === 'renderMode')
   const dataSources = viewSelector.items.filter((i) => i.name === 'views')
-  return { viewSelector, list, compact, dataSources, dispatch }
+  const actions = items.find((i) => i.text === libraryStrings.ListActionsLabel)
+  return { items, viewSelector, list, compact, dataSources, actions, dispatch }
 }
+
+const SITE_ADMIN = { pageContext: { legacyPageContext: { isSiteAdmin: true } } }
 
 beforeEach(() => startTestTelemetry())
 
@@ -136,6 +158,29 @@ describe('useToolbarItems', () => {
     const compact = toolbar({ views: [DELIVERIES], currentView: DELIVERIES, isCompact: true })
     compact.compact.onClick(null)
     expect(countedTelemetry().usage).toEqual({})
+  })
+
+  it("puts «Handlinger» between the view selector and the filter, adding a column and showing or hiding the view's columns", () => {
+    const { items, viewSelector, actions, dispatch } = toolbar({}, undefined, SITE_ADMIN)
+    const at = items.indexOf(actions)
+    expect(items[at - 1]).toBe(viewSelector)
+    expect(items[at + 1].description).toBe(strings.FilterText)
+    expect(actions.hidden).toBe(false)
+    expect(actions.items.map((item) => item.text)).toEqual([
+      libraryStrings.ListAddColumnLabel,
+      libraryStrings.ListShowHideColumnsLabel
+    ])
+    actions.items[0].onClick(null)
+    actions.items[1].onClick(null)
+    expect(dispatch.mock.calls).toEqual([
+      [TOGGLE_COLUMN_FORM_PANEL({ isOpen: true })],
+      [TOGGLE_EDIT_VIEW_COLUMNS_PANEL({ isOpen: true })]
+    ])
+  })
+
+  it('hides «Handlinger» from someone who may not change the columns, and where the web part locks them', () => {
+    expect(toolbar({}).actions.hidden).toBe(true)
+    expect(toolbar({}, undefined, { ...SITE_ADMIN, lockedColumns: true }).actions.hidden).toBe(true)
   })
 
   it('counts neither for a web part the contract gives none, such as the idea module', () => {

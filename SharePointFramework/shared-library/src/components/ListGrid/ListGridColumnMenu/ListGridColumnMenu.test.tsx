@@ -27,8 +27,13 @@ jest.mock('@fluentui/react-components', () => {
     React.useContext(MenuContext).open
       ? React.createElement('div', { role: 'menu' }, children)
       : null
-  /** Keeps the items together without Fluent's layout. */
-  const MenuList = ({ children }: any) => React.createElement(React.Fragment, null, children)
+  /** Keeps the items together without Fluent's layout, saying which columns it keeps free. */
+  const MenuList = ({ children, hasCheckmarks, hasIcons }: any) =>
+    React.createElement(
+      'div',
+      { 'data-checkmarks': String(!!hasCheckmarks), 'data-icons': String(!!hasIcons) },
+      children
+    )
   /** Renders the trigger alone: the submenu it opens stays closed. */
   const MenuTrigger = ({ children }: any) => children
   /** A separator. */
@@ -72,9 +77,15 @@ import * as React from 'react'
 import strings from 'SharedLibraryStrings'
 import { IListColumn, IMenuItem } from '../../../types'
 import { format } from '../../../util/format'
+import { createColumnActionsMenuItem } from './createColumnActionsMenuItem'
 import { ListGridColumnMenu } from './ListGridColumnMenu'
 import { IListGridColumnMenuProps, IListGridColumnSettings } from './types'
-import { getCheckedValues, getColumnMenuItems, getSortLabels } from './useListGridColumnMenu'
+import {
+  getCheckedValues,
+  getColumnMenuItems,
+  getMenuListLayout,
+  getSortLabels
+} from './useListGridColumnMenu'
 
 /**
  * The column menu every list shares: the two sorts, named by the column's type, and the keyboard's
@@ -218,8 +229,8 @@ describe('ListGridColumnMenu', () => {
     expect(byKey(items, 'COLUMN_SETTINGS').subMenuProps.items.map((item) => item.key)).toEqual([
       'EDIT_COLUMN',
       'DIVIDER_03',
-      'SHOW_HIDE_COLUMNS',
-      'ADD_COLUMN'
+      'ADD_COLUMN',
+      'SHOW_HIDE_COLUMNS'
     ])
     expect(byKey(items, 'GROUP_BY').text).toBe(format(strings.ListGroupByColumnLabel, 'Status'))
   })
@@ -285,14 +296,32 @@ describe('ListGridColumnMenu', () => {
     })
   })
 
-  it('gives the header that adds a column its own two commands', () => {
-    const items = itemsFor({ columnSettings: settings({ isAddColumn: () => true }) })
-    expect(items.map((item) => [item.key, item.text])).toEqual([
-      ['ADD_COLUMN', strings.ListAddColumnLabel],
-      ['SHOW_HIDE_COLUMNS', strings.ListShowHideColumnsLabel]
-    ])
-    const locked = itemsFor({ columnSettings: settings({ isAddColumn: () => true, locked: true }) })
-    expect(locked.map((item) => item.disabled)).toEqual([true, true])
+  it("lines every item's icon up with the sorts', keeping the checks' column free in each", () => {
+    const resizeColumn = jest.fn()
+    menuWith({ menu: { column: COLUMN, target: document.body, resizeColumn } })
+    const list = screen.getByRole('menu').firstElementChild
+    expect(list).toHaveAttribute('data-checkmarks', 'true')
+    expect(list).toHaveAttribute('data-icons', 'true')
+    const items = itemsFor({
+      menu: {
+        column: column({ data: { customSorts: [{ name: 'Fasene' }], isGroupable: true } }),
+        target: document.body,
+        resizeColumn
+      },
+      onCustomSort: jest.fn(),
+      onGroupBy: jest.fn(),
+      columnSettings: settings()
+    })
+    expect(getMenuListLayout(items)).toEqual({ hasCheckmarks: true, hasIcons: true })
+    // A submenu keeps only the columns its own items need.
+    expect(getMenuListLayout(byKey(items, 'COLUMN_SETTINGS').subMenuProps.items)).toEqual({
+      hasCheckmarks: false,
+      hasIcons: true
+    })
+    expect(getMenuListLayout(byKey(items, 'CUSTOM_SORTS_HEADER').subMenuProps.items)).toEqual({
+      hasCheckmarks: true,
+      hasIcons: false
+    })
   })
 
   it('checks a custom order in force in place of a direction, and the grouping', () => {
@@ -311,5 +340,33 @@ describe('ListGridColumnMenu', () => {
       Status_customSort: ['Fasene'],
       groupBy: ['Status']
     })
+  })
+})
+
+/**
+ * The toolbar's «Handlinger», which took over from the add column's header in 1.16: adding a column
+ * and showing or hiding the view's columns, under the column menu's rule, and hidden where that rule
+ * would disable both.
+ */
+describe('createColumnActionsMenuItem', () => {
+  it('offers adding a column and showing or hiding the columns, each running its own handler', () => {
+    const columnSettings = settings()
+    const actions = createColumnActionsMenuItem(columnSettings)
+    expect(actions.text).toBe(strings.ListActionsLabel)
+    expect(actions.hidden).toBe(false)
+    expect(actions.items.map((item) => item.text)).toEqual([
+      strings.ListAddColumnLabel,
+      strings.ListShowHideColumnsLabel
+    ])
+    actions.items[0].onClick(null)
+    expect(columnSettings.onAdd).toHaveBeenCalled()
+    expect(columnSettings.onShowHide).not.toHaveBeenCalled()
+    actions.items[1].onClick(null)
+    expect(columnSettings.onShowHide).toHaveBeenCalled()
+  })
+
+  it('is hidden for someone who may not change the columns, and in a locked view', () => {
+    expect(createColumnActionsMenuItem(settings({ canManage: false })).hidden).toBe(true)
+    expect(createColumnActionsMenuItem(settings({ locked: true })).hidden).toBe(true)
   })
 })

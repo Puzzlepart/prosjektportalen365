@@ -499,6 +499,36 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   2026-12-16; sharpens D40): slice 16 is built after everything else, and not before the user
   asks for it.
 
+### Confirmed by the user on 2026-12-17, in the walkthrough
+
+The user went through the lists component by component with the local bundle, starting with the
+portfolio overview, and asked for these in every list where they apply.
+
+- **D60. The column menu's icons on one line** in every list: a menu with checkable and plain
+  items keeps the checks' column free in each (`hasCheckmarks`, `hasIcons`), as the toolbar's
+  menus do. The check stays before the icon, Fluent's way.
+- **D61. «Kolonneinnstillinger» in «Handlinger»'s order**: «Rediger», then «Legg til kolonne»
+  and «Vis eller skjul kolonner» last. (The user had looked at the deployed menu, which had «Legg
+  til en kolonne» and no «Vis eller skjul kolonner»; the branch had it since D56.)
+- **D62. «Handlinger» in the toolbar, not a column**: between the view selector and the filter,
+  with «Legg til kolonne» and «Vis eller skjul kolonner», in both overviews; the «Legg til
+  kolonne» column at the end of the list is gone. Shown to those who may change the view's
+  columns, hidden in a program view and where the web part locks them (my choice, told the user:
+  the column showed its commands disabled to everyone).
+- **D63. The grouped column marked in its header**: its name in a Fluent `Tag` (brand, small)
+  with the grouping's icon before it, bold and as large as the other headers, and a description
+  for screen readers. Not in the program administration, which groups by hub, no column.
+- **D64. «Endre kolonnebredde» stays** where it is: the keyboard's way to resize a column (WCAG
+  2.1.1).
+- **D65. A card for every person a list shows** (the user's option B): our own card in Fluent,
+  with the profile from SharePoint's user profile service: picture, name, title, department,
+  mail, chat in Teams, a call, contact rows, manager and the profile link. The profile is fetched
+  only when the card opens, on a click, Enter or Space, not on hover, and kept in memory for the
+  page, so a list loads as fast as before. A search column of names (the overviews' people from a
+  `RefinableString`) gets the e-mail address from `<InternalName>OWSUSER`, selected in the same
+  request. The overviews first; the project list, the project information, the timeline list,
+  the risk actions' Planner tasks and the idea module as the walkthrough reaches them.
+
 ### Proposed, not confirmed
 
 - **P1. Content type «Idé».** Confirmed as D23.
@@ -989,7 +1019,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D59. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D65. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2607,3 +2637,23 @@ since the branch was cut, merged in as `ecb7fcd4a`.
 - CI: the merge (`ecb7fcd4a`) green in run 50039599596, in 27 minutes. The pull request opened as a
   draft the same day, at the user's word: #1828, to `releases/1.16`, which names its overlaps with
   #1825, #1809, #1826 and #1827.
+
+### The walkthrough, first round: the portfolio overview (2026-12-17)
+
+The user asked to go through the lists component by component, served locally, PortfolioWebParts
+first, the idea module last on the user's word. D60 to D65 came from the portfolio overview.
+
+- Built: the column menu's alignment (`getMenuListLayout` on the menu and its submenus, D60);
+  «Kolonneinnstillinger» in «Handlinger»'s order (D61); «Handlinger» from
+  `createColumnActionsMenuItem` over each overview's `getColumnSettings`, which the column menu
+  takes too, and the add column, `useAddColumn` and `isAddColumn` gone (D62); `ListGrid`'s
+  `groupedBy` (D63); `PersonCard` with `fetchPersonProfile` in the library, in the shared person
+  cell (`UserColumn`), with `getPersonSearchProperties` in both overviews' and the program's
+  reads (D65). The e2e specs that opened «Vis eller skjul kolonner» and «Legg til kolonne» from
+  the add column open them from «Handlinger».
+- Found: the overviews' people are `RefinableString50`, `51` and `60`, mapped from
+  `ows_GtProjectOwner`, `ows_GtProjectManager` and `ows_GtProjectSupport`, which hold the names
+  only; the card opened for nobody until the reads selected `<InternalName>OWSUSER` beside them.
+  A cell keeps its initials: an address found that way opens the card and loads no picture with
+  the list.
+- Seen by the user in the browser on the test hub: the menu, «Handlinger», the tag and the card.

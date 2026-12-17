@@ -55,6 +55,7 @@ export const List: FC<IListProps<any>> = (incomingProps) => {
                 items={props.items}
                 columns={columns}
                 groups={props.groups}
+                groupedBy={props.groupedBy}
                 loading={props.enableShimmer}
                 compact={props.compact}
                 justified={props.isListLayoutModeJustified}

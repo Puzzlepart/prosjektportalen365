@@ -231,7 +231,6 @@ define([], function () {
     ViewSaveErrorText: 'The view could not be saved. Try again, or check that you have access to change the views.',
     PortfolioSwitchErrorTitle: 'Could not switch to "{0}"',
     PortfolioSwitchErrorText: 'The configuration could not be read, so the overview shows the same as before. Try again, or pick another portfolio.',
-    ToggleColumnFormPanelLabel: 'Add column',
     UseChangesButtonText: 'Use',
     ViewNotFoundMessage: 'Cannot find the specified view.',
     ViewNotFoundMessage_WebPartProperty: 'Cannot find the specified view **{0}**. Please check the view name and try again.',

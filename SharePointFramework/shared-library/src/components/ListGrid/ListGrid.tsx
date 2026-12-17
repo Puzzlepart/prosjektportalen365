@@ -9,8 +9,10 @@ import {
   TableHeaderCell,
   TableRow,
   TableSelectionCell,
+  Tag,
   Tooltip,
-  mergeClasses
+  mergeClasses,
+  useId
 } from '@fluentui/react-components'
 import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import strings from 'SharedLibraryStrings'
@@ -59,7 +61,8 @@ function sortDirection(column: IListColumn) {
  * shift-click ranges and a select-all, or none (`selectionMode`); the selection is the grid's own,
  * or kept by the caller (`selectedItems`). The column headers stay pinned under the list's command
  * bar while the rows scroll (`--pp-list-sticky-top`, set by `List`); a header can show decoration
- * under the column's name, beside its button (`renderHeaderAddon`).
+ * under the column's name, beside its button (`renderHeaderAddon`), and the column the rows are
+ * grouped by is marked in its header (`groupedBy`).
  */
 export const ListGrid: FC<IListGridProps> = (props) => {
   const {
@@ -84,6 +87,7 @@ export const ListGrid: FC<IListGridProps> = (props) => {
     resizeColumn,
     selectRowLabel
   } = useListGrid(props)
+  const groupedDescriptionId = useId('list-grid-grouped')
 
   const onHeaderClick = (column: IListColumn) => (event: MouseEvent<HTMLElement>) => {
     props.onColumnHeaderClick?.(column, event.currentTarget, resizeColumn(column))
@@ -104,6 +108,12 @@ export const ListGrid: FC<IListGridProps> = (props) => {
       ref={containerRef}
       className={mergeClasses(styles.container, props.embedded && styles.embedded, props.className)}
     >
+      {props.groupedBy && (
+        // Read as the grouped column's header's description; hidden, as a description may be.
+        <span id={groupedDescriptionId} hidden>
+          {strings.ListGroupedByColumnDescription}
+        </span>
+      )}
       <Table
         ref={tableRef}
         {...columnSizing.getTableProps()}
@@ -156,6 +166,7 @@ export const ListGrid: FC<IListGridProps> = (props) => {
               const hasAddon = addon !== undefined
               // A column without a name (a logo's, a menu's) has nothing to sort or name a button by.
               const interactive = headerInteractive && !!column.name
+              const isGroupedBy = !!props.groupedBy && column.fieldName === props.groupedBy
               return (
                 <TableHeaderCell
                   key={column.key}
@@ -169,6 +180,9 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                       onContextMenu: onHeaderContextMenu(column)
                     }),
                     className: styles.headerButton,
+                    // Described, not named, by the grouping: the header keeps its name for voice
+                    // control and for those who find it by name (WCAG 1.3.1, 2.5.3).
+                    'aria-describedby': isGroupedBy ? groupedDescriptionId : undefined,
                     ...headerMenuProps,
                     // The addon goes beside the button, not in it: there it would be part of the
                     // header's name, cut off with the name, and a click on it would open the column
@@ -192,9 +206,23 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                       {getFluentIconWithFallback(column.iconName, { size: 16 })}
                     </span>
                   )}
-                  <span className={styles.headerName} title={column.name}>
-                    {column.name}
-                  </span>
+                  {isGroupedBy ? (
+                    // The column the rows are grouped by: its name in a tag, the grouping's icon
+                    // before it, as «Grupper etter» shows it in the column menu.
+                    <Tag
+                      appearance='brand'
+                      size='small'
+                      icon={getFluentIconWithFallback('GroupList')}
+                      className={styles.headerGroupedTag}
+                      primaryText={{ className: styles.headerName, title: column.name }}
+                    >
+                      {column.name}
+                    </Tag>
+                  ) : (
+                    <span className={styles.headerName} title={column.name}>
+                      {column.name}
+                    </span>
+                  )}
                 </TableHeaderCell>
               )
             })}

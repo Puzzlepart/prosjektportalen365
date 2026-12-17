@@ -269,6 +269,33 @@ describe('ListGrid', () => {
     expect(await axeComponent(header)).toHaveNoViolations()
   })
 
+  it("marks the column the rows are grouped by in its header, described for a screen reader and keeping the header's name (WCAG 1.3.1, 2.5.3)", async () => {
+    const { rerender } = render(
+      grid({
+        columns: TWO_COLUMNS,
+        groups: GROUPS,
+        groupedBy: 'Phase',
+        onColumnHeaderClick: jest.fn()
+      })
+    )
+    const phase = within(screen.getByRole('columnheader', { name: 'Fase' })).getByRole('button', {
+      name: 'Fase'
+    })
+    expect(phase).toHaveAccessibleDescription(strings.ListGroupedByColumnDescription)
+    // The name in a tag, the grouping's icon before it.
+    const tag = phase.querySelector('.fui-Tag')
+    expect(tag).toHaveTextContent('Fase')
+    expect(tag.querySelector('.fui-Tag__icon svg')).not.toBeNull()
+    const title = within(screen.getByRole('columnheader', { name: 'Tittel' })).getByRole('button')
+    expect(title).not.toHaveAccessibleDescription()
+    expect(title.querySelector('.fui-Tag')).toBeNull()
+    expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
+    // Grouped no more, or by something that is no column: no header is marked.
+    rerender(grid({ columns: TWO_COLUMNS, onColumnHeaderClick: jest.fn() }))
+    expect(document.querySelector('.fui-Tag')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Fase' })).not.toHaveAccessibleDescription()
+  })
+
   it('leaves every header as it was when no column adds anything', () => {
     // false renders nothing, as `hasData && <Legend />` gives without data.
     const { container } = render(grid({ columns: TWO_COLUMNS, renderHeaderAddon: () => false }))

@@ -10,16 +10,17 @@ jest.mock('pp365-projectwebparts/lib/components/ProjectInformation', () => ({
 }))
 
 import { fireEvent, render, screen } from '@testing-library/react'
-import strings from 'PortfolioWebPartsStrings'
 import {
   IListGridColumnMenuProps,
   IMenuItem,
+  createColumnActionsMenuItem,
   format,
   getColumnMenuItems
 } from 'pp365-shared-library'
 import * as React from 'react'
 import { PortfolioOverviewContext } from '../context'
 import { ColumnContextMenu } from './ColumnContextMenu'
+import { getColumnSettings } from './getColumnSettings'
 import { useColumnContextMenu } from './useColumnContextMenu'
 
 // The shared menu's texts, as ProjectWebParts' tests read them: the solution has no typings for
@@ -29,7 +30,8 @@ const libraryStrings = jest.requireActual('SharedLibraryStrings')
 /**
  * The column header menu of the overview, on the lists' shared menu: sort both ways, the column's
  * custom orders, group by (for groupable columns), and the column settings with «Vis eller skjul
- * kolonner» for those who may manage columns; the add column's own menu. The rendered menu is
+ * kolonner» for those who may manage columns, under the same rule as the toolbar's «Handlinger».
+ * The rendered menu is
  * checked once (every open v9 menu costs tens of seconds to tear down under jsdom); the choices,
  * who may use them and what they dispatch are read from the shared menu's function over the
  * overview's props, since a nested v9 menu cannot be opened under jsdom at all.
@@ -224,8 +226,8 @@ describe('ColumnContextMenu', () => {
       expect(settings(renderHook(title)).map((i) => [i.key, i.disabled])).toEqual([
         ['EDIT_COLUMN', true],
         ['DIVIDER_03', undefined],
-        ['SHOW_HIDE_COLUMNS', true],
-        ['ADD_COLUMN', true]
+        ['ADD_COLUMN', true],
+        ['SHOW_HIDE_COLUMNS', true]
       ])
       expect(settings(renderHook(title, { isSiteAdmin: true })).map((i) => i.disabled)).toEqual([
         false,
@@ -234,7 +236,7 @@ describe('ColumnContextMenu', () => {
         false
       ])
       const author = renderHook(title, {}, { currentView: { author: 'kari@contoso.no' } })
-      const [edit, , showHide, add] = settings(author)
+      const [edit, , add, showHide] = settings(author)
       expect(edit.disabled).toBe(false)
       edit.onClick()
       dispatched(author.dispatch, 'TOGGLE_COLUMN_FORM_PANEL', { isOpen: true, column: title })
@@ -244,30 +246,38 @@ describe('ColumnContextMenu', () => {
       dispatched(author.dispatch, 'TOGGLE_COLUMN_FORM_PANEL', { isOpen: true })
     })
 
-    it('the add column has its own two choices: a new column and show/hide columns', () => {
-      const { items, dispatch } = renderHook(
-        { key: 'ADD_COLUMN', fieldName: '', name: strings.ToggleColumnFormPanelLabel },
-        {},
-        { currentView: { author: 'kari@contoso.no' } }
-      )
-      expect(items.map((i) => [i.text, i.disabled])).toEqual([
-        [libraryStrings.ListAddColumnLabel, false],
-        [libraryStrings.ListShowHideColumnsLabel, false]
+    it("the toolbar's «Handlinger» under the same rule: for a site admin or the view author, not in a program view", () => {
+      const dispatch = jest.fn()
+      const actionsFor = (props: Record<string, any>, state: Record<string, any> = {}) =>
+        createColumnActionsMenuItem(
+          getColumnSettings({
+            props: {
+              isSiteAdmin: false,
+              pageContext: { user: { email: 'kari@contoso.no' } },
+              ...props
+            },
+            state: { currentView: { author: 'ola@contoso.no' }, ...state },
+            dispatch
+          } as any)
+        )
+      expect(actionsFor({}).hidden).toBe(true)
+      expect(actionsFor({ isSiteAdmin: true }).hidden).toBe(false)
+      const author = actionsFor({}, { currentView: { author: 'kari@contoso.no' } })
+      expect(author.hidden).toBe(false)
+      expect(author.items.map((i) => i.text)).toEqual([
+        libraryStrings.ListAddColumnLabel,
+        libraryStrings.ListShowHideColumnsLabel
       ])
-      items[0].onClick()
+      author.items[0].onClick(null)
       dispatched(dispatch, 'TOGGLE_COLUMN_FORM_PANEL', { isOpen: true })
-      items[1].onClick()
+      author.items[1].onClick(null)
       dispatched(dispatch, 'TOGGLE_EDIT_VIEW_COLUMNS_PANEL', { isOpen: true })
+      const programView = { currentView: { author: 'ola@contoso.no', isProgramView: true } }
+      expect(actionsFor({ isSiteAdmin: true }, programView).hidden).toBe(true)
     })
 
     it('a program view locks adding and showing or hiding columns, not editing one', () => {
       const programView = { currentView: { author: 'ola@contoso.no', isProgramView: true } }
-      const add = renderHook(
-        { key: 'ADD_COLUMN', fieldName: '', name: strings.ToggleColumnFormPanelLabel },
-        { isSiteAdmin: true },
-        programView
-      )
-      expect(add.items.map((i) => i.disabled)).toEqual([true, true])
       const title = renderHook(column('Title', 'Tittel'), { isSiteAdmin: true }, programView)
       expect(
         byKey(title.items, 'COLUMN_SETTINGS').subMenuProps.items.map((i) => i.disabled)

@@ -372,7 +372,6 @@ define([], function () {
     ViewSaveErrorText: 'Visningen kunne ikke lagres. Prøv igjen, eller sjekk at du har tilgang til å endre visningene.',
     PortfolioSwitchErrorTitle: 'Kunne ikke bytte til «{0}»',
     PortfolioSwitchErrorText: 'Konfigurasjonen kunne ikke hentes, så oversikten viser det samme som før. Prøv igjen, eller velg en annen portefølje.',
-    ToggleColumnFormPanelLabel: 'Legg til kolonne',
     UseChangesButtonText: 'Bruk',
     UseDynamicColorsDescription: 'Her kan du velge om kortvisningen skal ta i bruk dynamiske farger for logodelen, dette kan medføre lengre innlastningstid og anbefales for mindre porteføljer (krever at "Vis logo" er på).',
     UseDynamicColorsLabel: 'Bruk dynamiske farger',

@@ -47,6 +47,11 @@ export interface IListProps<T extends IListColumn = IListColumn> {
   groups?: IListGroup[]
 
   /**
+   * The field the rows are grouped by («Grupper etter»), whose column's header shows it.
+   */
+  groupedBy?: string
+
+  /**
    * Called with the selected items whenever the selection changes.
    */
   onSelectionChange?: (selectedItems: Record<string, any>[]) => void
@@ -60,12 +65,6 @@ export interface IListProps<T extends IListColumn = IListColumn> {
    * Render the rows in a compact height.
    */
   compact?: boolean
-
-  /**
-   * Set to true to enable add column functionality. This will render a 'new column'-column
-   * with commands just like in standard SharePoint lists.
-   */
-  isAddColumnEnabled?: boolean
 
   /**
    * Render a ´ProjectInformationPanel´ component when clicking on the title column

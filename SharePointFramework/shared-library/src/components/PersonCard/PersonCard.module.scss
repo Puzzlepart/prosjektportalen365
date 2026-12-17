@@ -1,0 +1,145 @@
+// The person in the list: a button that looks like the picture and the name it holds, the name
+// underlined under the pointer, as SharePoint's own people are.
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--borderRadiusMedium);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--colorStrokeFocus2);
+    outline-offset: 1px;
+  }
+}
+
+.surface {
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 16px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 16px 20px;
+
+  // Fluent places the surface after it has rendered and stamps data-popper-placement on it then;
+  // until then it lies at the page's top left. Hidden with opacity, not visibility: a surface
+  // hidden with visibility cannot take the focus Fluent gives it as it opens (WCAG 2.4.3).
+  &:not([data-popper-placement]) {
+    opacity: 0 !important;
+  }
+
+  .details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .identity {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .name {
+      margin: 0;
+      font-size: var(--fontSizeBase500);
+      font-weight: var(--fontWeightSemibold);
+      line-height: var(--lineHeightBase500);
+      overflow-wrap: anywhere;
+    }
+
+    .secondary {
+      color: var(--colorNeutralForeground2);
+      font-size: var(--fontSizeBase300);
+    }
+
+    .placeholder {
+      width: 160px;
+      margin-top: 6px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .section {
+      padding-top: 12px;
+      border-top: 1px solid var(--colorNeutralStroke2);
+    }
+
+    .sectionHeading {
+      margin: 0 0 6px 0;
+      font-size: var(--fontSizeBase300);
+      font-weight: var(--fontWeightSemibold);
+    }
+
+    .contact {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+
+      .contactRow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        dt,
+        dd {
+          margin: 0;
+        }
+
+        dd {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+      }
+    }
+
+    .contactIcon {
+      display: inline-flex;
+      color: var(--colorNeutralForeground2);
+      font-size: 20px;
+    }
+
+    .manager {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .profileLink {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      align-self: flex-start;
+    }
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

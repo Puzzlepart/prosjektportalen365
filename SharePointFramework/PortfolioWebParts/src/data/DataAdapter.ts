@@ -22,6 +22,7 @@ import {
   errorWithCause,
   expandRowsPerStatusSeries,
   getAllItems,
+  getPersonSearchProperties,
   getOrFetchProjectsCache,
   getUserPhoto,
   groupLatestReportBySeries,
@@ -402,6 +403,8 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     let [{ results: projects, managedProperties }, sites, statusReports] = await Promise.all([
       this._fetchItemsForView(view, [
         ...configuration.columns.map((f) => f.fieldName),
+        // A person's card fetches the profile by the e-mail address, which the names do not hold.
+        ...getPersonSearchProperties(configuration.columns),
         siteIdProperty
       ]),
       this._fetchItems(`DepartmentId:{${siteId}} contentclass:STS_Site`, [
@@ -1246,7 +1249,11 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       if (!dataSrc) {
         throw new Error(format(strings.DataSourceNotFound, dataSourceName))
       }
-      const dataSrcProperties = dataSrc.columns.map((col) => col.fieldName) || []
+      const dataSrcProperties = [
+        ...(dataSrc.columns.map((col) => col.fieldName) || []),
+        // A person's card fetches the profile by the e-mail address, which the names do not hold.
+        ...getPersonSearchProperties(dataSrc.columns)
+      ]
       const uniqueProperties = _.uniq([...selectProperties, ...dataSrcProperties])
       const propertiesToSelect = dataSrc.category.startsWith(
         resource.Lists_DataSources_Category_BenefitOverview

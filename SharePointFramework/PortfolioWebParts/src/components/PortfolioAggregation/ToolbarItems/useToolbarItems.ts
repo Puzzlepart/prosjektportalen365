@@ -1,8 +1,14 @@
 import { AppsListRegular, TextBulletListLtrRegular } from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
-import { ListMenuItem, ListMenuItemDivider, format } from 'pp365-shared-library'
+import {
+  ListMenuItem,
+  ListMenuItemDivider,
+  createColumnActionsMenuItem,
+  format
+} from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { useMemo } from 'react'
+import { getColumnSettings } from '../ColumnContextMenu/getColumnSettings'
 import { IPortfolioAggregationContext } from '../context'
 import {
   SET_DATA_SOURCE,
@@ -15,7 +21,8 @@ import { Icons } from './icons'
 import resource from 'SharedResources'
 
 /**
- * Build export, view, layout, view-editing and filter commands for the aggregation. A data source
+ * Build export, view, layout, view-editing, «Handlinger» (add a column, show or hide the view's
+ * columns, where the user may change them) and filter commands for the aggregation. A data source
  * and a list layout picked from the view selector are counted for usage statistics, for the web
  * part the overview is in, unless the pick is what the overview shows already.
  */
@@ -102,6 +109,7 @@ export function useToolbarItems(context: IPortfolioAggregationContext) {
           ],
           checkedValues
         ),
+      createColumnActionsMenuItem(getColumnSettings(context)),
       new ListMenuItem(null, strings.FilterText)
         .setIcon('Filter')
         .setOnClick(() => {
