@@ -2,10 +2,9 @@ import React, { ReactNode } from 'react'
 import { useProjectInformationContext } from '../../context'
 import { IProjectPropertyProps } from './types'
 import { Link, Persona, Text } from '@fluentui/react-components'
-import { formatDay, IPersonaItem, OverflowTagMenu } from 'pp365-shared-library'
+import { formatDay, IPersonaItem, OverflowTagMenu, PhaseArrowFilled } from 'pp365-shared-library'
 import * as strings from 'ProjectWebPartsStrings'
 import {
-  ChevronCircleRightFilled,
   EarthFilled,
   GlobeLocationFilled,
   TagFilled,
@@ -34,7 +33,7 @@ export function useProjectProperty(props: IProjectPropertyProps) {
             <OverflowTagMenu
               text={props.model.displayName}
               tags={[phaseText]}
-              icon={ChevronCircleRightFilled}
+              icon={PhaseArrowFilled}
             />
           </div>
         )
@@ -52,7 +51,7 @@ export function useProjectProperty(props: IProjectPropertyProps) {
         icon = EarthFilled
         break
       case 'GtProjectPhase':
-        icon = ChevronCircleRightFilled
+        icon = PhaseArrowFilled
         break
       default:
         icon = TagFilled

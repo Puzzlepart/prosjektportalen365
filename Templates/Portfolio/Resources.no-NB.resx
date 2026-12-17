@@ -1910,7 +1910,7 @@
     <value>Administrer prosjektkolonner (synlighet og metadata)</value>
   </data>
   <data name="Lists_ProjectColumns_Fields_GtFieldCustomSort_Value" xml:space="preserve">
-    <value>Logisk rekkefølge(AllApps):Konsept,Planlegge,Gjennomføre,Avslutte,Realisere</value>
+    <value>Logisk rekkefølge(AllApps):BP1,Konsept,BP2,Planlegge,BP3,Gjennomføre,BP4,Avslutte,BP5,Realisere,BP6</value>
   </data>
   <data name="Lists_ProjectColumns_StatusReport_DisplayName" xml:space="preserve">
     <value>Statusrapport</value>

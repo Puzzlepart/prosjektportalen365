@@ -5,12 +5,12 @@ import { textField } from '../ColumnDataTypeField'
 import { ColumnRenderComponent } from '../types'
 import { ITagsColumnProps } from './types'
 import {
-  ChevronCircleRightFilled,
   EarthFilled,
   GlobeLocationFilled,
   TagFilled,
   TagMultipleFilled
 } from '@fluentui/react-icons'
+import { PhaseArrowFilled } from '../../../icons/phaseArrowIcon'
 import { OverflowTagMenu } from '../../OverflowTagMenu'
 import styles from './TagsColumn.module.scss'
 import { withDefaults } from '../../../util'
@@ -39,7 +39,7 @@ export const TagsColumn: ColumnRenderComponent<ITagsColumnProps> = (incomingProp
       icon = EarthFilled
       break
     case 'GtProjectPhase':
-      icon = ChevronCircleRightFilled
+      icon = PhaseArrowFilled
       break
     default:
       icon = TagFilled

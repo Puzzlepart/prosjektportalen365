@@ -1,7 +1,12 @@
 import { Avatar, AvatarProps, Link, TableCellLayout } from '@fluentui/react-components'
 import { GlobeLocationFilled, TagMultipleFilled } from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
-import { OverflowTagMenu, ProjectListModel, ProjectLogo } from 'pp365-shared-library'
+import {
+  OverflowTagMenu,
+  PhaseArrowFilled,
+  ProjectListModel,
+  ProjectLogo
+} from 'pp365-shared-library'
 import React, { useContext } from 'react'
 import _ from 'underscore'
 import { getFieldOptionKey } from '../getFieldOptionKey'
@@ -120,12 +125,22 @@ export const useColumns = (): IListColumn[] => {
         return strings.PhaseLabel
       },
       renderCell: (item) => {
+        // A site that awaits the setup has no phase yet: its cell says so, in plain text.
+        if (item.isAwaitingSetup) {
+          return (
+            <TableCellLayout truncate title={strings.AwaitingSetupLabel}>
+              {strings.AwaitingSetupLabel}
+            </TableCellLayout>
+          )
+        }
         return (
-          <TableCellLayout
-            truncate
-            title={item.isAwaitingSetup ? strings.AwaitingSetupLabel : item.phase}
-          >
-            {item.isAwaitingSetup ? strings.AwaitingSetupLabel : item.phase || ''}
+          <TableCellLayout truncate content={{ className: styles.tagCell }}>
+            {/* A tag as the fields beside it, with the phase selector's arrow for its icon. */}
+            <OverflowTagMenu
+              tags={item.phase ? [item.phase] : []}
+              icon={PhaseArrowFilled}
+              hidden={!item.phase}
+            />
           </TableCellLayout>
         )
       }

@@ -6,7 +6,9 @@ declare interface IProjectWebPartsStrings {
   NewStatusPanelTitle: string
   EditStatusPanelText: string
   Aria: {
+    CurrentDecisionPointText: string
     CurrentPhaseText: string
+    DecisionPointLabel: string
     PhaseListLabel: string
     ChecklistStepsLabel: string
     MoreSectionsLabel: string
@@ -36,7 +38,12 @@ declare interface IProjectWebPartsStrings {
   ChangePhaseDialogSubtitle: string
   ChangeFirstPhaseDialogSubtitle: string
   ChangePhaseText: string
+  ChangeToDecisionPointDialogTitle: string
+  ChangeToDecisionPointDialogSubtitle: string
+  ChangeFirstToDecisionPointDialogSubtitle: string
+  ChangeToDecisionPointText: string
   ChangingPhaseDescription: string
+  ChangingToDecisionPointDescription: string
   ChecklistCommentDescription: string
   ChecklistCommentPlaceholder: string
   ChecklistMandatory: string
@@ -52,6 +59,7 @@ declare interface IProjectWebPartsStrings {
   CommentMinLengthFieldLabel: string
   ConfigItemTitleFieldLabel: string
   ConfirmChangePhase: string
+  ConfirmChangeToDecisionPoint: string
   ConsequenceFieldNameFieldLabel: string
   ConsequenceHeaderFieldLabel: string
   ConsequencePostActionFieldNameFieldLabel: string
@@ -234,6 +242,7 @@ declare interface IProjectWebPartsStrings {
   SaveColorConfigurationText: string
   SettingsGroupName: string
   ShowAllProjectInformationText: string
+  ShowDecisionPointsFieldLabel: string
   ShowFieldExternalUsersOffText: string
   ShowFieldExternalUsersOnText: string
   ShowFilterButtonLabel: string

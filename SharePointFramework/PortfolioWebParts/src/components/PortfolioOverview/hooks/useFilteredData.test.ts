@@ -139,6 +139,73 @@ describe('useFilteredData', () => {
     expect(shown(result)).toEqual(['Bravo', 'Charlie', 'Alfa'])
   })
 
+  it('lists the groups in the order of a custom sort chosen for the group column', () => {
+    const phase = columns[1]
+    const items = [
+      { Title: 'Alfa', GtProjectPhase: 'Planlegge' },
+      { Title: 'Bravo', GtProjectPhase: 'BP2' },
+      { Title: 'Charlie', GtProjectPhase: 'Konsept' },
+      { Title: 'Delta', GtProjectPhase: 'Idé' },
+      { Title: 'Echo' },
+      { Title: 'Foxtrot', GtProjectPhase: 'BP2' }
+    ]
+    const sortedBy = (isSortedDescending: boolean) =>
+      useFilteredData(
+        context({
+          items,
+          groupBy: phase,
+          sortBy: {
+            column: { ...phase, isSortedDescending },
+            customSort: {
+              name: 'Logisk rekkefølge',
+              order: ['BP1', 'Konsept', 'BP2', 'Planlegge', 'BP3', 'Gjennomføre']
+            }
+          }
+        })
+      )
+    // A decision point between its phases. The values the order does not name come first, by
+    // name and with the missing value last among them, as the list sorts them without groups.
+    const ascending = sortedBy(false)
+    expect(ascending.groups.map((g) => g.name)).toEqual([
+      'Fase: Idé',
+      `Fase: ${strings.NotSet}`,
+      'Fase: Konsept',
+      'Fase: BP2',
+      'Fase: Planlegge'
+    ])
+    expect(shown(ascending)).toEqual(['Delta', 'Echo', 'Charlie', 'Bravo', 'Foxtrot', 'Alfa'])
+    const descending = sortedBy(true)
+    expect(descending.groups.map((g) => g.name)).toEqual([
+      'Fase: Planlegge',
+      'Fase: BP2',
+      'Fase: Konsept',
+      'Fase: Idé',
+      `Fase: ${strings.NotSet}`
+    ])
+    expect(shown(descending)).toEqual(['Alfa', 'Bravo', 'Foxtrot', 'Charlie', 'Delta', 'Echo'])
+  })
+
+  it('lists the groups by their names when the group column is sorted by name', () => {
+    const phase = columns[1]
+    const items = [
+      { Title: 'Alfa', GtProjectPhase: 'Planlegge' },
+      { Title: 'Bravo', GtProjectPhase: 'BP2' },
+      { Title: 'Charlie', GtProjectPhase: 'Konsept' }
+    ]
+    const result = useFilteredData(
+      context({
+        items,
+        groupBy: phase,
+        sortBy: { column: { ...phase, isSortedDescending: true } }
+      })
+    )
+    expect(result.groups.map((g) => g.name)).toEqual([
+      'Fase: BP2',
+      'Fase: Konsept',
+      'Fase: Planlegge'
+    ])
+  })
+
   it('groups a boolean column on Yes/No, with items without a value under No', () => {
     const program = column('GtIsProgram', 'Program', { dataType: 'boolean' })
     const items = [

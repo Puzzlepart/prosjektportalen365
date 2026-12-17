@@ -1910,7 +1910,7 @@
     <value>Manage project columns (visibility and metadata)</value>
   </data>
   <data name="Lists_ProjectColumns_Fields_GtFieldCustomSort_Value" xml:space="preserve">
-    <value>Logical order (AllApps):Starting up,Initiating,Directing,Closing,Benefits realization</value>
+    <value>Logical order (AllApps):DP1,Starting up,DP2,Initiating,DP3,Directing,DP4,Closing,DP5,Benefits realization,DP6</value>
   </data>
   <data name="Lists_ProjectColumns_StatusReport_DisplayName" xml:space="preserve">
     <value>Status Report</value>

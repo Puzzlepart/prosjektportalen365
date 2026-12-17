@@ -1,3 +1,5 @@
+@use 'sass:math';
+
 // Light phases with black text, the current phase dark with white text, each 4.5:1 or more in
 // every state (#1788); `DEFAULT_PHASE_COLORS` in useProjectPhase.ts holds the same colours to
 // choose the text by. A phase's own colour (PhaseColor) sets the variables instead.
@@ -20,9 +22,25 @@ $font-color: var(--font-color, white);
 
 $arrow-font-size: 4rem;
 $arrow-height: 1em;
-$chevron-height: 0.75em;
 $chevron-width: 0.25em;
-$project-phase-padding: 0.25em;
+
+// A phase's colour at rest, under the pointer, when current, and when current under the pointer.
+// The arrow is drawn in `--arrow-color`.
+@mixin phase-colors($rest, $hover, $current, $current-hover) {
+  --arrow-color: #{$rest};
+
+  &:hover {
+    --arrow-color: #{$hover};
+  }
+
+  &.isCurrentPhase {
+    --arrow-color: #{$current};
+
+    &:hover {
+      --arrow-color: #{$current-hover};
+    }
+  }
+}
 
 .projectPhase {
   display: flex;
@@ -33,228 +51,120 @@ $project-phase-padding: 0.25em;
   gap: 8px;
   flex: 1;
   position: relative;
+  // The arrow lies behind the button, and above whatever lies behind the phase.
+  isolation: isolate;
   margin: 0;
   min-height: $arrow-height;
   height: 1em;
   max-height: 1em;
-  background: $project-color;
-  border-color: $project-color;
   font-size: $arrow-font-size;
+  font-weight: 400;
   line-height: $arrow-height;
+  // Room for the arrow's point, which reaches past the phase's box.
   margin-right: $chevron-width;
+  padding: $chevron-width;
+  text-align: center;
+  color: $font-color;
   cursor: pointer;
   filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.15));
 
-  &::after,
+  @include phase-colors(
+    $project-color,
+    $project-hover-color,
+    $project-current-color,
+    $project-current-color-hover
+  );
+
+  &.portfolio {
+    @include phase-colors(
+      $portfolio-color,
+      $portfolio-hover-color,
+      $portfolio-current-color,
+      $portfolio-current-color-hover
+    );
+  }
+
+  &.end {
+    @include phase-colors(
+      $end-color,
+      $end-hover-color,
+      $end-current-color,
+      $end-current-color-hover
+    );
+  }
+
+  // The arrow: one shape, with a notch to the left and a point to the right, each reaching the
+  // chevron's width past the phase's box. Until 1.16 it was the phase's box with two triangles
+  // made of borders beside it. At a zoom where the pieces met on a part of a pixel (80, 90, 110
+  // and 120 %) the page showed between them as a light line; one shape has no joins.
   &::before {
-    position: absolute;
-    z-index: -1;
     content: '';
-    border: solid transparent;
-    border-width: $chevron-height $chevron-width;
-  }
-
-  &::after {
-    border-top-color: inherit;
-    border-bottom-color: inherit;
+    position: absolute;
+    top: 0;
+    bottom: 0;
     left: -$chevron-width;
+    right: -$chevron-width;
+    z-index: -1;
+    background: var(--arrow-color);
+    clip-path: polygon(
+      0 0,
+      calc(100% - #{$chevron-width}) 0,
+      100% 50%,
+      calc(100% - #{$chevron-width}) 100%,
+      0 100%,
+      #{$chevron-width} 50%
+    );
   }
 
-  &::before {
-    border-right: 0;
-    border-left-color: inherit;
-    right: -$chevron-width;
+  &:hover {
+    filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.2));
   }
 
   &.isCurrentPhase {
-    background: $project-current-color;
-    border-color: $project-current-color;
     font-size: 5rem;
     font-weight: 600;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
 
     .name {
       font-size: 20px;
     }
   }
 
-  &.portfolio {
-    background: $portfolio-color;
-    border-color: $portfolio-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $portfolio-current-color;
-      border-color: $portfolio-current-color;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
+  // In a row with decision points a phase keeps a smallest width, which holds a sub text in four
+  // lines: ten steps sharing a narrow row evenly left a phase too narrow for its sub text, which
+  // ran out of the arrow. With it, five phases and their decision points stand on one row from
+  // about 980px, the list's width on the project's front page in a window of 1920px zoomed to
+  // 110 %. A narrower row shows names only (below), and wraps where the names do not fit either.
+  &.amongDecisionPoints {
+    min-width: 6rem;
   }
 
-  &.end {
-    background: $end-color;
-    border-color: $end-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $end-current-color;
-      border-color: $end-current-color;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
+  // «Bruk startpil»: the first phase starts straight, with rounded corners, in place of the
+  // notch. The corners are the layer's own; the shape leaves them be.
+  &.useStartArrow:first-child::before {
+    border-top-left-radius: var(--borderRadiusMedium);
+    border-bottom-left-radius: var(--borderRadiusMedium);
+    clip-path: polygon(
+      0 0,
+      calc(100% - #{$chevron-width}) 0,
+      100% 50%,
+      calc(100% - #{$chevron-width}) 100%,
+      0 100%
+    );
   }
 
-  &.useStartArrow {
-    &:first-child {
-      &::after {
-        border-left-color: inherit;
-        border-top-left-radius: var(--borderRadiusMedium);
-        border-bottom-left-radius: var(--borderRadiusMedium);
-      }
-    }
+  // «Bruk avsluttende pil»: the last phase ends straight at its box, with rounded corners, in
+  // place of the point.
+  &.useEndArrow:last-child::before {
+    right: 0;
+    border-top-right-radius: var(--borderRadiusMedium);
+    border-bottom-right-radius: var(--borderRadiusMedium);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, #{$chevron-width} 50%);
   }
 
-  &.useEndArrow {
-    &:last-child {
-      border-top-right-radius: var(--borderRadiusMedium);
-      border-bottom-right-radius: var(--borderRadiusMedium);
-
-      &::before {
-        border: none;
-      }
-    }
+  // A phase that is both the first and the last, with both set: a box with rounded corners.
+  &.useStartArrow.useEndArrow:first-child:last-child::before {
+    clip-path: none;
   }
-}
-
-.projectPhase:hover {
-  background: $project-hover-color;
-  border-color: $project-hover-color;
-  filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.2));
-
-  &::after {
-    border-top-color: inherit;
-    border-bottom-color: inherit;
-  }
-
-  &::before {
-    border-left-color: inherit;
-  }
-
-  &.isCurrentPhase {
-    background: $project-current-color-hover;
-    border-color: $project-current-color-hover;
-    font-size: 5rem;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-  }
-
-  &.portfolio {
-    background: $portfolio-hover-color;
-    border-color: $portfolio-hover-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $portfolio-current-color-hover;
-      border-color: $portfolio-current-color-hover;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
-  }
-
-  &.end {
-    background: $end-hover-color;
-    border-color: $end-hover-color;
-
-    &::after {
-      border-top-color: inherit;
-      border-bottom-color: inherit;
-    }
-
-    &::before {
-      border-left-color: inherit;
-    }
-
-    &.isCurrentPhase {
-      background: $end-current-color-hover;
-      border-color: $end-current-color-hover;
-
-      &::after {
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-      }
-
-      &::before {
-        border-left-color: inherit;
-      }
-    }
-  }
-}
-
-.projectPhase {
-  font-weight: 400;
-  padding: $chevron-width;
-  text-align: center;
-  color: $font-color;
 
   // The phase's button fills its arrow and looks like it; its focus ring takes the text's colour,
   // which is chosen to read on the phase.
@@ -293,14 +203,238 @@ $project-phase-padding: 0.25em;
   }
 }
 
-// Contrast themes (Windows' high contrast, `forced-colors`). The arrows are drawn with borders the
-// phase's colour shows through, and the theme gave every border its text colour: each phase had a
-// white or black block beside it, no edge of its own, and the current phase stood out only by its
-// larger text. In a contrast theme each phase is a box edged in the theme's text colour, the
-// arrows are left out, and the current phase takes the theme's selection colours. The focus ring
-// takes the text's colour, as above, so it reads on both. `!important`, since the colour rules
-// above for a phase's level and the pointer are more specific. Outside a contrast theme nothing
-// changes (WCAG 1.4.1, 1.4.11).
+// A decision point: a step between two phases that the project can stand in, drawn as a small
+// arrow. It is half as high as a phase's arrow, with a notch and a point at the arrows' angle, so
+// the point of the step before it lies in its notch and its own point in the notch of the step
+// after it, each at the gap two phases keep: the row reads as one sequence, with the phases
+// carrying it. When the project stands in it, it is a fifth larger. Teal, between the project
+// phases' green and the portfolio phases' blue: light with black text at rest and dark with white
+// text when current, each 4.5:1 or more in every state. `DEFAULT_DECISION_POINT_COLORS` in
+// useProjectPhase.ts holds the same colours to choose the text by. A term's own colour
+// (PhaseColor) sets the variables instead.
+$decision-point-color: var(--phase-color, #8fd6cf);
+$decision-point-hover-color: var(--phase-hover-color, #5dbfb6);
+$decision-point-current-color: var(--phase-current-color, #17706a);
+$decision-point-current-color-hover: var(--phase-current-hover-color, #125c57);
+
+// An arrow's height: its line, and its padding above and below. Its point is a sixth as deep as
+// that, which is the angle a decision point keeps: half the depth at half the height.
+$phase-height: $arrow-height + 2 * $chevron-width;
+$decision-point-height: $phase-height * 0.5;
+$decision-point-tip: $chevron-width * 0.5;
+// Room for a name of up to five characters between the notch and the point.
+$decision-point-width: 0.875em;
+// The step the project stands in is a fifth larger in both directions, which keeps the angle.
+$decision-point-current-scale: 1.2;
+
+// The small arrow: a notch `$tip` deep to the left and a point as deep to the right.
+@mixin small-arrow($tip) {
+  clip-path: polygon(
+    0 0,
+    calc(100% - #{$tip}) 0,
+    100% 50%,
+    calc(100% - #{$tip}) 100%,
+    0 100%,
+    #{$tip} 50%
+  );
+}
+
+// The same arrow 2px inside every edge, for a shape laid in another to leave an edge of even
+// width. A slope is moved 2.1px along the row, which is 2px across it at the arrows' angle, and
+// the corners follow the slopes.
+@mixin small-arrow-inside($tip) {
+  clip-path: polygon(
+    2.8px 2px,
+    calc(100% - #{$tip} - 1.4px) 2px,
+    calc(100% - 2.1px) 50%,
+    calc(100% - #{$tip} - 1.4px) calc(100% - 2px),
+    2.8px calc(100% - 2px),
+    calc(#{$tip} + 2.1px) 50%
+  );
+}
+
+.decisionPoint {
+  display: flex;
+  flex: 0 0 auto;
+  position: relative;
+  // The shape lies behind the button, and above whatever lies behind the step, also where the
+  // shadow is off (a contrast theme).
+  isolation: isolate;
+  box-sizing: border-box;
+  width: $decision-point-width;
+  height: $decision-point-height;
+  // Moved to the left by the notch's depth, so the point before it lies in the notch at the gap
+  // two phases keep.
+  margin: 0 0 0 (-$decision-point-tip);
+  font-size: $arrow-font-size;
+  font-weight: 400;
+  line-height: $arrow-height;
+  color: $font-color;
+  cursor: pointer;
+  // The shadow follows the shape, as the arrows' does.
+  filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.15));
+
+  // The shape, behind the button. A shape cut out with `clip-path` would cut the button's focus
+  // ring too, so the button is not the shape.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: $decision-point-color;
+    @include small-arrow($decision-point-tip);
+  }
+
+  &:hover {
+    filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.2));
+
+    &::before {
+      background: $decision-point-hover-color;
+    }
+  }
+
+  // The step the project stands in.
+  &.isCurrentPhase {
+    width: $decision-point-width * $decision-point-current-scale;
+    height: $decision-point-height * $decision-point-current-scale;
+    margin-left: -$decision-point-tip * $decision-point-current-scale;
+    font-weight: 600;
+
+    &::before {
+      background: $decision-point-current-color;
+      @include small-arrow($decision-point-tip * $decision-point-current-scale);
+    }
+
+    &:hover::before {
+      background: $decision-point-current-color-hover;
+    }
+
+    .name {
+      font-size: 18px;
+    }
+
+    .trigger:focus-visible {
+      outline-offset: calc(-#{$decision-point-tip * $decision-point-current-scale} - 2px);
+    }
+  }
+
+  // No step before it whose point its notch could take.
+  &:first-child {
+    margin-left: 0;
+  }
+
+  // The button fills the shape's box, its name in the middle of it. Its focus ring is drawn
+  // inside the arrow, clear of the notch and the point, in the text's colour, which is chosen to
+  // read on the shape.
+  .trigger {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    text-align: center;
+
+    &:focus-visible {
+      outline: var(--strokeWidthThick) solid currentColor;
+      outline-offset: calc(-#{$decision-point-tip} - 2px);
+    }
+  }
+
+  .name {
+    font-size: 16px;
+    line-height: 1em;
+  }
+}
+
+// A decision point stays on the row of the phase before it. A step that does not fit in the list
+// starts a new row, and a decision point that did stood there without the phase it follows. So
+// the phase holds the room of the decision point after it, as a margin, and the decision point is
+// moved back into that room and takes none of its own: the two fit on a row together, or start
+// the next one together. `$list-gap` is the gap of `.phaseList` in ProjectPhases.module.scss. The
+// phase's margin is in rem, since a phase's em is larger when the project stands in it.
+$list-gap: 8px;
+
+// The rules for a decision point `$width` wide, matched by `$point`.
+@mixin keeps-decision-point($point, $width) {
+  $reach: math.div($width - $decision-point-tip, 1em) * $arrow-font-size;
+
+  .projectPhase:has(+ #{$point}) {
+    margin-right: calc(#{$chevron-width} + #{$list-gap} + #{$reach});
+  }
+
+  .projectPhase:has(+ #{$point}.isCurrentPhase) {
+    margin-right: calc(
+      #{$chevron-width} + #{$list-gap} + #{$reach * $decision-point-current-scale}
+    );
+  }
+
+  .projectPhase + #{$point} {
+    margin-left: calc(-1 * (#{$list-gap} + #{$width}));
+
+    &.isCurrentPhase {
+      margin-left: calc(-1 * (#{$list-gap} + #{$width * $decision-point-current-scale}));
+    }
+  }
+}
+
+@include keeps-decision-point('.decisionPoint', $decision-point-width);
+
+// Names only. Where the steps of a row with decision points do not fit on one row with their sub
+// texts, each at its smallest width, the row shows them by name alone (`useNamesOnly` measures,
+// and sets the class on every step): a phase is as wide as its name needs and shares what is left
+// of the row, in smaller type, and a decision point is narrower. Ten steps then hold one row on
+// the front page of a laptop, about 820px, where they broke into two. The sub text is still in the
+// phase's popover. Names that do not fit either wrap as before, a decision point with its phase.
+$names-only-decision-point-width: 0.8125em;
+
+.projectPhase.namesOnly {
+  min-width: auto;
+  flex: 1 1 auto;
+  // The longest word, so a name of two words may take two lines; a browser without the keyword
+  // keeps the whole name's width.
+  flex-basis: min-content;
+
+  .subText {
+    display: none;
+  }
+
+  .name {
+    font-size: 14px;
+  }
+
+  &.isCurrentPhase .name {
+    font-size: 17px;
+  }
+}
+
+.decisionPoint.namesOnly {
+  width: $names-only-decision-point-width;
+
+  .name {
+    font-size: 14px;
+  }
+
+  &.isCurrentPhase {
+    width: $names-only-decision-point-width * $decision-point-current-scale;
+
+    .name {
+      font-size: 16px;
+    }
+  }
+}
+
+@include keeps-decision-point('.decisionPoint.namesOnly', $names-only-decision-point-width);
+
+// Contrast themes (Windows' high contrast, `forced-colors`). A contrast theme gives every
+// background its own colour, so the arrows would be blocks without an edge, and the current phase
+// would stand out only by its larger text. In a contrast theme each phase is a box edged in the
+// theme's text colour, the arrow is left out, and the current phase takes the theme's selection
+// colours. The focus ring takes the text's colour, as above, so it reads on both. `!important`,
+// since the rules above for a phase's level and the pointer are more specific. Outside a contrast
+// theme nothing changes (WCAG 1.4.1, 1.4.11).
 @media (forced-colors: active) {
   .projectPhase {
     background: Canvas !important;
@@ -319,6 +453,43 @@ $project-phase-padding: 0.25em;
       background: Highlight !important;
       color: HighlightText !important;
       border: 2px solid CanvasText !important;
+    }
+  }
+}
+
+// A decision point keeps its shape in a contrast theme: the small arrow in the theme's text colour
+// with the theme's background laid inside it, which leaves an edge (a shape cut out with
+// `clip-path` takes no border), and the theme's selection colours when current, as the phases
+// have. The colours are the theme's own, used as they are.
+@media (forced-colors: active) {
+  .decisionPoint {
+    forced-color-adjust: none;
+    color: CanvasText;
+    filter: none;
+
+    &::before,
+    &:hover::before,
+    &.isCurrentPhase::before,
+    &.isCurrentPhase:hover::before {
+      background: CanvasText;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: Canvas;
+      @include small-arrow-inside($decision-point-tip);
+    }
+
+    &.isCurrentPhase {
+      color: HighlightText;
+
+      &::after {
+        background: Highlight;
+        @include small-arrow-inside($decision-point-tip * $decision-point-current-scale);
+      }
     }
   }
 }

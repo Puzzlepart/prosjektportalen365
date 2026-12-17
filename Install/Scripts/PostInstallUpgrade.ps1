@@ -435,4 +435,42 @@ if ($null -ne $LastInstall) {
             }
         }
     }
+
+    if ($PreviousVersion -lt [version]"1.16.0") {
+        # The phase column's custom sort, «Logisk rekkefølge», has the decision points of the term
+        # set «Fase og beslutningspunkt» between the phases from 1.16.0. The project columns are
+        # seeded once (UpdateBehavior Skip), so an existing hub gets the new order here, and only
+        # where the row still holds an order the product delivered: the Norwegian one from 1.9.0
+        # (written into the template until 1.12.0, so hubs in any language can have it) or the
+        # English one from 1.12.0. An order somebody has changed, or emptied, is left as it is.
+        # The delivered orders are spelled without non-ASCII characters, so the comparison does
+        # not depend on how this file is read.
+        Write-Host "[INFO] Adding the decision points to the phase column's sort order 'Logisk rekkefølge'"
+        $DeliveredPhaseSortOrders = @(
+            [System.Uri]::UnescapeDataString("Logisk rekkef%C3%B8lge(AllApps):Konsept,Planlegge,Gjennomf%C3%B8re,Avslutte,Realisere"),
+            "Logical order (AllApps):Starting up,Initiating,Directing,Closing,Benefits realization"
+        )
+        $PhaseSortOrder = Get-Resource -Name "Lists_ProjectColumns_Fields_GtFieldCustomSort_Value"
+        $ProjectColumnsList = Get-Resource -Name "Lists_ProjectColumns_Title"
+        $PhaseColumn = Get-PnPListItem -List $ProjectColumnsList | Where-Object { $_["GtInternalName"] -eq "GtProjectPhase" } | Select-Object -First 1
+        if ($null -eq $PhaseColumn) {
+            Write-Host "[WARNING] Project column [GtProjectPhase] not found - its sort order is left as it is" -ForegroundColor Yellow
+        }
+        else {
+            $CurrentPhaseSortOrder = "$($PhaseColumn["GtFieldCustomSort"])".Trim()
+            if ($CurrentPhaseSortOrder -ceq $PhaseSortOrder) {
+                Write-Host "[INFO] The sort order of project column [GtProjectPhase] already has the decision points, skipping"
+            }
+            elseif ($DeliveredPhaseSortOrders -ccontains $CurrentPhaseSortOrder) {
+                Set-PnPListItem -List $ProjectColumnsList -Identity $PhaseColumn.Id -Values @{ "GtFieldCustomSort" = $PhaseSortOrder } | Out-Null
+                Write-Host "[SUCCESS] Set the sort order of project column [GtProjectPhase] to [$PhaseSortOrder]" -ForegroundColor Green
+            }
+            elseif ($CurrentPhaseSortOrder -eq "") {
+                Write-Host "[INFO] Project column [GtProjectPhase] has no sort order, and is left without one"
+            }
+            else {
+                Write-Host "[INFO] The sort order of project column [GtProjectPhase] is not the delivered one, and is left as it is: [$CurrentPhaseSortOrder]"
+            }
+        }
+    }
 }

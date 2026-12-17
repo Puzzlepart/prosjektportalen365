@@ -5,6 +5,7 @@ jest.mock('../ProjectMenu', () => ({ ProjectMenu: () => null }))
 import { Link } from '@fluentui/react-components'
 import { renderHook } from '@testing-library/react'
 import * as strings from 'PortfolioWebPartsStrings'
+import { OverflowTagMenu, PhaseArrowFilled } from 'pp365-shared-library'
 import * as React from 'react'
 import { IListContext, ListContext } from './context'
 import { useColumns } from './useColumns'
@@ -147,12 +148,17 @@ describe('the project list columns', () => {
     expect((plain.props as any).children.type).toBe(React.Fragment)
   })
 
-  it('writes the phase, or nothing without one', () => {
+  it("shows the phase as a tag with the phase selector's arrow, and hides it without a phase", () => {
     const column = columnsWith()
-    expect((column('phase').renderCell(project()) as any).props.children).toBe('Gjennomføre')
-    expect((column('phase').renderCell(project({ phase: undefined })) as any).props.children).toBe(
-      ''
-    )
+    const tag = (column('phase').renderCell(project()) as any).props.children
+    expect(tag.type).toBe(OverflowTagMenu)
+    expect(tag.props).toMatchObject({
+      tags: ['Gjennomføre'],
+      icon: PhaseArrowFilled,
+      hidden: false
+    })
+    const none = (column('phase').renderCell(project({ phase: undefined })) as any).props.children
+    expect(none.props).toMatchObject({ tags: [], hidden: true })
   })
 
   it("tags a field's values from the field, else from its text, and hides the tags without values", () => {

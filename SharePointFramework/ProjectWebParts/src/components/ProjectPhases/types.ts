@@ -22,6 +22,14 @@ export interface IProjectPhasesProps extends IBaseWebPartComponentProps {
   subTextTruncateLength: number
 
   /**
+   * Draw the terms marked as decision points (the local custom property `DecisionPoint`) in a
+   * shape of their own between the phases. Off, such a term is drawn as a phase.
+   *
+   * @default true
+   */
+  showDecisionPoints?: boolean
+
+  /**
    * Sync properties to the portal site (hub site in SharePoint terms)
    * after phase change.
    */

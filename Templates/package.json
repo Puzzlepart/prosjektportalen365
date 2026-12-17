@@ -10,6 +10,7 @@
     "generate-resx-ts": "node ./.tasks/generate-resx-ts.js",
     "generate-project-templates": "npm run generate-resx-json && npm run generate-resx-ts && node ./.tasks/generate-project-templates.js",
     "validate-project-template": "node ./.tasks/validate-project-template.js",
+    "generate-decision-point-package": "node ./.tasks/generate-decision-point-package.js",
     "validate-loc": "node ../SharePointFramework/.tasks/validateLoc.js --path ../SharePointFramework/PortfolioWebParts/src/loc/shared --interface ISharedResources --dts shared.d.ts --output ./resx-ts-report.json && npm run validate-project-template"
   },
   "dependencies": {

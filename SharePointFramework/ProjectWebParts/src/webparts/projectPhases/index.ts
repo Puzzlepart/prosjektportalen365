@@ -50,7 +50,8 @@ export default class ProjectPhasesWebPart extends BaseProjectWebPart<IProjectPha
                 PropertyPaneSlider('subTextTruncateLength', {
                   label: strings.SubTextTruncateLengthFieldLabel,
                   min: 10,
-                  max: 50,
+                  // Long enough for a sub text that holds a phase's whole name; 50 by default.
+                  max: 120,
                   step: 2,
                   showValue: true,
                   disabled: !this.properties.showSubText
@@ -65,6 +66,13 @@ export default class ProjectPhasesWebPart extends BaseProjectWebPart<IProjectPha
                   value:
                     this.properties.commentMinLength ??
                     PROJECT_PHASES_DEFAULT_PROPS.commentMinLength
+                }),
+                PropertyPaneToggle('showDecisionPoints', {
+                  label: strings.ShowDecisionPointsFieldLabel,
+                  // Existing instances have no stored value, so show the effective default
+                  checked:
+                    this.properties.showDecisionPoints ??
+                    PROJECT_PHASES_DEFAULT_PROPS.showDecisionPoints
                 }),
                 PropertyPaneToggle('useStartArrow', {
                   label: strings.PhaseUseStartArrowLabel

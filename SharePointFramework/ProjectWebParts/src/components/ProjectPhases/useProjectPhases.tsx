@@ -3,8 +3,10 @@ import { ListLogger } from 'pp365-shared-library/lib/logging'
 import React, { useEffect, useReducer, useRef } from 'react'
 import { ProjectPhases } from '.'
 import { IProjectPhasesContext } from './context'
+import { isShownAsDecisionPoint } from './decisionPoint'
 import reducer, { initialState } from './reducer'
 import { IProjectPhasesProps } from './types'
+import { useNamesOnly } from './useNamesOnly'
 import { useProjectPhasesDataFetch } from './useProjectPhasesDataFetch'
 import { Toast, ToastTitle, useId, useToastController } from '@fluentui/react-components'
 import resource from 'SharedResources'
@@ -12,6 +14,7 @@ import resource from 'SharedResources'
 /** Connects phase loading, reducer state, logging and phase-change feedback. */
 export function useProjectPhases(props: IProjectPhasesProps) {
   const rootRef = useRef(null)
+  const listRef = useRef<HTMLUListElement>(null)
   const [state, dispatch] = useReducer(reducer, initialState)
 
   ListLogger.init(
@@ -22,10 +25,22 @@ export function useProjectPhases(props: IProjectPhasesProps) {
 
   useProjectPhasesDataFetch(props, dispatch)
 
+  // What the row holds, for the measuring of it: its steps, which of them are decision points,
+  // and the step the project stands in, which is drawn larger.
+  const steps = [
+    state.isDataLoaded || !!state.error,
+    state.phase?.id,
+    ...(state.data?.phases ?? [])
+      .filter((phase) => phase.isVisible)
+      .map((phase) => `${phase.id}:${isShownAsDecisionPoint(props, phase)}`)
+  ].join('|')
+  const namesOnly = useNamesOnly(listRef, steps)
+
   const context: IProjectPhasesContext = {
     state,
     props,
-    dispatch
+    dispatch,
+    namesOnly
   }
 
   const fluentProviderId = useId('fp-project-phases')
@@ -43,5 +58,5 @@ export function useProjectPhases(props: IProjectPhasesProps) {
     )
   }, [state.error])
 
-  return { rootRef, context, fluentProviderId, toasterId } as const
+  return { rootRef, listRef, context, fluentProviderId, toasterId } as const
 }

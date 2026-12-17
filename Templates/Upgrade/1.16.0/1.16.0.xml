@@ -1,0 +1,182 @@
+<?xml version="1.0"?>
+<pnp:Provisioning xmlns:pnp="http://schemas.dev.office.com/PnP/2022/09/ProvisioningSchema">
+    <pnp:Preferences></pnp:Preferences>
+    <pnp:Templates ID="CONTAINER-PP">
+        <pnp:ProvisioningTemplate ID="TEMPLATE-PP-TAXONOMY-1.16.0" Version="0">
+            <pnp:TermGroups>
+                <pnp:TermGroup Name="Prosjektportalen" ID="c56bb677-f782-4cf6-a6d6-17685ee9f19d" Description=" ">
+                    <pnp:TermSets>
+                        <pnp:TermSet Name="Fase og beslutningspunkt" ID="34e78f98-10fe-48f2-9534-cd2cd0552f22" Description="Prosjektets faser med beslutningspunktene BP1 til BP6 mellom dem. Et alternativ til termsettet Fase.">
+                            <pnp:Terms>
+                                <pnp:Term Name="Idé" ID="e4d8b298-d571-4473-bbd5-2494a8c39c80" CustomSortOrder="1" SourceTermId="e4d8b298-d571-4473-bbd5-2494a8c39c80">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="Idea" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="false" />
+                                        <pnp:Property Key="PhaseSubText" Value="Utforske behov, problem og idéer" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Explore needs, problems and ideas" />
+                                        <pnp:Property Key="PhaseDescription" Value="Idéfasen fanger opp et behov eller en mulighet før den er utredet. Her beskrives idéen kort — hva den handler om, hvem den angår og hvilken nytte den kan gi — slik at virksomheten kan avgjøre om den er verdt å utrede videre i konseptfasen." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The idea phase captures a need or an opportunity before it has been assessed. The idea is described briefly — what it is about, who it concerns and what benefits it may give — so the organization can decide whether it is worth investigating further in the concept phase." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="BP1" ID="d118f9a7-614a-4788-bd4a-080c7aec094a" CustomSortOrder="2" SourceTermId="d118f9a7-614a-4788-bd4a-080c7aec094a">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="DP1" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="false" />
+                                        <pnp:Property Key="DecisionPoint" Value="true" />
+                                        <pnp:Property Key="PhaseSubText" Value="Beslutte oppstart av en konseptfase" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Decide to start a concept phase" />
+                                        <pnp:Property Key="PhaseDescription" Value="Virksomheten beslutter om idéen skal utredes videre i en konseptfase, eller om den skal legges bort." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The organization decides whether the idea is to be investigated further in a concept phase, or set aside." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="Konsept" ID="76d19004-404a-4a1f-bdf7-51d9a31e2a31" CustomSortOrder="3" SourceTermId="76d19004-404a-4a1f-bdf7-51d9a31e2a31">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="Starting up" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="PhaseLevel" Value="Portfolio" />
+                                        <pnp:Property Key="PhaseSubText" Value="Utrede konsepter og anbefale veien videre" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Investigate concepts and recommend the way forward" />
+                                        <pnp:Property Key="PhaseDescription" Value="Konseptfasen handler om å forstå problemet, vurdere mulige konsepter og anbefale hvordan virksomheten bør gå videre. Fasen skal også avklare hvilken gjennomføringsform som passer best — ikke alle behov bør løses som et prosjekt." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The concept phase is about understanding the problem, assessing possible concepts and recommending how the organization should proceed. The phase should also clarify which delivery approach fits best — not every need should be solved as a project." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="BP2" ID="f01f5ff9-41e6-45f7-92df-0cef26bb7082" CustomSortOrder="4" SourceTermId="f01f5ff9-41e6-45f7-92df-0cef26bb7082">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="DP2" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="DecisionPoint" Value="true" />
+                                        <pnp:Property Key="PhaseSubText" Value="Beslutte oppstart av planleggingsfasen" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Decide to start the planning phase" />
+                                        <pnp:Property Key="PhaseDescription" Value="På grunnlag av anbefalingen fra konseptfasen beslutter virksomheten om arbeidet skal videreføres som et prosjekt, og om planleggingsfasen skal starte." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="Based on the recommendation from the concept phase, the organization decides whether the work is to continue as a project, and whether the planning phase is to start." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="Planlegge" ID="d31c5228-c8d4-48df-a924-f729a15f5faa" CustomSortOrder="5" SourceTermId="d31c5228-c8d4-48df-a924-f729a15f5faa">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="Initiating" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="PhaseLevel" Value="Project" />
+                                        <pnp:Property Key="PhaseSubText" Value="Gjøre prosjektet klart for gjennomføring" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Prepare the project for execution" />
+                                        <pnp:Property Key="PhaseDescription" Value="Planleggingsfasen gjør prosjektet klart for gjennomføring. Her beskrives produktene prosjektet skal levere, hvordan arbeidet skal organiseres og styres, hvilke endringer som kreves, og hvordan nyttevirkningene skal følges opp." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The planning phase prepares the project for execution. Here you describe the products the project will deliver, how the work will be organized and managed, which changes are required, and how the benefits will be followed up." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="BP3" ID="74663fd2-1198-475f-9329-5949abf5d96c" CustomSortOrder="6" SourceTermId="74663fd2-1198-475f-9329-5949abf5d96c">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="DP3" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="DecisionPoint" Value="true" />
+                                        <pnp:Property Key="PhaseSubText" Value="Beslutte overgang til gjennomføringsfasen" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Decide to move on to the execution phase" />
+                                        <pnp:Property Key="PhaseDescription" Value="Prosjekteier beslutter om prosjektet er klart for gjennomføring, på grunnlag av planene og styringsdokumentasjonen fra planleggingsfasen." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The project owner decides whether the project is ready for execution, based on the plans and the governing documentation from the planning phase." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="Gjennomføre" ID="e4f85b5c-9bf4-4cea-b6a7-874ac59197c1" CustomSortOrder="7" SourceTermId="e4f85b5c-9bf4-4cea-b6a7-874ac59197c1">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="Directing" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="PhaseLevel" Value="Project" />
+                                        <pnp:Property Key="PhaseSubText" Value="Gjennomføre leveranser i delfaser eller iterasjoner" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Execute deliveries in sub-phases or iterations" />
+                                        <pnp:Property Key="PhaseDescription" Value="I gjennomføringsfasen styrer dere prosjektet og fremskaffer produktene som er besluttet i planleggingsfasen. Fasen kan bestå av delfaser, leveranser eller iterasjoner, avhengig av prosjektets størrelse, risiko og gjennomføringsform." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="In the execution phase, you manage the project and produce the products decided in the planning phase. The phase may consist of sub-phases, deliveries or iterations, depending on the project's size, risk and delivery approach." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="BP4" ID="55e10bae-1938-4cce-bb82-446e8b87d88d" CustomSortOrder="8" SourceTermId="55e10bae-1938-4cce-bb82-446e8b87d88d">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="DP4" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="DecisionPoint" Value="true" />
+                                        <pnp:Property Key="PhaseSubText" Value="Beslutte overgang til avslutningsfasen" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Decide to move on to the closing phase" />
+                                        <pnp:Property Key="PhaseDescription" Value="Prosjekteier beslutter om produktene er levert og godkjent, slik at prosjektet kan gå over i avslutningsfasen." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The project owner decides whether the products have been delivered and approved, so that the project can move on to the closing phase." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="Avslutte" ID="c417e839-5559-44d2-a1c3-05fd98481f38" CustomSortOrder="9" SourceTermId="c417e839-5559-44d2-a1c3-05fd98481f38">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="Closing" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="PhaseLevel" Value="Project" />
+                                        <pnp:Property Key="PhaseSubText" Value="Evaluere og avslutte prosjektet" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Evaluate and close the project" />
+                                        <pnp:Property Key="PhaseDescription" Value="Avslutningsfasen sikrer en strukturert og formell avslutning av prosjektet, læring og en god overlevering til linjen eller til produktteam som skal følge opp videre." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The closing phase ensures a structured and formal closure of the project, lessons learned, and a good handover to the line organization or to product teams that will follow up." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="BP5" ID="0d813810-21fb-488e-aea4-497344f959f0" CustomSortOrder="10" SourceTermId="0d813810-21fb-488e-aea4-497344f959f0">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="DP5" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="DecisionPoint" Value="true" />
+                                        <pnp:Property Key="PhaseSubText" Value="Beslutte avslutning av prosjektet" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Decide to close the project" />
+                                        <pnp:Property Key="PhaseDescription" Value="Prosjekteier beslutter om prosjektet kan avsluttes, og om ansvaret for videre oppfølging er overlevert til linjen." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The project owner decides whether the project can be closed, and whether the responsibility for further follow-up has been handed over to the line organization." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="Realisere" ID="224b4bad-31f2-44cc-9701-53ae2fc970ca" CustomSortOrder="11" SourceTermId="224b4bad-31f2-44cc-9701-53ae2fc970ca">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="Benefits realization" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="PhaseLevel" Value="Portfolio" />
+                                        <pnp:Property Key="PhaseSubText" Value="Følge opp mål og nyttevirkninger" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Follow up goals and benefits" />
+                                        <pnp:Property Key="PhaseDescription" Value="Her følger virksomheten opp realiseringen av nyttevirkninger, vurderer måloppnåelse og beslutter eventuelle nye tiltak for økt nytte." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="Here the organization follows up the realization of benefits, evaluates goal achievement and decides on any new measures for increased benefits." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="BP6" ID="85600094-94dd-4f5f-ae93-bf1cd7a6e3b6" CustomSortOrder="12" SourceTermId="85600094-94dd-4f5f-ae93-bf1cd7a6e3b6">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="DP6" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="true" />
+                                        <pnp:Property Key="DecisionPoint" Value="true" />
+                                        <pnp:Property Key="PhaseSubText" Value="Beslutte videre tiltak for økt nyttevirkning" />
+                                        <pnp:Property Key="PhaseSubText_en-us" Value="Decide on further measures for increased benefits" />
+                                        <pnp:Property Key="PhaseDescription" Value="Virksomheten vurderer om nyttevirkningene er realisert som forventet, og beslutter eventuelle videre tiltak for økt nytte." />
+                                        <pnp:Property Key="PhaseDescription_en-us" Value="The organization assesses whether the benefits have been realized as expected, and decides on any further measures for increased benefits." />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                                <pnp:Term Name="Flere faser" ID="2b455380-857b-4f7d-ac6a-3b74c67747be" CustomSortOrder="13" SourceTermId="2b455380-857b-4f7d-ac6a-3b74c67747be">
+                                    <pnp:Labels>
+                                        <pnp:Label Language="1033" Value="Several phases" IsDefaultForLanguage="true" />
+                                    </pnp:Labels>
+                                    <pnp:LocalCustomProperties>
+                                        <pnp:Property Key="ShowOnFrontpage" Value="false" />
+                                        <pnp:Property Key="PhaseSubText" Value="" />
+                                    </pnp:LocalCustomProperties>
+                                </pnp:Term>
+                            </pnp:Terms>
+                        </pnp:TermSet>
+                    </pnp:TermSets>
+                </pnp:TermGroup>
+            </pnp:TermGroups>
+        </pnp:ProvisioningTemplate>
+    </pnp:Templates>
+</pnp:Provisioning>

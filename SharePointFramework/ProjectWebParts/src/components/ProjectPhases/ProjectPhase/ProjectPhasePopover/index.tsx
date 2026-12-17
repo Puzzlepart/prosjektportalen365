@@ -3,6 +3,7 @@ import React, { FC, useContext } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { isEmpty } from 'underscore'
 import { ProjectPhasesContext } from '../../context'
+import { isShownAsDecisionPoint } from '../../decisionPoint'
 import { CHANGE_PHASE } from '../../reducer'
 import styles from './ProjectPhasePopover.module.scss'
 import { IProjectPhasePopoverProps } from './types'
@@ -38,6 +39,12 @@ export const ProjectPhasePopover: FC<IProjectPhasePopoverProps> = (props) => {
   if (!props.target) return null
   const { phase } = props
   const stats = Object.keys(phase.checklistData.stats)
+  // A decision point is not a phase, so its action and the reason it is disabled say so.
+  const isDecisionPoint = isShownAsDecisionPoint(context.props, phase)
+  const changeText = isDecisionPoint ? strings.ChangeToDecisionPointText : strings.ChangePhaseText
+  const currentText = isDecisionPoint
+    ? strings.Aria.CurrentDecisionPointText
+    : strings.Aria.CurrentPhaseText
 
   return (
     <IdPrefixProvider value={fluentProviderId}>
@@ -108,16 +115,14 @@ export const ProjectPhasePopover: FC<IProjectPhasePopoverProps> = (props) => {
                   appearance='subtle'
                   icon={<Icons.CheckboxArrowRight />}
                   title={
-                    phase.id === context.state.data?.currentPhase?.id
-                      ? strings.Aria.CurrentPhaseText
-                      : strings.ChangePhaseText
+                    phase.id === context.state.data?.currentPhase?.id ? currentText : changeText
                   }
                   onClick={() => context.dispatch(CHANGE_PHASE())}
                   // Focusable while disabled, so the keyboard and a screen reader reach the reason
                   // in its title.
                   disabledFocusable={phase.id === context.state.data?.currentPhase?.id}
                 >
-                  <span className={styles.label}>{strings.ChangePhaseText}</span>
+                  <span className={styles.label}>{changeText}</span>
                 </Button>
               )}
             </div>

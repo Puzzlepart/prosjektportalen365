@@ -15,6 +15,20 @@ function ApplyUpgradeTemplate([string]$Version) {
 }
 
 <#
+Tells whether the tenant's term store holds a term set with the given id, in any term group. The
+term store is taken from the taxonomy session: Get-PnPSiteCollectionTermStore returns nothing on
+the hub with PnP.PowerShell 3.2.0. An error is the caller's to handle: unlike
+Test-TermSetInTermStore below, a term store that cannot be read does not count as a missing term
+set here.
+#>
+function Test-TermSetExists([guid]$Id) {
+    $TermSet = (Get-PnPTaxonomySession).GetDefaultSiteCollectionTermStore().GetTermSet($Id)
+    $TermSet.Context.Load($TermSet)
+    Invoke-PnPQuery
+    return $TermSet.ServerObjectIsNull -eq $false
+}
+
+<#
 Is the term set in the given term group of the tenant's term store? The term store is shared by
 every hub of the tenant, so the term set of an upgrade template is there once another hub has been
 upgraded, and applying the template again can stop with "Term ID ... is already present in
@@ -425,6 +439,24 @@ if ($null -ne $LastInstall) {
                             $_.Title -eq "Configuration of Project Portal") } |
             ForEach-Object { Remove-PnPCustomAction -Identity $_.Id -Scope Web -Force -ErrorAction SilentlyContinue }
         Write-Host "[SUCCESS] Duplicate Site Settings links removed" -ForegroundColor Green
+    }
+
+    # «Fase og beslutningspunkt» (1.16.0), the term set beside «Fase». The need is read from the
+    # state and not from the version: the term store is the tenant's, so another hub's upgrade may
+    # have brought the term set, and an apps-only upgrade logs its version without applying
+    # templates. The template is applied only while the term set is missing, since on a term set
+    # that is there it puts back terms a customer has removed and resets the order of the rest.
+    # No project uses the term set until a template names it, so a failure (an account that is no
+    # term store administrator) is a warning and the upgrade goes on; the next upgrade tries again.
+    try {
+        if (-not (Test-TermSetExists -Id "34e78f98-10fe-48f2-9534-cd2cd0552f22")) {
+            ApplyUpgradeTemplate "1.16.0"
+        }
+    }
+    catch {
+        Write-Host "[WARNING] Could not add the term set 'Fase og beslutningspunkt' to the term store: $($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Host "          The upgrade continues without it, and the next upgrade tries again. Adding it takes a term store administrator. If the term set was left half made, delete it from the term group 'Prosjektportalen' first." -ForegroundColor Yellow
+        Write-ErrorDetails $_
     }
 
     # Hjelpeinnhold er nøklet på Title med Overwrite. Da brukermanualens gevinstsider ble

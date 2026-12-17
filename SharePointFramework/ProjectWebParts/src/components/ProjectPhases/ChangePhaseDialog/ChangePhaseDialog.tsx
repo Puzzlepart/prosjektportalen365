@@ -20,12 +20,12 @@ import { DynamicHomepageContent } from './DynamicHomepageContent/DynamicHomepage
 import { View } from './Views'
 import { ChangePhaseDialogContext } from './context'
 import { useChangePhaseDialog } from './useChangePhaseDialog'
-import { customLightTheme, format } from 'pp365-shared-library'
+import { customLightTheme } from 'pp365-shared-library'
 
 /** Guides the user through checkpoints, archiving and phase-change confirmation. */
 export const ChangePhaseDialog: FC = () => {
   const context = useContext(ProjectPhasesContext)
-  const { state, dispatch, nextChecklistItem, subtitleId, confirmTextId, focusContent } =
+  const { state, dispatch, nextChecklistItem, subtitleId, confirmTextId, focusContent, texts } =
     useChangePhaseDialog()
   const fluentProviderId = useId('fp-change-phase-dialog')
   if (!context.state.confirmPhase) return null
@@ -54,30 +54,13 @@ export const ChangePhaseDialog: FC = () => {
             >
               <DialogBody className={styles.changePhaseDialog}>
                 <DialogTitle>
-                  {state.view === View.Archive
-                    ? strings.ArchiveViewTitle
-                    : format(strings.ChangePhaseDialogTitle, context.state.confirmPhase.name)}
+                  {state.view === View.Archive ? strings.ArchiveViewTitle : texts.title}
                 </DialogTitle>
                 <DialogContent className={styles.dialogContent}>
                   <Label id={subtitleId} weight='semibold'>
-                    {state.view === View.Archive
-                      ? strings.ArchiveViewDescription
-                      : context.state.phase
-                        ? format(
-                            strings.ChangePhaseDialogSubtitle,
-                            context.state.phase?.name,
-                            context.state.confirmPhase.name
-                          )
-                        : format(
-                            strings.ChangeFirstPhaseDialogSubtitle,
-                            context.state.confirmPhase.name
-                          )}
+                    {state.view === View.Archive ? strings.ArchiveViewDescription : texts.subtitle}
                   </Label>
-                  {state.view === View.Confirm && (
-                    <span id={confirmTextId}>
-                      {format(strings.ConfirmChangePhase, context.state.confirmPhase.name)}
-                    </span>
-                  )}
+                  {state.view === View.Confirm && <span id={confirmTextId}>{texts.confirm}</span>}
                   {state.view === View.Confirm &&
                     context.props.useDynamicHomepage &&
                     context.props.showPhaseSitePageMessage && <DynamicHomepageContent />}
