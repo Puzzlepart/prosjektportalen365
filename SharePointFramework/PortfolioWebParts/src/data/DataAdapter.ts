@@ -1073,6 +1073,10 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    *
    * The same groups tell whether the cached memberships are older than a project of the user's.
    * They are then dropped, and `membershipStale` tells the caller to fetch the projects again.
+   *
+   * A group with a project is not looked up. The projects are read as the project list reads
+   * them, so a shielded project, which has no item in the hub's list, counts too; with the same
+   * `fields` the two share the requests.
    */
   public async fetchProjectsAwaitingSetup(
     maxAgeDays: number,
@@ -1083,7 +1087,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     try {
       const hubSiteId = this._spfxContext.pageContext.site.id.toString()
       const [items, groups, memberOfGroups] = await Promise.all([
-        this._fetchProjectItems(hubSiteId, fields),
+        this._fetchAllProjectItems(hubSiteId, fields),
         msGraph.Get<IOwnedGroup[]>('/me/ownedObjects/$/microsoft.graph.group', [
           'id',
           'displayName',
