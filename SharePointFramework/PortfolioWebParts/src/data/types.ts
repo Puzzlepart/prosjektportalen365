@@ -87,6 +87,17 @@ export interface IProjectsData {
 /**
  * Additional fields to include when fetching enriched projects
  */
+/** What the lookup of the sites that await the project setup found. */
+export interface IProjectsAwaitingSetup {
+  /** The sites that await the setup, as projects marked `isAwaitingSetup`. */
+  projects: ProjectListModel[]
+  /**
+   * Whether the cached group memberships lacked a new project of the user's, and were dropped
+   * for the next `fetchEnrichedProjects` to read anew.
+   */
+  membershipStale: boolean
+}
+
 export interface IEnrichedProjectsFields {
   /**
    * Primary user field
@@ -287,6 +298,23 @@ export interface IPortfolioWebPartsDataAdapter {
    * Closed/completed projects are excluded unless requested; results are sorted by title.
    */
   fetchEnrichedProjects?(fields?: IEnrichedProjectsFields): Promise<ProjectListModel[]>
+
+  /**
+   * The sites created for a project, in groups the current user owns, that the setup has not
+   * been run on: associated with this hub, still carrying the setup extension and with no item
+   * in the Projects list. Resolves none when the lookup fails, and never rejects.
+   *
+   * It also tells whether the cached group memberships were older than a project of the user's
+   * (`membershipStale`). They are then dropped, and `fetchEnrichedProjects` called again reads
+   * them anew.
+   *
+   * @param maxAgeDays How old a group can be, in days; none are looked up for 0
+   * @param fields The fields `fetchEnrichedProjects` is called with, to share its cached items
+   */
+  fetchProjectsAwaitingSetup?(
+    maxAgeDays: number,
+    fields?: IEnrichedProjectsFields
+  ): Promise<IProjectsAwaitingSetup>
 
   /**
    * Lightweight projects fetch — only reads the Projects list items, skipping

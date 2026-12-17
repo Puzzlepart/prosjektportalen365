@@ -1,0 +1,39 @@
+.root {
+  // The width the list gives every card (`cardLayout.ts`), as a project's card has.
+  width: var(--pp-project-card-width, 240px);
+
+  .card {
+    // As tall as a project's card beside it, with the button at its foot.
+    min-height: 274px;
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+
+      .description {
+        color: var(--colorNeutralForeground3);
+      }
+    }
+
+    .footer {
+      margin-top: auto;
+
+      // Across the card's foot, with the look of the buttons at the foot of a project's card
+      // (`ProjectCardFooter`'s `.action`).
+      .action {
+        width: 100%;
+        max-width: none;
+        background-color: var(--colorNeutralBackground3);
+      }
+
+      .action:hover {
+        background-color: var(--colorNeutralBackground3Hover);
+      }
+    }
+  }
+
+  .card:hover {
+    box-shadow: var(--shadow8);
+  }
+}

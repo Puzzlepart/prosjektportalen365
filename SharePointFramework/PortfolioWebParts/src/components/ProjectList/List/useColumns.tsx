@@ -109,7 +109,11 @@ export const useColumns = (): IListColumn[] => {
       name: strings.PhaseLabel,
       minWidth: 100,
       maxWidth: 100,
-      onRender: (item) => <span title={item.phase}>{item.phase || ''}</span>
+      // A site that awaits the project setup has no phase yet, and says so where the phase is.
+      onRender: (item) => {
+        const phase = item.isAwaitingSetup ? strings.AwaitingSetupLabel : item.phase || ''
+        return <span title={phase}>{phase}</span>
+      }
     },
     {
       key: 'primaryField',
@@ -181,15 +185,17 @@ export const useColumns = (): IListColumn[] => {
       minWidth: 40,
       maxWidth: 40,
       isResizable: false,
-      onRender: (item) => (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-          <ProjectMenu
-            project={item}
-            context={context}
-            size={context.size !== 'medium' ? 'small' : 'medium'}
-          />
-        </div>
-      )
+      onRender: (item) =>
+        // The quick links lead to pages the setup has not made yet.
+        item.isAwaitingSetup ? null : (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+            <ProjectMenu
+              project={item}
+              context={context}
+              size={context.size !== 'medium' ? 'small' : 'medium'}
+            />
+          </div>
+        )
     }
   ]
 
