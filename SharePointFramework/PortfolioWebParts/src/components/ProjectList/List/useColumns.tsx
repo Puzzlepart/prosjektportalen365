@@ -1,7 +1,12 @@
 import { Avatar, AvatarProps, Link, TableCellLayout } from '@fluentui/react-components'
 import { GlobeLocationFilled, TagMultipleFilled } from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
-import { OverflowTagMenu, PhaseArrowFilled, ProjectLogo } from 'pp365-shared-library'
+import {
+  OverflowTagMenu,
+  PhaseArrowFilled,
+  ProjectListModel,
+  ProjectLogo
+} from 'pp365-shared-library'
 import React, { useContext } from 'react'
 import _ from 'underscore'
 import { getFieldOptionKey } from '../getFieldOptionKey'
@@ -120,6 +125,14 @@ export const useColumns = (): IListColumn[] => {
         return strings.PhaseLabel
       },
       renderCell: (item) => {
+        // A site that awaits the setup has no phase yet: its cell says so, in plain text.
+        if (item.isAwaitingSetup) {
+          return (
+            <TableCellLayout truncate title={strings.AwaitingSetupLabel}>
+              {strings.AwaitingSetupLabel}
+            </TableCellLayout>
+          )
+        }
         return (
           <TableCellLayout truncate content={{ className: styles.tagCell }}>
             {/* A tag as the fields beside it, with the phase selector's arrow for its icon. */}
@@ -233,6 +246,8 @@ export const useColumns = (): IListColumn[] => {
         return null
       },
       renderCell: (item) => {
+        // The quick links lead to pages the setup has not made yet.
+        if (item.isAwaitingSetup) return null
         return (
           <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
             <ProjectMenu
@@ -254,8 +269,26 @@ export const useColumns = (): IListColumn[] => {
     secondaryUserRole: 'SecondaryUserField'
   }
 
-  return allColumns.filter((col) => {
-    const metadataKey = metadataKeyByColumnId[col.columnId as string]
-    return metadataKey ? shouldDisplay(metadataKey) : true
-  })
+  return allColumns
+    .filter((col) => {
+      const metadataKey = metadataKeyByColumnId[col.columnId as string]
+      return metadataKey ? shouldDisplay(metadataKey) : true
+    })
+    .map((col) =>
+      // A column whose `compare` takes no items is one the list does not sort by: the grid reads
+      // that from the function's length, and gives its header no sort button. Such a column is
+      // passed on as it is. Wrapped like the others, the logo's and the menu's headers became sort
+      // buttons with no name, and the two fields' became buttons that sorted by nothing.
+      col.compare.length === 0
+        ? col
+        : {
+            ...col,
+            // The grid sorts the rows itself: a site that awaits the setup sorts ahead of the
+            // projects by any column, so it is first in the ascending order the list opens with.
+            compare: (a: ProjectListModel, b: ProjectListModel) => {
+              if (!!a.isAwaitingSetup !== !!b.isAwaitingSetup) return a.isAwaitingSetup ? -1 : 1
+              return col.compare(a, b)
+            }
+          }
+    )
 }

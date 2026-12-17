@@ -40,7 +40,7 @@
       "url": "https://github.com/Remi749"
     }
   ],
-  "author": "Prosjektportalen-teamet <kontakt@prosjektportalen.no>",
+  "author": "Prosjektportalen-teamet <support@prosjektportalen.no>",
   "license": "MIT",
   "devDependencies": {
     "fs-extra": "11.1.0",

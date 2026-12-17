@@ -17,13 +17,32 @@ function ApplyUpgradeTemplate([string]$Version) {
 <#
 Tells whether the tenant's term store holds a term set with the given id, in any term group. The
 term store is taken from the taxonomy session: Get-PnPSiteCollectionTermStore returns nothing on
-the hub with PnP.PowerShell 3.2.0.
+the hub with PnP.PowerShell 3.2.0. An error is the caller's to handle: unlike
+Test-TermSetInTermStore below, a term store that cannot be read does not count as a missing term
+set here.
 #>
 function Test-TermSetExists([guid]$Id) {
     $TermSet = (Get-PnPTaxonomySession).GetDefaultSiteCollectionTermStore().GetTermSet($Id)
     $TermSet.Context.Load($TermSet)
     Invoke-PnPQuery
     return $TermSet.ServerObjectIsNull -eq $false
+}
+
+<#
+Is the term set in the given term group of the tenant's term store? The term store is shared by
+every hub of the tenant, so the term set of an upgrade template is there once another hub has been
+upgraded, and applying the template again can stop with "Term ID ... is already present in
+termstore". A term set that cannot be read counts as missing, so a failed check never skips a
+template.
+#>
+function Test-TermSetInTermStore([guid]$TermSetId, [guid]$TermGroupId) {
+    try {
+        $TermSet = Get-PnPTermSet -Identity $TermSetId -TermGroup $TermGroupId -ErrorAction Stop
+        return ($null -ne $TermSet -and $TermSet.Id -eq $TermSetId)
+    }
+    catch {
+        return $false
+    }
 }
 
 $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_InstallationLog_Title") -ErrorAction Stop
@@ -48,7 +67,17 @@ if ($null -ne $LastInstall) {
     }
 
     if ($PreviousVersion -lt [version]"1.8.2") {
-        ApplyUpgradeTemplate "1.8.1"
+        # Template 1.8.1 holds only the term set «FNs bærekraftsmål» in the group «Prosjektportalen»
+        # (Templates/Upgrade/1.8.1/1.8.1.xml). It is skipped when the term set is in the term store,
+        # as after the upgrade of another hub.
+        $SustDevGoalsTermSetId = "abdc8d0f-cf79-4d49-82e2-d94d9122ad65"
+        $ProjectPortalTermGroupId = "c56bb677-f782-4cf6-a6d6-17685ee9f19d"
+        if (-not $SkipTemplate.IsPresent -and (Test-TermSetInTermStore -TermSetId $SustDevGoalsTermSetId -TermGroupId $ProjectPortalTermGroupId)) {
+            Write-Host "[INFO] Skipping PnP upgrade template [1.8.1]: its term set is already in the term store"
+        }
+        else {
+            ApplyUpgradeTemplate "1.8.1"
+        }
     }
 
     if ($PreviousVersion -lt [version]"1.9.1") {
