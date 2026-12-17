@@ -173,11 +173,8 @@ declare interface ISharedLibraryStrings {
   ListAddColumnLabel: string
   ListActionsLabel: string
   ListGroupedByColumnDescription: string
-  PersonCardMailButtonText: string
   PersonCardMailButtonLabel: string
-  PersonCardChatButtonText: string
   PersonCardChatButtonLabel: string
-  PersonCardCallButtonText: string
   PersonCardCallButtonLabel: string
   PersonCardContactHeading: string
   PersonCardEmailLabel: string

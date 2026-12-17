@@ -146,7 +146,7 @@ describe('PersonCard', () => {
     expect(await axeComponent(card)).toHaveNoViolations()
   })
 
-  it('names the actions by the person, starting with what they show (WCAG 2.5.3)', async () => {
+  it("names the actions, icon buttons as on the project card, by their tooltips with the person's name", async () => {
     render(kari())
     fireEvent.click(screen.getByRole('button', { name: 'Kari Hansen' }))
     const card = screen.getByRole('dialog', { name: 'Kari Hansen' })

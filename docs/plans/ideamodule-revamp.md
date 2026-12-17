@@ -528,6 +528,13 @@ portfolio overview, and asked for these in every list where they apply.
   `RefinableString`) gets the e-mail address from `<InternalName>OWSUSER`, selected in the same
   request. The overviews first; the project list, the project information, the timeline list,
   the risk actions' Planner tasks and the idea module as the walkthrough reaches them.
+- **D66. People in the lists with their pictures**: a person cell shows the person's picture in
+  the small size (48 px), loaded by the browser after the list and only for the rows that show
+  (`loading='lazy'`), the initials until it has come. Asked by the user after D65 kept the
+  initials where the address came from `OWSUSER`.
+- **D67. The card's actions look like the project card's buttons**: mail, chat and call are
+  subtle icon buttons on a grey ground (`colorNeutralBackground3`), their icons filled under the
+  pointer, 12px apart, each named by its tooltip, for one design across the cards.
 
 ### Proposed, not confirmed
 
@@ -1019,7 +1026,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D65. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D67. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2654,6 +2661,12 @@ first, the idea module last on the user's word. D60 to D65 came from the portfol
 - Found: the overviews' people are `RefinableString50`, `51` and `60`, mapped from
   `ows_GtProjectOwner`, `ows_GtProjectManager` and `ows_GtProjectSupport`, which hold the names
   only; the card opened for nobody until the reads selected `<InternalName>OWSUSER` beside them.
-  A cell keeps its initials: an address found that way opens the card and loads no picture with
-  the list.
+  A cell kept its initials at first, so the list loaded no pictures; the user then asked for them
+  (D66), small and lazy.
 - Seen by the user in the browser on the test hub: the menu, «Handlinger», the tag and the card.
+- Found by the user after: a card that opened beside the person (Benjamin Dover's, placed
+  `left` with no room below) scrolled sideways. Its arrow stands 9px outside the surface, and the
+  surface scrolled (`overflow-y: auto`, which makes the other axis scroll too), so the arrow made
+  it 347px wide in a 338px box; below a person the same rule cut the arrow off. The surface lets
+  the arrow show and the card scrolls in a box of its own; measured again in the browser: no
+  sideways scroll, the content 306 by 228px in its box, the arrow showing.

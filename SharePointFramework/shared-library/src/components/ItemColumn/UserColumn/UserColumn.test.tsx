@@ -62,7 +62,7 @@ describe('UserColumn', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it("finds the address for a column of names among the row's people from search, and loads no picture with the list", () => {
+  it("finds the address for a column of names among the row's people from search, and shows the person's small picture, loaded lazily", () => {
     const fetchMock = jest.fn()
     global.fetch = fetchMock as any
     const manager = {
@@ -87,8 +87,13 @@ describe('UserColumn', () => {
       'aria-haspopup',
       'dialog'
     )
-    // Initials, as before: the address opens the card, and fetches no picture with the list.
-    expect(container.querySelector('img')).toBeNull()
+    // The small picture, fetched by the browser for the rows that show, after the list.
+    const picture = container.querySelector('img')
+    expect(picture).toHaveAttribute(
+      'src',
+      '/_layouts/15/userphoto.aspx?size=S&accountname=kari@contoso.no'
+    )
+    expect(picture).toHaveAttribute('loading', 'lazy')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

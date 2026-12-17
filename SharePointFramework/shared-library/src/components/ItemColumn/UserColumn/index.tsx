@@ -1,4 +1,10 @@
-import { Avatar, PositioningVirtualElement, Text, Tooltip } from '@fluentui/react-components'
+import {
+  Avatar,
+  AvatarProps,
+  PositioningVirtualElement,
+  Text,
+  Tooltip
+} from '@fluentui/react-components'
 import strings from 'SharedLibraryStrings'
 import React, { FC, useMemo, useState } from 'react'
 import { ColumnRenderComponent } from '../types'
@@ -25,7 +31,13 @@ const PersonInitials: FC<{ person: IPersonCardPerson }> = ({ person }) => {
   if (person.email) {
     return (
       <PersonCard person={person} tooltip={person.name} className={styles.person}>
-        <Avatar name={person.name} size={28} color='colorful' aria-hidden />
+        <Avatar
+          name={person.name}
+          image={personPhoto(person.email)}
+          size={28}
+          color='colorful'
+          aria-hidden
+        />
       </PersonCard>
     )
   }
@@ -42,6 +54,17 @@ const PersonInitials: FC<{ person: IPersonCardPerson }> = ({ person }) => {
       />
     </Tooltip>
   )
+}
+
+/**
+ * A person's picture in a cell: the small size (48 px) for a picture of 28, fetched by the browser
+ * only for the rows that show, and after the list (`loading='lazy'`). The initials show until it
+ * has come, and stay where there is none.
+ *
+ * @param email The person's e-mail address or login
+ */
+function personPhoto(email?: string): AvatarProps['image'] {
+  return email ? { src: getUserPhoto(email, 'S'), loading: 'lazy' } : undefined
 }
 
 /**
@@ -108,11 +131,7 @@ export const UserColumn: ColumnRenderComponent = ({ columnValue, column, item })
           name={person.name}
           // The name is beside it: read once, not twice (WCAG 1.1.1).
           aria-hidden
-          // A picture only where the column's own value is a person from search, as before: the
-          // address found for a column of names opens the card, and loads no pictures with the list.
-          image={
-            isSearchPerson(column) && person.email ? { src: getUserPhoto(person.email) } : undefined
-          }
+          image={personPhoto(person.email)}
           size={28}
           color='colorful'
           style={{ marginRight: 4 }}

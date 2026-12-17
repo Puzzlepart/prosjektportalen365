@@ -1,4 +1,12 @@
-import { Avatar, Button, Link, Skeleton, SkeletonItem, Text } from '@fluentui/react-components'
+import {
+  Avatar,
+  Button,
+  Link,
+  Skeleton,
+  SkeletonItem,
+  Text,
+  Tooltip
+} from '@fluentui/react-components'
 import {
   BuildingRegular,
   CallFilled,
@@ -104,37 +112,51 @@ export const PersonCardDetails: FC<ReturnType<typeof usePersonCard>> = (card) =>
         </div>
       </div>
       {email && (
+        // As the project card's buttons: icons on a grey ground, filled under the pointer, each
+        // named by its tooltip, which a screen reader reads as the name too.
         <div className={styles.actions}>
-          <Button
-            as='a'
-            href={card.mailHref}
-            appearance='subtle'
-            icon={<MailIcon />}
-            aria-label={format(strings.PersonCardMailButtonLabel, displayName)}
+          <Tooltip
+            content={format(strings.PersonCardMailButtonLabel, displayName)}
+            relationship='label'
+            withArrow
           >
-            {strings.PersonCardMailButtonText}
-          </Button>
-          <Button
-            as='a'
-            href={card.chatHref}
-            target='_blank'
-            rel='noopener noreferrer'
-            appearance='subtle'
-            icon={<ChatIcon />}
-            aria-label={format(strings.PersonCardChatButtonLabel, displayName)}
-          >
-            {strings.PersonCardChatButtonText}
-          </Button>
-          {card.callHref && (
             <Button
               as='a'
-              href={card.callHref}
+              href={card.mailHref}
               appearance='subtle'
-              icon={<CallIcon />}
-              aria-label={format(strings.PersonCardCallButtonLabel, displayName)}
+              icon={<MailIcon />}
+              className={styles.action}
+            />
+          </Tooltip>
+          <Tooltip
+            content={format(strings.PersonCardChatButtonLabel, displayName)}
+            relationship='label'
+            withArrow
+          >
+            <Button
+              as='a'
+              href={card.chatHref}
+              target='_blank'
+              rel='noopener noreferrer'
+              appearance='subtle'
+              icon={<ChatIcon />}
+              className={styles.action}
+            />
+          </Tooltip>
+          {card.callHref && (
+            <Tooltip
+              content={format(strings.PersonCardCallButtonLabel, displayName)}
+              relationship='label'
+              withArrow
             >
-              {strings.PersonCardCallButtonText}
-            </Button>
+              <Button
+                as='a'
+                href={card.callHref}
+                appearance='subtle'
+                icon={<CallIcon />}
+                className={styles.action}
+              />
+            </Tooltip>
           )}
         </div>
       )}
