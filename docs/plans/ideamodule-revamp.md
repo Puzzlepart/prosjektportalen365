@@ -2522,3 +2522,62 @@ P22); one export function.
   `portfolio-overview-title-button`, which run after a test-channel deployment.
 - CI: part 1 green (run 49762195142, in 19 minutes), parts 2 and 3 green (run 49767045027, in 26
   minutes), parts 4 and 5 green (run 49771947812, in 17 minutes).
+
+### The UU round and the roles (2026-12-16 and 17)
+
+At the user's word («Ja, ta runden»), the last browser round before the pull request: the
+pp365-a11y audit of the new module, and the flow as a member and a visitor, which the definition of
+done asks for. With the local bundle on `IdemodulTestNy`.
+
+- The audit, as the e2e user (the tenant's admin, so a processor and a site admin):
+  - axe in the browser found nothing on the start page, the process picker, «Alle ideer», «Mine
+    ideer», «Til anbefaling», the idea page and the settings; `tests/local/idea-module.spec.ts`
+    passed 2 of 2 with its axe scans of the form, both step dialogs, the scoring drawer and the
+    project data form.
+  - Keyboard: the menu and the toolbar move with the arrow keys, the table is one stop with the
+    arrows inside; Escape closes the scoring drawer, both step dialogs, the edit form, the delete
+    confirmation and the register form, each giving the focus back to what opened it. The focus
+    rings, looked at: Fluent's dark border on buttons, the underline on fields, the double
+    underline on links.
+  - Visual: nothing scrolls sideways at 320 px or at 200 % (640 px), 1.4.12's text spacing cuts no
+    text (the settings' two text areas scroll, as text areas do), and a contrast theme shows the
+    current phase and the menu's current entry.
+  - The search tells its count once typing stops (Chromium's `ariaNotify`); with no ideas left the
+    empty message and the count are both read.
+  - Forms: every field has its label and hint, the required ones marked; «Registrer» waits with its
+    reason, as the shared `CustomEditPanel` does. A required field left empty shows no error of its
+    own: the shared panel's way, noted in its row in `tilgjengelighet.md`, not changed here.
+  - Screen reader: not run. The accessibility tree was read in Chromium (names, roles, states);
+    VoiceOver or NVDA is left to a person.
+- Found and fixed (WCAG 2.4.3): a view or an idea opened from a link that leaves the page sent the
+  focus to the page's start: a start page card, a title in the table, the menu's «Start», and the
+  browser's back from an idea. The module now uses the shared `useNavigationFocus`, which gained
+  `onlyWhenLost` (the focus moves only when the element that had it left the page, so the menu's
+  links keep it and a page load moves nothing), `folderFocusSelector`, and an item closed with its
+  folder going by the folder. The idea's title, the menu's current view (its button beside the
+  content while the menu is closed) and the start page's heading take the focus; the table's link
+  and the start page card take it back. Tried in the browser, wide and at 320 px, and held by the
+  module's test and the hook's.
+- Found and fixed: the shared `Toolbar` drew an empty toolbar for far items it had none of, which a
+  screen reader reads as a toolbar; every list had one.
+- The roles, in the user's Chrome as a test user of the tenant who is neither site admin nor
+  processor (the round's first test user was not in the browser's accounts; this one was):
+  - As a member (the hub's members group holds everyone but external users): the start page
+    without the queues and the settings; «UU medlem 17.12» registered with the keyboard, the
+    receipt, «Se idéen» (the focus on the title), edited and saved (the toast, the focus back on
+    «Rediger»); another's idea without actions; the table without the score's buttons. «Slett» is
+    for processors only, as built.
+  - As a visitor: for the round, everyone but external users out of the members group and the test
+    user in the visitors group, which gave Read on the site and «Bidra» on «Ideer» (D30). The same
+    steps with «UU besøkende 17.12», all with the keyboard, and an idea with project data read
+    without actions or errors. Both groups were put back the same day, and the test user's
+    permissions read back as before; the user's Chrome signed in again as before.
+  - Kept as test data until the user says delete: «UU medlem 17.12» and «UU besøkende 17.12» on
+    `IdemodulTestNy`.
+- Noted, not changed: the idea page shows an empty note field blank and other empty fields «-», as
+  the shared renderer did before slice 14; the receipt panel opens on its close button, the
+  skill's exception for panels.
+- Verified locally: the library's 137 test files and 15 runtime tests (coverage 83.56 / 85.59 /
+  73.11 / 83.56), PortfolioWebParts' 70 (85.23 / 85.23 / 83.38 / 85.23), ProjectWebParts' 74
+  (73.22 / 74.94 / 71.75 / 73.22) and ProgramWebParts' 14 (51.69 / 84.31 / 82.66 / 51.69), every
+  floor kept; ESLint clean on the changed files.
