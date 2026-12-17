@@ -43,11 +43,10 @@ interface Asked {
   filters: string[]
 }
 
-/** A web whose lists answer from the rows above, or fail when asked to. */
-function fakeWeb(fail = false): { web: any; asked: Asked } {
+/** A web whose lists answer from the rows above (or the data sources given), or fail when asked to. */
+function fakeWeb(fail = false, sources: any[] = DATA_SOURCES): { web: any; asked: Asked } {
   const asked: Asked = { lists: [], selects: [], filters: [] }
-  const rows = (title: string) =>
-    title === resource.Lists_DataSources_Title ? DATA_SOURCES : COLUMNS
+  const rows = (title: string) => (title === resource.Lists_DataSources_Title ? sources : COLUMNS)
   const items = (title: string) => {
     const query: any = () =>
       fail ? Promise.reject(new Error('503')) : Promise.resolve(rows(title))
@@ -143,5 +142,46 @@ describe('DataSourceService', () => {
     expect(risks[1].columns.map((column) => column.id)).toEqual([10])
     await service.getByCategory('Mulighet')
     expect(asked.filters[1]).toBe("GtDataSourceCategory eq 'Mulighet'")
+  })
+
+  describe('the benefit overview, whose category had another name before 1.14.0', () => {
+    const TODAY = resource.Lists_DataSources_Category_BenefitOverview
+    const EARLIER = 'Gevinstoversikt'
+    const source = (Id: number, Title: string, GtDataSourceCategory: string) => ({
+      Id,
+      Title,
+      GtDataSourceCategory,
+      GtDataSourceLevel: ['Prosjekt'],
+      GtProjectContentColumnsId: [10]
+    })
+    // As an upgraded hub has them: the row the upgrade replaced, an organization's own view from
+    // before it, and the row the upgrade added. SharePoint answers by id.
+    const SOURCES = [
+      source(9, 'Alle gevinstelementer for prosjektet', EARLIER),
+      source(55, 'Gevinster i år', EARLIER),
+      source(96, 'Alle nyttevirkningselementer for prosjektet', TODAY)
+    ]
+
+    it("lists an organization's own views from before 1.14.0 under today's name, after its own and without the views the upgrade replaced", async () => {
+      const { web, asked } = fakeWeb(false, SOURCES)
+      const listed = await new DataSourceService(web).getByCategory(TODAY, 'Prosjekt')
+      expect(asked.filters).toEqual([
+        `(GtDataSourceCategory eq '${TODAY}' or GtDataSourceCategory eq '${EARLIER}') and GtDataSourceLevel eq 'Prosjekt'`
+      ])
+      // The first is the view a page falls back to when the one it names is not listed.
+      expect(listed.map((listedSource) => listedSource.title)).toEqual([
+        'Alle nyttevirkningselementer for prosjektet',
+        'Gevinster i år'
+      ])
+    })
+
+    it('asks only for the earlier name from a page that still has it, and lists what comes back as it is', async () => {
+      const { web, asked } = fakeWeb(false, SOURCES.slice(0, 2))
+      const listed = await new DataSourceService(web).getByCategory(EARLIER, 'Prosjekt')
+      expect(asked.filters).toEqual([
+        `GtDataSourceCategory eq '${EARLIER}' and GtDataSourceLevel eq 'Prosjekt'`
+      ])
+      expect(listed.map((listedSource) => listedSource.id)).toEqual([9, 55])
+    })
   })
 })

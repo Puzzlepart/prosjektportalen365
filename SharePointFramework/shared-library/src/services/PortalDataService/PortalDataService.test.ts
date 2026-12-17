@@ -1,3 +1,4 @@
+import resource from 'SharedResources'
 import { PortfolioOverviewView, ProjectColumn } from '../../models'
 import { errorCodeFrom } from '../../telemetry/errorCode'
 import { TelemetryHeartbeatInput } from '../../telemetry/validate'
@@ -721,6 +722,51 @@ describe('PortalDataService', () => {
     it('says so when the item cannot be removed', async () => {
       const { service } = listService(forbidden())
       expect(await service.deleteItemFromList('PROJECT_CONTENT_COLUMNS', 36)).toBe(false)
+    })
+  })
+
+  describe('fetchProjectContentColumns, for the benefit overview under its two names', () => {
+    // The upgrade to 1.14.0 moved the default columns to today's category, while pages made
+    // before it ask for «Gevinstoversikt»: they showed the title column alone.
+    const TODAY = resource.Lists_DataSources_Category_BenefitOverview
+    const column = (Id: number, GtInternalName: string, GtDataSourceCategory: string) => ({
+      Id,
+      Title: GtInternalName,
+      GtInternalName,
+      GtDataSourceCategory,
+      GtDataSourceLevel: null
+    })
+    const COLUMNS = [
+      column(1, 'Title', null),
+      column(6, 'GtDeliveryStatus', 'Leveranseoversikt'),
+      column(16, 'GtGainsResponsible', TODAY),
+      column(60, 'GtOwnBenefitColumn', 'Gevinstoversikt')
+    ]
+    const columnsOf = async (category: string) => {
+      const { service } = portal({ [LISTS.PROJECT_CONTENT_COLUMNS]: () => COLUMNS })
+      const columns = await service.fetchProjectContentColumns(
+        'PROJECT_CONTENT_COLUMNS',
+        category,
+        'Prosjekt'
+      )
+      return columns.map((col) => col.internalName)
+    }
+
+    it("gives a page from before 1.14.0 the columns the upgrade moved to today's name", async () => {
+      expect(await columnsOf('Gevinstoversikt')).toEqual([
+        'Title',
+        'GtGainsResponsible',
+        'GtOwnBenefitColumn'
+      ])
+    })
+
+    it("gives a page with today's name the columns an organization left in the earlier one", async () => {
+      expect(await columnsOf(TODAY)).toEqual(['Title', 'GtGainsResponsible', 'GtOwnBenefitColumn'])
+    })
+
+    it('keeps every other category to its own columns, and gives all of them when no category is asked for', async () => {
+      expect(await columnsOf('Leveranseoversikt')).toEqual(['Title', 'GtDeliveryStatus'])
+      expect(await columnsOf(undefined)).toHaveLength(COLUMNS.length)
     })
   })
 })
