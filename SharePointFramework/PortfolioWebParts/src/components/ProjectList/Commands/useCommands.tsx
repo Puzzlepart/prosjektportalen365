@@ -32,7 +32,24 @@ export function useCommands() {
   )
   const sortFieldName = getSortFieldName(context.props.sortBy, context.props.projectColumns)
 
+  // The sort button first: it shows only with the cards, and after the view mode button it moved
+  // that button sideways each time the list and the cards were switched.
   const toolbarItems = [
+    new ListMenuItem(null, format(strings.SortCardsByLabel, sortFieldName))
+      .setHidden(!showSortBy)
+      .setIcon(
+        context.state.sort?.isSortedDescending
+          ? getFluentIcon('TextSortAscending', { jsx: false })
+          : getFluentIcon('TextSortDescending', { jsx: false })
+      )
+      .setOnClick(() => {
+        context.setState({
+          sort: {
+            fieldName: context.state.sort?.fieldName ?? context.props.sortBy,
+            isSortedDescending: !context.state.sort?.isSortedDescending
+          }
+        })
+      }),
     new ListMenuItem(selectedRenderMode?.text, strings.RenderModeLabel)
       // Named by what it does as well as the mode it shows: «Kort, visningsmodus».
       .setAriaLabel(format(strings.RenderModeButtonLabel, selectedRenderMode?.text))
@@ -54,22 +71,7 @@ export function useCommands() {
             })
         ),
         { renderMode: [context.state.renderMode] }
-      ),
-    new ListMenuItem(null, format(strings.SortCardsByLabel, sortFieldName))
-      .setHidden(!showSortBy)
-      .setIcon(
-        context.state.sort?.isSortedDescending
-          ? getFluentIcon('TextSortAscending', { jsx: false })
-          : getFluentIcon('TextSortDescending', { jsx: false })
       )
-      .setOnClick(() => {
-        context.setState({
-          sort: {
-            fieldName: context.state.sort?.fieldName ?? context.props.sortBy,
-            isSortedDescending: !context.state.sort?.isSortedDescending
-          }
-        })
-      })
   ]
 
   const hasProjects = context.state.isDataLoaded && !_.isEmpty(context.state.projects)

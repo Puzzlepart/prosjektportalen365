@@ -96,7 +96,12 @@ const projects = () => [
   project('Bravo'),
   project('Charlie', { hasUserAccess: false })
 ]
-const linkNames = () => screen.getAllByRole('link').map((link) => link.textContent)
+/** The projects' titles, in order: the links with text, as «Fullfør oppsett» is an icon. */
+const linkNames = () =>
+  screen
+    .getAllByRole('link')
+    .map((link) => link.textContent)
+    .filter(Boolean)
 const setupUser = () => userEvent.setup({ pointerEventsCheck: 0 })
 
 beforeEach(() => startTestTelemetry())
@@ -300,6 +305,16 @@ describe('ProjectList', () => {
     expect(
       await screen.findByTitle(format(strings.SortCardsByLabel, 'Prosjektfase'))
     ).toBeInTheDocument()
+  })
+
+  it('puts the sort button before the view mode button, which stays in place when the sort goes with the list', async () => {
+    renderList({ projects: projects() }, 'tiles')
+    const sort = await screen.findByTitle(format(strings.SortCardsByLabel, strings.TitleLabel))
+    const viewMode = Array.from(document.body.querySelectorAll('button[aria-label]')).find(
+      (button) =>
+        button.getAttribute('aria-label').endsWith(format(strings.RenderModeButtonLabel, ''))
+    )
+    expect(sort.compareDocumentPosition(viewMode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   // Selectors where the tree is large: `getByRole` computes it whole per call, and under a full

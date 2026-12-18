@@ -1,6 +1,12 @@
 import { AvatarProps } from '@fluentui/react-components'
 
 /**
+ * A person on a project in the project list: the picture's props, the field the person is from
+ * (`role`, the field's internal name), and the e-mail address their card is opened by.
+ */
+export type ProjectListPerson = AvatarProps & { email?: string }
+
+/**
  * Maps a project-list item to project-card and navigation metadata.
  */
 export class ProjectListModel {
@@ -30,9 +36,9 @@ export class ProjectListModel {
 
   public endDate?: string
 
-  public primaryUser: AvatarProps
+  public primaryUser: ProjectListPerson
 
-  public secondaryUser: AvatarProps
+  public secondaryUser: ProjectListPerson
 
   public logo?: string
 

@@ -655,7 +655,9 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       }
       return {
         name: user.Title,
-        image: { src: getUserPhoto(user.Email) },
+        email: user.Email,
+        // The small picture, fetched by the browser for the projects that show (D66).
+        image: { src: getUserPhoto(user.Email, 'S'), loading: 'lazy' as const },
         role
       }
     }

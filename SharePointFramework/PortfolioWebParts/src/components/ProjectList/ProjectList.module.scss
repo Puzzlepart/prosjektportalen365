@@ -49,7 +49,8 @@
       .projectRow {
         display: flex;
         flex-direction: row;
-        flex-wrap: wrap;
+        // A row is one line of cards: a card that did not fit wrapped onto the row under it.
+        flex-wrap: nowrap;
         align-items: center;
         align-content: flex-start;
         gap: 12px;

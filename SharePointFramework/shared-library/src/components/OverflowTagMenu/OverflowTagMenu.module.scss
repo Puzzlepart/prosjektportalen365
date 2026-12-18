@@ -30,6 +30,17 @@ div > .menuItem {
         white-space: nowrap;
       }
     }
+
+    // `+n` is always in view, however narrow the column: it never shrinks, and while it shows a
+    // tag may take the width less its room, ending in «…». Without it the one tag always shown kept
+    // its width, and pushed `+n` out of a narrow cell, which cut it off.
+    .overflowMenu {
+      flex-shrink: 0;
+    }
+
+    &:has(.overflowMenu) .tag {
+      max-width: calc(100% - 52px);
+    }
   }
 }
 

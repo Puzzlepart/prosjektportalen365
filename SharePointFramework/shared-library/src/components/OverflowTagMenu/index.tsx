@@ -55,7 +55,9 @@ const OPENS_WITH_ARROW_KEYS = {
  * list, so the list holds items only. The button is named by how many tags it holds, and takes the
  * menu trigger's state (`aria-haspopup`, `aria-expanded`) on itself, the element that has focus.
  * Registered with `Overflow` through `ref`, which keeps room for it; without it only `padding` was
- * kept free, and the button could be cut off at the end of the cell.
+ * kept free, and the button could be cut off at the end of the cell. It never shrinks, and while it
+ * shows the tags leave room for it (`.overflowMenu` in the stylesheet): in a column narrower than
+ * the one tag always shown and the button, the tag pushed the button out of the cell.
  */
 const OverflowMenu: FC<{
   tags: {
@@ -79,7 +81,13 @@ const OverflowMenu: FC<{
   const name = format(strings.Aria.MenuOverflowCount, overflowCount)
 
   return (
-    <div ref={ref} role='listitem' onClick={handleClick} onMouseDown={handleClick}>
+    <div
+      ref={ref}
+      role='listitem'
+      className={styles.overflowMenu}
+      onClick={handleClick}
+      onMouseDown={handleClick}
+    >
       <InteractionTag appearance='brand'>
         <Menu closeOnScroll>
           <MenuTrigger disableButtonEnhancement>

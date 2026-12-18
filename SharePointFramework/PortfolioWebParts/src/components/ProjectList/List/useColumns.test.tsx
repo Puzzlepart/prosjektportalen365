@@ -2,11 +2,12 @@
 // Babel, so mocks are not hoisted. The quick-launch menu has its own tests.
 jest.mock('../ProjectMenu', () => ({ ProjectMenu: () => null }))
 
-import { Link } from '@fluentui/react-components'
+import { ChevronCircleRightFilled, ClockFilled } from '@fluentui/react-icons'
 import { act, renderHook } from '@testing-library/react'
 import * as strings from 'PortfolioWebPartsStrings'
 import * as React from 'react'
 import { IListContext, ListContext } from './context'
+import { ProjectTitle } from './ProjectTitle'
 import { useColumns } from './useColumns'
 import { useList } from './useList'
 
@@ -139,20 +140,26 @@ describe('the project list columns', () => {
     expect(column('secondaryField').name).toBe('Prosjekttype')
   })
 
-  it('links the title for a project the user can open, and writes it for one they cannot', () => {
-    const column = columnsWith()
-    const linked = column('title').onRender(project()) as React.ReactElement
-    expect(linked.type).toBe(Link)
-    expect((linked.props as any).href).toBe('/sites/svommehall')
-    const plain = column('title').onRender(project({ hasUserAccess: false })) as React.ReactElement
-    expect(plain.type).toBe('span')
-    expect((plain.props as any).title).toBe('Ny svømmehall')
+  it("draws the title as the portfolio overview does, its information's button from the list", () => {
+    // The link, the text for a project the user cannot open, and the button: `List.test.tsx`.
+    const onShowProjectInformation = jest.fn()
+    const column = columnsWith({ onShowProjectInformation })
+    const item = project()
+    const cell = column('title').onRender(item) as React.ReactElement
+    expect(cell.type).toBe(ProjectTitle)
+    expect((cell.props as any).project).toBe(item)
+    expect((cell.props as any).onShowProjectInformation).toBe(onShowProjectInformation)
   })
 
-  it('writes the phase, or nothing without one', () => {
+  it("tags the phase as the portfolio overview does, a site awaiting the setup with its card's clock, and hides the tag without a phase", () => {
     const column = columnsWith()
-    expect((column('phase').onRender(project()) as any).props.children).toBe('Gjennomføre')
-    expect((column('phase').onRender(project({ phase: undefined })) as any).props.children).toBe('')
+    const phase = (item: any) => column('phase').onRender(item) as React.ReactElement
+    expect(tagsOf(phase(project()))).toEqual({ tags: ['Gjennomføre'], hidden: false })
+    expect((phase(project()).props as any).icon).toBe(ChevronCircleRightFilled)
+    expect(tagsOf(phase(project({ phase: undefined })))).toEqual({ tags: [], hidden: true })
+    const awaiting = phase(project({ isAwaitingSetup: true, phase: undefined }))
+    expect(tagsOf(awaiting)).toEqual({ tags: [strings.AwaitingSetupLabel] })
+    expect((awaiting.props as any).icon).toBe(ClockFilled)
   })
 
   it("tags a field's values from the field, else from its text, and hides the tags without values", () => {
@@ -208,6 +215,21 @@ describe('the project list columns', () => {
     ).toBe(`${strings.SecondaryUserFieldLabel}: ${strings.NotSet}`)
   })
 
+  it("opens a person's card from the cell by the person's e-mail address, the picture's props without it", () => {
+    const column = columnsWith({ primaryUserField: 'GtProjectManager' })
+    const cell = column('primaryUserRole').onRender(
+      project({
+        primaryUser: { name: 'Kari Nordmann', email: 'kari@contoso.no', role: 'GtProjectManager' }
+      })
+    ) as any
+    const card = cell.props.children
+    expect(card.props.person).toEqual({ name: 'Kari Nordmann', email: 'kari@contoso.no' })
+    const picture = card.props.children[0].props
+    expect(picture).not.toHaveProperty('email')
+    expect(picture).not.toHaveProperty('role')
+    expect(picture['aria-hidden']).toBe(true)
+  })
+
   it('draws the logo, avatars and menu smaller in the smaller list sizes', () => {
     for (const [size, logo, avatar, menu] of [
       ['medium', '48px', 32, 'medium'],
@@ -216,17 +238,20 @@ describe('the project list columns', () => {
       const column = columnsWith({ size })
       // The logo sits in a wrapper hidden from screen readers, beside the title's link.
       expect((column('logo').onRender(project()) as any).props.children.props.size).toBe(logo)
+      // The picture is the first thing in the person's card's button.
       expect(
-        (column('primaryUserRole').onRender(project()) as any).props.children[0].props.size
+        (column('primaryUserRole').onRender(project()) as any).props.children.props.children[0]
+          .props.size
       ).toBe(avatar)
       expect(
-        (column('secondaryUserRole').onRender(project()) as any).props.children[0].props.size
+        (column('secondaryUserRole').onRender(project()) as any).props.children.props.children[0]
+          .props.size
       ).toBe(avatar)
       expect((column('actions').onRender(project()) as any).props.children.props.size).toBe(menu)
     }
   })
 
-  it('sorts by title until a header is clicked, then people by name and tags by their text, in Norwegian order, and the other way on a second click', () => {
+  it('sorts by title until the column menu sorts, then people by name and tags by their text, in Norwegian order, both ways', () => {
     const projects = [
       project({ title: 'Bryggen', primaryUser: { name: 'Åse' }, data: { GtProjectType: 'Veg' } }),
       project({ title: 'Alfa', primaryUser: { name: 'Bjørn' }, data: { GtProjectType: 'Anlegg' } }),
@@ -250,11 +275,11 @@ describe('the project list columns', () => {
     const titles = () => result.current.items.map((item) => item.title)
     const header = (key: string) => result.current.columns.find((column) => column.key === key)
     expect(titles()).toEqual(['Alfa', 'Bryggen', 'Ørsta'])
-    act(() => result.current.onColumnHeaderClick(header('primaryUserRole')))
+    act(() => result.current.menuProps.onSort(header('primaryUserRole'), false))
     expect(titles()).toEqual(['Ørsta', 'Alfa', 'Bryggen'])
-    act(() => result.current.onColumnHeaderClick(header('primaryUserRole')))
+    act(() => result.current.menuProps.onSort(header('primaryUserRole'), true))
     expect(titles()).toEqual(['Bryggen', 'Alfa', 'Ørsta'])
-    act(() => result.current.onColumnHeaderClick(header('secondaryField')))
+    act(() => result.current.menuProps.onSort(header('secondaryField'), false))
     expect(titles()).toEqual(['Ørsta', 'Alfa', 'Bryggen'])
     expect(header('secondaryField').isSorted).toBe(true)
   })

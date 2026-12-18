@@ -535,6 +535,23 @@ portfolio overview, and asked for these in every list where they apply.
 - **D67. The card's actions look like the project card's buttons**: mail, chat and call are
   subtle icon buttons on a grey ground (`colorNeutralBackground3`), their icons filled under the
   pointer, 12px apart, each named by its tooltip, for one design across the cards.
+- **D68. At most four cards a row in the project list** (changes D54's count, not its widths):
+  the cards share the row as before, but never more than four, as the list had until 1.16.
+- **D69. The project list's list view gets the overviews' column menu**: a header's click opens
+  `ListGridColumnMenu` (both sorts named by type, grouping, the width), grouping by the phase, the
+  two fields and the two people, the groups named and ordered as the portfolio overview's.
+- **D70. The project list's title as the portfolio overview's** (2026-12-18): the link, and the
+  «Åpne prosjektinformasjonspanel» button beside it that opens the panel the cards open, the title
+  ending in «…» before the button in a narrow column.
+- **D71. «+N» always in view**: in every list and on the cards the tags' `+n` shows whatever the
+  column's width, the one tag always shown giving way to it.
+- **D72. The project list's phase as a tag** (2026-12-18): in the list view as the portfolio
+  overview's phase, a site that awaits the setup with its card's clock tag.
+- **D73. The cards' sort button before the view mode button**: it shows only with the cards, and
+  after the view mode button it moved that button sideways at each switch.
+- **D74. «Fullfør oppsett» in the list view**: a site that awaits the setup has, in place of a
+  project's quick menu, an icon button to the site with the awaiting-setup card's arrow, named and
+  told by its tooltip, «Fullfør oppsett av <prosjekt>»; the 40 px column has room for an icon only.
 
 ### Proposed, not confirmed
 
@@ -1026,7 +1043,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D67. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D74. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2670,3 +2687,40 @@ first, the idea module last on the user's word. D60 to D65 came from the portfol
   it 347px wide in a 338px box; below a person the same rule cut the arrow off. The surface lets
   the arrow show and the card scrolls in a box of its own; measured again in the browser: no
   sideways scroll, the content 306 by 228px in its box, the arrow showing.
+- The project list next (D65): the card opens from the list view's people and from the project
+  cards' pictures (also in the project card web part), by the address the data adapter now keeps
+  beside the picture (`ProjectListPerson`); a person without one keeps the picture named by role
+  and name, as before. The pictures are the small size, loaded lazily, as in the other lists
+  (D66), where the large one came with every card. Seen in the browser on the test hub's front
+  page: the card from a project card, no sideways scroll.
+- Found by the user on the front page: two cards a row, the third drawn over the first of the
+  row under it. The list of cards scrolls (at most 880 px high) and a scroll bar that takes room
+  (Windows, macOS with a mouse) took its 15 to 17 px from the rows, which the layout did not
+  reckon with, so the last card of a row wrapped onto the next. The layout takes the scroll bar's
+  width where the list scrolls (`getScrollbarWidth`), a row no longer wraps, and a row holds at
+  most four cards (D68). Measured with 17 px scroll bars forced on: four cards of 244 px in a
+  1039 px web part, rows apart.
+- The user's next round on the list view (2026-12-18): the title as the overview's (D70), `+n` in
+  view at any width (D71), and grouping by `Tjenesteområde` and `Prosjekttype` put every project
+  under «Ikke satt». A term field comes from the hub as an empty list, its labels in `<field>Text`;
+  the cell fell back to the text field, but the sort and the grouping read `data[field] ||
+  data[fieldText]`, where the empty list counts as a value and reads as no text, so the sort by
+  those columns did nothing either. One reader for all three (`getFieldTags`). Seen in the browser:
+  «Prosjekttype: Anlegg, Bygg (1)» and the like; the title's button opening «Agder 2025»'s
+  information and the focus back on it after Escape (real keys); `+1` inside a 116 px column, the
+  tag beside it at 48 px ending in «…».
+- The phase as a tag in the list view (D72, 2026-12-18): `OverflowTagMenu` with the portfolio
+  overview's phase icon, and «Venter på oppsett» with the awaiting-setup card's clock. The tag
+  «Venter på oppsett» needs 128 px, and at the column's old 100-150 px the fitted list gave it
+  124: the column prefers 160. Seen in the browser at the web part's 1172 px: the column 147 px,
+  no phase tag cut off.
+- The cards' sort button before the view mode button (D73): seen in the browser, the view mode
+  button's right edge at 1285 px with the cards and with the list.
+- «Fullfør oppsett» in the list view (D74), 32 by 32 px as the quick menu's button. Its tooltip was
+  made but hidden: Fluent took it as escaped from the cell, which clips its content (the trap the
+  person cells met). Placed against a stand-in for the button, it shows; so does the quick menu's
+  in the same column, hidden there the same way since the list view had the menu. The cards' quick
+  menu, its tooltip and Escape back to the button checked again.
+- The list view got the column menu and grouping (D69): seen in the browser, «A til Å», «Å til A»,
+  «Grupper etter Fase» and «Endre kolonnebredde»; grouped by phase into «Fase: Avslutte (2)» …
+  «Fase: Ikke satt (33)», the header's tag and description in place.

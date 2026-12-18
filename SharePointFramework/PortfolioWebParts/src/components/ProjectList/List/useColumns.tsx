@@ -1,10 +1,18 @@
-import { Avatar, AvatarProps, Link } from '@fluentui/react-components'
-import { GlobeLocationFilled, TagMultipleFilled } from '@fluentui/react-icons'
+import { Avatar, AvatarProps } from '@fluentui/react-components'
+import {
+  ChevronCircleRightFilled,
+  ClockFilled,
+  GlobeLocationFilled,
+  TagMultipleFilled
+} from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
-import { OverflowTagMenu, ProjectLogo } from 'pp365-shared-library'
+import { OverflowTagMenu, PersonCard, ProjectListPerson, ProjectLogo } from 'pp365-shared-library'
 import React, { useContext } from 'react'
 import _ from 'underscore'
 import { getFieldOptionKey } from '../getFieldOptionKey'
+import { CompleteSetupButton } from './CompleteSetupButton'
+import { getFieldTags } from './getFieldTags'
+import { ProjectTitle } from './ProjectTitle'
 import { ProjectMenu } from '../ProjectMenu'
 import { ListContext } from './context'
 import { IListColumn } from './types'
@@ -14,8 +22,8 @@ import { IListColumn } from './types'
  * without the `role` the data adapter gives the person (the field's internal name), which was
  * spread onto the picture as its ARIA role (axe's critical `aria-roles`).
  */
-function person(user: AvatarProps | undefined): AvatarProps {
-  const { role: _field, ...avatar } = user ?? {}
+function person(user: ProjectListPerson | undefined): AvatarProps {
+  const { role: _field, email: _email, ...avatar } = user ?? {}
   return { ...avatar, 'aria-hidden': true }
 }
 
@@ -25,24 +33,6 @@ function person(user: AvatarProps | undefined): AvatarProps {
  */
 export const useColumns = (): IListColumn[] => {
   const context = useContext(ListContext)
-
-  const getField = (item: any, field: string) => {
-    if (!field || !item?.data) return []
-    const fieldValue = item.data[field]
-    let values: string[] = []
-    if (typeof fieldValue === 'string') {
-      values = fieldValue.split(';')
-    } else {
-      values = []
-    }
-
-    if (!values.length || (values.length === 1 && values[0] === '')) {
-      const textValue = item.data[`${field}Text`]
-      values = textValue ? textValue.split(';') : []
-    }
-
-    return values.length ? values : []
-  }
 
   const columnKeys = _.map(context.projectColumns, (col) => ({ key: col.internalName }))
 
@@ -94,25 +84,33 @@ export const useColumns = (): IListColumn[] => {
       name: strings.TitleLabel,
       minWidth: 100,
       maxWidth: 280,
-      onRender: (item) =>
-        item.hasUserAccess ? (
-          <Link href={item.url} target='_blank' title={item.title}>
-            {item.title}
-          </Link>
-        ) : (
-          <span title={item.title}>{item.title}</span>
-        )
+      data: { type: 'Text', isGroupable: false },
+      // As the portfolio overview's title cell: the link, and the button for the information.
+      onRender: (item) => (
+        <ProjectTitle project={item} onShowProjectInformation={context.onShowProjectInformation} />
+      )
     },
     {
       key: 'phase',
       fieldName: 'phase',
       name: strings.PhaseLabel,
       minWidth: 100,
-      maxWidth: 100,
-      // A site that awaits the project setup has no phase yet, and says so where the phase is.
+      // Room for the tag «Venter på oppsett» (128 px) once the list is fitted to its web part.
+      maxWidth: 160,
+      data: { type: 'Text', isGroupable: true },
+      // A tag, as the portfolio overview's phase (`TagsColumn`). A site that awaits the project
+      // setup has no phase yet, and says so where the phase is, with the clock of its card.
       onRender: (item) => {
-        const phase = item.isAwaitingSetup ? strings.AwaitingSetupLabel : item.phase || ''
-        return <span title={phase}>{phase}</span>
+        if (item.isAwaitingSetup) {
+          return <OverflowTagMenu tags={[strings.AwaitingSetupLabel]} icon={ClockFilled} />
+        }
+        return (
+          <OverflowTagMenu
+            tags={item.phase ? [item.phase] : []}
+            icon={ChevronCircleRightFilled}
+            hidden={!item.phase}
+          />
+        )
       }
     },
     {
@@ -121,8 +119,9 @@ export const useColumns = (): IListColumn[] => {
       name: primaryField,
       minWidth: 100,
       maxWidth: 180,
+      data: { type: 'Text', isGroupable: true },
       onRender: (item) => {
-        const tags = getField(item, context.primaryField)
+        const tags = getFieldTags(item, context.primaryField)
         // Unnamed: the column's header names the tags, and a cell is read by the name of a list in
         // it, «Prosjekttype» instead of «Anlegg» (prosjektportalen365-testing#137).
         return (
@@ -141,8 +140,9 @@ export const useColumns = (): IListColumn[] => {
       name: secondaryField,
       minWidth: 100,
       maxWidth: 180,
+      data: { type: 'Text', isGroupable: true },
       onRender: (item) => {
-        const tags = getField(item, context.secondaryField)
+        const tags = getFieldTags(item, context.secondaryField)
         return (
           <OverflowTagMenu
             tags={tags}
@@ -159,10 +159,15 @@ export const useColumns = (): IListColumn[] => {
       name: primaryUserRole,
       minWidth: 100,
       maxWidth: 180,
+      data: { type: 'User', isGroupable: true },
       onRender: (item) => (
         <span title={`${primaryUserRole}: ${item.primaryUser?.name ?? strings.NotSet}`}>
-          <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.primaryUser)} />{' '}
-          {item.primaryUser?.name}
+          <PersonCard
+            person={{ name: item.primaryUser?.name ?? '', email: item.primaryUser?.email }}
+          >
+            <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.primaryUser)} />{' '}
+            {item.primaryUser?.name}
+          </PersonCard>
         </span>
       )
     },
@@ -172,10 +177,15 @@ export const useColumns = (): IListColumn[] => {
       name: secondaryUserRole,
       minWidth: 100,
       maxWidth: 180,
+      data: { type: 'User', isGroupable: true },
       onRender: (item) => (
         <span title={`${secondaryUserRole}: ${item.secondaryUser?.name ?? strings.NotSet}`}>
-          <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.secondaryUser)} />{' '}
-          {item.secondaryUser?.name}
+          <PersonCard
+            person={{ name: item.secondaryUser?.name ?? '', email: item.secondaryUser?.email }}
+          >
+            <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.secondaryUser)} />{' '}
+            {item.secondaryUser?.name}
+          </PersonCard>
         </span>
       )
     },
@@ -185,17 +195,24 @@ export const useColumns = (): IListColumn[] => {
       minWidth: 40,
       maxWidth: 40,
       isResizable: false,
-      onRender: (item) =>
-        // The quick links lead to pages the setup has not made yet.
-        item.isAwaitingSetup ? null : (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+      // The quick links lead to pages the setup has not made yet: a site that awaits the setup
+      // has the card's «Fullfør oppsett» in their place.
+      onRender: (item) => (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+          {item.isAwaitingSetup ? (
+            <CompleteSetupButton
+              project={item}
+              size={context.size !== 'medium' ? 'small' : 'medium'}
+            />
+          ) : (
             <ProjectMenu
               project={item}
               context={context}
               size={context.size !== 'medium' ? 'small' : 'medium'}
             />
-          </div>
-        )
+          )}
+        </div>
+      )
     }
   ]
 

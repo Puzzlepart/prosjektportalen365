@@ -162,6 +162,14 @@ describe('fetchEnrichedProject, for the project card', () => {
     const project = await adapter.fetchEnrichedProject('site-1', undefined, CARD_FIELDS)
     expect(project.primaryUser).toMatchObject({ name: 'Kari Nordmann', role: 'GtProjectOwner' })
     expect(project.secondaryUser).toMatchObject({ name: 'Ola Nordmann', role: 'GtProjectManager' })
+    // The address the person's card is opened by, and the small picture, loaded lazily.
+    expect(project.primaryUser).toMatchObject({
+      email: 'kari@contoso.no',
+      image: {
+        src: '/_layouts/15/userphoto.aspx?size=S&accountname=kari@contoso.no',
+        loading: 'lazy'
+      }
+    })
   })
 
   it('fetches a field chosen in its pane, also when the project was fetched before', async () => {
