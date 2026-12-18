@@ -144,7 +144,14 @@ const libraryStrings = jest.requireActual('SharedLibraryStrings')
  */
 const listColumns = [
   { key: 'Title', fieldName: 'Title', name: 'Tittel', minWidth: 100 },
-  { key: 'Status', fieldName: 'Status', name: 'Status', minWidth: 100 }
+  // A choice field, whose values repeat: the list can group by it.
+  {
+    key: 'Status',
+    fieldName: 'Status',
+    name: 'Status',
+    minWidth: 100,
+    data: { fieldType: 'Choice' }
+  }
 ]
 const listItems = [
   { Id: 1, Title: 'Design av bane', Status: 'Pågår' },
@@ -216,7 +223,7 @@ describe('DynamicList', () => {
     )
   })
 
-  it('opens a menu on a column header from the keyboard, as on a right click, to sort or resize the column (WCAG 2.1.1)', async () => {
+  it('opens the column menu on a header from a click, a right click or the keyboard, to sort, group or resize the column, as the portfolio overview (WCAG 2.1.1)', async () => {
     // A right click kept the browser's menu away and opened nothing, and a column's width could
     // only be changed with a mouse. Shift+F10 and the menu key fire the same contextmenu event.
     renderList({ data: { listItems, listColumns, listTitle: 'Leveranser' } })
@@ -232,17 +239,35 @@ describe('DynamicList', () => {
     ).toEqual([
       libraryStrings.ListSortAscendingLabel,
       libraryStrings.ListSortDescendingLabel,
+      format(libraryStrings.ListGroupByColumnLabel, 'Status'),
       libraryStrings.ListResizeColumnLabel
     ])
     fireEvent.click(within(menu).getByText(libraryStrings.ListSortDescendingLabel))
     await waitFor(() => expect(status()).toHaveAttribute('aria-sort', 'descending'))
     expect(document.querySelector('[role="menu"]')).toBeNull()
-    // A click on the header sorts it, ascending first and then the other way.
+    // A click on the header opens the same menu (D75): it sorted at once until the walkthrough.
     fireEvent.click(screen.getByText('Tittel'))
+    fireEvent.click(
+      within(document.querySelector<HTMLElement>('[role="menu"]')).getByText(
+        libraryStrings.ListSortAscendingLabel
+      )
+    )
     const title = screen.getByText('Tittel').closest('[role="columnheader"]')
     await waitFor(() => expect(title).toHaveAttribute('aria-sort', 'ascending'))
-    fireEvent.click(screen.getByText('Tittel'))
-    await waitFor(() => expect(title).toHaveAttribute('aria-sort', 'descending'))
+    // Grouped by the status, the groups in Norwegian order.
+    fireEvent.click(screen.getByText('Status'))
+    fireEvent.click(
+      within(document.querySelector<HTMLElement>('[role="menu"]')).getByText(
+        format(libraryStrings.ListGroupByColumnLabel, 'Status')
+      )
+    )
+    await waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll('[role="row"]'))
+          .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
+          .filter((text) => /^Status:/.test(text))
+      ).toEqual(['Status: Ferdig(1)', 'Status: Pågår(1)'])
+    )
   })
 
   it('tells when the list has no rows', async () => {

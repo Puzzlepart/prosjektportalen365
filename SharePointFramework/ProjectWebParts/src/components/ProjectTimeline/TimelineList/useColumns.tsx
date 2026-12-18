@@ -1,6 +1,6 @@
 import { Persona } from '@fluentui/react-components'
 import { get } from '@microsoft/sp-lodash-subset'
-import { formatShortDate, getUserPhoto, IListColumn } from 'pp365-shared-library'
+import { formatShortDate, getUserPhoto, IListColumn, isGroupableType } from 'pp365-shared-library'
 import { tryParseCurrency } from 'pp365-shared-library/lib/util/tryParseCurrency'
 import React, { ReactNode, useContext, useMemo } from 'react'
 import { ProjectTimelineContext } from '../context'
@@ -85,6 +85,8 @@ export function useColumns(): IListColumn[] {
           ...column,
           key: column.fieldName,
           minWidth: column.minWidth ?? 100,
+          // The timeline's list has no column configuration: a column groups by its field's type.
+          data: { ...column.data, isGroupable: isGroupableType(columnType(column)) },
           onRender: (item: Record<string, any>) => renderCell(item, column)
         })),
     [listColumns]

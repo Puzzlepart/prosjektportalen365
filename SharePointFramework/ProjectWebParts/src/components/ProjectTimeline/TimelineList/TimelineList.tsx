@@ -21,12 +21,16 @@ export const TimelineList: FC = () => {
     filterPanelProps,
     hideCommands,
     items,
+    groups,
+    groupedBy,
+    onGroupBy,
     columns,
     selectedItems,
     onSelectionChange,
     onColumnHeaderClick,
     onColumnHeaderContextMenu,
     onSort,
+    onClearSort,
     menu,
     onDismissMenu,
     confirmDialog
@@ -48,6 +52,9 @@ export const TimelineList: FC = () => {
             title={title}
             items={items}
             columns={columns}
+            groups={groups}
+            groupedBy={groupedBy}
+            headerOpensMenu
             getRowId={(item) => item.Id ?? item.Title}
             getRowName={(item) => item.Title}
             selectedItems={selectedItems}
@@ -59,7 +66,14 @@ export const TimelineList: FC = () => {
             embedded
           />
         </div>
-        <ListGridColumnMenu menu={menu} onSort={onSort} onDismiss={onDismissMenu} />
+        <ListGridColumnMenu
+          menu={menu}
+          onSort={onSort}
+          onClearSort={onClearSort}
+          groupBy={groupedBy}
+          onGroupBy={onGroupBy}
+          onDismiss={onDismissMenu}
+        />
         {confirmDialog}
         <Toaster toasterId={toasterId} />
       </FluentProvider>

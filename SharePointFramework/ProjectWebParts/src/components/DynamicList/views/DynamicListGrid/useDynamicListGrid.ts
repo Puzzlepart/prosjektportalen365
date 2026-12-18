@@ -3,6 +3,7 @@ import {
   IListColumn,
   IListGridColumnMenuTarget,
   ResizeColumn,
+  useListGridGroups,
   useListGridSort,
   useResultsAnnouncement
 } from 'pp365-shared-library'
@@ -17,10 +18,37 @@ import { IDynamicListGridProps } from './types'
 const isFolder = (item: Record<string, any>) => item?.FSObjType === 1
 
 /**
+ * The text a row shows in a column, to group by: the list read gives a person's or a lookup's
+ * title, several values joined, and a term field's labels split by semicolons.
+ *
+ * @param item The row
+ * @param column The column
+ */
+function groupText(item: Record<string, any>, column: IListColumn): string {
+  const value = item?.[column.fieldName]
+  if (value === null || value === undefined) return ''
+  if (Array.isArray(value)) return value.map((v) => v?.Title ?? v).join(', ')
+  if (typeof value === 'object') return value.Title ?? ''
+  return String(value).split(';').filter(Boolean).join(', ')
+}
+
+/**
+ * The text to group by a column with, for a column that can be grouped by.
+ *
+ * @param column The column
+ */
+function textFor(column: IListColumn) {
+  return column.data?.isGroupable
+    ? (item: Record<string, any>) => groupText(item, column)
+    : undefined
+}
+
+/**
  * Component logic hook for `DynamicListGrid`: the rows sorted (by the first column at the start,
- * a library's folders first), the selection, which the list keeps as indexes into its rows for
- * the toolbar's actions, the sort on a header's click and the column menu on its right click,
- * each row's name for its check, the table's name, and the count a search or a filter leaves,
+ * a library's folders first) and grouped by the column the menu groups by, the selection, which
+ * the list keeps as indexes into its rows for the toolbar's actions, the column menu on a header's
+ * click or right click (sort both ways, group, change the width), as the portfolio overview has
+ * it, each row's name for its check, the table's name, and the count a search or a filter leaves,
  * told to screen readers (`useResultsAnnouncement`).
  */
 export function useDynamicListGrid(props: IDynamicListGridProps) {
@@ -40,13 +68,14 @@ export function useDynamicListGrid(props: IDynamicListGridProps) {
     firstColumn && { fieldName: firstColumn.fieldName, descending: false }
   )
 
-  const items = useMemo(
+  const sortedItems = useMemo(
     () =>
       props.isDocumentLibrary
         ? [...sort.items.filter(isFolder), ...sort.items.filter((item) => !isFolder(item))]
         : sort.items,
     [sort.items, props.isDocumentLibrary]
   )
+  const grouped = useListGridGroups(sortedItems, textFor)
 
   const listItems = context.state.data?.listItems
   const selectedItems = useMemo(
@@ -83,14 +112,19 @@ export function useDynamicListGrid(props: IDynamicListGridProps) {
   return {
     fluentProviderId,
     title,
-    items,
+    items: grouped.items,
+    groups: grouped.groups,
+    groupedBy: grouped.groupedBy,
+    onGroupBy: grouped.onGroupBy,
     columns: sort.columns,
     firstColumnKey: firstColumn?.key,
     selectedItems,
     onSelectionChange,
-    onColumnHeaderClick: sort.toggleSort,
+    // The column menu on a click too, as in the portfolio overview (D75).
+    onColumnHeaderClick: onColumnHeaderContextMenu,
     onColumnHeaderContextMenu,
     onSort: sort.sortBy,
+    onClearSort: sort.clearSort,
     menu,
     onDismissMenu,
     getRowName

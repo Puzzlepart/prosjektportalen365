@@ -5,7 +5,7 @@ import {
 } from 'pp365-shared-library'
 import { useContext } from 'react'
 import { PortfolioOverviewContext } from '../context'
-import { SET_GROUP_BY, SET_SORT, TOGGLE_COLUMN_CONTEXT_MENU } from '../reducer'
+import { CLEAR_SORT, SET_GROUP_BY, SET_SORT, TOGGLE_COLUMN_CONTEXT_MENU } from '../reducer'
 import { getColumnSettings } from './getColumnSettings'
 
 /**
@@ -23,6 +23,8 @@ export function useColumnContextMenu(): IListGridColumnMenuProps {
       context.dispatch(
         SET_SORT({ column: column as ProjectColumn, isSortedDescending: descending })
       ),
+    // The sort in force chosen again: back to the search's order.
+    onClearSort: () => context.dispatch(CLEAR_SORT()),
     customSort: context?.state.sortBy?.customSort?.name,
     onCustomSort: (column, customSort) =>
       context.dispatch(

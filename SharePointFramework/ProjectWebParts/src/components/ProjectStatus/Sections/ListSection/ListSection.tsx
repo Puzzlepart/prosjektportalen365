@@ -1,9 +1,10 @@
-import { ListGrid, LoadingSkeleton } from 'pp365-shared-library'
+import { LoadingSkeleton } from 'pp365-shared-library'
 import { UserMessage } from 'pp365-shared-library/lib/components/UserMessage'
 import * as strings from 'ProjectWebPartsStrings'
 import React, { FC } from 'react'
 import { StatusElement } from '../../StatusElement'
 import { BaseSection } from '../BaseSection/BaseSection'
+import { SectionListGrid } from '../SectionListGrid'
 import { useListSection } from './useListSection'
 
 /** Displays a report section's list items, totals and loading or error state. */
@@ -17,18 +18,8 @@ export const ListSection: FC = () => {
     if (state.error)
       return <UserMessage title={strings.ErrorTitle} text={errorMessage} intent='error' />
     if (!state.isDataLoaded) return <LoadingSkeleton />
-    // The v8 list was justified, so the columns share the section's width, and a note shows in
-    // full; the shared table carries the list typography the sections are meant to have.
-    return (
-      <ListGrid
-        items={items}
-        columns={columns}
-        selectionMode='none'
-        justified
-        wrapMultiline
-        embedded
-      />
-    )
+    // The shared table with the lists' column menu: sort, group and width (D76).
+    return <SectionListGrid items={items} columns={columns} />
   }
 
   return (

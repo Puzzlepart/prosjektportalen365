@@ -87,6 +87,12 @@ export interface IListGridColumnMenuProps {
   onSort: (column: IListColumn, descending: boolean) => void
 
   /**
+   * Takes the sort away, back to the order the list started with: the sort in force chosen again
+   * (its direction, or the column's own order). Without it, choosing it again sorts the same way.
+   */
+  onClearSort?: (column: IListColumn) => void
+
+  /**
    * Closes the menu: a choice was made, or the user left it.
    */
   onDismiss: () => void

@@ -10,7 +10,7 @@ En fleksibel og konfigurerbar webdel for visning av data fra SharePoint-lister o
 - **Flere visningsmoduser**: Liste, rutenett, enkeltvisning og dokumentbibliotek
 - **Mappehåndtering**: Full støtte for mapper i dokumentbibliotek med navigering
 - **Prosjektmappe**: Automatisk opprettelse og filtrering av prosjektspesifikke mapper
-- **Sorterbare kolonner**: Alle kolonner kan sorteres ved å klikke på kolonneoverskriftene
+- **Kolonnemeny**: Et klikk eller høyreklikk på en kolonneoverskrift åpner kolonnemenyen, som i porteføljeoversikten: sorter begge veier, grupper etter kolonnen og endre kolonnebredden. En kolonne kan grupperes når «Kan grupperes» er satt i Prosjektinnholdskolonner, ellers når felttypen har verdier som går igjen (tekst, valg, oppslag, person og term)
 - **Flervalgsmodus**: Velg flere elementer med avkrysningsbokser
 - **Justerbare kolonner**: Dra kolonnekanter for å justere bredde
 - **Kommandolinje**: Valgfri verktøylinje med handlinger som oppdater, filtrer, opprett og slett

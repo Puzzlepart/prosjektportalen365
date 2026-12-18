@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { IListColumn } from '../../types'
 import { sortItems } from '../../util/sortItems'
 
@@ -22,7 +22,8 @@ export interface IListGridSort {
  * in their reducers): the rows sorted by a column as its type of data reads (`sortItems`: numbers
  * and dates by value, text ignoring case), the columns marked with the sort for the arrow in
  * their headers, and the ways to change it, a header's click (`toggleSort`: ascending first, then
- * the other way) and the column menu's choice (`sortBy`). The rows given are not sorted in place.
+ * the other way), the column menu's choice (`sortBy`), and the sort in force chosen again in the
+ * menu (`clearSort`: back to `initialSort`). The rows given are not sorted in place.
  *
  * @param items The rows, as the search and the filters leave them
  * @param columns The columns shown
@@ -77,5 +78,15 @@ export function useListGridSort<T extends Record<string, any>>(
     []
   )
 
-  return { items: sortedItems, columns: sortedColumns, sort, sortBy, toggleSort } as const
+  const initial = useRef(initialSort)
+  const clearSort = useCallback(() => setSort(initial.current), [])
+
+  return {
+    items: sortedItems,
+    columns: sortedColumns,
+    sort,
+    sortBy,
+    toggleSort,
+    clearSort
+  } as const
 }

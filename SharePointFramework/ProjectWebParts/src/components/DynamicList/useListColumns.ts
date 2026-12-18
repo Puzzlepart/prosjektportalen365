@@ -1,4 +1,8 @@
-import { IListColumn, useColumnRenderComponentRegistry } from 'pp365-shared-library'
+import {
+  IListColumn,
+  isGroupableType,
+  useColumnRenderComponentRegistry
+} from 'pp365-shared-library'
 import { useContext, useMemo } from 'react'
 import { DynamicListContext } from './context'
 
@@ -16,8 +20,10 @@ const DEFAULT_WIDTH = 160
  * The columns the list and the item view show: the view's columns, less those the web part hides
  * and those the source view leaves out, in the web part's column order (the others after them).
  * A column is at least as wide as the hub's column configuration says, or 120 pixels, and starts
- * at the configuration's width, or 160 (`ListGrid` starts a column at its `maxWidth`). Registers
- * the shared library's cell renderers, which `renderItemColumn` draws the cells with.
+ * at the configuration's width, or 160 (`ListGrid` starts a column at its `maxWidth`). A column
+ * can be grouped by as the configuration says («Kan grupperes»), else by its field's type
+ * (`isGroupableType`). Registers the shared library's cell renderers, which `renderItemColumn`
+ * draws the cells with.
  */
 export function useListColumns(): IListColumn[] {
   const context = useContext(DynamicListContext)
@@ -65,7 +71,12 @@ export function useListColumns(): IListColumn[] {
     return columns.map((column) => ({
       ...column,
       minWidth: column.minWidth || DEFAULT_MIN_WIDTH,
-      maxWidth: column.maxWidth || DEFAULT_WIDTH
+      maxWidth: column.maxWidth || DEFAULT_WIDTH,
+      data: {
+        ...column.data,
+        isGroupable:
+          column.data?.isGroupable ?? isGroupableType(column.data?.fieldType ?? column['dataType'])
+      }
     }))
   }, [
     context.state.data?.listColumns,

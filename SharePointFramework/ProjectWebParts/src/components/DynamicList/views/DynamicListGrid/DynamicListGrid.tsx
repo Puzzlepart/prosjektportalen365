@@ -42,8 +42,8 @@ const ItemLink: FC<{
 
 /**
  * The dynamic list's rows on the shared library's table (`ListGrid`), as the hub's lists show
- * theirs: the columns sized from the hub's column configuration and resizable, sorted by a click
- * on a header and from its menu on a right click (sort both ways, or change the width with the
+ * theirs: the columns sized from the hub's column configuration and resizable, a header's menu on
+ * a click or a right click (sort both ways, group by the column, or change the width with the
  * arrow keys), and a selection by check, by a click on the row, by Shift-click ranges or all at
  * once. The first column opens the item. With no rows, or no columns, the list says so instead.
  */
@@ -52,6 +52,9 @@ export const DynamicListGrid: FC<IDynamicListGridProps> = (props) => {
     fluentProviderId,
     title,
     items,
+    groups,
+    groupedBy,
+    onGroupBy,
     columns,
     firstColumnKey,
     selectedItems,
@@ -59,6 +62,7 @@ export const DynamicListGrid: FC<IDynamicListGridProps> = (props) => {
     onColumnHeaderClick,
     onColumnHeaderContextMenu,
     onSort,
+    onClearSort,
     menu,
     onDismissMenu,
     getRowName
@@ -110,6 +114,9 @@ export const DynamicListGrid: FC<IDynamicListGridProps> = (props) => {
             title={title}
             items={items}
             columns={columns}
+            groups={groups}
+            groupedBy={groupedBy}
+            headerOpensMenu
             selectedItems={selectedItems}
             onSelectionChange={onSelectionChange}
             onColumnHeaderClick={onColumnHeaderClick}
@@ -118,7 +125,14 @@ export const DynamicListGrid: FC<IDynamicListGridProps> = (props) => {
             renderCell={renderCell}
           />
         </div>
-        <ListGridColumnMenu menu={menu} onSort={onSort} onDismiss={onDismissMenu} />
+        <ListGridColumnMenu
+          menu={menu}
+          onSort={onSort}
+          onClearSort={onClearSort}
+          groupBy={groupedBy}
+          onGroupBy={onGroupBy}
+          onDismiss={onDismissMenu}
+        />
       </FluentProvider>
     </IdPrefixProvider>
   )

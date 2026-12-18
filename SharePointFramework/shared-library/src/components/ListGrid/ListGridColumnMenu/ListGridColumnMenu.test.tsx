@@ -324,6 +324,30 @@ describe('ListGridColumnMenu', () => {
     })
   })
 
+  it('takes the sort away when the sort in force is chosen again, a direction or an own order, and sorts as before without a way to take it away', () => {
+    const onSort = jest.fn()
+    const onClearSort = jest.fn()
+    const onCustomSort = jest.fn()
+    const sorted = column({ isSorted: true, data: { customSorts: [{ name: 'Fasene' }] } })
+    const menu = { column: sorted, target: document.body }
+    const items = itemsFor({ menu, onSort, onClearSort })
+    // Ascending is in force: chosen again it takes the sort away; descending still sorts.
+    byKey(items, 'SORT_ASC').onClick()
+    expect(onClearSort).toHaveBeenCalledWith(sorted)
+    expect(onSort).not.toHaveBeenCalled()
+    byKey(items, 'SORT_DESC').onClick()
+    expect(onSort).toHaveBeenCalledWith(sorted, true)
+    // The own order in force, chosen again, takes it away too.
+    const custom = itemsFor({ menu, onSort, onClearSort, onCustomSort, customSort: 'Fasene' })
+    byKey(custom, 'CUSTOM_SORT_0').onClick()
+    expect(onClearSort).toHaveBeenCalledTimes(2)
+    expect(onCustomSort).not.toHaveBeenCalled()
+    // A list without the way to take it away sorts the same way again.
+    const before = itemsFor({ menu, onSort })
+    byKey(before, 'SORT_ASC').onClick()
+    expect(onSort).toHaveBeenLastCalledWith(sorted, false)
+  })
+
   it('checks a custom order in force in place of a direction, and the grouping', () => {
     const phase = column({
       isSorted: true,

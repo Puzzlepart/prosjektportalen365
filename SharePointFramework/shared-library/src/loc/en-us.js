@@ -174,6 +174,7 @@ define([], function () {
     ListSortNewestFirstLabel: 'Newest to oldest',
     ListCustomSortsLabel: 'Custom sorting',
     ListGroupByColumnLabel: 'Group by {0}',
+    ListGroupNotSetLabel: 'Not set',
     ListColumnSettingsLabel: 'Column settings',
     ListEditColumnLabel: 'Edit',
     ListShowHideColumnsLabel: 'Show/hide columns',

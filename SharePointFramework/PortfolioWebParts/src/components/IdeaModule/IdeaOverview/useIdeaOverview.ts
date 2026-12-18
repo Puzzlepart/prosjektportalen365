@@ -237,6 +237,7 @@ export function useIdeaOverview() {
     onColumnHeaderClick: sort.toggleSort,
     onColumnHeaderContextMenu,
     onSort: sort.sortBy,
+    onClearSort: sort.clearSort,
     menu,
     onDismissMenu
   } as const

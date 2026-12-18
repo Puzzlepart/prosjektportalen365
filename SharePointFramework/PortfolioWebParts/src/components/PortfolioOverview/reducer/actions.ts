@@ -100,6 +100,12 @@ export const SET_SORT = createAction<{
 }>('SET_SORT')
 
 /**
+ * Take the sort away: the rows back in the order the search gave them, no column marked sorted.
+ * The column menu's sort in force, chosen again.
+ */
+export const CLEAR_SORT = createAction('CLEAR_SORT')
+
+/**
  * Store selected rows for export.
  */
 export const SELECTION_CHANGED = createAction<Record<string, any>[]>('SELECTION_CHANGED')

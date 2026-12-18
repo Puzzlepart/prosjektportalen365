@@ -109,6 +109,10 @@ export function getColumnMenuItems(props: IListGridColumnMenuProps): IMenuItem[]
   const { column, resizeColumn } = props.menu
   const [ascending, descending] = getSortLabels(column)
   const isDirectionSorted = column.isSorted && !props.customSort
+  // The sort in force, chosen again, takes the sort away (`onClearSort`), as grouping by the
+  // column grouped by takes the grouping away.
+  const sortOrClear = (checked: boolean, sort: () => void) => () =>
+    checked && props.onClearSort ? props.onClearSort(column) : sort()
   const customSorts: IMenuItem[] = props.onCustomSort
     ? ((column.data?.customSorts ?? []) as { name: string }[]).map((customSort, index) => ({
         key: `CUSTOM_SORT_${index}`,
@@ -116,7 +120,9 @@ export function getColumnMenuItems(props: IListGridColumnMenuProps): IMenuItem[]
         data: { name: `${column.key}_customSort`, value: customSort.name },
         canCheck: true,
         checked: column.isSorted && props.customSort === customSort.name,
-        onClick: () => props.onCustomSort(column, customSort)
+        onClick: sortOrClear(column.isSorted && props.customSort === customSort.name, () =>
+          props.onCustomSort(column, customSort)
+        )
       }))
     : []
   const columnItems: IMenuItem[] = [
@@ -137,7 +143,9 @@ export function getColumnMenuItems(props: IListGridColumnMenuProps): IMenuItem[]
       data: { name: `${column.key}_sort`, value: 'asc' },
       canCheck: true,
       checked: isDirectionSorted && !column.isSortedDescending,
-      onClick: () => props.onSort(column, false)
+      onClick: sortOrClear(isDirectionSorted && !column.isSortedDescending, () =>
+        props.onSort(column, false)
+      )
     },
     {
       key: 'SORT_DESC',
@@ -146,7 +154,9 @@ export function getColumnMenuItems(props: IListGridColumnMenuProps): IMenuItem[]
       data: { name: `${column.key}_sort`, value: 'desc' },
       canCheck: true,
       checked: isDirectionSorted && !!column.isSortedDescending,
-      onClick: () => props.onSort(column, true)
+      onClick: sortOrClear(isDirectionSorted && !!column.isSortedDescending, () =>
+        props.onSort(column, true)
+      )
     },
     customSorts.length > 0 && {
       key: 'CUSTOM_SORTS_HEADER',

@@ -4,39 +4,10 @@ jest.mock('../ProjectMenu', () => ({
   ProjectMenu: () => jest.requireActual('react').createElement('span', { 'data-testid': 'menu' })
 }))
 // An open Fluent menu is positioned against its target, which costs tens of seconds under jsdom:
-// the column menu is its own items as buttons, from the menu's own function, choosing one closing
-// it as the menu does. The menu itself is tested in the library.
-jest.mock('pp365-shared-library', () => {
-  const actual = jest.requireActual('pp365-shared-library')
-  const React = jest.requireActual('react')
-  /** The open column menu's commands, each a menu item that runs and closes. */
-  const ListGridColumnMenu = (props: any) =>
-    props.menu
-      ? React.createElement(
-          'div',
-          { role: 'menu' },
-          actual
-            .getColumnMenuItems(props)
-            .filter((item: any) => item.itemType !== 'divider')
-            .map((item: any) =>
-              React.createElement(
-                'button',
-                {
-                  key: item.key,
-                  role: 'menuitem',
-                  'aria-disabled': item.disabled || undefined,
-                  onClick: (event: any) => {
-                    item.onClick?.(event, item)
-                    props.onDismiss()
-                  }
-                },
-                item.text
-              )
-            )
-        )
-      : null
-  return { __esModule: true, ...actual, ListGridColumnMenu }
-})
+// the column menu is its own items as buttons (the harness's stand-in).
+jest.mock('pp365-shared-library', () =>
+  jest.requireActual('pp365-jest-config/lib/columnMenuStandIn').withColumnMenuStandIn()
+)
 
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -151,7 +122,11 @@ describe('ProjectList list view', () => {
       rows
         .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
         .filter((text) => /^Fase:/.test(text))
-    ).toEqual(['Fase: Konsept(2)', 'Fase: Realisering(1)', `Fase: ${strings.NotSet}(1)`])
+    ).toEqual([
+      'Fase: Konsept(2)',
+      'Fase: Realisering(1)',
+      `Fase: ${libraryStrings.ListGroupNotSetLabel}(1)`
+    ])
     // The titles' links in the rows' order (a grouped row has the groups' column first).
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Bravo',
@@ -195,7 +170,11 @@ describe('ProjectList list view', () => {
         .getAllByRole('row')
         .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
         .filter((text) => text.startsWith(`${header}:`))
-    ).toEqual([`${header}: Anlegg(2)`, `${header}: Veg(1)`, `${header}: ${strings.NotSet}(1)`])
+    ).toEqual([
+      `${header}: Anlegg(2)`,
+      `${header}: Veg(1)`,
+      `${header}: ${libraryStrings.ListGroupNotSetLabel}(1)`
+    ])
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Bravo',
       'Delta',

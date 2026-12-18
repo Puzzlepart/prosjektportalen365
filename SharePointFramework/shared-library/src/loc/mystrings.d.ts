@@ -167,6 +167,7 @@ declare interface ISharedLibraryStrings {
   ListSortNewestFirstLabel: string
   ListCustomSortsLabel: string
   ListGroupByColumnLabel: string
+  ListGroupNotSetLabel: string
   ListColumnSettingsLabel: string
   ListEditColumnLabel: string
   ListShowHideColumnsLabel: string

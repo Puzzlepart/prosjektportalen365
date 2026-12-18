@@ -1,4 +1,5 @@
 export * from './ListGrid'
 export * from './ListGridColumnMenu'
 export * from './types'
+export * from './useListGridGroups'
 export * from './useListGridSort'

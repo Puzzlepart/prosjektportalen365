@@ -1,10 +1,11 @@
-import { ListGrid, LoadingSkeleton } from 'pp365-shared-library'
+import { LoadingSkeleton } from 'pp365-shared-library'
 import * as strings from 'ProjectWebPartsStrings'
 import { UserMessage } from 'pp365-shared-library/lib/components/UserMessage'
 import React, { FC, ReactElement } from 'react'
 import { OpportunityMatrix } from '../../../OpportunityMatrix'
 import { RiskMatrix } from '../../../RiskMatrix'
 import { StatusElement } from '../../StatusElement'
+import { SectionListGrid } from '../SectionListGrid'
 import { useProjectStatusContext } from '../../context'
 import { BaseSection } from '../BaseSection/BaseSection'
 import { useUncertaintySection } from './useUncertaintySection'
@@ -49,19 +50,11 @@ export const UncertaintySection: FC = () => {
         break
     }
     if (!state.isDataLoaded) return <LoadingSkeleton />
-    // The v8 list was justified, so the columns share the section's width, and a note shows in
-    // full; the shared table carries the list typography the sections are meant to have.
+    // The shared table with the lists' column menu: sort, group and width (D76).
     return (
       <>
         {matrix}
-        <ListGrid
-          items={items}
-          columns={columns}
-          selectionMode='none'
-          justified
-          wrapMultiline
-          embedded
-        />
+        <SectionListGrid items={items} columns={columns} />
       </>
     )
   }

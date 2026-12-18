@@ -61,6 +61,21 @@ describe('useListGridSort', () => {
     expect(result.current.sort).toEqual({ fieldName: 'Title', descending: false })
   })
 
+  it('goes back to the sort it started with when the sort is taken away, or to none', () => {
+    const started = sortOf({ fieldName: 'Title', descending: false })
+    act(() => started.result.current.sortBy(COLUMNS[1], true))
+    expect(titles(started.result.current.items)).toEqual(['Charlie', 'bravo', 'Alfa'])
+    act(() => started.result.current.clearSort())
+    expect(started.result.current.sort).toEqual({ fieldName: 'Title', descending: false })
+    expect(titles(started.result.current.items)).toEqual(['Alfa', 'bravo', 'Charlie'])
+    const unsorted = sortOf()
+    act(() => unsorted.result.current.sortBy(COLUMNS[0], false))
+    act(() => unsorted.result.current.clearSort())
+    expect(unsorted.result.current.sort).toBeUndefined()
+    expect(titles(unsorted.result.current.items)).toEqual(['bravo', 'Alfa', 'Charlie'])
+    expect(unsorted.result.current.columns.some((column) => column.isSorted)).toBe(false)
+  })
+
   it('leaves the rows it is given as they were, and their order when the sorted column is gone', () => {
     const items = [...ITEMS]
     const { result, rerender } = sortOf({ fieldName: 'Title', descending: false }, items)

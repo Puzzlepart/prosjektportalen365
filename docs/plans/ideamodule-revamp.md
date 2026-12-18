@@ -552,6 +552,29 @@ portfolio overview, and asked for these in every list where they apply.
 - **D74. «Fullfør oppsett» in the list view**: a site that awaits the setup has, in place of a
   project's quick menu, an icon button to the site with the awaiting-setup card's arrow, named and
   told by its tooltip, «Fullfør oppsett av <prosjekt>»; the 40 px column has room for an icon only.
+- **D75. The dynamic list and the timeline list as the overview's** (2026-12-18, the walkthrough of
+  ProjectWebParts): a header's click opens the column menu, as a right click did, and the menu
+  groups. One grouping for every list (`useListGridGroups` in the library, the project list's
+  moved there): by the text the cells show, «Ikke satt» last. A column groups as the column
+  configuration says («Kan grupperes»), else by its field's type (`isGroupableType`: text, choice,
+  lookup, person, term; not a note, a link, a date, a number or a yes/no); the timeline list has
+  no configuration and goes by type.
+- **D76. The status report's tables get the column menu** (2026-12-18): sort, group and width, as
+  the other lists (`SectionListGrid`). The rows are `FieldValuesAsText`, so a number, an amount
+  and a date are read from the text to sort by value (`sectionSort.ts`), the rows without one last
+  both ways. No table item view elsewhere than the dynamic list and the idea module (the user,
+  same day). Publishing captures the report as it shows (`useCaptureReportSnapshot`), so the
+  picture has the sort, the groups and the widths; the JSON saved with it keeps the list view's
+  order, and the published report opens in it: whether the choice should follow the report is
+  asked.
+- **D77. The sort in force, chosen again, takes the sort away** (2026-12-18, every list): back to
+  the order the list opened with, as grouping by the column grouped by takes the grouping away.
+  The shared menu calls `onClearSort` for the checked sort (a direction or an own order); the
+  lists on `useListGridSort` go back to their `initialSort` (`clearSort`: the project list to its
+  title, the dynamic list to its first column, the timeline list to its title, the status tables
+  and the idea overview to the list's order), the portfolio overview to the search's order
+  (`CLEAR_SORT`, the rows as fetched kept as `fetchedItems`), the aggregated overview to the
+  project name's.
 
 ### Proposed, not confirmed
 
@@ -1043,7 +1066,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D74. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D77. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2716,6 +2739,15 @@ first, the idea module last on the user's word. D60 to D65 came from the portfol
   no phase tag cut off.
 - The cards' sort button before the view mode button (D73): seen in the browser, the view mode
   button's right edge at 1285 px with the cards and with the list.
+- ProjectWebParts' walkthrough started (2026-12-18), after the project list was pushed as
+  `87ce6a1f6` (a full rebuild green: one test had read the new setup link's empty text as a
+  title, fixed first). Served on the test channel: the dynamic list on `DynList.aspx` and
+  `PR1808TestA/SitePages/DynListTest.aspx`, the timeline list and the status report on
+  `FrisbeegolfbaneiGrimstad2025`, the only project with both timeline content and reports.
+  Found and left to the user: the status report's tables have no name (they could take their
+  section's). D75 the user's first point. The column menu's Jest stand-in went into the harness
+  (`pp365-jest-config/lib/columnMenuStandIn.js`), from the project list's own copy, for the two
+  lists' tests too.
 - «Fullfør oppsett» in the list view (D74), 32 by 32 px as the quick menu's button. Its tooltip was
   made but hidden: Fluent took it as escaped from the cell, which clips its content (the trap the
   person cells met). Placed against a stand-in for the button, it shows; so does the quick menu's

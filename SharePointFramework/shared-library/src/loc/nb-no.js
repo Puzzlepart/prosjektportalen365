@@ -173,6 +173,7 @@ define([], function () {
     ListSortNewestFirstLabel: 'Nyeste til eldste',
     ListCustomSortsLabel: 'Egendefinert sortering',
     ListGroupByColumnLabel: 'Grupper etter {0}',
+    ListGroupNotSetLabel: 'Ikke satt',
     ListColumnSettingsLabel: 'Kolonneinnstillinger',
     ListEditColumnLabel: 'Rediger',
     ListShowHideColumnsLabel: 'Vis eller skjul kolonner',

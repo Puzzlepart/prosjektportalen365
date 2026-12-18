@@ -1,6 +1,6 @@
 import { IListGridColumnMenuProps, ProjectContentColumn } from 'pp365-shared-library'
 import { usePortfolioAggregationContext } from '../context'
-import { SET_GROUP_BY, SET_SORT, TOGGLE_COLUMN_CONTEXT_MENU } from '../reducer'
+import { CLEAR_SORT, SET_GROUP_BY, SET_SORT, TOGGLE_COLUMN_CONTEXT_MENU } from '../reducer'
 import { getColumnSettings } from './getColumnSettings'
 
 /**
@@ -17,6 +17,8 @@ export function useColumnContextMenu(): IListGridColumnMenuProps {
       context.dispatch(
         SET_SORT({ column: column as ProjectContentColumn, isSortedDescending: descending })
       ),
+    // The sort in force chosen again: back to the project name's order.
+    onClearSort: () => context.dispatch(CLEAR_SORT()),
     groupBy: context.state.groupBy?.fieldName,
     onGroupBy: (column) =>
       context.dispatch(SET_GROUP_BY({ column: column as ProjectContentColumn })),

@@ -10,6 +10,7 @@ import {
   IListColumn,
   IListGridColumnMenuTarget,
   ResizeColumn,
+  useListGridGroups,
   useListGridSort,
   useListItemActions,
   useNotify,
@@ -52,10 +53,22 @@ function compareFor(column: IListColumn) {
 }
 
 /**
+ * The text to group by a column with, as the cell shows it, for a column that can be grouped by.
+ *
+ * @param column The column
+ */
+function groupTextFor(column: IListColumn) {
+  return column.data?.isGroupable
+    ? (item: Record<string, any>) => cellText(item, column)
+    : undefined
+}
+
+/**
  * Component logic hook for `TimelineList`, the project timeline's list on the shared list shell
  * (D52): its title, a search box and filters over the text its cells show, which is told to
- * screen readers; a header's click sorts, by title until then, and its menu on a right click
- * sorts both ways or changes the width with the arrow keys; new, edit and delete through the
+ * screen readers; sorted by title until the user sorts, a header's menu on a click or a right
+ * click, as in the portfolio overview (D75), sorts both ways, groups by the text the cells show,
+ * or changes the width with the arrow keys; new, edit and delete through the
  * shared hook on the hub's timeline content, deletion asked about first and its outcome told in
  * a toast. The selection is the timeline's state, by the rows themselves.
  */
@@ -97,6 +110,8 @@ export function useTimelineList() {
     { fieldName: 'Title', descending: false },
     compareFor
   )
+
+  const grouped = useListGridGroups(sort.items, groupTextFor)
 
   const [menu, setMenu] = useState<IListGridColumnMenuTarget>()
   const onColumnHeaderContextMenu = useCallback(
@@ -167,14 +182,18 @@ export function useTimelineList() {
     farMenuItems,
     filterPanelProps,
     hideCommands: !context.props.showTimelineListCommands,
-    items: sort.items,
+    items: grouped.items,
+    groups: grouped.groups,
+    groupedBy: grouped.groupedBy,
+    onGroupBy: grouped.onGroupBy,
     columns: sort.columns,
     selectedItems,
     onSelectionChange: (selected: Record<string, any>[]) =>
       context.setState({ selectedItems: selected }),
-    onColumnHeaderClick: (column: IListColumn) => sort.toggleSort(column),
+    onColumnHeaderClick: onColumnHeaderContextMenu,
     onColumnHeaderContextMenu,
     onSort: sort.sortBy,
+    onClearSort: sort.clearSort,
     menu,
     onDismissMenu,
     confirmDialog: actions.confirmDialog

@@ -38,6 +38,7 @@ export const IdeaOverview: FC = () => {
     onColumnHeaderClick,
     onColumnHeaderContextMenu,
     onSort,
+    onClearSort,
     menu,
     onDismissMenu
   } = useIdeaOverview()
@@ -79,7 +80,12 @@ export const IdeaOverview: FC = () => {
             onColumnHeaderContextMenu={onColumnHeaderContextMenu}
             renderCell={renderCell}
           />
-          <ListGridColumnMenu menu={menu} onSort={onSort} onDismiss={onDismissMenu} />
+          <ListGridColumnMenu
+            menu={menu}
+            onSort={onSort}
+            onClearSort={onClearSort}
+            onDismiss={onDismissMenu}
+          />
         </>
       )}
       <Toaster toasterId={toasterId} />

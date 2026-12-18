@@ -26,6 +26,7 @@ import {
   SET_DATA_SOURCE,
   SET_GROUP_BY,
   SET_SORT,
+  CLEAR_SORT,
   SET_VIEW_FORM_PANEL,
   SET_VIEW_GROUP_BY,
   START_FETCH,
@@ -250,6 +251,18 @@ export const createPortfolioAggregationReducer = (
         state.columns = [...state.columns].map((col) => {
           col.isSorted = col.key === payload.column.key
           col.isSortedDescending = col.isSorted ? isSortedDescending : false
+          return col
+        })
+      })
+      .addCase(CLEAR_SORT, (state) => {
+        state.sortBy = null
+        state.items = sortBySortColumn(state, [...state.items])
+        if (state.groupBy) {
+          state.items = sortArray([...state.items], [state.groupBy.fieldName])
+        }
+        state.columns = [...state.columns].map((col) => {
+          col.isSorted = false
+          col.isSortedDescending = false
           return col
         })
       })
