@@ -5,7 +5,10 @@ import {
   ItemFieldValues,
   ListMenuItemDivider,
   customLightTheme,
-  format
+  fetchSingleItem,
+  format,
+  useListItemActions,
+  useNotify
 } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { DocumentLibraryViewMode, CustomActionType, ICustomAction } from './types'
@@ -26,14 +29,8 @@ import '@pnp/sp/files'
 import '@pnp/sp/files/folder'
 import type { IFileInfo } from '@pnp/sp/files'
 import _ from 'lodash'
-import {
-  getExportButtonText,
-  useExcelExport,
-  useCustomActionDialog,
-  useFileUpload,
-  useNotify
-} from './hooks'
-import { fetchSingleItem } from './data/fetchListData'
+import { getExportButtonText, useExcelExport, useCustomActionDialog, useFileUpload } from './hooks'
+import { getListReadSources } from './data/listReadSources'
 import {
   getSelectedItems,
   stampSiteIdFieldsOnFile,
@@ -50,7 +47,8 @@ import {
   ToastTitle,
   ToastBody,
   FluentProvider,
-  IdPrefixProvider
+  IdPrefixProvider,
+  SearchBoxProps
 } from '@fluentui/react-components'
 import * as strings from 'ProjectWebPartsStrings'
 
@@ -67,10 +65,25 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
   const fluentProviderId = useId('fp-dynamic-list-actions')
   const { dispatchToast } = useToastController(toasterId)
   const { openDialog, dialogComponent, toasterId: dialogToasterId } = useCustomActionDialog()
-  const notify = useNotify()
+  const notify = useNotify(toasterId)
   const uploadFiles = useFileUpload()
   // Each failure an action shows is counted once for usage statistics, by its error code.
   const telemetry = useTelemetry()
+
+  // On a list on the hub shared by projects, a new item is stamped with the project it belongs to.
+  const newItemProperties = useMemo(() => {
+    if (!context.props.useSiteIdFiltering) return undefined
+    const properties: Record<string, any> = {}
+    if (context.props.siteId) properties.GtSiteId = context.props.siteId
+    if (context.props.webTitle) properties.GtSiteTitle = context.props.webTitle
+    return properties
+  }, [context.props.useSiteIdFiltering, context.props.siteId, context.props.webTitle])
+  const itemActions = useListItemActions({
+    web: context.web,
+    listName: context.props.listName,
+    newItemProperties,
+    notify
+  })
 
   const checkedValues = useMemo(() => {
     const viewMode =
@@ -110,58 +123,23 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
     [context.state, context.setState]
   )
 
-  /** Confirms deletion and removes successfully deleted rows without a full refetch. */
+  /**
+   * Deletes the selected items once the user confirms in the library's dialog, and removes the
+   * deleted rows without a full refetch. The shared hook tells the outcome.
+   */
   const deleteItems = useCallback(async () => {
     if (!context.props.listName) return
-
-    const selectedCount = context.state.selectedItems.length
-    const confirmMessage =
-      selectedCount === 1
-        ? strings.DynamicList.ConfirmDelete.replace('{0}', selectedCount.toString())
-        : strings.DynamicList.ConfirmDeleteMultiple.replace('{0}', selectedCount.toString())
-
-    const confirmed = window.confirm(confirmMessage)
-
-    if (!confirmed) return
-
-    const list = context.web.lists.getByTitle(context.props.listName)
-
-    const selected = getSelectedItems(context)
-
-    try {
-      await Promise.all(
-        selected.map(async (item: any) => {
-          if (item?.Id) {
-            await list.items.getById(item.Id).delete()
-          }
-        })
-      )
-    } catch (error) {
-      telemetry.trackError(error)
-      console.error('[DynamicList] Error deleting items:', error)
-      notify('error', strings.DynamicList.DeleteFailed, error?.message)
-      return
-    }
-
-    const deletedItemIds = new Set(selected.map((item: any) => item?.Id).filter(Boolean))
-    const updatedListItems = context.state.data.listItems.filter(
-      (item: any) => !deletedItemIds.has(item.Id)
-    )
-
-    notify(
-      'success',
-      selected.length === 1
-        ? strings.DynamicList.ItemDeleted
-        : format(strings.DynamicList.ItemsDeleted, selected.length)
-    )
+    const deletedIds = await itemActions.deleteItems(getSelectedItems(context))
+    if (!deletedIds.length) return
+    const deleted = new Set(deletedIds)
     context.setState({
       selectedItems: [],
       data: {
         ...context.state.data,
-        listItems: updatedListItems
+        listItems: context.state.data.listItems.filter((item: any) => !deleted.has(item.Id))
       }
     })
-  }, [context.state, context.props, context.setState, notify, telemetry])
+  }, [context.state, context.props, context.setState, itemActions.deleteItems])
 
   /** Closes the item editor, clears selection and requests fresh list data. */
   const dismissPanel = useCallback(() => {
@@ -178,7 +156,7 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
       try {
         const transformedItem = await fetchSingleItem(
           context.props,
-          context.web,
+          getListReadSources(context.web),
           itemId,
           context.state.data?.listColumns
         )
@@ -297,42 +275,28 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
     [context.props, context.state.currentFolderPath, context.setState, notify, telemetry]
   )
 
-  /** Creates or updates a list item, then closes the editor and refreshes the list. */
+  /**
+   * Creates or updates a list item, then closes the editor: an updated item is fetched with the
+   * list, a new one alone. A failed save is thrown on to the panel that called, which shows it.
+   */
   const saveItem = useCallback(
     async (itemId: number | null, properties: Record<string, any>) => {
       if (!context.props.listName) return
-
-      const list = context.web.lists.getByTitle(context.props.listName)
-
-      try {
-        if (itemId) {
-          await list.items.getById(itemId).update(properties)
-          dismissPanel()
-        } else {
-          if (context.props.useSiteIdFiltering) {
-            const siteId = context.props.siteId
-            const siteTitle = context.props.webTitle
-            if (siteId) {
-              properties.GtSiteId = siteId
-            }
-            if (siteTitle) {
-              properties.GtSiteTitle = siteTitle
-            }
-          }
-
-          const result = await list.items.add(properties)
-          const newItemId = result.ID
-
-          await dismissPanelWithNewItem(newItemId)
-        }
-      } catch (error) {
-        // The panel that called shows the error: it is counted here, once.
-        telemetry.trackError(error)
-        console.error('[DynamicList] Error saving item:', error)
-        throw error
+      if (itemId) {
+        await itemActions.updateItem(itemId, properties)
+        dismissPanel()
+      } else {
+        const newItemId = await itemActions.addItem(properties)
+        await dismissPanelWithNewItem(newItemId)
       }
     },
-    [context.props, dismissPanel, dismissPanelWithNewItem, telemetry]
+    [
+      context.props.listName,
+      itemActions.addItem,
+      itemActions.updateItem,
+      dismissPanel,
+      dismissPanelWithNewItem
+    ]
   )
 
   /** Posts the selected items to a trigger action and reports its outcome. */
@@ -544,30 +508,25 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
       )
     }
 
-    if (!isSingleView && context.props.showSearchBox) {
-      items.push(
-        new ListMenuItem()
-          .setSearchBox({
-            placeholder: strings.DynamicList.SearchIn.replace(
-              '{0}',
-              context.state.currentView?.title?.toLowerCase() ||
-                context.state.data?.listTitle?.toLowerCase() ||
-                strings.DynamicList.DefaultListName
-            ),
-            title: strings.DynamicList.Search,
-            'aria-label': strings.DynamicList.Search,
-            value: context.state.searchTerm || '',
-            onChange: (_, { value }) => context.setState({ searchTerm: value }),
-            contentAfter: {
-              onClick: () => context.setState({ searchTerm: '' })
-            }
-          })
-          .setDisabled(context.state.isLoading || _.isEmpty(context.state.data.listItems))
-      )
-    }
-
     return items
   }, [isSingleView, showNewButton, context.state, context.props, saveItem])
+
+  // The search box beside the toolbar (the shared `ListHeader`), named by what it searches, the
+  // text it shows; its clear button empties the search through `onChange`.
+  const searchBox = useMemo<SearchBoxProps | undefined>(() => {
+    if (isSingleView || !context.props.showSearchBox) return undefined
+    return {
+      placeholder: strings.DynamicList.SearchIn.replace(
+        '{0}',
+        context.state.currentView?.title?.toLowerCase() ||
+          context.state.data?.listTitle?.toLowerCase() ||
+          strings.DynamicList.DefaultListName
+      ),
+      value: context.state.searchTerm || '',
+      onChange: (_event, { value }) => context.setState({ searchTerm: value }),
+      disabled: context.state.isLoading || _.isEmpty(context.state.data?.listItems)
+    }
+  }, [isSingleView, context.props.showSearchBox, context.state, context.setState])
 
   const farMenuItems = useMemo<ListMenuItem[]>(() => {
     const items: ListMenuItem[] = []
@@ -772,7 +731,9 @@ export function useToolbarItems(isSingleView: boolean = false, showNewButton: bo
     menuItems,
     farMenuItems,
     filterPanelProps,
+    searchBox,
     customActionDialog: dialogComponent,
+    confirmDialog: itemActions.confirmDialog,
     toaster: (
       <>
         <IdPrefixProvider value={fluentProviderId}>

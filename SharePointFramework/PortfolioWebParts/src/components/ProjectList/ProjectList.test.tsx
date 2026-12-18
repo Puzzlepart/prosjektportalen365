@@ -96,7 +96,12 @@ const projects = () => [
   project('Bravo'),
   project('Charlie', { hasUserAccess: false })
 ]
-const linkNames = () => screen.getAllByRole('link').map((link) => link.textContent)
+/** The projects' titles, in order: the links with text, as «Fullfør oppsett» is an icon. */
+const linkNames = () =>
+  screen
+    .getAllByRole('link')
+    .map((link) => link.textContent)
+    .filter(Boolean)
 const setupUser = () => userEvent.setup({ pointerEventsCheck: 0 })
 
 beforeEach(() => startTestTelemetry())
@@ -302,6 +307,16 @@ describe('ProjectList', () => {
     ).toBeInTheDocument()
   })
 
+  it('puts the sort button before the view mode button, which stays in place when the sort goes with the list', async () => {
+    renderList({ projects: projects() }, 'tiles')
+    const sort = await screen.findByTitle(format(strings.SortCardsByLabel, strings.TitleLabel))
+    const viewMode = Array.from(document.body.querySelectorAll('button[aria-label]')).find(
+      (button) =>
+        button.getAttribute('aria-label').endsWith(format(strings.RenderModeButtonLabel, ''))
+    )
+    expect(sort.compareDocumentPosition(viewMode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   // Selectors where the tree is large: `getByRole` computes it whole per call, and under a full
   // run's load this test took over five seconds by roles (see the testing guide).
   it('ties the projects to the tab of their selection, and names the view mode button by what it does (WCAG 1.3.1, 2.4.6)', async () => {
@@ -340,9 +355,11 @@ describe('ProjectList', () => {
     )
     await user.click(tab)
     await user.type(screen.getByPlaceholderText(/./), 'brav')
+    // The announcement waits out a pause after the last key. Under CI's load the file ran almost
+    // five times slower than on a laptop, and the list's renders took it past 2 s (run 49572300644).
     await waitFor(
       () => expect(announced()).toContain(format(strings.ProjectsShownAnnouncement, 1, 2)),
-      { timeout: 2000 }
+      { timeout: 10_000 }
     )
   })
 

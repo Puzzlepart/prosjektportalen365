@@ -2,9 +2,11 @@ function Initialize-Resources {
     param (
         [Parameter(Mandatory = $true, HelpMessage = "Language code")]
         [ValidateSet('no-NB', 'en-US')]
-        [string]$LanguageCode
+        [string]$LanguageCode,
+        [Parameter(Mandatory = $false, HelpMessage = "The folder with the .resx files: the release package's root by default")]
+        [string]$Folder = "$PSScriptRoot/.."
     )
-    [xml]$ResourcesXml = Get-Content "$PSScriptRoot/../Resources.$LanguageCode.resx" -Raw
+    [xml]$ResourcesXml = Get-Content "$Folder/Resources.$LanguageCode.resx" -Raw
     $global:Resources = $ResourcesXml.root.data
 }
 

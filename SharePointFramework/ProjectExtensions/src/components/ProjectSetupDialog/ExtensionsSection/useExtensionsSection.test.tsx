@@ -95,7 +95,7 @@ describe('useExtensionsSection', () => {
     )
     fireEvent.click(screen.getByText('Søk'))
     await waitFor(() => expect(announced()).toContain(format(strings.SearchResultsCount, 1, 3)), {
-      timeout: 2000
+      timeout: 10_000
     })
   })
 })

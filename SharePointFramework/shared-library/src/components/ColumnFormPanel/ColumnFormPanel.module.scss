@@ -1,0 +1,11 @@
+// The fields one under another; `BasePanel` gives the panel its providers and padding.
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+}

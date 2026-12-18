@@ -97,7 +97,7 @@ describe('PortfolioOverview', () => {
         .getAllByRole('columnheader')
         .map((h) => h.textContent?.trim())
         .filter(Boolean)
-    ).toEqual(['Tittel', 'Fase', strings.ToggleColumnFormPanelLabel])
+    ).toEqual(['Tittel', 'Fase'])
     expect(screen.getByText('Porteføljeoversikt', { selector: 'span' })).toBeInTheDocument()
     const search = screen.getByPlaceholderText(
       format(strings.SearchBoxPlaceholderText, 'Alle prosjekter')

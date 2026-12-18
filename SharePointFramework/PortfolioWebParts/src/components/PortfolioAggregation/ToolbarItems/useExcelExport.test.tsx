@@ -20,6 +20,12 @@ import { IPortfolioAggregationContext } from '../context'
 import { useExcelExport } from './useExcelExport'
 
 /**
+ * The export's texts, which are the shared library's. Its string module has no typings in this
+ * solution.
+ */
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
+/**
  * The aggregated overview's export to Excel (deliveries, risks, benefits and so on across the
  * projects): the rows the list shows, filtered as the list filters them (project refiners
  * included) and searched, or the selected rows; trend values as their achievement; the other
@@ -191,9 +197,9 @@ describe('useExcelExport (aggregated overview)', () => {
     })
   })
 
-  it('counts no export for a web part the contract gives none, such as the idea module', () => {
-    // The idea module shows its ideas in an aggregated overview of its own.
-    const { exported } = exportFrom({}, 'IdeaModuleWebPart')
+  it('counts no export for a web part the contract gives none', () => {
+    // A web part whose export the contract does not list (the idea module's is listed since 1.16).
+    const { exported } = exportFrom({}, 'LatestProjectsWebPart')
     expect(exported).toHaveLength(3)
     expect(countedTelemetry().usage).toEqual({})
   })
@@ -203,8 +209,8 @@ describe('useExcelExport (aggregated overview)', () => {
       throw new Error('Feil i arbeidsboken')
     })
     exportFrom()
-    expect(await screen.findByText(strings.ExcelExportErrorTitle)).toBeInTheDocument()
-    expect(screen.getByText(strings.ExcelExportErrorMessage)).toBeInTheDocument()
+    expect(await screen.findByText(libraryStrings.ExcelExportErrorTitle)).toBeInTheDocument()
+    expect(screen.getByText(libraryStrings.ExcelExportErrorMessage)).toBeInTheDocument()
     expect(countedTelemetry().usage).toEqual({})
     // The workbook is built in the browser: its errors have no HTTP status to be counted by.
     expect(countedTelemetry().errors).toEqual({ 'PortfolioAggregationWebPart unknown': 1 })

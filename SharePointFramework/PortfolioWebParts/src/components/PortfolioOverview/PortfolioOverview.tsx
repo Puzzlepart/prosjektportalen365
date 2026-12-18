@@ -60,6 +60,7 @@ export const PortfolioOverview: FC<IPortfolioOverviewProps> = (incomingProps) =>
             items={context.items}
             columns={context.state.columns}
             groups={context.groups}
+            groupedBy={context.state.groupBy?.fieldName}
             searchBox={searchBox}
             onSelectionChange={onSelectionChange}
             onColumnContextMenu={onColumnContextMenu}

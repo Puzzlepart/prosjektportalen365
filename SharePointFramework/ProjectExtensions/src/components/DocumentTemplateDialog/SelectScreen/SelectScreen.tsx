@@ -1,5 +1,4 @@
-import { TemplateItem } from 'models'
-import { DataGridList, UserMessage, format } from 'pp365-shared-library'
+import { ListGrid, UserMessage, format } from 'pp365-shared-library'
 import strings from 'ProjectExtensionsStrings'
 import React, { FC } from 'react'
 import { FolderNavigation } from '../FolderNavigation'
@@ -16,7 +15,7 @@ export const SelectScreen: FC = () => {
     setFolder,
     templates,
     columns,
-    selectedIds,
+    selectedItems,
     onSelectionChange,
     onRowDoubleClick
   } = useSelectScreen()
@@ -31,15 +30,17 @@ export const SelectScreen: FC = () => {
         )}
       />
       <FolderNavigation root={templateLibrary.title} currentFolder={folder} setFolder={setFolder} />
-      <DataGridList<TemplateItem>
+      <ListGrid
         items={templates}
         columns={columns}
         getRowId={(item) => item.id}
         getRowName={(item) => item.name}
-        selectionMode='multiselect'
-        selectedItems={selectedIds}
+        selectedItems={selectedItems}
         onSelectionChange={onSelectionChange}
         onRowDoubleClick={onRowDoubleClick}
+        enterAtFirstRow
+        justified
+        embedded
       />
     </div>
   )

@@ -83,7 +83,8 @@ export async function columnHeaders(page: Page) {
     .evaluateAll((cells: HTMLElement[]) =>
       cells.map((cell) => (cell.querySelector<HTMLElement>('[role="button"]') ?? cell).innerText)
     )
-  return headers.map((h) => h.trim()).filter((h) => h && !/legg til kolonne|add column/i.test(h))
+  // No header of its own adds a column since 1.16: that is in the toolbar's «Handlinger».
+  return headers.map((h) => h.trim()).filter(Boolean)
 }
 
 /**

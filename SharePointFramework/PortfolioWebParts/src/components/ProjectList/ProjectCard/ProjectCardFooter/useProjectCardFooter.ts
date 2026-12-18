@@ -15,17 +15,21 @@ import {
   bundleIcon
 } from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
-import { format } from 'pp365-shared-library'
+import { ProjectListPerson, format } from 'pp365-shared-library'
 import { useContext } from 'react'
 import resource from 'SharedResources'
 import _ from 'underscore'
 import { ProjectCardContext } from '../context'
 
-/** A person on the card: the picture's props, and the role the person has in the project. */
+/**
+ * A person on the card: the picture's props, the role the person has in the project, and the
+ * e-mail address their card is opened by.
+ */
 export interface IProjectCardPerson {
   avatar: AvatarProps
   role: string
   name: string
+  email?: string
 }
 
 /**
@@ -37,8 +41,8 @@ export interface IProjectCardPerson {
 export function useProjectCardFooter() {
   const context = useContext(ProjectCardContext)
 
-  const getPersonaProps = (user: AvatarProps | undefined): IProjectCardPerson => {
-    const { role: field, ...avatar } = user ?? {}
+  const getPersonaProps = (user: ProjectListPerson | undefined): IProjectCardPerson => {
+    const { role: field, email, ...avatar } = user ?? {}
     const name = avatar.name || strings.NotSet
     const role =
       _.find(context.projectColumns, (col) => col.internalName === field)?.name || strings.NotSet
@@ -50,7 +54,8 @@ export function useProjectCardFooter() {
         'aria-label': format(strings.NameValueLabel, role, name)
       },
       role,
-      name
+      name,
+      email
     }
   }
   const primaryUserPersonaProps = getPersonaProps(context.project?.primaryUser)

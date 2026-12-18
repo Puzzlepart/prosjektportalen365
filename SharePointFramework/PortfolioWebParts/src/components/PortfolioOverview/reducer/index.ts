@@ -1,9 +1,8 @@
 import { createReducer } from '@reduxjs/toolkit'
 import strings from 'PortfolioWebPartsStrings'
-import { ProjectColumn, setUrlHash, format } from 'pp365-shared-library'
+import { ProjectColumn, setUrlHash, format, sortItems } from 'pp365-shared-library'
 import _ from 'underscore'
-import { sortItems } from '../../List/sortItems'
-import { isSameColumn } from '../../EditViewColumnsPanel/columnIdentity'
+import { isSameColumn } from 'pp365-shared-library'
 import { IPortfolioOverviewHashState, IPortfolioOverviewState } from '../types'
 import {
   CHANGE_VIEW,
@@ -19,6 +18,7 @@ import {
   SELECTION_CHANGED,
   SET_GROUP_BY,
   SET_SORT,
+  CLEAR_SORT,
   SET_VIEW_FORM_PANEL,
   START_EXCEL_EXPORT,
   STARTING_DATA_FETCH,
@@ -61,6 +61,8 @@ const $createReducer = (params: IPortfolioOverviewReducerParams) =>
       })
       .addCase(DATA_FETCHED, (state, { payload }) => {
         state.items = payload.items
+        // A copy: a sort reorders `items` in place.
+        state.fetchedItems = [...(payload.items ?? [])]
         state.currentView = payload.currentView
         state.groupBy = payload.groupBy
         const obj: IPortfolioOverviewHashState = {}
@@ -151,6 +153,15 @@ const $createReducer = (params: IPortfolioOverviewReducerParams) =>
         state.columns = state.columns.map((col) => {
           col.isSorted = col.key === payload.column.key
           col.isSortedDescending = col.isSorted ? isSortedDescending : false
+          return col
+        })
+      })
+      .addCase(CLEAR_SORT, (state) => {
+        state.sortBy = undefined
+        if (state.fetchedItems) state.items = [...state.fetchedItems]
+        state.columns = state.columns.map((col) => {
+          col.isSorted = false
+          col.isSortedDescending = false
           return col
         })
       })

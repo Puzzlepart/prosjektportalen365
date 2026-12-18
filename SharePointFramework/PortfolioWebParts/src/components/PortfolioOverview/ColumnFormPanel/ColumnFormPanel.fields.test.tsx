@@ -17,6 +17,10 @@ import * as React from 'react'
 import { PortfolioOverviewContext } from '../context'
 import { ColumnFormPanel } from './index'
 
+// The column panel's texts are the shared library's; the solution has no typings for its
+// string module.
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
 /**
  * The portfolio overview's column form with its own hook: an existing column's values show once it
  * has arrived, which the form reads after it opens; a save keeps what the form does not edit and
@@ -128,11 +132,11 @@ describe('ColumnFormPanel (portfolio overview) with its own hook', () => {
   it("shows an existing column's visibility and switches, which arrive after the form opens", () => {
     renderForm({ isOpen: true, column: projectNumber() })
     // A multiselect combobox shows only its placeholder by itself: the pages are its value.
-    expect(field(strings.ColumnVisibilityLabel)).toHaveValue(
+    expect(field(libraryStrings.ColumnFormVisibilityLabel)).toHaveValue(
       `${strings.ShowFieldProjectStatusLabel}, ${strings.ShowFieldPortfolioLabel}`
     )
-    expect(field(strings.IsRefinableLabel)).toBeChecked()
-    expect(field(strings.IsGroupableLabel)).toBeChecked()
+    expect(field(libraryStrings.ColumnFormIsRefinableLabel)).toBeChecked()
+    expect(field(libraryStrings.ColumnFormIsGroupableLabel)).toBeChecked()
     // The button that opens the pages is named from the strings, not Fluent's «Open»
     // (WCAG 3.1.2, 4.1.2).
     const expandButtons = Array.from(document.querySelectorAll('.fui-Combobox__expandIcon'))
@@ -148,8 +152,8 @@ describe('ColumnFormPanel (portfolio overview) with its own hook', () => {
     const consoleError = jest.spyOn(console, 'error')
     renderForm({ isOpen: true, column: projectNumber() })
     expect(field(strings.SortOrderLabel)).toHaveValue(30)
-    expect(field(strings.MinWidthLabel)).toHaveValue(120)
-    expect(field(strings.MaxWidthLabel)).toHaveValue(200)
+    expect(field(libraryStrings.ColumnFormMinWidthLabel)).toHaveValue(120)
+    expect(field(libraryStrings.ColumnFormMaxWidthLabel)).toHaveValue(200)
     expect(controlWarnings(consoleError)).toEqual([])
     consoleError.mockRestore()
   })
@@ -157,21 +161,21 @@ describe('ColumnFormPanel (portfolio overview) with its own hook', () => {
   it('leaves a minimum width the column did not have out of a save, and sends one the user gave', async () => {
     // The form showed the model's 100 and saved it, where the list had none.
     const { dispatch, updateItemInList } = renderForm({ isOpen: true, column: phase() })
-    expect(field(strings.MinWidthLabel)).toHaveValue(100)
+    expect(field(libraryStrings.ColumnFormMinWidthLabel)).toHaveValue(100)
     await save(dispatch)
     expect(updateItemInList.mock.calls[0][2]).not.toHaveProperty('GtColMinWidth')
     expect(updateItemInList.mock.calls[0][2]).not.toHaveProperty('GtColMaxWidth')
-    fireEvent.change(field(strings.MinWidthLabel), { target: { value: '150' } })
+    fireEvent.change(field(libraryStrings.ColumnFormMinWidthLabel), { target: { value: '150' } })
     await save(dispatch)
     expect(updateItemInList.mock.calls[1][2].GtColMinWidth).toBe(150)
   })
 
   it('leaves a default width the column did not have out of a save, and starts the column at one the user gave', async () => {
     const { dispatch, updateItemInList } = renderForm({ isOpen: true, column: phase() })
-    expect(field(strings.MaxWidthLabel)).toHaveValue(null)
+    expect(field(libraryStrings.ColumnFormMaxWidthLabel)).toHaveValue(null)
     await save(dispatch)
     expect(updateItemInList.mock.calls[0][2]).not.toHaveProperty('GtColMaxWidth')
-    fireEvent.change(field(strings.MaxWidthLabel), { target: { value: '300' } })
+    fireEvent.change(field(libraryStrings.ColumnFormMaxWidthLabel), { target: { value: '300' } })
     await save(dispatch)
     expect(updateItemInList.mock.calls[1][2].GtColMaxWidth).toBe(300)
     const saved = dispatch.mock.calls
@@ -182,10 +186,13 @@ describe('ColumnFormPanel (portfolio overview) with its own hook', () => {
 
   it('keeps the title column from being deleted, saying why (WCAG 3.3.2)', () => {
     renderForm({ isOpen: true, column: title() })
-    expect(button(strings.DeleteButtonLabel)).toHaveAttribute('aria-disabled', 'true')
-    expect(button(strings.DeleteButtonLabel)).toHaveAttribute(
+    expect(button(libraryStrings.ColumnFormDeleteButtonLabel)).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+    expect(button(libraryStrings.ColumnFormDeleteButtonLabel)).toHaveAttribute(
       'title',
-      strings.TitleColumnDeleteDisabledReason
+      libraryStrings.ColumnFormTitleColumnDeleteDisabledReason
     )
   })
 
@@ -195,14 +202,14 @@ describe('ColumnFormPanel (portfolio overview) with its own hook', () => {
       { isOpen: true, column: projectNumber() },
       false
     )
-    fireEvent.click(button(strings.DeleteButtonLabel))
+    fireEvent.click(button(libraryStrings.ColumnFormDeleteButtonLabel))
     const question = await screen.findByText(strings.ConfirmDeleteProjectColumnSubText)
     fireEvent.click(
       within(question.closest('[role="dialog"]') as HTMLElement).getByText(
-        strings.ConfirmDeleteResponseConfirm
+        libraryStrings.ColumnFormDeleteConfirmLabel
       )
     )
-    expect(await screen.findByText(strings.ColumnDeleteErrorText)).toBeInTheDocument()
+    expect(await screen.findByText(libraryStrings.ColumnFormDeleteErrorText)).toBeInTheDocument()
     expect(deleteItemFromList).toHaveBeenCalledWith('PROJECT_COLUMNS', 7)
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'COLUMN_DELETED' }))
     // The data service keeps no answer from the list: the refusal has no status to be counted by.
@@ -233,7 +240,9 @@ describe('ColumnFormPanel (portfolio overview) with its own hook', () => {
     // Made afresh from the saved fields, the column lost its configuration, custom sorts and field
     // overrides, and «Grupper etter» was off, until the page was loaded again.
     const { dispatch, updateItemInList } = renderForm({ isOpen: true, column: projectNumber() })
-    fireEvent.change(field(strings.DisplayNameLabel), { target: { value: 'Nummer' } })
+    fireEvent.change(field(libraryStrings.ColumnFormDisplayNameLabel), {
+      target: { value: 'Nummer' }
+    })
     fireEvent.click(screen.getByText(strings.SaveButtonLabel).closest('button'))
     await waitFor(() =>
       expect(dispatch).toHaveBeenCalledWith(
@@ -257,23 +266,35 @@ describe('ColumnFormPanel (portfolio overview) with its own hook', () => {
 
   it('refuses a new column on a managed property another column shows, and says which (WCAG 3.3.1)', () => {
     renderForm({ isOpen: true })
-    fireEvent.change(field(strings.InternalNameLabel), { target: { value: 'GtProjectNumber2' } })
-    fireEvent.change(field(strings.DisplayNameLabel), { target: { value: 'Nummer' } })
+    fireEvent.change(field(libraryStrings.ColumnFormInternalNameLabel), {
+      target: { value: 'GtProjectNumber2' }
+    })
+    fireEvent.change(field(libraryStrings.ColumnFormDisplayNameLabel), {
+      target: { value: 'Nummer' }
+    })
     // Search ignores the case of a managed property's name.
-    fireEvent.change(field(strings.SearchPropertyLabel), {
+    fireEvent.change(field(libraryStrings.ColumnFormSearchPropertyLabel), {
       target: { value: 'gtprojectnumberowstext' }
     })
-    const message = format(strings.SearchPropertyInUseMessage, 'Prosjektnummer')
+    const message = format(libraryStrings.ColumnFormSearchPropertyInUseMessage, 'Prosjektnummer')
     expect(screen.getByText(message)).toBeInTheDocument()
-    expect(field(strings.SearchPropertyLabel)).toHaveAttribute('aria-invalid', 'true')
+    expect(field(libraryStrings.ColumnFormSearchPropertyLabel)).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    )
     const save = screen.getByText(strings.SaveButtonLabel).closest('button')
     expect(save).toHaveAttribute('aria-disabled', 'true')
     expect(save).toHaveAttribute('title', message)
     // A column deleted since the page loaded leaves its property free, though the list read then
     // still has it.
-    fireEvent.change(field(strings.SearchPropertyLabel), { target: { value: 'GtOldOWSTEXT' } })
+    fireEvent.change(field(libraryStrings.ColumnFormSearchPropertyLabel), {
+      target: { value: 'GtOldOWSTEXT' }
+    })
     expect(screen.queryByText(message)).toBeNull()
-    expect(field(strings.SearchPropertyLabel)).not.toHaveAttribute('aria-invalid', 'true')
+    expect(field(libraryStrings.ColumnFormSearchPropertyLabel)).not.toHaveAttribute(
+      'aria-invalid',
+      'true'
+    )
     expect(save).not.toHaveAttribute('aria-disabled', 'true')
   })
 })

@@ -82,6 +82,12 @@ export const SET_SORT = createAction<{ column: ProjectContentColumn; isSortedDes
 )
 
 /**
+ * `CLEAR_SORT`: Takes the sort away, back to the order the list opens with (the project name), no
+ * column marked sorted. The column menu's sort in force, chosen again.
+ */
+export const CLEAR_SORT = createAction('CLEAR_SORT')
+
+/**
  * Resolve the current view from URL, web-part properties or configured defaults.
  */
 export const SET_CURRENT_VIEW = createAction('SET_CURRENT_VIEW')

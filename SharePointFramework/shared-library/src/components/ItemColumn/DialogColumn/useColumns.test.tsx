@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import * as React from 'react'
 import strings from 'SharedLibraryStrings'
+import { renderColumnValue } from '../../ListGrid/useListGrid'
 import { useColumns } from './useColumns'
 
 /**
@@ -10,11 +11,12 @@ import { useColumns } from './useColumns'
  */
 
 /**
- * Renders one column's cell for one item, the way the dialog's grid does.
+ * Renders one column's cell for one item, the way the dialog's grid does (`ListGrid`'s default
+ * renderer: the column's `onRender`, else the item's value of its field).
  */
 const Cell: React.FC<{ columnId: string; item: Record<string, any> }> = ({ columnId, item }) => {
-  const column = useColumns().find((c) => c.columnId === columnId)
-  return <>{column.renderCell(item)}</>
+  const column = useColumns().find((c) => c.key === columnId)
+  return <>{renderColumnValue(item, 0, column)}</>
 }
 
 const hasIcon = (container: HTMLElement) => container.querySelector('i, svg') !== null
@@ -24,7 +26,7 @@ describe('DialogColumn columns', () => {
     const Headers: React.FC = () => (
       <>
         {useColumns().map((c) => (
-          <div key={c.columnId}>{c.renderHeaderCell()}</div>
+          <div key={c.key}>{c.name}</div>
         ))}
       </>
     )

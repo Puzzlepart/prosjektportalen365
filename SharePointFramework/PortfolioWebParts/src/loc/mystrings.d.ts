@@ -50,46 +50,149 @@ declare interface IPortfolioWebPartsStrings {
   }
   NotSpecifiedText: string
   Idea: {
-    MenuLabel: string
     ModuleTitle: string
     ModuleLoadingText: string
-    OverviewTitle: string
-    RegistrationSectionTitle: string
-    RegisteredIdeasTitle: string
-    ProcessingSectionTitle: string
-    ProcessingIdeasTitle: string
-    NewButtonText: string
-    NewButtonDescription: string
-    EditButtonText: string
-    EditButtonDescription: string
-    ApproveButtonText: string
-    ApproveButtonDescription: string
-    DeleteButtonText: string
-    DeleteButtonDescription: string
-    NoRegisteredIdeasText: string
-    NoProcessingIdeasText: string
+    StartPageHeading: string
+    StartPageIntro: string
+    ProcessPickerHeading: string
+    ProcessPickerIntro: string
+    ProcessNotMovedDescription: string
+    ChangeProcessText: string
+    OpenInOverviewLabel: string
+    ViewMineTitle: string
+    ViewMineDescription: string
+    ViewAllTitle: string
+    ViewAllDescription: string
+    ViewRecommendTitle: string
+    ViewRecommendDescription: string
+    ViewScoreTitle: string
+    ViewScoreDescription: string
+    ViewDecideTitle: string
+    ViewDecideDescription: string
+    ViewProjectDataTitle: string
+    ViewProjectDataDescription: string
+    IdeaCountOne: string
+    IdeaCountOther: string
+    StartNavText: string
+    NoIdeasInViewTitle: string
+    NoIdeasInViewText: string
+    NoIdeasFoundText: string
+    SearchPlaceholder: string
+    GroupByLabel: string
+    GroupByNone: string
+    GroupByPhase: string
+    GroupByPriority: string
+    RegisterCardTitle: string
+    RegisterCardDescription: string
+    NewIdeaTitle: string
+    EditIdeaTitle: string
+    RegisterText: string
+    RegisterProgressText: string
+    SaveProgressText: string
+    RegisterFailedText: string
+    SaveFailedText: string
+    IdeaSavedTitle: string
+    ReceiptTitle: string
+    ReceiptText: string
+    ShowIdeaText: string
+    RegisterAnotherText: string
+    EditIdeaText: string
+    DeleteIdeaText: string
+    SetRecommendationText: string
+    SetDecisionText: string
+    RecommendationDialogIntro: string
+    DecisionDialogIntro: string
+    NotFullyScoredText: string
+    RecommendationSavedTitle: string
+    DecisionSavedTitle: string
+    RecommendationFailedText: string
+    DecisionFailedText: string
+    CreateProjectDataText: string
+    CreatingProjectDataText: string
+    EditProjectDataText: string
+    ProjectDataFormTitle: string
+    ProjectDataSavedTitle: string
+    ProjectDataCreateFailedTitle: string
+    ProjectDataCreateFailedText: string
+    ProjectDataLoadFailedText: string
+    ProjectDataSaveFailedText: string
+    ScoreIdeaText: string
+    ScoringPanelTitle: string
+    ScoringSectionTitle: string
+    NotScoredText: string
+    ScoredCountText: string
+    PriorityByListText: string
+    AdjustmentInvalidText: string
+    AdjustmentCommentRequiredText: string
+    ScoringSavedTitle: string
+    ScoringFailedText: string
+    SettingsText: string
+    SettingsTitle: string
+    BackToStartText: string
+    NewProcessText: string
+    ProcessSectionTitle: string
+    ProcessNameLabel: string
+    ProcessNameRequiredText: string
+    ProcessListLabel: string
+    ProcessListHint: string
+    ProcessListRequiredText: string
+    StartPageSectionTitle: string
+    StartHeadingLabel: string
+    StartIntroLabel: string
+    ModuleTextHint: string
+    RecommendationSectionTitle: string
+    DecisionSectionTitle: string
+    DialogTextLabel: string
+    ChoiceApproveLegend: string
+    ChoiceConsiderationLegend: string
+    ChoiceRejectLegend: string
+    ChoiceTextLabel: string
+    ChoiceValueLabel: string
+    ListCheckSectionTitle: string
+    ListCheckRunningText: string
+    ListCheckAgainText: string
+    ListCheckOkText: string
+    ListCheckMissingText: string
+    ListCheckContentTypeText: string
+    ListCheckFieldsText: string
+    ListCheckEditOwnText: string
+    ListCheckProcessorsText: string
+    ListCheckUnknownText: string
+    ListCheckFailedText: string
+    SettingsSavedTitle: string
+    SettingsSaveFailedText: string
+    NewProcessIntro: string
+    AddProcessText: string
+    ProcessAddedTitle: string
+    ProcessAddFailedText: string
+    OtherProcessesLabel: string
+    ProcessUnreadableLink: string
     RegisteredIdeaTitle: string
-    NoViewFoundErrorMessage: string
+    NoIdeaFoundTitle: string
     NoIdeaFoundErrorMessage: string
-    ProvisionAreaTitle: string
     NavigationMenuLabel: string
     PhasesLabel: string
     RegistrationPhaseTitle: string
     ProcessingPhaseTitle: string
     ApprovedPhaseTitle: string
+    ProvisionedPhaseTitle: string
     StatusTitle: string
-    NoIdeaFoundTitle: string
     ConfigurationListFieldLabel: string
     ConfigurationListFieldDescription: string
-    ConfigurationNameFieldLabel: string
-    ConfigurationNameFieldDescription: string
     HiddenRegistrationFieldsLabel: string
     HiddenRegistrationFieldsDescription: string
     HiddenProcessingFieldsLabel: string
     HiddenProcessingFieldsDescription: string
+    NoProcessesTitle: string
+    NoProcessesText: string
+    ConfigurationErrorTitle: string
+    ProcessListErrorTitle: string
+    ListNotReadableText: string
+    NotMovedTitle: string
+    NotMovedText: string
+    NotMovedListsLabel: string
+    NotMovedAdminText: string
   }
-  NoViewFoundTitle: string
-  AddColumnLabel: string
   AllProjectsHeaderText: string
   AllProjectsSearchBoxPlaceholderText: string
   BooleanOff: string
@@ -97,19 +200,9 @@ declare interface IPortfolioWebPartsStrings {
   BooleanNo: string
   BooleanYes: string
   CancelButtonLabel: string
-  ColumnCategoryDescription: string
-  ColumnCategoryLabel: string
-  ColumnFieldLockedText: string
-  ColumnFieldLockedDescription: string
-  ColumnFormSaveDisabledReason: string
   ColumnRenderDataTypePropertiesHeaderText: string
   ColumnRenderDescription: string
-  ColumnRenderLabel: string
-  ColumnResizeLabel: string
   ColumnSettingsDisabledTooltip: string
-  ColumnSettingsLabel: string
-  ColumnVisibilityDescription: string
-  ColumnVisibilityLabel: string
   CommandBarGroupName: string
   CompactViewText: string
   ConfigItemTitleFieldDescription: string
@@ -119,10 +212,7 @@ declare interface IPortfolioWebPartsStrings {
   ConfirmDeleteProjectColumnTitle: string
   ConfirmDeleteProjectContentColumnSubText: string
   ConfirmDeleteProjectContentColumnTitle: string
-  ConfirmDeleteResponseAbort: string
-  ConfirmDeleteResponseConfirm: string
   CreatedTooltipText: string
-  CustomSortsText: string
   DataSourceCategoryDescription: string
   DataSourceCategoryError: string
   DataSourceCategoryLabel: string
@@ -130,9 +220,7 @@ declare interface IPortfolioWebPartsStrings {
   DataSourceGroupName: string
   DataSourceItemNotFound: string
   DataSourceLabel: string
-  DataSourceLevelDescription: string
   DataSourceLevelLabel: string
-  ReadOnlyFromDataSourceText: string
   DataSourceNotFound: string
   DefaultDataSourceViewLabel: string
   DefaultRenderModeDescription: string
@@ -156,19 +244,12 @@ declare interface IPortfolioWebPartsStrings {
   VerticalConfigRequiresAccessTitle: string
   VerticalConfigIsDefaultTitle: string
   VerticalConfigSearchBoxPlaceholderTitle: string
-  DefaultViewDescription: string
   DefaultViewLabel: string
-  DefaultViewSetWarningMessage: string
-  DeleteButtonLabel: string
   DisplayNameDescription: string
-  DisplayNameLabel: string
   DisplayNamePortfolioOverviewDescription: string
-  EditColumnHeaderText: string
-  EditColumnLabel: string
   EditProjectListQuickLaunch: string
   EditViewColumnsPanelHeaderText: string
   EditViewColumnsPanelHelpText: string
-  EditViewHeaderText: string
   EditViewText: string
   EmptyMessageDescription: string
   EndDateLabel: string
@@ -177,40 +258,23 @@ declare interface IPortfolioWebPartsStrings {
   ErrorFetchingProjectsTitle: string
   ErrorTitle: string
   ExcelExportButtonLabel: string
-  ExcelExportErrorTitle: string
-  ExcelExportErrorMessage: string
   FiltersString: string
   FilterText: string
   GeneralGroupName: string
-  GroupByColumnLabel: string
   HideVerticalsLabel: string
   HideVerticalsDescription: string
-  IconNameDescription: string
-  IconNameLabel: string
   IncludeViewNameInExcelExportFilenameLabel: string
-  InternalNameDescription: string
-  InternalNameLabel: string
-  IsGroupableDescription: string
-  IsGroupableLabel: string
-  IsRefinableDescription: string
-  IsRefinableLabel: string
   IsResizableLabel: string
   ListLayoutModeJustifiedLabel: string
   ListViewGroupName: string
   ListViewText: string
   LoadingText: string
-  MaxWidthDescription: string
-  MaxWidthLabel: string
-  MinWidthDescription: string
-  MinWidthLabel: string
   MoveLeftLabel: string
   MoveRightLabel: string
   MyProjectsHeaderText: string
   MyProjectsSearchBoxPlaceholderText: string
   NameLabel: string
-  NewColumnHeaderText: string
   NewLabel: string
-  NewViewHeaderText: string
   NewViewText: string
   NoAccessMessage: string
   NoDefaultViewMessage: string
@@ -220,8 +284,6 @@ declare interface IPortfolioWebPartsStrings {
   OpenInNewTabLabel: string
   ParentProjectsHeaderText: string
   ParentProjectsSearchBoxPlaceholderText: string
-  PersonalViewDescription: string
-  PersonalViewLabel: string
   PersonalViewsHeaderText: string
   PhaseLabel: string
   PortfolioAggregationNotConfiguredMessage: string
@@ -271,13 +333,7 @@ declare interface IPortfolioWebPartsStrings {
   SearchBoxPlaceholderText: string
   SearchBoxPlaceholderTextDescription: string
   SearchBoxPlaceholderTextLabel: string
-  SearchPropertyDescription: string
-  SearchPropertyFoundMessage: string
   SearchPropertyFoundTitle: string
-  SearchPropertyInUseMessage: string
-  SearchPropertyLabel: string
-  SearchPropertyPlaceholder: string
-  SearchQueryLabel: string
   SelectProgramText: string
   ShowCommandBarLabel: string
   ShowExcelExportButtonLabel: string
@@ -285,7 +341,6 @@ declare interface IPortfolioWebPartsStrings {
   ShowFieldPortfolioLabel: string
   ShowFieldProjectStatusLabel: string
   ShowFiltersLabel: string
-  ShowHideColumnsLabel: string
   ShowProgramViewsLabel: string
   ShowProjectLogoFieldLabel: string
   ShowRenderModeSelectorDescription: string
@@ -304,26 +359,18 @@ declare interface IPortfolioWebPartsStrings {
   ShowSortByLabel: string
   ShowViewSelectorLabel: string
   SiteTitleLabel: string
-  SortAscLabel: string
   SortByFieldDescription: string
   SortByFieldLabel: string
   SortCardsByLabel: string
-  SortDescLabel: string
-  SortOrderDescription: string
   SortOrderLabel: string
   StartDateLabel: string
   StatusReportsCountLabel: string
   TileViewGroupName: string
   TitleLabel: string
-  TitleColumnDeleteDisabledReason: string
   LockedColumnDeleteDisabledReason: string
-  ColumnDeleteErrorText: string
   ViewSaveErrorText: string
   PortfolioSwitchErrorTitle: string
   PortfolioSwitchErrorText: string
-  ViewFormSaveDisabledReason: string
-  TitleDescription: string
-  ToggleColumnFormPanelLabel: string
   UseChangesButtonText: string
   UseDynamicColorsDescription: string
   UseDynamicColorsLabel: string
@@ -344,12 +391,6 @@ declare interface IPortfolioWebPartsStrings {
   ColumnRenderOptionText: string
   NoProjectData: string
   MeasurementSheetTitleKey: string
-  ListSelectAllLabel: string
-  ListSelectRowLabel: string
-  ListSelectNamedRowLabel: string
-  ListSelectGroupLabel: string
-  ListCollapseAllGroupsLabel: string
-  ListExpandAllGroupsLabel: string
   NameValueLabel: string
   StatusReportedText: string
   StatusReportButtonLabel: string

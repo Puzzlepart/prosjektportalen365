@@ -1,0 +1,25 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .scoring {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    margin: 0;
+
+    .scoringItem {
+      dt {
+        font-size: var(--fontSizeBase200);
+        color: var(--colorNeutralForeground3);
+      }
+
+      dd {
+        margin: 0;
+        font-size: var(--fontSizeBase400);
+        font-weight: var(--fontWeightSemibold);
+      }
+    }
+  }
+}

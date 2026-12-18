@@ -37,6 +37,23 @@ describe('PortalDataService', { skip: skipReason('hubUrl') }, () => {
     )
   })
 
+  it("reads the hub's project content columns, as the aggregated overviews do", async () => {
+    const hub = await connect(env.hubUrl!)
+    const { PortalDataService } = portalDataService()
+    const portal = await new PortalDataService().configure({
+      spfxContext: hub.context,
+      url: hub.url
+    })
+    // The model's keys are the read's $select, so a field the hub's list lacks fails it whole
+    // (400): on a hub installed with 1.16 the idea flow's copy flag did, until it left the model.
+    const columns = await portal.fetchProjectContentColumns('PROJECT_CONTENT_COLUMNS')
+    assert.ok(columns.length > 0, 'the hub has no project content columns')
+    assert.ok(
+      columns.every((column) => column.fieldName),
+      'every column has a field name'
+    )
+  })
+
   it(
     'finds the hub from a project, as a web part on the project does',
     { skip: skipReason('projectUrl') },

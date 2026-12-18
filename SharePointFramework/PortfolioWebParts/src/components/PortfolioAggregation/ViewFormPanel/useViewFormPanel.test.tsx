@@ -1,5 +1,4 @@
 import { act, renderHook } from '@testing-library/react'
-import strings from 'PortfolioWebPartsStrings'
 import { DataSource } from 'pp365-shared-library'
 import { TelemetryProvider } from 'pp365-shared-library/lib/telemetry'
 import {
@@ -12,17 +11,17 @@ import { SET_VIEW_FORM_PANEL } from '../reducer'
 import { useViewFormPanel } from './useViewFormPanel'
 
 /**
- * Saving a view (a data source) of the aggregated overview: a new one is added to the data sources
- * with the columns of the view it was made from, an edited one is updated, and the form closes
- * with the view. A save the list refuses leaves the form open with what was typed and is told in
- * it, and counted once by what the list answered. The contract gives the aggregated overview no
- * event for a saved view, so a save counts none.
+ * The aggregated overview's view panel as the shared one takes it: a new view starts from the view
+ * shown; a new view (a data source) is added to the data sources with the columns of the view it
+ * was made from, an edited one is updated, and the form closes with the view. A save the list
+ * refuses is thrown on to the shared panel, which tells of it and counts it (its tests). The
+ * contract gives the aggregated overview no event for a saved view, so a save counts none.
  */
 const QUERY = 'ContentTypeId:0x010088578E7470CC4AA68D5663464831070209* GtDeliveryStatusOWSCHCS:*'
 
 /**
- * The form's hook in an overview that shows `Alle leveranser`, open for a new view or to edit the
- * one shown.
+ * The panel's props in an overview that shows `Alle leveranser`, open for a new view or to edit
+ * the one shown.
  *
  * @param isEditing Whether the form edits the view shown
  */
@@ -59,19 +58,26 @@ function formHook(isEditing: boolean) {
   return { result, context, portalDataService }
 }
 
+/** Saves the view the panel opened with, changed as given. */
+const saveAs = (result: any, changes: Record<string, any>) =>
+  act(() =>
+    result.current.list.save({ ...result.current.values, ...changes }, result.current.isEditing)
+  )
+
 beforeEach(() => startTestTelemetry())
 
 describe('useViewFormPanel (aggregated overview)', () => {
-  it('cannot save a view without a name', () => {
+  it("starts a new view from the view shown, and shows the data source's category and level", () => {
     const { result } = formHook(false)
     expect(result.current.isEditing).toBe(false)
-    expect(result.current.onSave).toBeUndefined()
+    expect(result.current.values).toEqual({ title: '', searchQuery: QUERY, iconName: 'AppsList' })
+    expect(result.current.list.dataSource).toEqual({ category: 'Leveranser', level: 'Portefølje' })
+    expect(formHook(true).result.current.values).toMatchObject({ title: 'Alle leveranser' })
   })
 
   it('adds a new view with the columns of the view it was made from, and closes the form with it', async () => {
     const { result, context, portalDataService } = formHook(false)
-    act(() => result.current.setView('title', 'Mine leveranser'))
-    await act(() => result.current.onSave())
+    await saveAs(result, { title: 'Mine leveranser' })
     expect(portalDataService.addItemToList).toHaveBeenCalledWith('DATA_SOURCES', {
       Title: 'Mine leveranser',
       GtSearchQuery: QUERY,
@@ -95,8 +101,7 @@ describe('useViewFormPanel (aggregated overview)', () => {
   it('updates the view it edits, and closes the form with it', async () => {
     const { result, context, portalDataService } = formHook(true)
     expect(result.current.isEditing).toBe(true)
-    act(() => result.current.setView('title', 'Alle leveranser i porteføljen'))
-    await act(() => result.current.onSave())
+    await saveAs(result, { title: 'Alle leveranser i porteføljen' })
     expect(portalDataService.updateItemInList).toHaveBeenCalledWith(
       'DATA_SOURCES',
       1,
@@ -111,46 +116,26 @@ describe('useViewFormPanel (aggregated overview)', () => {
     expect(countedTelemetry()).toEqual({ usage: {}, errors: {}, timings: {} })
   })
 
-  it('tells of a save the list refuses and counts it once by what the list answered, with the form left open', async () => {
-    // The refusal was thrown on to the save button's click, which shows no one anything.
+  it('throws a save the list refuses on to the panel, with the form left open', async () => {
     const { result, context, portalDataService } = formHook(true)
     portalDataService.updateItemInList.mockImplementationOnce(() =>
       Promise.reject(Object.assign(new Error('Ingen tilgang'), { status: 403 }))
     )
-    act(() => result.current.setView('title', 'Alle leveranser i porteføljen'))
-    await act(() => result.current.onSave())
-    expect(result.current.saveError).toBe(strings.ViewSaveErrorText)
-    expect(result.current.view.get('title')).toBe('Alle leveranser i porteføljen')
+    await expect(
+      result.current.list.save({ ...result.current.values, title: 'Ny tittel' }, true)
+    ).rejects.toThrow('Ingen tilgang')
     expect(context.dispatch).not.toHaveBeenCalled()
-    expect(countedTelemetry()).toEqual({
-      usage: {},
-      errors: { 'PortfolioAggregationWebPart permission_denied 403': 1 },
-      timings: {}
-    })
-
-    // A save the list takes clears the message, and counts nothing more.
-    await act(() => result.current.onSave())
-    expect(result.current.saveError).toBeUndefined()
-    expect(context.dispatch).toHaveBeenCalledTimes(1)
-    expect(countedTelemetry().errors).toEqual({
-      'PortfolioAggregationWebPart permission_denied 403': 1
-    })
   })
 
-  it('tells of a new view the list refuses in the same way', async () => {
+  it('throws a new view the list refuses on in the same way', async () => {
     const { result, context, portalDataService } = formHook(false)
     portalDataService.addItemToList.mockImplementationOnce(() =>
       Promise.reject(Object.assign(new Error('Tjenesten svarer ikke'), { status: 503 }))
     )
-    act(() => result.current.setView('title', 'Mine leveranser'))
-    await act(() => result.current.onSave())
-    expect(result.current.saveError).toBe(strings.ViewSaveErrorText)
+    await expect(
+      result.current.list.save({ ...result.current.values, title: 'Mine leveranser' }, false)
+    ).rejects.toThrow('Tjenesten svarer ikke')
     expect(context.dispatch).not.toHaveBeenCalled()
-    expect(countedTelemetry()).toEqual({
-      usage: {},
-      errors: { 'PortfolioAggregationWebPart server_error 503': 1 },
-      timings: {}
-    })
   })
 
   it('closes the form when it is dismissed', () => {

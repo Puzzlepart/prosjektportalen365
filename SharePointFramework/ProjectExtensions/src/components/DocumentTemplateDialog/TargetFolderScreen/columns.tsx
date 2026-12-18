@@ -13,6 +13,8 @@ export default ({ onFolderClick }: { onFolderClick: (folder: SPFolder) => void }
       name: null,
       minWidth: 20,
       maxWidth: 20,
+      // An icon's column, with nothing to name its handle by, keeps its width.
+      isResizable: false,
       onRender: (folder: SPFolder) => (
         <FileTypeIcon type={folder.isLibrary ? FileIconType.list : FileIconType.folder} />
       )

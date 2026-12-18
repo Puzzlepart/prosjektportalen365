@@ -1,3 +1,4 @@
+import { SearchBoxProps } from '@fluentui/react-components'
 import strings from 'PortfolioWebPartsStrings'
 import _ from 'lodash'
 import { ListMenuItem, ProjectColumn, getFluentIcon, format } from 'pp365-shared-library'
@@ -17,7 +18,7 @@ function getSortFieldName(sortBy: string, projectColumns?: ProjectColumn[]): str
 }
 
 /**
- * Build presentation and sort commands and the selected tab's search placeholder.
+ * Build the presentation and sort commands, and the search box over the selected tab's projects.
  */
 export function useCommands() {
   const context = useContext(ProjectListContext)
@@ -31,7 +32,24 @@ export function useCommands() {
   )
   const sortFieldName = getSortFieldName(context.props.sortBy, context.props.projectColumns)
 
+  // The sort button first: it shows only with the cards, and after the view mode button it moved
+  // that button sideways each time the list and the cards were switched.
   const toolbarItems = [
+    new ListMenuItem(null, format(strings.SortCardsByLabel, sortFieldName))
+      .setHidden(!showSortBy)
+      .setIcon(
+        context.state.sort?.isSortedDescending
+          ? getFluentIcon('TextSortAscending', { jsx: false })
+          : getFluentIcon('TextSortDescending', { jsx: false })
+      )
+      .setOnClick(() => {
+        context.setState({
+          sort: {
+            fieldName: context.state.sort?.fieldName ?? context.props.sortBy,
+            isSortedDescending: !context.state.sort?.isSortedDescending
+          }
+        })
+      }),
     new ListMenuItem(selectedRenderMode?.text, strings.RenderModeLabel)
       // Named by what it does as well as the mode it shows: «Kort, visningsmodus».
       .setAriaLabel(format(strings.RenderModeButtonLabel, selectedRenderMode?.text))
@@ -53,28 +71,24 @@ export function useCommands() {
             })
         ),
         { renderMode: [context.state.renderMode] }
-      ),
-    new ListMenuItem(null, format(strings.SortCardsByLabel, sortFieldName))
-      .setHidden(!showSortBy)
-      .setIcon(
-        context.state.sort?.isSortedDescending
-          ? getFluentIcon('TextSortAscending', { jsx: false })
-          : getFluentIcon('TextSortDescending', { jsx: false })
       )
-      .setOnClick(() => {
-        context.setState({
-          sort: {
-            fieldName: context.state.sort?.fieldName ?? context.props.sortBy,
-            isSortedDescending: !context.state.sort?.isSortedDescending
-          }
-        })
-      })
   ]
 
-  const searchBoxPlaceholder =
-    !context.state.isDataLoaded || _.isEmpty(context.state.projects)
-      ? ''
-      : format(context.state.selectedVertical.searchBoxPlaceholder, context.projects.length)
+  const hasProjects = context.state.isDataLoaded && !_.isEmpty(context.state.projects)
+  // Named by the selection it searches («Søk i 47 prosjekter du er medlem av...»), and by the
+  // lists' «Søk...» while the projects load, when it had an empty name until 1.16.
+  const searchBox: SearchBoxProps = {
+    value: context.state.searchTerm,
+    disabled: !hasProjects,
+    hidden: !context.props.showSearchBox,
+    onChange: (_, { value }) => context.setState({ searchTerm: value }),
+    ...(hasProjects && {
+      placeholder: format(
+        context.state.selectedVertical.searchBoxPlaceholder,
+        context.projects.length
+      )
+    })
+  }
 
-  return { toolbarItems, searchBoxPlaceholder }
+  return { toolbarItems, searchBox }
 }

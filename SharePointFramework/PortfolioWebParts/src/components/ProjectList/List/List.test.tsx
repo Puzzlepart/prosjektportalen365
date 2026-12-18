@@ -1,18 +1,31 @@
 // The quick-launch menu is tested separately; mock it before imports because Jest does not hoist mocks.
-jest.mock('../ProjectMenu', () => ({ ProjectMenu: () => null }))
+// A marked stand-in tells which rows have it.
+jest.mock('../ProjectMenu', () => ({
+  ProjectMenu: () => jest.requireActual('react').createElement('span', { 'data-testid': 'menu' })
+}))
+// An open Fluent menu is positioned against its target, which costs tens of seconds under jsdom:
+// the column menu is its own items as buttons (the harness's stand-in).
+jest.mock('pp365-shared-library', () =>
+  jest.requireActual('pp365-jest-config/lib/columnMenuStandIn').withColumnMenuStandIn()
+)
 
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
 import * as React from 'react'
 import * as strings from 'PortfolioWebPartsStrings'
+import { format } from 'pp365-shared-library'
 import { List } from './List'
 import { IListContext, ListContext } from './context'
 
+// The shared menu's texts, as the solution's tests read them: it has no typings for the module.
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
 /**
  * The project list's list view: one row per project with its title, phase and people, sorted by
- * title, sortable by the other columns. Asserted through roles and text, so it holds whichever
- * grid renders the rows.
+ * title; a column's header opens the column menu, as in the portfolio overview, which sorts and
+ * groups by the column. Asserted through roles and text, so it holds whichever grid renders the
+ * rows.
  */
 
 function project(title: string, overrides: Record<string, any> = {}) {
@@ -47,13 +60,13 @@ function renderList(projects: any[], context: Partial<IListContext> = {}) {
 }
 
 /**
- * The project titles in the order the rows show them.
+ * The project titles in the order the rows show them: the title's cell, after the logo's.
  */
 const rowTitles = () =>
   screen
     .getAllByRole('row')
     .slice(1)
-    .map((row) => row.querySelector('a, span')?.textContent)
+    .map((row) => row.querySelectorAll('[role="gridcell"]')[1]?.textContent)
 
 const setupUser = () => userEvent.setup({ pointerEventsCheck: 0 })
 
@@ -79,40 +92,179 @@ describe('ProjectList list view', () => {
     expect(screen.getByText('Ola Nordmann')).toBeInTheDocument()
   })
 
-  it('sorts by phase when its header is clicked', async () => {
+  it('sorts by phase from the column menu its header opens, the sort named by the type of text', async () => {
     const user = setupUser()
     renderList([project('Alfa', { phase: 'Realisering' }), project('Bravo', { phase: 'Konsept' })])
-    await user.click(screen.getByText(strings.PhaseLabel))
+    await user.click(screen.getByRole('button', { name: strings.PhaseLabel }))
+    await user.click(screen.getByRole('menuitem', { name: libraryStrings.ListSortAToZLabel }))
     expect(rowTitles()).toEqual(['Bravo', 'Alfa'])
+    expect(screen.queryByRole('menu')).toBeNull()
+    await user.click(screen.getByRole('button', { name: strings.PhaseLabel }))
+    await user.click(screen.getByRole('menuitem', { name: libraryStrings.ListSortZToALabel }))
+    expect(rowTitles()).toEqual(['Alfa', 'Bravo'])
   })
 
-  it('has a sort button, with a name, in the header of each column it sorts by, and in no other (WCAG 4.1.2)', async () => {
+  it('groups by a column from its menu, as the portfolio overview does, and takes the grouping away again', async () => {
+    const user = setupUser()
+    renderList([
+      project('Alfa', { phase: 'Realisering' }),
+      project('Bravo', { phase: 'Konsept' }),
+      project('Charlie', { phase: undefined }),
+      project('Delta', { phase: 'Konsept' })
+    ])
+    const groupBy = format(libraryStrings.ListGroupByColumnLabel, strings.PhaseLabel)
+    await user.click(screen.getByRole('button', { name: strings.PhaseLabel }))
+    await user.click(screen.getByRole('menuitem', { name: groupBy }))
+    // The groups in Norwegian order, named by the column and the text, «Ikke satt» last, and the
+    // projects by title in each.
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(
+      rows
+        .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
+        .filter((text) => /^Fase:/.test(text))
+    ).toEqual([
+      'Fase: Konsept(2)',
+      'Fase: Realisering(1)',
+      `Fase: ${libraryStrings.ListGroupNotSetLabel}(1)`
+    ])
+    // The titles' links in the rows' order (a grouped row has the groups' column first).
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Bravo',
+      'Delta',
+      'Alfa',
+      'Charlie'
+    ])
+    // The header of the column grouped by is marked, and described (D63).
+    const phase = screen.getByRole('button', { name: strings.PhaseLabel })
+    expect(phase).toHaveAccessibleDescription(libraryStrings.ListGroupedByColumnDescription)
+    await user.click(phase)
+    await user.click(screen.getByRole('menuitem', { name: groupBy }))
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .some((row) => /^Fase:/.test(row.textContent ?? ''))
+    ).toBe(false)
+  })
+
+  it('groups and sorts by a term field by the labels the cells show, not as «Ikke satt»', async () => {
+    const user = setupUser()
+    // A term field comes from the hub as an empty list, its labels in the text field beside it.
+    const term = (type: string | null) => ({ data: { GtProjectType: [], GtProjectTypeText: type } })
+    renderList(
+      [
+        project('Alfa', term('Veg')),
+        project('Bravo', term('Anlegg')),
+        project('Charlie', term(null)),
+        project('Delta', term('Anlegg'))
+      ],
+      { secondaryField: 'GtProjectType' }
+    )
+    const header = strings.SecondaryFieldLabel
+    await user.click(screen.getByRole('button', { name: header }))
+    await user.click(
+      screen.getByRole('menuitem', { name: format(libraryStrings.ListGroupByColumnLabel, header) })
+    )
+    expect(
+      screen
+        .getAllByRole('row')
+        .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
+        .filter((text) => text.startsWith(`${header}:`))
+    ).toEqual([
+      `${header}: Anlegg(2)`,
+      `${header}: Veg(1)`,
+      `${header}: ${libraryStrings.ListGroupNotSetLabel}(1)`
+    ])
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Bravo',
+      'Delta',
+      'Alfa',
+      'Charlie'
+    ])
+  })
+
+  it("opens the project's information from a button beside the title, as the portfolio overview does, and has none for a site that awaits the setup", async () => {
+    const user = setupUser()
+    const onShowProjectInformation = jest.fn()
+    renderList(
+      [
+        project('Alfa'),
+        project('Bravo', { hasUserAccess: false }),
+        project('Nytt prosjekt', { isAwaitingSetup: true, phase: undefined })
+      ],
+      { onShowProjectInformation }
+    )
+    const buttons = screen.getAllByRole('button', { name: strings.ProjectInformationPanelButton })
+    // Alfa's and Bravo's, the latter beside its title as text: none for the site awaiting setup.
+    expect(buttons).toHaveLength(2)
+    await user.click(buttons[0])
+    expect(onShowProjectInformation).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Alfa' })
+    )
+    expect(screen.getByRole('link', { name: 'Alfa' })).toHaveAttribute('href', '/sites/alfa')
+  })
+
+  it('groups only by a column that can be grouped by: not by the title', async () => {
+    const user = setupUser()
+    renderList([project('Alfa'), project('Bravo')])
+    await user.click(screen.getByRole('button', { name: strings.TitleLabel }))
+    expect(
+      screen.getByRole('menuitem', {
+        name: format(libraryStrings.ListGroupByColumnLabel, strings.TitleLabel)
+      })
+    ).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('has a button, with a name, that opens the column menu in the header of each column it sorts by, and in no other (WCAG 4.1.2)', async () => {
     renderList([project('Alfa'), project('Bravo')])
     const [header] = screen.getAllByRole('row')
     expect(within(header).getAllByRole('columnheader')).toHaveLength(8)
-    // The logo, the two fields and the menu have nothing to sort by. The grid takes a column whose
-    // `compare` takes no items for one it does not sort, and gives its header no button: as
-    // buttons, the logo's and the menu's had no name (axe's `aria-command-name`).
+    // The logo and the menu have nothing to sort by, and no field: the shared table gives their
+    // headers no button. As buttons, in the list before the shared table, they had no name (axe's
+    // `aria-command-name`). The two fields sort by their tags' text (`useList`).
     const sortButtons = within(header).getAllByRole('button')
     expect(sortButtons.map((button) => button.closest('[role="columnheader"]'))).toEqual(
-      [1, 2, 5, 6].map((column) => within(header).getAllByRole('columnheader')[column])
+      [1, 2, 3, 4, 5, 6].map((column) => within(header).getAllByRole('columnheader')[column])
     )
     expect(sortButtons.slice(0, 2).map((button) => button.textContent)).toEqual([
       strings.TitleLabel,
       strings.PhaseLabel
     ])
     sortButtons.forEach((button) => expect(button).toHaveAccessibleName())
+    sortButtons.forEach((button) => expect(button).toHaveAttribute('aria-haspopup', 'menu'))
     expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
   })
 
-  it("tells that a site awaits the setup where a project's phase is, gives it no menu, and breaks no rule axe can check (WCAG 2.1 A and AA)", async () => {
+  it("tells that a site awaits the setup where a project's phase is, gives it «Fullfør oppsett» in place of the quick menu, and breaks no rule axe can check (WCAG 2.1 A and AA)", async () => {
     renderList([
       project('Nytt prosjekt', { isAwaitingSetup: true, phase: undefined }),
       project('Alfa')
     ])
     const row = screen.getByRole('link', { name: 'Nytt prosjekt' }).closest('[role="row"]')
     expect(row).toHaveTextContent(strings.AwaitingSetupLabel)
+    // A link to the site, named by the project as every such row has one (WCAG 2.4.4).
+    expect(
+      within(row as HTMLElement).getByRole('link', {
+        name: format(strings.CompleteSetupAriaLabel, 'Nytt prosjekt')
+      })
+    ).toHaveAttribute('href', '/sites/nytt prosjekt')
+    expect(within(row as HTMLElement).queryByTestId('menu')).toBeNull()
+    const projectRow = screen.getByRole('link', { name: 'Alfa' }).closest('[role="row"]')
+    expect(within(projectRow as HTMLElement).getByTestId('menu')).toBeInTheDocument()
     expect(await axeComponent(screen.getByRole('grid'))).toHaveNoViolations()
+  })
+
+  it('puts a site that awaits the setup ahead of the projects, by any column the list sorts by (#1807)', async () => {
+    const user = setupUser()
+    renderList([
+      project('Alfa', { phase: 'Avslutning' }),
+      project('Nytt prosjekt', { isAwaitingSetup: true, phase: undefined })
+    ])
+    // By title, as the list opens: «Nytt prosjekt» after «Alfa» alphabetically, yet first.
+    expect(rowTitles()).toEqual(['Nytt prosjekt', 'Alfa'])
+    await user.click(screen.getByRole('button', { name: strings.PhaseLabel }))
+    await user.click(screen.getByRole('menuitem', { name: libraryStrings.ListSortAToZLabel }))
+    expect(rowTitles()).toEqual(['Nytt prosjekt', 'Alfa'])
   })
 
   it('leaves out the columns the web part hides', () => {

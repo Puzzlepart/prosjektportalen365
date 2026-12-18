@@ -35,11 +35,12 @@ export function useProjectCardHeader() {
       position: context.showProjectLogo ? 'absolute' : 'relative',
       padding: context.showProjectLogo ? '0 12px' : '12px',
       paddingBottom: context.showProjectLogo ? '12px' : '16px',
+      // The card's width less the padding at the sides, and the phase badge's room beside it.
       width: context.showProjectLogo
-        ? '216px'
+        ? 'calc(var(--pp-project-card-width, 240px) - 24px)'
         : context.shouldDisplay('ProjectPhase')
-          ? '178px'
-          : '216px'
+          ? 'calc(var(--pp-project-card-width, 240px) - 62px)'
+          : 'calc(var(--pp-project-card-width, 240px) - 24px)'
     }
   }
 

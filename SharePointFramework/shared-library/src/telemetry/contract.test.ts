@@ -43,15 +43,25 @@ function channelAliases(): Record<string, string[]> {
 const events = Object.keys(TELEMETRY_EVENTS) as Array<keyof typeof TELEMETRY_EVENTS>
 
 /**
+ * Extensions the contract keeps after they left the solutions: the old idea flow's three list
+ * commands, taken out of PortfolioExtensions in 1.16 (D33 in docs/plans/ideamodule-revamp.md).
+ * Hubs on 1.15 still count with them, and the receiving side reads the same contract.
+ */
+const RETIRED_EXTENSIONS = ['IdeaProcessing', 'IdeaProjectData', 'IdeaRegistration']
+
+/**
  * The contract is what may leave the tenant. Its component list must follow the components the
  * solutions really have, and every event must name components and a release.
  */
 describe('the usage statistics contract', () => {
-  it('names every component of the main channel, except ProjectUpgrade and the library', () => {
+  it('names every component of the main channel, except ProjectUpgrade and the library, and the retired ones', () => {
     const aliases = channelAliases()
     const all = Object.keys(aliases).reduce<string[]>((list, key) => list.concat(aliases[key]), [])
-    expect(all).toHaveLength(30)
-    const expected = all.filter((alias) => alias !== 'ProjectUpgrade' && alias !== 'SharedLibrary')
+    expect(all).toHaveLength(27)
+    RETIRED_EXTENSIONS.forEach((alias) => expect(all).not.toContain(alias))
+    const expected = all
+      .filter((alias) => alias !== 'ProjectUpgrade' && alias !== 'SharedLibrary')
+      .concat(RETIRED_EXTENSIONS)
     expect([...TELEMETRY_COMPONENTS].sort()).toEqual(expected.sort())
     expect(TELEMETRY_COMPONENTS).toHaveLength(28)
     expect(TELEMETRY_COMPONENTS).toContain('ProgramAdministrationWebpart')
@@ -66,9 +76,9 @@ describe('the usage statistics contract', () => {
     ]
     expect([...TELEMETRY_WEB_PARTS].sort()).toEqual(webParts.sort())
     expect(TELEMETRY_WEB_PARTS).toHaveLength(20)
-    const extensions = [...aliases.PortfolioExtensions, ...aliases.ProjectExtensions].filter(
-      (alias) => alias !== 'ProjectUpgrade'
-    )
+    const extensions = [...aliases.PortfolioExtensions, ...aliases.ProjectExtensions]
+      .filter((alias) => alias !== 'ProjectUpgrade')
+      .concat(RETIRED_EXTENSIONS)
     expect([...TELEMETRY_EXTENSIONS].sort()).toEqual(extensions.sort())
   })
 
@@ -95,6 +105,8 @@ describe('the usage statistics contract', () => {
         'idea.decided',
         'idea.projectDataCreated',
         'idea.recommended',
+        'idea.registered',
+        'idea.scored',
         'layout.toggled',
         'loaded',
         'news.created',
@@ -118,7 +130,25 @@ describe('the usage statistics contract', () => {
         'viewAll.toggled'
       ].sort()
     )
-    events.forEach((event) => expect(TELEMETRY_EVENTS[event].since).toBe('1.15.0'))
+    // The idea module's registration and scoring came in 1.16.0, the rest with the statistics in
+    // 1.15.0.
+    const since116 = ['idea.registered', 'idea.scored']
+    events.forEach((event) =>
+      expect(TELEMETRY_EVENTS[event].since).toBe(since116.includes(event) ? '1.16.0' : '1.15.0')
+    )
+  })
+
+  it('lets the idea module count the idea events and its export, beside the old commands', () => {
+    const ideaEvents = ['idea.recommended', 'idea.decided', 'idea.projectDataCreated'] as const
+    ideaEvents.forEach((event) =>
+      expect(TELEMETRY_EVENTS[event].components).toContain('IdeaModuleWebPart')
+    )
+    expect(TELEMETRY_EVENTS['idea.recommended'].components).toContain('IdeaRegistration')
+    expect(TELEMETRY_EVENTS['idea.decided'].components).toContain('IdeaProcessing')
+    expect(TELEMETRY_EVENTS['idea.projectDataCreated'].components).toContain('IdeaProjectData')
+    expect(TELEMETRY_EVENTS['idea.registered'].components).toEqual(['IdeaModuleWebPart'])
+    expect(TELEMETRY_EVENTS['idea.scored'].components).toEqual(['IdeaModuleWebPart'])
+    expect(TELEMETRY_EVENTS['excel.exported'].components).toContain('IdeaModuleWebPart')
   })
 
   it('counts the load of every web part, and of nothing else', () => {

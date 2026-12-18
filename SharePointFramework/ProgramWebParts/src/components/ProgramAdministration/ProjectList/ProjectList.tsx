@@ -1,6 +1,5 @@
 import { mergeClasses, SearchBox } from '@fluentui/react-components'
-import { ListGrid } from 'pp365-portfoliowebparts/lib/components/List/ListGrid'
-import { getSearchBoxDismissProps, UserMessage } from 'pp365-shared-library'
+import { getSearchBoxDismissProps, ListGrid, UserMessage } from 'pp365-shared-library'
 import strings from 'ProgramWebPartsStrings'
 import React, { FC } from 'react'
 import { Commands } from '../Commands'

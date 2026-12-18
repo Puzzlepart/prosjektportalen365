@@ -1,5 +1,4 @@
 import { TemplateItem } from 'models'
-import { createDataGridColumns } from 'pp365-shared-library'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { TemplateSelectorContext } from '../../../extensions/templateSelector/context'
 import { DocumentTemplateDialogContext } from '../context'
@@ -23,12 +22,9 @@ export function useSelectScreen() {
   )
 
   // Built once: the column keys are generated, and a new set on every render would reset the
-  // grid's column state. The folder setter is a state setter, which is stable.
-  const grid = useMemo(
-    () =>
-      createDataGridColumns<TemplateItem>(
-        columns({ setFolder: ({ serverRelativeUrl }) => setFolder(serverRelativeUrl) })
-      ),
+  // table's column state. The folder setter is a state setter, which is stable.
+  const listColumns = useMemo(
+    () => columns({ setFolder: ({ serverRelativeUrl }) => setFolder(serverRelativeUrl) }),
     []
   )
 
@@ -49,10 +45,12 @@ export function useSelectScreen() {
     folder,
     setFolder,
     templates,
-    columns: grid.columns,
-    selectedIds: state.selected.map((item) => item.id),
-    onSelectionChange: (ids: Array<string | number>) =>
-      dispatch(SELECTION_CHANGED({ selected: templates.filter((t) => ids.includes(t.id)) })),
+    columns: listColumns,
+    // The table selects by the objects it shows.
+    selectedItems: templates.filter((template) =>
+      state.selected.some((item) => item.id === template.id)
+    ),
+    onSelectionChange: (selected: TemplateItem[]) => dispatch(SELECTION_CHANGED({ selected })),
     onRowDoubleClick: (item: TemplateItem) => {
       if (item.isFolder) setFolder(item.serverRelativeUrl)
     }

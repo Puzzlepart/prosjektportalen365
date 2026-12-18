@@ -6,15 +6,48 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- **Ny idémodul.** Hele idéflyten skjer nå i `Idémodul`: å melde inn en idé, sette anbefaling, vurdere ideen på de fem kriteriene, sette beslutning og opprette prosjektdata. Modulen åpner på en startside med et kort for hver kø, har en oversikt med søk, filtre, gruppering og eksport til Excel, og en idéside som viser fasen ideen er i. Områdeadministratorer endrer tekstene og valgene i hver idéprosess i modulens innstillinger, som også kontrollerer at idélisten er satt opp riktig. Se releasenotes for 1.16.0 for detaljer
+- Én idéliste per idéprosess: nye installasjoner får listen `Ideer` med innholdstypen `Idé` i stedet for `Idéregistrering` og `Idébehandling`. Listen har egne rettigheter: alle med tilgang til huben kan melde inn ideer og redigere sine egne, og gruppen `Idebehandlere` får det nye tillatelsesnivået `Behandle ideer`, som kan behandle alle ideene
+- Nytt skript `Move-IdeasToIdeaList.ps1` i installasjonspakken flytter ideene i en idéprosess fra `Idéregistrering` og `Idébehandling` til én idéliste, med forfattere og datoer. Det sletter ingenting, kan prøves med `-WhatIf` først, og fortsetter der en avbrutt kjøring stoppet. Se [Idémodulen](https://github.com/Puzzlepart/prosjektportalen365/wiki/Idemodulen)
+- Personene i `Porteføljeoversikt`, `Aggregert oversikt`, `Prosjektliste` og `Prosjektkort` kan klikkes for et kort med bilde, stilling, avdeling, e-post, telefon, kontor og leder, og knapper for e-post, chat i Teams og samtale. Kortet åpnes med et klikk, Enter eller mellomrom. Opplysningene hentes fra brukerprofilen i SharePoint først når kortet åpnes, så listen lastes like raskt som før, og det trengs ingen nye tilganger. Personene vises med profilbilde i listen, i en liten størrelse som nettleseren henter etter listen og bare for radene som vises
 - `Prosjektliste` viser områder som venter på prosjektoppsett. Områder brukeren eier som er opprettet for et prosjekt, men der oppsettet ikke er kjørt, vises først under `Mine prosjekter` med merket «Venter på oppsett» og knappen «Fullfør oppsett». Områdene hentes fra brukerens grupper i Microsoft Graph, så de vises før søkeindeksen kjenner dem, og krever ingen nye tilganger. Ny egenskap `Vis prosjekter som venter på oppsett (dager tilbake)` (standard 60, 0 slår av) [#1807](https://github.com/Puzzlepart/prosjektportalen365/pull/1807)
 
 ### Forbedringer
 
+- `Dynamisk liste` har samme tabell og topptekst som hubens lister: tabellen er ett tabulatorstopp med piltaster mellom cellene, kolonneoverskriftene blir stående når radene rulles, Shift-klikk velger flere rader, og tall og datoer sorteres etter verdi. Ny, rediger og slett spør i Prosjektportalens egen dialog i stedet for nettleserens
+- Listen under prosjektets tidslinje har fått samme topptekst og tabell som `Dynamisk liste`: søk og filtre på det cellene viser, sortering etter kolonnens type og en kolonnemeny som sorterer begge veier og endrer bredden fra tastaturet. `Slett` spør nå før den sletter, og sier fra hvordan det gikk
+- Tabellene i `Hent dokumentmal`, oppsettveiviseren, statusrapportens seksjoner, listevisningen i `Prosjektliste` og dialogen med målinger bruker nå den samme tabellen som hubens lister. Piltastene går mellom avkrysningene, lenkene og kolonneoverskriftene, som i de andre listene, og avkrysningen for en rad malen krever, er deaktivert, så piltastene går forbi den
+- Flisene i `Prosjektliste` fordeler seg over hele webdelens bredde, høyst fire på en rad, og kortene blir bredere der det er plass. Søkefeltet og verktøylinjen over dem er de samme som i hubens lister
+- Tittelen i listevisningen i `Prosjektliste` har knappen «Åpne prosjektinformasjonspanel» ved siden av seg, som i `Porteføljeoversikt`, og kuttes med «…» før knappen i en smal kolonne
+- Fasen i listevisningen i `Prosjektliste` vises som en tag, som i `Porteføljeoversikt`. Et område som venter på oppsett har klokke-taggen fra kortet
+- Sorteringsknappen for flisene i `Prosjektliste` står til venstre for visningsvelgeren, så visningsvelgeren ikke flytter seg når du bytter mellom fliser og liste
+- Et område som venter på oppsett har knappen «Fullfør oppsett» i listevisningen i `Prosjektliste`, der et prosjekt har hurtigmenyen
+- I kolonnemenyen i alle lister tar et nytt klikk på sorteringen som gjelder (for eksempel «A til Å») bort sorteringen, og listen går tilbake til rekkefølgen den åpnet med
+- Tabellene i seksjonene i `Prosjektstatus` har fått kolonnemenyen fra de andre listene: sortering, gruppering og kolonnebredde. Tall og datoer sorteres etter verdi
+- Et klikk på en kolonneoverskrift i `Dynamisk liste` og i tidslinjelisten i `Prosjekttidslinje` åpner kolonnemenyen, som i `Porteføljeoversikt`, og begge listene kan grupperes etter en kolonne fra menyen. En kolonne i `Dynamisk liste` kan grupperes når «Kan grupperes» er satt i Prosjektinnholdskolonner, ellers når felttypen har verdier som går igjen (tekst, valg, oppslag, person og term)
+- Listevisningen i `Prosjektliste` har fått kolonnemenyen fra `Porteføljeoversikt`: et klikk på en kolonneoverskrift sorterer begge veier, grupperer etter fase, personene eller de to feltene, og endrer bredden fra tastaturet
+- Kolonnemenyen er den samme i alle lister. Sorteringen heter etter kolonnens type, som i SharePoints egne lister («A til Å», «Minste til største», «Eldste til nyeste»), og menyen viser med en hake hvilken sortering og gruppering som gjelder. `Porteføljeoversikt` har fått «Vis eller skjul kolonner» i kolonnemenyen, som `Aggregert oversikt` har
+- «Legg til kolonne» og «Vis eller skjul kolonner» ligger i den nye knappen «Handlinger» i verktøylinjen i `Porteføljeoversikt` og `Aggregert oversikt`, mellom visningsvelgeren og filteret, i stedet for i kolonnen «Legg til kolonne» til slutt i listen. Knappen vises for dem som kan endre kolonnene i visningen. Under «Kolonneinnstillinger» i kolonnemenyen står de to i samme rekkefølge
+- Kolonnen listen er gruppert etter, er merket i kolonneoverskriften: navnet står i en tag med grupperingsikonet foran, og skjermlesere får vite at listen er gruppert etter kolonnen
+- En tom celle er tom i alle lister. `Dynamisk liste` viste «-» der en verdi manglet; visningen av ett element viser fortsatt «-» for et felt uten verdi
 - `CleanupProsjektportalenInstall.ps1` beholder nå huben og prosjektområdene som standard. Skriptet fjerner appene (også installasjonen på huben), områdedesignene, site scriptene og søkekonfigurasjonen, og gir huben en ny forside med webdelen `Områder`, som viser områdene i huben. Prosjektområdene røres ikke, og termgruppen `Prosjektportalen` beholdes. Med den nye parameteren `-FullRemoval` slettes også prosjektområdene, huben og termgruppen, etter en tydelig advarsel og en bekreftelse der hubens adresse må skrives inn
 - Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1`, sammen med `-FullRemoval`, sletter de slettede områdene fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
 
+### Fjernet
+
+- Listekommandoene «Sett anbefaling», «Gå til behandling» og «Opprett prosjektdata» i `Idéregistrering` og `Idébehandling`. Idémodulen gjør jobben deres, og oppgraderingen fjerner kommandoene fra huben
+
 ### Feilrettinger
 
+- Rettet en feil hvor tekst i hubens lister ble sortert med «Å» foran «Æ» og «Ø». Listene, og kortene i `Prosjektliste`, følger nå norsk alfabet
+- Rettet en feil hvor søkefeltet i `Prosjektliste` på forsiden var smalt, uansett bredde, og kuttet teksten sin. Det fyller nå raden ved siden av verktøylinjen, over hele webdelens bredde
+- Rettet en feil hvor listevisningen i `Prosjektliste` hadde fast bredde og gikk forbi kanten av en smalere webdel. Den følger nå webdelens bredde, og ruller sidelengs der kolonnene ikke får plass
+- Rettet en feil hvor «Legg til kolonne» i kolonnemenyen i `Porteføljeoversikt` kunne velges i en programvisning, der kolonnen «Legg til kolonne» stenger den, og hvor «Vis eller skjul kolonner» i kolonnemenyen i `Aggregert oversikt` var åpen også for den som ikke kan endre kolonnene
+- Rettet en feil hvor verktøylinjen over listene hadde en tom verktøylinje ved siden av, som skjermlesere leste opp
+- Rettet en feil hvor tooltipen til hurtigmenyen i listevisningen i `Prosjektliste` ikke ble vist
+- Rettet en feil hvor «+N» for stikkordene som ikke fikk plass, forsvant når kolonnen ble smal. Den vises nå uansett bredde, i alle lister og på prosjektkortene
+- Rettet en feil hvor ikonene i kolonnemenyen ikke sto på linje: sorteringen og grupperingen sto lenger inn enn «Endre kolonnebredde» og «Kolonneinnstillinger»
+- Rettet en feil hvor piltastene ikke flyttet mellom valgene i undermenyene i kolonnemenyen («Kolonneinnstillinger», «Egendefinert sortering»), og hvor en skjermleser ikke fikk vite at undermenyen var en meny
 - Rettet en feil hvor oppgraderingen av en hub fra før 1.8.2 stoppet med «Term ID … is already present in termstore» når en annen hub i samme tenant allerede var oppgradert. Oppgraderingsmalen 1.8.1 hoppes nå over når termsettet «FNs bærekraftsmål» finnes i termlageret
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor bøttene i planen i Planner kom i alfabetisk rekkefølge. De kommer nå i rekkefølgen til oppgavene i `Planneroppgaver` (`GtSortOrder`), slik at fasene står i riktig rekkefølge når tavlen grupperes etter bøtte [#1810](https://github.com/Puzzlepart/prosjektportalen365/pull/1810)
@@ -32,6 +65,10 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 ### Merk
 
 - `CleanupProsjektportalenInstall.ps1` sletter ikke lenger prosjektområdene, huben og termgruppen uten `-FullRemoval`. Rutiner som kjører skriptet for å slette alt, må legge til parameteren
+- Oppgraderingen flytter ingen ideer. På oppgraderte huber blir `Idéregistrering` og `Idébehandling` stående med ideene sine, uten listekommandoene, og idémodulen viser idéprosessen som ikke flyttet til ideene er flyttet. Kjør `Move-IdeasToIdeaList.ps1` rett etter oppgraderingen. Oppgraderingen skriver ut kommandoen for hver idéprosess som ikke er flyttet
+- En idé som ikke er vurdert på alle de fem kriteriene, har prioriteringen «Ikke satt», også i de gamle listene. Delvis vurderte ideer får derfor ny prioritering ved oppgradering
+- Siden `Konfigurasjon` lenker til `Ideer` og `Idékonfigurasjon` under `Idémodul`, ikke lenger til de gamle listene
+- `Idékonfigurasjon` overskrives ikke lenger ved oppgradering: tekstene og valgene administratorene har satt, blir stående
 
 ---
 

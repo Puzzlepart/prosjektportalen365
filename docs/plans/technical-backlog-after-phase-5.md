@@ -114,7 +114,7 @@ release).
 | 5 | SPFx 1.24 GA | Microsoft | P5-4: a version bump through CI and a hand round (the bump done 2026-11-04, see the log) | ½ day | 1.15.0 cut on GA |
 | 6 | PnP controls on React 18 | PnP | A release whose peers allow React 18; then the bump, the term field and property panes by hand (P5-6) | ½ day | Next check 2026-12-04 |
 | 7 | react-calendar-timeline 0.30 | the project | A stable release; `moment` → `dayjs` in the timeline's data and items, `interactjs` to its peer; the timeline's Jest (22) and smoke tests | 2 days | Next check 2027-02-04 |
-| 8 | `ListGrid` to the library | a third consumer | Not before one exists (the dynamic list's table is the candidate); then `List/ListGrid`, its context and cell registry move with their tests | 2 days | — |
+| 8 | `ListGrid` to the library | a third consumer | Not before one exists (the dynamic list's table is the candidate); then `List/ListGrid`, its context and cell registry move with their tests. Taken up by `docs/plans/ideamodule-revamp.md` (R7): `ListGrid` and `sortItems` moved on `feat/ideamodule-revamp` 2026-12-08, the shell and the dynamic list follow there | 2 days | — |
 
 Slices 1 to 3 fit the wait for GA; 4 can go between them. 5 to 7 are external and ordered by how
 hard they block: GA blocks the release, PnP blocks nothing today, the timeline blocks nothing.

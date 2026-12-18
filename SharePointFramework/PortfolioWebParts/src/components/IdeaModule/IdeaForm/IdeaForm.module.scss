@@ -1,0 +1,18 @@
+// The receipt in the panel's body: what was registered, then the two ways on.
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .receiptText {
+    margin: 0;
+    font-size: var(--fontSizeBase400);
+    line-height: var(--lineHeightBase400);
+  }
+
+  .receiptActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

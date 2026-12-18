@@ -28,7 +28,7 @@ const useStyles = makeStyles({
 /** Open a project's configured quick-launch destinations from an icon menu. */
 export const ProjectMenu: FC<IProjectMenu> = (props) => {
   const styles = useStyles()
-  const { open, onOpenChange, tooltip } = useProjectMenu()
+  const { open, onOpenChange, tooltip, setButton } = useProjectMenu()
 
   return (
     <Menu open={open} onOpenChange={onOpenChange}>
@@ -40,6 +40,7 @@ export const ProjectMenu: FC<IProjectMenu> = (props) => {
           withArrow
         >
           <MenuButton
+            ref={setButton}
             className={props.appearance === 'subtle' ? styles.menuButton : ''}
             appearance={props.appearance}
             icon={<CalendarMonth />}

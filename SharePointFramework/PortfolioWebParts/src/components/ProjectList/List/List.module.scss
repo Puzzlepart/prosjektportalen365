@@ -1,12 +1,7 @@
+// The web part's width: the table fits its columns to it (`justified`) and scrolls sideways
+// where they do not fit. It had 996 pixels, past a narrower web part's edge, until 1.16.
 .list {
-  width: 996px;
-
-  // A tag cell's content is as wide as its column, as in the hub's `ListGrid`: Fluent sizes it by
-  // the tags shown, so tags behind `+n` stayed there when the column was widened.
-  .tagCell {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
+  width: 100%;
 
   div:first-child {
     max-width: inherit;

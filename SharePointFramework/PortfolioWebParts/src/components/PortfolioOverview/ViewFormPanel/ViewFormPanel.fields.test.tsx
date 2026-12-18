@@ -12,6 +12,10 @@ import * as React from 'react'
 import { PortfolioOverviewContext } from '../context'
 import { ViewFormPanel } from './ViewFormPanel'
 
+// The view panel's texts are the shared library's; the solution has no typings for its
+// string module.
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
 /**
  * The portfolio view form with its own hook: the fields show the view being edited, which arrives
  * after the form opens, not the new view the form starts from (its sort order one past the current
@@ -59,19 +63,21 @@ describe('ViewFormPanel (portfolio overview) with its own hook', () => {
   it('shows the sort order, search query and switches of the view edited, then of a new view', () => {
     const { newView } = renderForm()
     expect(field(strings.SortOrderLabel)).toHaveValue(11)
-    expect(field(strings.SearchQueryLabel)).toHaveValue(QUERY_EDITED)
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue(QUERY_EDITED)
     expect(field(strings.DefaultViewLabel)).toBeChecked()
-    expect(field(strings.PersonalViewLabel)).not.toBeChecked()
+    expect(field(libraryStrings.ViewFormPersonalViewLabel)).not.toBeChecked()
     // The view has no icon: the field is empty, not the new view's icon left in it.
-    expect(field(strings.IconNameLabel)).toHaveValue('')
-    fireEvent.change(field(strings.SearchQueryLabel), { target: { value: 'Endret spørring' } })
-    expect(field(strings.SearchQueryLabel)).toHaveValue('Endret spørring')
+    expect(field(libraryStrings.ViewFormIconNameLabel)).toHaveValue('')
+    fireEvent.change(field(libraryStrings.ViewFormSearchQueryLabel), {
+      target: { value: 'Endret spørring' }
+    })
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue('Endret spørring')
     newView()
     // A new view follows the current one: one past its sort order, its search query, personal.
     expect(field(strings.SortOrderLabel)).toHaveValue(21)
-    expect(field(strings.SearchQueryLabel)).toHaveValue(QUERY_CURRENT)
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue(QUERY_CURRENT)
     expect(field(strings.DefaultViewLabel)).not.toBeChecked()
-    expect(field(strings.PersonalViewLabel)).toBeChecked()
+    expect(field(libraryStrings.ViewFormPersonalViewLabel)).toBeChecked()
   })
 
   it('opens a view saved without a search query, with save disabled until it has one', () => {
@@ -95,7 +101,7 @@ describe('ViewFormPanel (portfolio overview) with its own hook', () => {
         <ViewFormPanel />
       </PortfolioOverviewContext.Provider>
     )
-    expect(field(strings.SearchQueryLabel)).toHaveValue('')
+    expect(field(libraryStrings.ViewFormSearchQueryLabel)).toHaveValue('')
     expect(screen.getByText(strings.SaveButtonLabel).closest('button')).toHaveAttribute(
       'aria-disabled',
       'true'

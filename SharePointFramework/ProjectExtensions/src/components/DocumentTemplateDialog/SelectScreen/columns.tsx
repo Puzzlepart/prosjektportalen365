@@ -13,6 +13,8 @@ export default ({ setFolder }: { setFolder: (folder: TemplateItem) => void }) =>
       name: null,
       minWidth: 20,
       maxWidth: 20,
+      // An icon's column, with nothing to name its handle by, keeps its width.
+      isResizable: false,
       onRender: (item: TemplateItem) => <FileTypeIcon {...item.getFileTypeIconOptions()} />
     },
     {

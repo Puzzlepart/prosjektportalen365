@@ -1,5 +1,6 @@
+// As wide as the list of cards makes it (`cardLayout.ts`), 240 pixels outside one.
 .root {
-  width: 240px;
+  width: var(--pp-project-card-width, 240px);
 
   .shimmerGroup > div {
     display: block;

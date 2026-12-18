@@ -1,20 +1,69 @@
-import React from 'react'
-import { AccordionToggleEventHandler, Tooltip, useId, Hamburger } from '@fluentui/react-components'
+import { Hamburger, Tooltip, useId } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { IdeaPhase, IIdeaModuleHashState, IIdeaModuleProps } from './types'
-import { useIdeaModuleState } from './useIdeaModuleState'
-import { useIdeaModuleDataFetch } from './useIdeaModuleDataFetch'
+import resource from 'SharedResources'
 import {
-  DataSource,
-  EditableSPField,
-  ItemFieldValues,
-  parseUrlHash,
-  setUrlHash
+  format,
+  NAVIGATION_FOCUS_ATTRIBUTE,
+  sortAlphabetically,
+  useListItemActions,
+  useNavigationFocus,
+  useNotify
 } from 'pp365-shared-library'
-import _ from 'lodash'
-import { RefObject, useEffect, useRef, useState } from 'react'
-import styles from './IdeaModule.module.scss'
-import { IdeaField } from './IdeaField'
+import React, {
+  MouseEvent,
+  RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
+import { IIdeaModuleContext } from './context'
+import { CONTENT_MENU_FOCUS_TARGET } from './focusTargets'
+import { getIdeaPhase, getPhaseName, IDEA_PHASES } from './ideaFlow'
+import {
+  getLocationHash,
+  getPickableProcesses,
+  isPlainClick,
+  readLocation,
+  resolveLocation
+} from './ideaLocation'
+import { IIdeaModuleChoices, readChoices, writeChoices } from './ideaModuleStorage'
+import { getAvailableViews, IIdeaViewEntry } from './ideaViews'
+import { NAVIGATE } from './reducer'
+import { IdeaPhase, IIdea, IIdeaModuleLocation, IIdeaModuleNotice, IIdeaModuleProps } from './types'
+import { useIdeaModuleDataFetch } from './useIdeaModuleDataFetch'
+import { useIdeaModuleState } from './useIdeaModuleState'
+
+/**
+ * Where an opened view or process takes the focus (`useNavigationFocus`): the menu's current view
+ * while the menu is open (Fluent's menu is a `div` with the role, not a `nav`), its button beside
+ * the content while it is closed, and on the start page its heading.
+ */
+const NAVIGATION_FOLDER_FOCUS = [
+  '[role="navigation"] [aria-current="page"]',
+  `[${CONTENT_MENU_FOCUS_TARGET}]`,
+  `[${NAVIGATION_FOCUS_ATTRIBUTE}]`
+].join(', ')
+
+/**
+ * Where the module is, as a list's folders for `useNavigationFocus`: the picker of processes at
+ * the root, a process's start page (and its settings and notices) below it, and a view of its ideas
+ * below that. The keys are the start page cards' (`process2`, `all`), which take the focus back.
+ *
+ * @param page What the module shows
+ * @param processId The process shown
+ * @param viewKey The view shown
+ */
+export function getNavigationFolder(
+  page: IdeaModulePage,
+  processId?: number,
+  viewKey?: string
+): string {
+  if (!processId || page === 'loading' || page === 'processes') return ''
+  const processFolder = `process${processId}`
+  return page === 'view' && viewKey ? `${processFolder}/${viewKey}` : processFolder
+}
 
 /** The screens on which the menu leaves the ideas no room beside it. */
 export const NARROW_SCREEN_QUERY = '(max-width: 480px)'
@@ -27,163 +76,223 @@ function isNarrowScreen() {
 }
 
 /**
- * Coordinate idea selection, URL state, responsive navigation and status rendering.
+ * What the module shows: the loading, a message, the picker or start page, a view, or a process's
+ * settings for a site administrator (D16).
+ */
+export type IdeaModulePage = 'loading' | 'notice' | 'processes' | 'start' | 'view' | 'settings'
+
+/** A phase in the menu, with the open view's ideas in it. */
+export interface IIdeaMenuGroup {
+  phase: IdeaPhase
+  name: string
+  ideas: Record<string, any>[]
+}
+
+/**
+ * Coordinate the processes, what is open and its address, what the user chose on this device,
+ * the menu of the open view's ideas and its responsive behaviour.
  */
 export function useIdeaModule(props: IIdeaModuleProps) {
-  const { state, setState } = useIdeaModuleState(props)
+  const { state, dispatch } = useIdeaModuleState()
   const fluentProviderId = useId('fp-idea-module')
+  const [choices, setChoices] = useState<IIdeaModuleChoices>(() =>
+    readChoices(props.webAbsoluteUrl)
+  )
 
-  useIdeaModuleDataFetch(props, state.refetch, setState)
+  useIdeaModuleDataFetch(props, dispatch, state.reload)
 
-  const getSelectedView = () => {
-    const hashState = parseUrlHash()
+  const pickableProcesses = useMemo(
+    () => getPickableProcesses(state.processes, state.processData),
+    [state.processes, state.processData]
+  )
+  const namesProcess = state.processes.length > 1
+  const process = state.processes.find((p) => p.id === state.location.processId)
+  const processData = process ? state.processData[process.id] : undefined
+  const list = processData?.list
+  const permissions = processData?.permissions ?? { canAdd: false, isProcessor: false }
+  const { isProcessor } = permissions
+  const userId: number = props.pageContext?.legacyPageContext?.userId
 
-    if (hashState.has('ideaId')) {
-      return
-    }
+  // Adding, editing and deleting ideas: the shared item hook, whose deletion asks in the library's
+  // dialog and whose outcome is told in the module's toaster.
+  const toasterId = useId('idea-module-toaster')
+  const notify = useNotify(toasterId)
+  const itemActions = useListItemActions({
+    web: props.sp?.web,
+    listName: process?.listTitle,
+    notify
+  })
+  // An approved idea's row in Prosjektdata, made and saved through the same hook (D39).
+  const projectDataActions = useListItemActions({
+    web: props.sp?.web,
+    listName: resource.Lists_ProjectData_Title,
+    notify
+  })
 
-    if (state.selectedView && state.selectedView?.id === hashState.get('viewId')) {
-      return
-    }
+  /** The views the user has of the process, each with the ideas it holds. */
+  const views = useMemo<IIdeaViewEntry[]>(() => {
+    if (!process || !list) return []
+    const viewContext = { process, userId }
+    return getAvailableViews(isProcessor).map((view) => ({
+      view,
+      ideas: list.listItems.filter((item) => view.includes(item, viewContext))
+    }))
+  }, [process, list, isProcessor, userId])
 
-    const viewIdUrlParam = new URLSearchParams(document.location.search).get('viewId')
+  // A view the user does not have (a queue in a link from a processor), or an idea without a
+  // view, shows in «Alle ideer».
+  const { view: viewKey, ideaId } = state.location
+  const view =
+    views.find((entry) => entry.view.key === viewKey) ??
+    (viewKey || ideaId ? views.find((entry) => entry.view.key === 'all') : undefined)
 
-    const views: DataSource[] = props.configuration.views
-    let selectedView: DataSource = null
+  const idea = useMemo<IIdea>(() => {
+    const item = ideaId && list?.listItems.find((row) => row.Id === ideaId)
+    return item ? { item, phase: getIdeaPhase(item, process) } : undefined
+  }, [ideaId, list, process])
 
-    if (viewIdUrlParam) {
-      selectedView = _.find(views, (view) => view.id.toString() === viewIdUrlParam)
-    } else if (hashState.has('viewId')) {
-      selectedView = _.find(views, (view) => view.id === hashState.get('viewId'))
-    } else {
-      selectedView = _.first(views)
-    }
+  const hrefFor = useCallback(
+    (target: IIdeaModuleLocation) => getLocationHash(target, namesProcess),
+    [namesProcess]
+  )
 
-    if (!selectedView) {
-      setState({
-        error: {
-          title: strings.NoViewFoundTitle,
-          message: strings.Idea.NoViewFoundErrorMessage
-        }
-      })
-      return
-    }
-
-    const obj: IIdeaModuleHashState = {}
-    if (selectedView) obj.viewId = selectedView.id.toString()
-    setUrlHash(obj)
-
-    setState({
-      ...state,
-      selectedView: selectedView,
-      selectedIdea: null,
-      phase: null
-    })
-  }
-
-  const getSelectedIdea = () => {
-    const hashState = parseUrlHash()
-
-    if (hashState.has('viewId')) {
-      return
-    }
-
-    if (state.selectedIdea && state.selectedIdea.item.Id === hashState.get('ideaId')) {
-      return
-    }
-
-    const ideaIdUrlParam = new URLSearchParams(document.location.search).get('ideaId')
-    const ideas = state.ideas.data.items
-    let selectedIdea = null
-
-    if (ideaIdUrlParam) {
-      selectedIdea = _.find(ideas, (idea) => idea.Id.toString() === ideaIdUrlParam)
-    } else if (hashState.has('ideaId')) {
-      selectedIdea = _.find(ideas, (idea) => idea.Id === hashState.get('ideaId'))
-    } else {
-      selectedIdea = _.first(ideas)
-    }
-
-    if (!selectedIdea) {
-      setState({
-        error: {
-          title: strings.Idea.NoIdeaFoundTitle,
-          message: strings.Idea.NoIdeaFoundErrorMessage
-        }
-      })
-      return
-    }
-
-    const obj: IIdeaModuleHashState = {}
-    if (selectedIdea) obj.ideaId = selectedIdea.Id.toString()
-    setUrlHash(obj)
-
-    const registeredFieldValues = state.ideas.data.fields.registered
-      .filter((field) => !props.hiddenRegFields?.includes(field.InternalName))
-      .map((field) => {
-        const fieldValues: ItemFieldValues = state.ideas.data.fieldValues.registered.find(
-          (fv) => fv.id === selectedIdea.Id
-        )
-        if (!fieldValues) return null
-        return new EditableSPField(field).init(state.ideas.data.columns).setValue(fieldValues)
-      })
-      .sort((a, b) => {
-        if (!a.column) return 1
-        if (!b.column) return -1
-        return a.column.sortOrder - b.column.sortOrder
-      })
-
-    const processingFieldValues =
-      selectedIdea.processing &&
-      state.ideas.data.fields.processing
-        .map((field) => {
-          const fieldValues: ItemFieldValues = state.ideas.data.fieldValues.processing.find(
-            (fv) => fv.get('GtRegistratedIdeaId')?.value === selectedIdea.Id
+  /**
+   * Shows a location and puts it in the address, so the browser's back button and a reload come
+   * back to it.
+   */
+  const navigate = useCallback(
+    (target: IIdeaModuleLocation) => {
+      const hash = getLocationHash(target, namesProcess)
+      if (window.location.hash !== hash) window.location.hash = hash
+      dispatch(
+        NAVIGATE(
+          resolveLocation(
+            target,
+            pickableProcesses,
+            readChoices(props.webAbsoluteUrl),
+            false,
+            state.processes
           )
-          if (!fieldValues) return null
-          return new EditableSPField(field).init(state.ideas.data.columns).setValue(fieldValues)
-        })
-        .filter((field) => !props.hiddenProcFields?.includes(field.InternalName))
-        .sort((a, b) => {
-          if (!a.column) return 1
-          if (!b.column) return -1
-          return a.column.sortOrder - b.column.sortOrder
-        })
+        )
+      )
+    },
+    [namesProcess, pickableProcesses, props.webAbsoluteUrl, state.processes]
+  )
 
-    let ideaPhase: IdeaPhase
-    if (selectedIdea.processing) {
-      if (
-        selectedIdea.processing.GtIdeaDecision ===
-        state.configuration.processing.find((p) => p.key === 'approve')?.recommendation
-      ) {
-        ideaPhase = IdeaPhase.ApprovedForConcept
-      } else {
-        ideaPhase = IdeaPhase.Processing
-      }
-    } else {
-      if (
-        selectedIdea.GtIdeaRecommendation ===
-        state.configuration.registration.find((p) => p.key === 'approve')?.recommendation
-      ) {
-        ideaPhase = IdeaPhase.Processing
-      } else {
-        ideaPhase = IdeaPhase.Registration
+  // The browser's back and forward buttons, and an address changed by hand.
+  useEffect(() => {
+    if (state.loading) return undefined
+    const onHashChange = () =>
+      dispatch(
+        NAVIGATE(
+          resolveLocation(
+            readLocation(),
+            pickableProcesses,
+            readChoices(props.webAbsoluteUrl),
+            false,
+            state.processes
+          )
+        )
+      )
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [state.loading, pickableProcesses, props.webAbsoluteUrl, state.processes])
+
+  const chooseProcess = useCallback(
+    (processId: number) => {
+      setChoices(writeChoices(props.webAbsoluteUrl, { processId }))
+      navigate({ processId })
+    },
+    [navigate, props.webAbsoluteUrl]
+  )
+
+  const changeProcess = useCallback(() => {
+    setChoices(writeChoices(props.webAbsoluteUrl, { processId: undefined }))
+    navigate({})
+  }, [navigate, props.webAbsoluteUrl])
+
+  const setOpenInOverview = useCallback(
+    (openInOverview: boolean) => setChoices(writeChoices(props.webAbsoluteUrl, { openInOverview })),
+    [props.webAbsoluteUrl]
+  )
+
+  /**
+   * What the module shows in place of the ideas, when it has none to show: why, and what to do.
+   */
+  const notice = useMemo<IIdeaModuleNotice>(() => {
+    if (state.loading) return null
+    if (state.loadError) {
+      return { title: state.loadError.title, text: state.loadError.message, intent: 'error' }
+    }
+    if (state.processes.length === 0) {
+      return {
+        title: strings.Idea.NoProcessesTitle,
+        text: format(strings.Idea.NoProcessesText, props.ideaConfigurationList),
+        intent: 'info'
       }
     }
+    // No process the user can read: the first one says why.
+    const shown = process ?? (pickableProcesses.length === 0 ? state.processes[0] : undefined)
+    if (!shown) return null
+    const shownData = state.processData[shown.id]
+    if (shownData?.failed) {
+      return {
+        title: strings.Idea.ProcessListErrorTitle,
+        text: format(strings.Idea.ListNotReadableText, shown.listTitle),
+        intent: 'error',
+        // A site administrator corrects the process's list in its settings (D43).
+        settingsProcessId: props.isSiteAdmin && shown.isMoved ? shown.id : undefined
+      }
+    }
+    if (!shown.isMoved) {
+      return {
+        title: strings.Idea.NotMovedTitle,
+        text: format(strings.Idea.NotMovedText, shown.title),
+        intent: 'info',
+        legacyLists: shownData?.legacyLists ?? [],
+        adminText: props.isSiteAdmin ? strings.Idea.NotMovedAdminText : undefined
+      }
+    }
+    return null
+  }, [state, process, pickableProcesses, props.isSiteAdmin])
 
-    setState({
-      ...state,
-      selectedIdea: {
-        item: selectedIdea,
-        registeredFieldValues,
-        processingFieldValues
-      },
-      phase: ideaPhase,
-      selectedView: null
-    })
-  }
+  let page: IdeaModulePage = 'view'
+  if (state.loading) page = 'loading'
+  // A process's settings show even when its list cannot be read, to correct it (D43); a process not
+  // moved yet has none, as its row is for the move.
+  else if (process?.isMoved && state.location.view === 'settings' && props.isSiteAdmin) {
+    page = 'settings'
+  } else if (notice) page = 'notice'
+  else if (!process) page = 'processes'
+  else if (!view) page = 'start'
 
-  const [openItems, setOpenItems] = useState(['registration'])
+  // A view, a process or an idea opened from a link replaces the link, which dropped the focus to
+  // the page's start (WCAG 2.4.3): the new view takes it, and going back the link left does. Only
+  // then, so the menu, which stays, keeps it on the link the user chose, and the module leaves it
+  // alone as the page loads.
+  const containerRef = useRef<HTMLDivElement>(null)
+  useNavigationFocus(
+    {
+      isItemOpen: page === 'view' && !!state.location.ideaId,
+      itemKey: state.location.ideaId ? String(state.location.ideaId) : undefined,
+      folderPath: getNavigationFolder(page, process?.id, view?.view.key)
+    },
+    containerRef,
+    { onlyWhenLost: true, folderFocusSelector: NAVIGATION_FOLDER_FOCUS }
+  )
+
+  /** The open view's ideas in the menu, by phase, each phase's ideas by title. */
+  const menuGroups = useMemo<IIdeaMenuGroup[]>(() => {
+    if (!view) return []
+    return IDEA_PHASES.map((phase) => ({
+      phase,
+      name: getPhaseName(phase),
+      ideas: view.ideas
+        .filter((item) => getIdeaPhase(item, process) === phase)
+        .sort((a, b) => sortAlphabetically(a, b, true, 'Title'))
+    })).filter((group) => group.ideas.length > 0)
+  }, [view, process])
+
   // On a narrow screen the menu, 340 px, took the whole width and left the ideas none: there it
   // starts closed (WCAG 1.4.10).
   const [isOpen, setIsOpen] = useState(() => !isNarrowScreen())
@@ -216,25 +325,37 @@ export function useIdeaModule(props: IIdeaModuleProps) {
   }, [])
 
   /**
-   * Closes the menu once an idea or the overview is chosen from it on a narrow screen, where the
-   * menu covers what was chosen. The focus goes to the button beside the content.
+   * Opens a location from the menu. On a narrow screen, where the menu covers what was chosen,
+   * the menu closes and the focus goes to the button beside the content.
+   *
+   * @param target What to show
    */
-  const closeMenuOnNarrowScreen = () => {
+  const openFromMenu = (target: IIdeaModuleLocation) => {
+    navigate(target)
     if (!isOpen || !isNarrowScreen()) return
     isToggled.current = true
     setIsOpen(false)
   }
 
-  const handleToggle: AccordionToggleEventHandler<string> = (event, data) => {
-    setOpenItems(data.openItems)
-  }
+  /**
+   * A menu entry's link: its address, so it opens in a new tab too, and a plain click that opens
+   * it in the module.
+   *
+   * @param target What the entry shows
+   */
+  const menuLink = (target: IIdeaModuleLocation) => ({
+    href: hrefFor(target),
+    onClick: (event: MouseEvent<HTMLElement>) => {
+      if (!isPlainClick(event)) return
+      event.preventDefault()
+      openFromMenu(target)
+    }
+  })
 
-  const ignoreFields = [
-    'GtIdeaRecommendation',
-    'GtIdeaRecommendationComment',
-    'GtIdeaDecision',
-    'GtIdeaDecisionComment'
-  ]
+  // The idea open, or the overview; nothing for an idea the list does not have.
+  let menuSelection = 'overview'
+  if (idea) menuSelection = `idea${idea.item.Id}`
+  else if (ideaId) menuSelection = ''
 
   /**
    * The button that shows or hides the navigation menu, named by its tooltip.
@@ -247,6 +368,7 @@ export function useIdeaModule(props: IIdeaModuleProps) {
         <Hamburger
           ref={ref}
           aria-expanded={isOpen}
+          {...(ref === contentButtonRef ? { [CONTENT_MENU_FOCUS_TARGET]: '' } : {})}
           onClick={() => {
             isToggled.current = true
             setIsOpen(!isOpen)
@@ -256,93 +378,43 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     )
   }
 
-  const renderStatus = () => {
-    const isInProcessing = state.selectedIdea.item.processing
-    const processing = state.configuration.processing
-    const registration = state.configuration.registration
-
-    const approveValue = isInProcessing
-      ? processing.find((p) => p.key === 'approve')?.recommendation
-      : registration.find((p) => p.key === 'approve')?.recommendation
-    const considerationValue = isInProcessing
-      ? processing.find((p) => p.key === 'consideration')?.recommendation
-      : registration.find((p) => p.key === 'consideration')?.recommendation
-    const rejectValue = isInProcessing
-      ? processing.find((p) => p.key === 'reject')?.recommendation
-      : registration.find((p) => p.key === 'reject')?.recommendation
-
-    const statusStyles = {
-      [approveValue]: {
-        backgroundColor: 'var(--colorPaletteLightGreenBackground1)',
-        borderColor: 'var(--colorPaletteLightGreenBorder1)'
-      },
-      [considerationValue]: {
-        backgroundColor: 'var(--colorPaletteYellowBackground1)',
-        borderColor: 'var(--colorPaletteYellowBorder1)'
-      },
-      [rejectValue]: {
-        backgroundColor: 'var(--colorPaletteRedBackground1)',
-        borderColor: 'var(--colorPaletteRedBorder1)'
-      }
-    }
-
-    const statusValue = isInProcessing
-      ? state.selectedIdea.item.processing.GtIdeaDecision
-      : state.selectedIdea.item.GtIdeaRecommendation
-
-    const backgroundColor =
-      statusStyles[statusValue]?.backgroundColor || 'var(--colorNeutralBackground2)'
-    const borderColor = statusStyles[statusValue]?.borderColor || 'var(--colorNeutralBackground4)'
-
-    const fieldValues = isInProcessing
-      ? state.selectedIdea.processingFieldValues
-      : state.selectedIdea.registeredFieldValues
-
-    const filterKey = isInProcessing ? 'GtIdeaDecision' : 'GtIdeaRecommendation'
-
-    return (
-      <div
-        className={styles.statusSection}
-        style={{ backgroundColor, border: `1px solid ${borderColor}` }}
-      >
-        <h3 className={styles.statusTitle}>{strings.Idea.StatusTitle}</h3>
-        <dl className={styles.status}>
-          {fieldValues
-            .filter((model) => model.internalName.includes(filterKey))
-            .map((model, idx) => (
-              <IdeaField key={idx} className={styles.field} model={model} />
-            ))}
-        </dl>
-      </div>
-    )
+  const context: IIdeaModuleContext = {
+    props,
+    state,
+    dispatch,
+    process,
+    list,
+    permissions,
+    userId,
+    itemActions,
+    projectDataActions,
+    notify,
+    pickableProcesses,
+    views,
+    view,
+    idea,
+    choices,
+    hrefFor,
+    navigate,
+    chooseProcess,
+    changeProcess,
+    setOpenInOverview
   }
 
-  useEffect(() => {
-    if (!state.loading) {
-      const hashState = parseUrlHash()
-
-      if (hashState.has('ideaId')) {
-        getSelectedIdea()
-      } else {
-        getSelectedView()
-      }
-    }
-  }, [state.loading, state.selectedIdea, state.selectedView])
-
   return {
-    state,
-    setState,
-    getSelectedIdea,
-    getSelectedView,
+    context,
+    page,
+    notice,
+    menuGroups,
+    menuSelection,
+    menuLink,
     renderHamburger,
     menuButtonRef,
     contentButtonRef,
-    renderStatus,
-    handleToggle,
-    ignoreFields,
+    containerRef,
     isOpen,
-    closeMenuOnNarrowScreen,
-    openItems,
-    fluentProviderId
-  }
+    fluentProviderId,
+    toasterId,
+    confirmDialog: itemActions.confirmDialog
+  } as const
 }

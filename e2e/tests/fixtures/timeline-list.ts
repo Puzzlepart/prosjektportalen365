@@ -8,7 +8,7 @@ import { expect } from '@playwright/test'
 export async function measureTimelineList(page: import('@playwright/test').Page) {
   const list = page.locator('[class*="timelineList"]').first()
   await expect(list).toBeVisible({ timeout: 90_000 })
-  await expect(list.locator('.fui-DataGrid').first()).toBeVisible({ timeout: 90_000 })
+  await expect(list.locator('[role="grid"]').first()).toBeVisible({ timeout: 90_000 })
   // Let the container measurement and Fluent's auto-fit settle.
   await page.waitForTimeout(3000)
   return list.evaluate((root) => {
@@ -21,14 +21,12 @@ export async function measureTimelineList(page: import('@playwright/test').Page)
             overflowX: getComputedStyle(el).overflowX
           }
         : null
-    const gridEl = q('.fui-DataGrid')
-    const headerCells = Array.from(root.querySelectorAll('.fui-DataGridHeaderCell')).map(
-      (cell) => ({
-        text: (cell.textContent || '').trim().slice(0, 24),
-        width: Math.round((cell as HTMLElement).getBoundingClientRect().width)
-      })
-    )
-    const selectionCell = q('.fui-DataGridSelectionCell')
+    const gridEl = q('[role="grid"]')
+    const headerCells = Array.from(root.querySelectorAll('.fui-TableHeaderCell')).map((cell) => ({
+      text: (cell.textContent || '').trim().slice(0, 24),
+      width: Math.round((cell as HTMLElement).getBoundingClientRect().width)
+    }))
+    const selectionCell = q('.fui-TableSelectionCell')
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       scrollContainer: box(q('[class*="scrollContainer"]')),

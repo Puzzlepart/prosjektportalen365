@@ -1,68 +1,44 @@
-import { TableCellLayout, Text } from '@fluentui/react-components'
-import React from 'react'
+import React, { useMemo } from 'react'
 import * as strings from 'SharedLibraryStrings'
 import { getFluentIcon } from '../../../icons'
-import { ITrendIcon } from '../../../types'
+import { IListColumn, ITrendIcon } from '../../../types'
 import { TREND_ICON_SIZE } from '../TrendColumn'
 
-import { IDataGridColumn } from '../../DataGridList/types'
-
 /**
- * Defines the value, comment, trend and date columns of measurement history.
+ * Defines the value, comment, trend and date columns of measurement history, for the dialog's
+ * `ListGrid`: the value, comment and date as their text, which the grid titles with the whole
+ * text, and the achievement with its trend icon. The same array on every render: new columns
+ * make the grid size them again.
  */
-export const useColumns = (): IDataGridColumn[] => {
-  return [
-    {
-      columnId: 'measurementValue',
-      minWidth: 60,
-      defaultWidth: 80,
-      compare: () => {
-        return null
+export const useColumns = (): IListColumn[] =>
+  useMemo(
+    () => [
+      {
+        key: 'measurementValue',
+        fieldName: 'ValueDisplay',
+        name: strings.MeasurementValueLabel,
+        minWidth: 60,
+        maxWidth: 80
       },
-      renderHeaderCell: () => {
-        return strings.MeasurementValueLabel
+      {
+        key: 'comment',
+        fieldName: 'Comment',
+        name: strings.MeasurementCommentLabel,
+        minWidth: 100,
+        maxWidth: 180
       },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout truncate title={item.ValueDisplay}>
-            <Text size={200}>{item.ValueDisplay}</Text>
-          </TableCellLayout>
-        )
-      }
-    },
-    {
-      columnId: 'comment',
-      minWidth: 100,
-      defaultWidth: 180,
-      compare: () => {
-        return null
-      },
-      renderHeaderCell: () => {
-        return strings.MeasurementCommentLabel
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout truncate title={item.Comment} style={{ padding: '8px 0' }}>
-            <Text size={200}>{item.Comment}</Text>
-          </TableCellLayout>
-        )
-      }
-    },
-    {
-      columnId: 'achievement',
-      minWidth: 80,
-      defaultWidth: 100,
-      compare: () => {
-        return null
-      },
-      renderHeaderCell: () => {
-        return strings.MeasurementAchievementLabel
-      },
-      renderCell: (item) => {
-        const icon: ITrendIcon | undefined = item.TrendIcon
-        return (
-          <TableCellLayout truncate title={item.Achievement}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      {
+        key: 'achievement',
+        name: strings.MeasurementAchievementLabel,
+        minWidth: 80,
+        maxWidth: 100,
+        onRender: (item) => {
+          const icon: ITrendIcon | undefined = item.TrendIcon
+          return (
+            <span
+              title={item.Achievement}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
               <span style={{ display: 'inline-flex', alignItems: 'center', width: 20 }}>
                 {icon &&
                   getFluentIcon(icon.iconName, {
@@ -71,29 +47,18 @@ export const useColumns = (): IDataGridColumn[] => {
                     filled: true
                   })}
               </span>
-              <Text size={200}>{item.AchievementDisplay}</Text>
+              {item.AchievementDisplay}
             </span>
-          </TableCellLayout>
-        )
-      }
-    },
-    {
-      columnId: 'date',
-      minWidth: 80,
-      defaultWidth: 110,
-      compare: () => {
-        return null
+          )
+        }
       },
-      renderHeaderCell: () => {
-        return strings.MeasurementDateLabel
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout truncate title={item.DateDisplay}>
-            <Text size={200}>{item.DateDisplay}</Text>
-          </TableCellLayout>
-        )
+      {
+        key: 'date',
+        fieldName: 'DateDisplay',
+        name: strings.MeasurementDateLabel,
+        minWidth: 80,
+        maxWidth: 110
       }
-    }
-  ]
-}
+    ],
+    []
+  )

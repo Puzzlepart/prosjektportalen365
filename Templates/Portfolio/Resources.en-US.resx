@@ -832,6 +832,12 @@
   <data name="ContentTypes_Idea_Configuration_Element_Name" xml:space="preserve">
     <value>Idea Configuration Element</value>
   </data>
+  <data name="ContentTypes_Idea_Description" xml:space="preserve">
+    <value>An idea in the idea module, from registration through recommendation and scoring to decision.</value>
+  </data>
+  <data name="ContentTypes_Idea_Name" xml:space="preserve">
+    <value>Idea</value>
+  </data>
   <data name="ContentTypes_IdeaColumn_Description" xml:space="preserve">
     <value>Content Type for idea column (Column configuration)</value>
   </data>
@@ -1502,7 +1508,7 @@
     <value>Associate project data with the idea to synchronize data to a project later. Once project data is created, it is important to fill in the desired metadata, then add the project URL, which ensures metadata is synchronized to the project during provisioning. The project URL can either be filled in manually after a project has received a URL or through an ordering solution.</value>
   </data>
   <data name="Lists_Idea_Configuration_GtDescription_Registration_Value" xml:space="preserve">
-    <value>If the idea is approved, a detailed idea page will be created and an item will be added to the Idea Processing list.</value>
+    <value>When the idea is recommended for approval, it moves on to processing, where it is scored and decided on.</value>
   </data>
   <data name="Lists_Idea_Configuration_GtIdeaProcessingChoices_Approve_Choice_Value" xml:space="preserve">
     <value>Approve</value>
@@ -1563,6 +1569,15 @@
   </data>
   <data name="Lists_IdeaRegistration_Url" xml:space="preserve">
     <value>Lists/IdeaRegistration</value>
+  </data>
+  <data name="Lists_Ideas_Description" xml:space="preserve">
+    <value>The ideas of the idea module. Register, recommend, score and decide them in the idea module.</value>
+  </data>
+  <data name="Lists_Ideas_Title" xml:space="preserve">
+    <value>Ideas</value>
+  </data>
+  <data name="Lists_Ideas_Url" xml:space="preserve">
+    <value>Lists/Ideas</value>
   </data>
   <data name="Lists_InstallationLog_Description" xml:space="preserve">
     <value>Installation and upgrade history.</value>
@@ -1946,7 +1961,7 @@
     <value>Lists/ProjectContentColumns</value>
   </data>
   <data name="Lists_ProjectData_Description" xml:space="preserve">
-    <value>Contains metadata related to ideas for synchronization to projects.</value>
+    <value>Contains data synchronized to projects.</value>
   </data>
   <data name="Lists_ProjectData_Title" xml:space="preserve">
     <value>Project Data</value>
@@ -2437,6 +2452,12 @@
   <data name="ProjectType_Project_Title" xml:space="preserve">
     <value>Project</value>
   </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Description" xml:space="preserve">
+    <value>Can add and edit every idea in an idea list, others’ too, but cannot change the list.</value>
+  </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Name" xml:space="preserve">
+    <value>Process ideas</value>
+  </data>
   <data name="Security_SiteGroup_AssistantUsers_Description" xml:space="preserve">
     <value>Users who have access to the Project Portal Assistant</value>
   </data>
@@ -2444,7 +2465,7 @@
     <value>Assistant users</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Description" xml:space="preserve">
-    <value>Idea processors are people who can approve and process ideas: &lt;a href="{site}/Lists/Idebehandling"&gt;Idea Processing&lt;/a&gt;.</value>
+    <value>Idea processors can process every idea in the &lt;a href="{site}/SitePages/IdeaModule.aspx"&gt;idea module&lt;/a&gt;, in the lists where the group has the permission level Process ideas.</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Title" xml:space="preserve">
     <value>Idea processors</value>
@@ -4464,6 +4485,12 @@
   </data>
   <data name="WebParts_QuickLinks_Configuration_Title" xml:space="preserve">
     <value>Configuration</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Description" xml:space="preserve">
+    <value>Register, process and follow up ideas.</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Title" xml:space="preserve">
+    <value>The idea module</value>
   </data>
   <data name="WebParts_QuickLinks_IdeaModule_Title" xml:space="preserve">
     <value>Idea Module</value>

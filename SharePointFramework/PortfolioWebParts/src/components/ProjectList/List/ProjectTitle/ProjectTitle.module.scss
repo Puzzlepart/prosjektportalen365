@@ -1,0 +1,20 @@
+// As the portfolio overview's title cell: the title gives way to the button beside it, shrinking
+// and ending in an ellipsis in a narrow column, so the button that opens the project information
+// is always in view.
+.root {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+
+  .title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .action {
+    flex: 0 0 auto;
+  }
+}

@@ -33,7 +33,8 @@ export const Toolbar: FC<IToolbarProps> = (incomingProps) => {
             <React.Fragment key={index}>{renderToolbarItem(item)}</React.Fragment>
           ))}
         </FluentToolbar>
-        {props.farItems && (
+        {/* No far items, no toolbar: an empty one is still read as a toolbar. */}
+        {props.farItems?.length > 0 && (
           <FluentToolbar className={styles.toolbar}>
             {props.farItems.map((item, index) => (
               <React.Fragment key={index}>{renderToolbarItem(item)}</React.Fragment>

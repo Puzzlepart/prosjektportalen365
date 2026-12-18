@@ -6,6 +6,8 @@ import {
   DataSourceService,
   ErrorWithIntent,
   IGraphGroup,
+  IListColumn,
+  IListData,
   PortalDataService,
   PortfolioOverviewView,
   ProjectContentColumn,
@@ -15,8 +17,8 @@ import {
   TimelineContentModel
 } from 'pp365-shared-library'
 import { IPortfolioAggregationConfiguration, IPortfolioOverviewConfiguration } from '../components'
-import { Idea } from 'components/IdeaModule'
-import { IdeaConfigurationModel } from 'models'
+import { IdeaConfigurationModel, ILegacyIdeaList, SPIdeaConfigurationItem } from 'models'
+import type { IIdeaListCheck, IIdeaPermissions, IProjectDataForm } from './ideaData'
 import strings from 'PortfolioWebPartsStrings'
 
 /** A portfolio row identified by project, report series and optional source hub. */
@@ -386,17 +388,58 @@ export interface IPortfolioWebPartsDataAdapter {
   ): Promise<any[]>
 
   /**
-   * Read the named idea configuration, falling back to the first item or null.
+   * Every idea process on the hub, one per row in Idékonfigurasjon.
    */
-  getIdeaConfiguration?(
-    listName: string,
-    configurationName: string
-  ): Promise<IdeaConfigurationModel>
+  getIdeaProcesses?(listName?: string): Promise<IdeaConfigurationModel[]>
 
   /**
-   * Read registered and processing ideas with their editable fields and columns.
+   * The idea list of a process on one list, through the shared list read.
    */
-  getIdeasData?(configuration: IdeaConfigurationModel): Promise<Idea>
+  getIdeaProcessData?(process: IdeaConfigurationModel): Promise<IListData>
+
+  /**
+   * The old lists of a pair not moved yet, for the idea module's links to them.
+   */
+  getLegacyIdeaLists?(process: IdeaConfigurationModel): Promise<ILegacyIdeaList[]>
+
+  /**
+   * What the user may do in a process's list: add ideas, and edit every idea, which makes the user
+   * a processor.
+   */
+  getIdeaPermissions?(process: IdeaConfigurationModel): Promise<IIdeaPermissions>
+
+  /**
+   * One idea, read again after the module saved it.
+   */
+  getIdea?(
+    process: IdeaConfigurationModel,
+    id: number,
+    columns: IListColumn[]
+  ): Promise<Record<string, any>>
+
+  /**
+   * An idea's row in Prosjektdata, for the module's form (D39).
+   */
+  getProjectDataForm?(id: number): Promise<IProjectDataForm>
+
+  /**
+   * Saves a process's settings to its row in Idékonfigurasjon (D43).
+   */
+  saveIdeaProcess?(
+    listName: string,
+    id: number,
+    item: Partial<SPIdeaConfigurationItem>
+  ): Promise<void>
+
+  /**
+   * Adds a process to Idékonfigurasjon, and gives its row's id (D43).
+   */
+  addIdeaProcess?(listName: string, item: Partial<SPIdeaConfigurationItem>): Promise<number>
+
+  /**
+   * Checks a process's list as a list made by hand must be (D42).
+   */
+  checkIdeaList?(listTitle: string): Promise<IIdeaListCheck>
 }
 
 /** Hub identity, list names and merged-view participation for a portfolio. */

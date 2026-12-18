@@ -1,6 +1,6 @@
 import { UnknownAction } from '@reduxjs/toolkit'
 import { createContext, useContext } from 'react'
-import { IListGroup } from '../List'
+import { IListGroup } from 'pp365-shared-library'
 import { IPortfolioOverviewProps, IPortfolioOverviewState } from './types'
 
 /** Overview state, actions, filtered rows and overlay identifiers shared with descendants. */

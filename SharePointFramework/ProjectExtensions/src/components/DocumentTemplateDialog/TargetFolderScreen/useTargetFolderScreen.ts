@@ -1,5 +1,5 @@
 import { SPDataAdapter } from 'data'
-import { SPFolder, createDataGridColumns } from 'pp365-shared-library'
+import { SPFolder } from 'pp365-shared-library'
 import strings from 'ProjectExtensionsStrings'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { TemplateSelectorContext } from '../../../extensions/templateSelector/context'
@@ -34,11 +34,8 @@ export function useTargetFolderScreen() {
   )
 
   // Built once: the column keys are generated, and a new set on every render would reset the
-  // grid's column state.
-  const grid = useMemo(
-    () => createDataGridColumns<SPFolder>(columns({ onFolderClick })),
-    [onFolderClick]
-  )
+  // table's column state.
+  const listColumns = useMemo(() => columns({ onFolderClick }), [onFolderClick])
 
   const sortedFolders = useMemo(
     () => [...folders].sort((a, b) => (a.name > b.name ? 1 : -1)),
@@ -56,11 +53,13 @@ export function useTargetFolderScreen() {
     containerRef,
     browse,
     folders: sortedFolders,
-    columns: grid.columns,
+    columns: listColumns,
     navigationItems,
     isEmptyFolder: folders.length === 0 && !browse.libraries,
     browseFolder: (folder: string) => dispatch(BROWSE_FOLDER({ folder })),
-    onSelectionChange: (ids: Array<string | number>) =>
-      dispatch(SELECT_FOLDER({ folder: ids[0] as string }))
+    // The table holds one folder, by the object it shows.
+    selectedItems: sortedFolders.filter((folder) => folder.url === browse.selectedFolder),
+    onSelectionChange: (selected: SPFolder[]) =>
+      dispatch(SELECT_FOLDER({ folder: selected[0]?.url }))
   }
 }

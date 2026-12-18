@@ -1,16 +1,18 @@
-// The grid inside the dialog is stubbed with a plain table over the real column definitions. The
-// grid has its own suite; here it only needs to show what the dialog hands it. Rendering the real
-// DataGrid inside the modal takes milliseconds locally and more than Jest's five seconds on the CI
-// runner, for reasons that stay inside Fluent's focus and sizing machinery under jsdom.
-jest.mock('../../DataGridList', () => {
+// The grid inside the dialog is stubbed with a plain table over the real columns, drawn as
+// `ListGrid` draws them (the column's name, and its `onRender` or its field's value). The grid has
+// its own suite; here it only needs to show what the dialog hands it, without Fluent's focus and
+// sizing machinery inside a modal under jsdom.
+jest.mock('../../ListGrid', () => {
   const React = jest.requireActual('react')
+  const { renderColumnValue } = jest.requireActual('../../ListGrid/useListGrid')
   return {
-    DataGridList: ({ items, columns }: { items: any[]; columns: any[] }) => (
+    ...jest.requireActual('../../ListGrid'),
+    ListGrid: ({ items, columns }: { items: any[]; columns: any[] }) => (
       <table>
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.columnId}>{column.renderHeaderCell()}</th>
+              <th key={column.key}>{column.name}</th>
             ))}
           </tr>
         </thead>
@@ -18,7 +20,7 @@ jest.mock('../../DataGridList', () => {
           {items.map((item, index) => (
             <tr key={index}>
               {columns.map((column) => (
-                <td key={column.columnId}>{column.renderCell(item)}</td>
+                <td key={column.key}>{renderColumnValue(item, index, column)}</td>
               ))}
             </tr>
           ))}

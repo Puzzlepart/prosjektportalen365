@@ -1,0 +1,119 @@
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 900px;
+  padding: 16px 24px 32px;
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+
+    .title {
+      margin: 0;
+      font-size: var(--fontSizeBase600);
+      line-height: var(--lineHeightBase600);
+      font-weight: var(--fontWeightSemibold);
+    }
+
+    .headerActions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
+
+  .otherProcesses {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+
+    .otherProcessesLabel {
+      font-weight: var(--fontWeightSemibold);
+    }
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .sectionTitle {
+      margin: 0;
+      font-size: var(--fontSizeBase400);
+      font-weight: var(--fontWeightSemibold);
+    }
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+
+    .choice {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--colorNeutralStroke2);
+      border-radius: var(--borderRadiusMedium);
+
+      legend {
+        padding: 0 4px;
+        font-weight: var(--fontWeightSemibold);
+      }
+    }
+  }
+
+  .checks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .ok .checkIcon {
+      color: var(--colorPaletteGreenForeground1);
+    }
+
+    .problem .checkIcon {
+      color: var(--colorPaletteDarkOrangeForeground1);
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+}
+
+.newProcess {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  p {
+    margin: 0;
+  }
+}

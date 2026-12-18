@@ -1,4 +1,4 @@
-import { TableRowId } from '@fluentui/react-components'
+import { ContentConfig, IListColumn, useListGridSort } from 'pp365-shared-library'
 import { useState } from 'react'
 import { isAddedBefore } from '../../../extensions/projectSetup/listContentRecord'
 import { useProjectSetupDialogContext } from '../context'
@@ -7,7 +7,10 @@ import { getSelectedCountText } from '../selectedCountText'
 import { useSearchAnnouncement } from '../useSearchAnnouncement'
 import { useColumns } from './useColumns'
 
-/** Filters list content and manages mandatory selections, allowing existing content to be re-added. */
+/**
+ * Filters list content and manages mandatory selections, allowing existing content to be re-added.
+ * The table sorts by a column when its header is clicked, and keeps the ranked order until then.
+ */
 export function useContentConfigSection() {
   const context = useProjectSetupDialogContext()
   const [searchTerm, setSearchTerm] = useState('')
@@ -53,18 +56,15 @@ export function useContentConfigSection() {
       )
     : sortedItems
 
-  const selectedRowIds = new Set<TableRowId>(
-    context.state.selectedContentConfig.map((e) => String(e.key))
-  )
+  const columns = useColumns(mandatoryKeys, addedKeys)
+  const sort = useListGridSort(items, columns)
 
-  const onSelectionChange = (selectedIds: (string | number)[]) => {
-    const newSelection = new Set(selectedIds.map(String))
+  const onSelectionChange = (selected: ContentConfig[]) => {
+    const newSelection = new Set(selected.map((item) => String(item.key)))
     mandatoryKeys.forEach((key) => newSelection.add(key))
     const selectedItems = allItems.filter((item) => newSelection.has(String(item.key)))
     context.dispatch(ON_LIST_CONTENT_CONFIG_CHANGED(selectedItems))
   }
-
-  const columns = useColumns(mandatoryKeys, addedKeys)
 
   // Hidden selections are applied but never listed, so they are not counted.
   const visibleSelectedCount = context.state.selectedContentConfig.filter(
@@ -75,15 +75,17 @@ export function useContentConfigSection() {
   useSearchAnnouncement(searchTerm, items.length, allItems.length)
 
   return {
-    items,
-    columns,
-    selectedRowIds,
+    items: sort.items,
+    columns: sort.columns,
+    onColumnHeaderClick: (column: IListColumn) => sort.toggleSort(column),
+    // The table selects and locks by the items it shows.
+    selectedItems: sort.items.filter((item) => selectedKeys.has(String(item.key))),
     onSelectionChange,
     searchTerm,
     onSearch: setSearchTerm,
     selectedCountText,
     // What the template requires stays selected; Tab into the list starts after it.
-    lockedKeys: mandatoryKeys,
+    lockedItems: sort.items.filter((item) => mandatoryKeys.has(String(item.key))),
     hasAddedItems: addedKeys.size > 0
   }
 }

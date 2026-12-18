@@ -2,7 +2,7 @@ import { Locator } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { baseURL } from '../../playwright.config'
 import { scanAccessibility, SURFACES } from '../fixtures/a11y'
-import { WEB_PART, expect, test, webPart } from '../fixtures/pp365'
+import { WEB_PART, expect, test, webPart, webPartByAlias } from '../fixtures/pp365'
 
 /**
  * Read-only smoke of the portfolio hub: the pages load, the SPFx canvas renders, the web parts the
@@ -57,6 +57,53 @@ test.describe('portfolio hub', () => {
     await expect
       .poll(async () => page.locator(WEB_PART).count(), { timeout: 60_000 })
       .toBeGreaterThanOrEqual(2)
+  })
+
+  test("the project list's search box and cards take the web part's width", async ({
+    page,
+    openPage,
+    resolvePage
+  }) => {
+    await openPage(await resolvePage(hub, PAGES.home))
+    const projectList = webPartByAlias(page, 'ProjectListWebPart')
+    const search = projectList.getByRole('searchbox').first()
+    await expect(search).toBeVisible({ timeout: 60_000 })
+    // It stayed at 227 px on every width until 1.16: the project list's own command bar had
+    // `width: inherit`, which takes only `auto` from a flex item. The box and the toolbar share
+    // the row, the gap between them all that is left.
+    const { box, toolbar, row } = await search.evaluate((input) => {
+      const width = (element: Element | null | undefined) =>
+        element?.getBoundingClientRect().width ?? 0
+      const commands = input.closest('[class*="commands_"]')
+      return {
+        box: width(input.closest('.fui-SearchBox')),
+        toolbar: width(commands?.querySelector(':scope > .fui-FluentProvider')),
+        row: width(commands)
+      }
+    })
+    expect(box + toolbar, 'the search box fills the row beside the toolbar').toBeGreaterThan(
+      row - 20
+    )
+    // The cards kept 240 px in at most 1024 until 1.16, and left the right of a wider web part
+    // empty: a row of them ends where the search row does, less the room for its shadow. The
+    // search box is enabled once the projects are there; the selection may show none, or a list.
+    await expect(search).toBeEnabled({ timeout: 60_000 })
+    const cards = await projectList.evaluate((root) => {
+      const rowRight = root.querySelector('[class*="commands_"]')!.getBoundingClientRect().right
+      const boxes = Array.from(root.querySelectorAll('.fui-Card')).map((card) =>
+        card.getBoundingClientRect()
+      )
+      const firstRow = boxes.filter((card) => Math.abs(card.top - boxes[0].top) < 2)
+      return {
+        count: firstRow.length,
+        left: firstRow.length ? rowRight - Math.max(...firstRow.map((card) => card.right)) : 0
+      }
+    })
+    test.info().annotations.push({ type: 'cards', description: `${cards.count} in the first row` })
+    if (cards.count > 0) {
+      expect(cards.left, 'the cards end where the search row does').toBeGreaterThanOrEqual(0)
+      expect(cards.left, 'the cards end where the search row does').toBeLessThanOrEqual(16)
+    }
   })
 
   test('portfolio overview renders its list', async ({ page, openPage, resolvePage }) => {

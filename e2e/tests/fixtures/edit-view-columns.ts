@@ -60,23 +60,43 @@ export async function scrolledHeaderLayout(page: Page): Promise<PanelHeaderLayou
   })
 }
 
+/** «Legg til kolonne» in the overviews' «Handlinger» and column menus. */
+export const ADD_COLUMN = /legg til kolonne|add column/i
+
+/** «Vis eller skjul kolonner» in the overviews' «Handlinger» and column menus. */
+export const SHOW_HIDE_COLUMNS = /vis eller skjul kolonner|show\/hide columns|show or hide columns/i
+
 /**
- * Opens "Vis eller skjul kolonner" from the overview's "Legg til kolonne" header. Returns false
- * when the header is not offered, since only site admins get it.
+ * The overview's «Handlinger» in its toolbar: adding a column and showing or hiding the view's
+ * columns, which a «Legg til kolonne» header at the end of the list held until 1.16. Only those
+ * who may change the view's columns get it (a site admin, or the view's author); it is hidden in a
+ * program view.
+ */
+export function columnActions(overview: Locator): Locator {
+  return overview.getByRole('button', { name: /^handlinger$|^actions$/i }).first()
+}
+
+/**
+ * Runs one of the overview's «Handlinger» once its columns show. Returns false when «Handlinger»
+ * is not offered.
+ */
+export async function runColumnAction(overview: Locator, command: RegExp): Promise<boolean> {
+  const page = overview.page()
+  await overview.getByRole('columnheader').first().waitFor({ timeout: 60_000 })
+  const actions = columnActions(overview)
+  if (!(await actions.isVisible().catch(() => false))) return false
+  await actions.click()
+  await page.getByRole('menuitem', { name: command }).first().click()
+  return true
+}
+
+/**
+ * Opens "Vis eller skjul kolonner" from the overview's «Handlinger». Returns false when
+ * «Handlinger» is not offered.
  */
 export async function openShowHideColumns(overview: Locator): Promise<boolean> {
-  const page = overview.page()
-  const addColumnHeader = overview
-    .getByRole('columnheader', { name: /legg til kolonne|add column/i })
-    .first()
-  await overview.getByRole('columnheader').first().waitFor({ timeout: 60_000 })
-  if (!(await addColumnHeader.isVisible().catch(() => false))) return false
-  await addColumnHeader.click()
-  await page
-    .getByRole('menuitem', { name: /vis eller skjul kolonner|show or hide columns/i })
-    .first()
-    .click()
-  await movableColumns(page).first().waitFor({ timeout: 30_000 })
+  if (!(await runColumnAction(overview, SHOW_HIDE_COLUMNS))) return false
+  await movableColumns(overview.page()).first().waitFor({ timeout: 30_000 })
   return true
 }
 

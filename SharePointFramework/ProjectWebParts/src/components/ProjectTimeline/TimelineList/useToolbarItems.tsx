@@ -1,39 +1,44 @@
 import strings from 'ProjectWebPartsStrings'
-import SPDataAdapter from 'data/SPDataAdapter'
-import _ from 'lodash'
-import { ItemFieldValues, ListMenuItem, format } from 'pp365-shared-library'
+import { ItemFieldValues, ListMenuItem, format, useListItemActions } from 'pp365-shared-library'
 import { useContext, useMemo } from 'react'
-import { ProjectTimelineContext } from '../context'
 import resource from 'SharedResources'
+import { ProjectTimelineContext } from '../context'
 
 /**
- * Builds timeline-item creation, editing and deletion commands from the current selection.
- *
- * New items: Sets ContentTypeId from template parameters if available.
- * Edit items: Preserves the original ContentTypeId to prevent accidental changes.
+ * What the timeline list's commands act on: the hub's list through the shared hook, the rows the
+ * user selected, and the filter panel.
  */
-export function useToolbarItems() {
+export interface ITimelineListCommandsOptions {
+  /**
+   * Adds, updates and deletes the timeline content (the shared `useListItemActions`).
+   */
+  actions: Pick<ReturnType<typeof useListItemActions>, 'addItem' | 'updateItem' | 'deleteItems'>
+
+  /**
+   * The rows the user selected.
+   */
+  selectedItems: Record<string, any>[]
+
+  /**
+   * Opens or closes the filter panel.
+   */
+  toggleFilterPanel: () => void
+}
+
+/**
+ * Builds timeline-item creation, editing and deletion commands from the current selection, and
+ * the filter panel's button.
+ *
+ * New items: the shared hook sets the project and the template's content type.
+ * Edit items: Preserves the original ContentTypeId to prevent accidental changes.
+ * Delete items: asked about first, and the outcome told, by the shared hook.
+ */
+export function useToolbarItems({
+  actions,
+  selectedItems,
+  toggleFilterPanel
+}: ITimelineListCommandsOptions) {
   const context = useContext(ProjectTimelineContext)
-
-  /** Deletes selected timeline rows and requests fresh list data. */
-  const deleteTimelineItem = async () => {
-    const list = SPDataAdapter.portalDataService.web.lists.getByTitle(
-      resource.Lists_TimelineContent_Title
-    )
-
-    const selectedItems = context.state.selectedItems.map((id) =>
-      context.state.data.listItems.find((_, idx) => idx === id)
-    )
-
-    await selectedItems.forEach(async (item: any) => {
-      await list.items.getById(item.Id).delete()
-    })
-
-    context.setState({
-      selectedItems: [],
-      refetch: new Date().getTime()
-    })
-  }
 
   /** Closes the editor, clears selection and requests fresh timeline data. */
   const dismissPanel = () => {
@@ -76,34 +81,21 @@ export function useToolbarItems() {
     })
   }, [context.state.data?.fields, milestoneTypeNames])
 
+  const allowedLookupValues = {
+    GtTimelineTypeLookup: context.state.timelineConfig?.map((config) => config.title) || []
+  }
+
   const menuItems = useMemo<ListMenuItem[]>(
     () => [
       new ListMenuItem(strings.NewItemLabel, strings.NewItemLabel).setIcon('Add').setOnClick(() => {
-        const allowedTimelineTypes =
-          context.state.timelineConfig?.map((config) => config.title) || []
-
         context.setState({
           panel: {
             headerText: strings.NewTimelineContentText,
             fields: fieldsWithDescriptions,
-            allowedLookupValues: {
-              GtTimelineTypeLookup: allowedTimelineTypes
-            },
+            allowedLookupValues,
             submit: {
               onSubmit: async ({ properties }) => {
-                const itemProperties: any = {
-                  ...properties,
-                  GtSiteIdLookupId: context.state.data.projectId
-                }
-
-                if (context.state.data.timelineContentTypeId) {
-                  itemProperties.ContentTypeId = context.state.data.timelineContentTypeId
-                }
-
-                await SPDataAdapter.portalDataService.addItemToList(
-                  'TIMELINE_CONTENT',
-                  itemProperties
-                )
+                await actions.addItem(properties)
                 dismissPanel()
               }
             }
@@ -112,40 +104,24 @@ export function useToolbarItems() {
       }),
       new ListMenuItem(strings.EditItemLabel, strings.EditItemLabel)
         .setIcon('Edit')
-        .setDisabled(context.state.selectedItems.length !== 1)
+        .setDisabled(selectedItems.length !== 1)
         .setOnClick(() => {
-          const selectedItems = context.state.selectedItems.map((id) =>
-            context.state.data.listItems.find((_, idx) => idx === id)
-          )
-
-          const selectedItem = _.first(selectedItems)
+          const selectedItem = selectedItems[0]
           const fieldValues = new ItemFieldValues(selectedItem)
-          const allowedTimelineTypes =
-            context.state.timelineConfig?.map((config) => config.title) || []
-
           context.setState({
             panel: {
               headerText: strings.EditTimelineContentText,
               fields: fieldsWithDescriptions,
               fieldValues,
-              allowedLookupValues: {
-                GtTimelineTypeLookup: allowedTimelineTypes
-              },
+              allowedLookupValues,
               submit: {
                 onSubmit: async ({ properties }) => {
-                  const updateProperties: any = {
-                    ...properties
-                  }
-
-                  if (selectedItem?.ContentTypeId) {
-                    updateProperties.ContentTypeId = selectedItem.ContentTypeId
-                  }
-
-                  await SPDataAdapter.portalDataService.updateItemInList(
-                    'TIMELINE_CONTENT',
-                    fieldValues.id,
-                    updateProperties
-                  )
+                  await actions.updateItem(fieldValues.id, {
+                    ...properties,
+                    ...(selectedItem?.ContentTypeId && {
+                      ContentTypeId: selectedItem.ContentTypeId
+                    })
+                  })
                   dismissPanel()
                 }
               }
@@ -153,25 +129,28 @@ export function useToolbarItems() {
           })
         })
     ],
-    [
-      context.props,
-      context.state.selectedItems,
-      context.state.timelineConfig,
-      fieldsWithDescriptions
-    ]
+    [selectedItems, context.state.timelineConfig, fieldsWithDescriptions, actions]
   )
 
+  /** Deletes the selected rows once the user has said yes, and fetches the list again. */
+  const deleteSelected = async () => {
+    const deleted = await actions.deleteItems(selectedItems)
+    if (deleted.length > 0) context.setState({ selectedItems: [], refetch: new Date().getTime() })
+  }
+
   const farMenuItems = useMemo<ListMenuItem[]>(
-    () =>
-      [
-        new ListMenuItem(strings.DeleteItemLabel, strings.DeleteItemLabel)
-          .setIcon('Delete')
-          .setDisabled(context.state.selectedItems.length === 0)
-          .setOnClick(() => {
-            void deleteTimelineItem()
-          })
-      ].filter(Boolean),
-    [context.props, context.state.selectedItems]
+    () => [
+      new ListMenuItem(strings.DeleteItemLabel, strings.DeleteItemLabel)
+        .setIcon('Delete')
+        .setDisabled(selectedItems.length === 0)
+        .setOnClick(() => {
+          void deleteSelected()
+        }),
+      new ListMenuItem(null, strings.DynamicList.ShowHideFilters)
+        .setIcon('Filter')
+        .setOnClick(toggleFilterPanel)
+    ],
+    [selectedItems, actions, toggleFilterPanel]
   )
 
   return { menuItems, farMenuItems }

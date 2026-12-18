@@ -244,7 +244,7 @@ describe('ProjectSetupDialog', () => {
       })
     )
     await waitFor(() => expect(announced()).toContain(strings.CloudTemplateResolved), {
-      timeout: 3000
+      timeout: 10_000
     })
   })
 

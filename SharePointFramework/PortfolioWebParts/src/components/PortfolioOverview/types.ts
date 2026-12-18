@@ -6,7 +6,8 @@ import {
   ProjectColumn,
   ProjectColumnCustomSort
 } from 'pp365-shared-library/lib/models'
-import { IListProps, ResizeColumn } from '../List'
+import { ResizeColumn } from 'pp365-shared-library'
+import { IListProps } from '../List'
 import { IBaseComponentProps } from '../types'
 import { IColumnFormPanel } from './ColumnFormPanel/types'
 import { IViewFormPanel } from './ViewFormPanel/types'
@@ -158,6 +159,12 @@ export interface IPortfolioOverviewState extends Pick<
   IListProps<ProjectColumn>,
   'items' | 'columns'
 > {
+  /**
+   * The rows in the order the search gave them, which taking the sort away goes back to
+   * (`CLEAR_SORT`): sorting reorders `items` in place.
+   */
+  fetchedItems?: Record<string, any>[]
+
   loading?: boolean
 
   isExporting?: boolean
