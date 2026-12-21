@@ -690,6 +690,26 @@ describe('shielded projects, as search answers the queries for them', () => {
     })
   })
 
+  it("names no one on a shielded project's card when its item was read without its people, rather than the hub's users with the same IDs", async () => {
+    // The last attempt reads the item with every field and no people: `GtProjectOwnerId` is the
+    // project site's ID for the person, and the hub has another user under that number.
+    const { adapter } = adapterOnHub(true, false)
+    ;(adapter as any)._sp.search = searchAs(() => [
+      { Title: 'Beta', SiteId: BETA, SPWebUrl: shieldedUrl, Path: shieldedUrl }
+    ])
+    jest.spyOn(adapter as any, '_fetchShieldedProjectItem').mockResolvedValue({
+      Id: 1,
+      Title: 'Beta',
+      GtSiteId: BETA,
+      GtProjectOwnerId: 7,
+      GtProjectManagerId: 9,
+      __users: {}
+    })
+    const project = await adapter.fetchEnrichedProject(BETA, undefined, CARD_FIELDS)
+    expect(project.primaryUser.name).toBeUndefined()
+    expect(project.secondaryUser.name).toBeUndefined()
+  })
+
   it("leaves a shielded project of the user's out of the sites awaiting the setup, and reads it once for the list and the lookup", async () => {
     // The lookup read only the hub's list, which has no entry for a shielded project, so a new
     // one of the user's was taken for a site awaiting the setup: its site was read on every load,

@@ -690,8 +690,9 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
 
     const getUserFromField = (item: any, field?: string) => {
       if (!field) return undefined
-      // A shielded project's people are read from its own site, not the hub's users.
-      if (item.__users?.[field]) return item.__users[field]
+      // A shielded project's people are read from its own site, and never looked up among the
+      // hub's users: the IDs on its item are the project site's.
+      if (item.__users) return item.__users[field]
       const value = item[`${field}Id`] ?? item[field]
       const userId = Array.isArray(value) ? _.first(_.sortBy(value, (num) => num)) : value
       return getUserById(userId)
@@ -890,7 +891,8 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
   /**
    * The properties item of a shielded project, read from its site, with the people in the persona
    * fields (`__users`), since their IDs are the project site's. A field the item does not have
-   * makes SharePoint reject the query, so it is retried with fewer fields.
+   * makes SharePoint reject the query, so it is retried with fewer fields; read without its
+   * people, the item names no one.
    *
    * @param webUrl The project site
    * @param selectFields Fields to read
