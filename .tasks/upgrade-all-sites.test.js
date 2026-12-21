@@ -283,6 +283,7 @@ function Get-Resource { param($Name) $Name }
 function Find-SiteList { @{ Title = 'stakeholders' } }
 function Get-PnPField { $null }
 function Get-PnPList { $null }
+function Get-PnPContentType { $null }
 function Add-PnPTaxonomyField { throw 'field creation failed' }
 function Get-PnPListItem { throw 'properties read failed' }
 function Get-PnPNavigationNode { throw 'navigation read failed' }
