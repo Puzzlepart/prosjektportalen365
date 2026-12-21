@@ -299,6 +299,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
     const siteId: string = legacyPageContext?.siteId ?? ''
     const hubSiteId: string = legacyPageContext?.hubSiteId ?? ''
     if (this._configuration.url || stringIsNullOrEmpty(hubSiteId)) return
+    // On the hub itself: the site's ID comes in braces, `hubSiteId` without them.
     if (siteId.toLowerCase().indexOf(hubSiteId.toLowerCase()) !== -1) return
     const title = this._configuration.listNames.PROJECT_STATUS.replace(/'/g, "''")
     try {
@@ -426,7 +427,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   }
 
   /**
-   * Get parent projects from the projects list in the portfolio site.
+   * Get parent projects from the projects list in the portfolio site, and the shielded programs
+   * and parent projects search finds (`_getShieldedParentProjects`).
    *
    * @note Your model class specified in the constructor param should include
    * properties `childProjects` and `parentProjects` (arrays of strings which are web/project URLs).
@@ -527,9 +529,6 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    * Shielded programs and parent projects that have the project as a child: they keep
    * `GtChildProjects` on their own site, so search finds them, trimmed to what the user may read.
    * Their properties item is on the project site itself, which tells them from the hub's entries.
-   *
-   * @param webUrl Web URL of the project
-   * @param constructor Constructor / model class
    */
   private async _getShieldedParentProjects<T>(
     webUrl: string,
@@ -998,7 +997,6 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    *
    * @param web The project site
    * @param field The field, as the hub's content type has it
-   * @param hubSiteColumns The hub's site columns
    *
    * @returns The field, or nothing when the site column could not be made
    */
@@ -1277,7 +1275,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   /**
    * Deletes the item with the specified ID from the specified list by moving it to the site's
    * recycle bin, from where it can be restored. Deleted for good, a column the column forms
-   * deleted by mistake could not be brought back.
+   * deleted by mistake could not be brought back. Rejects for a shielded project and a hub list
+   * it never writes to (`_assertWritable`).
    *
    * @returns `true` when the item was moved to the recycle bin, `false` when it could not be
    */
@@ -1351,12 +1350,9 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
 
   /**
    * The names of the terms with the given numbers (`WssId`) in the hidden list of terms of the
-   * site that holds the status reports, in the site's language when it is Norwegian or English.
-   * Nothing is read without numbers. A list that cannot be read gives no names, and the reports
-   * keep the texts SharePoint gave.
-   *
-   * @param numbers The terms' numbers
-   * @param useCaching Whether the read is cached
+   * site that holds the status reports, in the language of the page's site when that is
+   * Norwegian or English. Nothing is read without numbers. A list that cannot be read gives no
+   * names, and the reports keep the texts SharePoint gave.
    */
   private async _getTermNames(
     numbers: number[],
@@ -1480,7 +1476,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   /**
    * Get status report list props (`Id` and `DefaultEditFormUrl`). The list ID
    * is used as `targetListId` for the edit panel, so user/taxonomy/lookup
-   * values are resolved against the hub list the reports are stored in.
+   * values are resolved against the list the reports are stored in: the hub's, or the project
+   * site's own for a shielded project.
    */
   public getStatusReportListProps(): Promise<{ Id: string; DefaultEditFormUrl: string }> {
     try {
@@ -1816,9 +1813,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
   }
 
   /**
-   * Whether the list is read and written on the project site rather than on the hub.
-   *
-   * @param list List
+   * Whether the list is the project site's rather than the hub's: for a shielded project, and
+   * while that is unresolved, when the list is not reached at all (`_webFor` throws).
    */
   private _isRoutedToProject(list: PortalDataServiceList): boolean {
     return SHIELDED_PROJECT_DATA_LISTS.includes(list) && this.shieldedProjectState !== 'none'
@@ -1828,8 +1824,6 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    * The web that holds the list. A shielded project keeps its project data on its own site; while
    * that is unresolved, its project data lists are not reached at all. Every other list is on the
    * hub.
-   *
-   * @param list List
    */
   private _webFor(list: PortalDataServiceList): IWeb {
     if (!SHIELDED_PROJECT_DATA_LISTS.includes(list)) return this.web
@@ -1845,8 +1839,6 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
 
   /**
    * Throws when a shielded project would write to a hub list with data about every project.
-   *
-   * @param list List
    */
   private _assertWritable(list: PortalDataServiceList): void {
     if (this.isShieldedProject && SHIELDED_PROJECT_HUB_ONLY_LISTS.includes(list)) {

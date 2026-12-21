@@ -145,7 +145,8 @@ describe('ProjectInformation', () => {
   })
 
   it('marks a shielded project beside its title, and not a project whose check failed', async () => {
-    // The tag's text is the library's («Skjermet» in nb-no); its strings have no typings here.
+    // SharedLibraryStrings' ShieldedIndicatorText («Skjermet» in nb-no); its strings have no
+    // typings here.
     const service = jest.requireMock('../../data').default.portalDataService
     try {
       service.shieldedProjectState = 'shielded'
@@ -163,8 +164,9 @@ describe('ProjectInformation', () => {
     }
   })
 
-  it('says that nothing can be changed while it is unresolved whether the project is shielded, and still shows the values', async () => {
-    // The title is the library's («Kan ikke endres nå» in nb-no); its strings have no typings here.
+  it('says that nothing can be changed while it is unresolved whether the project is shielded, and still shows the properties section', async () => {
+    // SharedLibraryStrings' ShieldedProjectUnresolvedReadOnlyTitle («Kan ikke endres nå» in nb-no);
+    // its strings have no typings here.
     const service = jest.requireMock('../../data').default.portalDataService
     const view = renderInformation(() => initData())
     expect(await screen.findByText(strings.NoPropertiesTitle)).toBeInTheDocument()

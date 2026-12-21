@@ -1,11 +1,10 @@
 /**
  * The site column of the project site that a field of the properties list is added from, if the
  * site has one. A site column hidden from the edit form is passed over, and the field is made on
- * the list from the hub's schema, as it always was. When every field is to come from a site
- * column (`fromSiteColumns`), such a site column is used too.
+ * the list from the hub's schema, as for a project that is not shielded. When every field is to
+ * come from a site column (`fromSiteColumns`), such a site column is used too.
  *
  * @param siteFields The project site's site columns
- * @param internalName Internal name of the field
  * @param fromSiteColumns Whether every field is to come from a site column
  */
 export function findSiteColumn<T extends { InternalName?: string; SchemaXml?: string }>(

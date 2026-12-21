@@ -9,8 +9,8 @@ import resource from 'SharedResources'
  * The value a new report is given of a field of the last report. A term field's value goes with
  * the names of its terms, from the report's text of the field: SharePoint keeps the `Label` a term
  * is written with as its name, and gives the term's number as its `Label` when it is read, so a
- * copy of the value as read gave the new report the number for a name. A term whose name is not
- * known is left out, for the user to choose.
+ * copy of the value as read would give the new report the number for a name. A term whose name is
+ * not known is left out, for the user to choose.
  *
  * @param type The field's type (`TypeAsString`)
  * @param fieldValue The last report's value and text of the field

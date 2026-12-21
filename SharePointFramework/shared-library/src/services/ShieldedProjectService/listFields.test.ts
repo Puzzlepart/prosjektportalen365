@@ -97,7 +97,7 @@ describe('getListOwnFields', () => {
   })
 })
 
-/** The budget field a status report fills in, as the hub has it and as its project content type does. */
+/** The budget field a status report fills in: as the hub has it, and as its content type does. */
 const BUDGET = '<Field Type="Currency" Name="GtBudgetTotal" DisplayName="Budsjett totalt" />'
 const BUDGET_IN_PROJECT =
   '<Field Type="Currency" Name="GtBudgetTotal" DisplayName="Budsjett totalt" Hidden="TRUE" Required="FALSE" ReadOnly="FALSE" />'

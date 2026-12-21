@@ -521,6 +521,11 @@ Det som tegner i sin egen beholder, fjerner komponenten når verten fjernes (bas
 - **JSDoc (`/** */`)** på det som eksporteres og på hooks og komponenter: én kort linje om hva det er til, og `@param`/`@returns` bare når det ikke er åpenbart.
 - **`//`-kommentarer** bare for det som ikke kan leses av koden: hvorfor noe er gjort slik (en begrensning, en felle, en omvei rundt et rammeverk), ikke hva neste linje gjør.
 - Hold dem korte. En kommentar som gjentar koden, blir feil første gang koden endres.
+- **`@param` og `@returns`** tas med når de sier noe navnet og typen ikke sier: hvem sin (`@param siteId The hub's site ID`), hvilken form (`@param id Content type ID, as on the hub`), hva et tomt svar betyr. En linje som gjentar navnet (`@param list List`), tas ikke med, så en blokk kan godt dokumentere én av fire parametere.
+- **Grunnen, ikke historien.** Skriv det som gjelder koden slik den står, i presens. Hva som var feil før, og når det ble funnet, hører hjemme i commit-meldingen og `CHANGELOG.md`.
+- **Les kommentaren på nytt når koden ved siden av endres.** En kommentar er en del av endringen.
+- **I tester** sier testens navn hva som skal gjelde. En kommentar sier hvorfor tilfellet er med, eller hva en stand-in står for, ikke hva stegene gjør.
+- Ingenting sjekker dette automatisk: ESLint har ingen regel for kommentarer. Les kommentarene i din egen diff før du committer.
 
 ```tsx
 /**

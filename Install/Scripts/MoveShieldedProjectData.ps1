@@ -6,9 +6,10 @@ project site, and can then move what the hub has of the project to its recycle b
 
 .DESCRIPTION
 A project shielded after it was set up (with an extension that shields project data, such as
-"Skjerming") keeps what it had on the hub: the setup moves nothing. The project site gets lists of its own for status reports, their files and
-the archive log, and the project's pages read only those. This script copies what the hub has for
-the project into them, so the project's history shows on the project site:
+"Skjerming") keeps what it had on the hub: the setup moves nothing. The project site gets lists of
+its own for status reports, their files and the archive log, and the project's pages read only
+those. This script copies what the hub has for the project into them, so the project's history
+shows on the project site:
 
   - Status reports in Prosjektstatus whose GtSiteId is the project's site ID, the report series
     ({siteId}-<series>) included. They are copied oldest first, so the status page keeps their
@@ -30,9 +31,11 @@ Run it right after the project is shielded, before anyone makes a status report 
 the project's list has reports that are not copies from the hub, as copies made after them would
 show as the newest. A value in a column the project's list does not have stops it too, before
 anything is copied: run the setup wizard on the project again, which adds the hub list's columns,
-or run with -IgnoreMissingColumns to leave those values out. A second run copies only what is
-missing: a copy is known by its Created time and its title. A copy that fails halfway goes to the
-project's recycle bin, and the script stops and says why.
+or run with -IgnoreMissingColumns to leave those values out. A second run copies only the reports
+and entries that are missing: a copy is known by its Created time and its title. A report or an
+entry whose copy fails halfway goes to the project's recycle bin, and the script stops and says
+why. A report's files are copied with the report only: if a file fails, delete the report's copy
+and its folder of files on the project, and run again.
 
 The script is in the Scripts folder of the release package, beside the scripts it uses. Run it with
 -WhatIf first.
@@ -79,8 +82,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Columns never copied as values: the content type is chosen, and these four are written after the
-# item is made, with -UpdateType UpdateOverwriteVersion.
+# Columns never copied as values: the content type is chosen when the copy is made, attachments on
+# the item are not copied (the project's list takes none), and Created, Modified, Author and Editor
+# are written after the item is made, with -UpdateType UpdateOverwriteVersion.
 $SystemColumns = @("ContentType", "Attachments", "Created", "Modified", "Author", "Editor")
 
 #region Helpers
@@ -119,6 +123,7 @@ function Get-ContentTypeIdText {
 }
 
 function Test-SameUrl {
+    # Whether two URLs are the same but for a slash at the end.
     param([string]$A, [string]$B)
     return "$A".TrimEnd('/') -eq "$B".TrimEnd('/')
 }
@@ -360,7 +365,8 @@ if ($ReportsToCopy.Count -gt 0 -and $NewProjectReports.Count -gt 0) {
     Stop-OrWarn @(
         "The project's [$StatusTitle] has $($NewProjectReports.Count) report(s) made on the project ($(($NewProjectReports | ForEach-Object { $_.Id }) -join ', ')).",
         "The status page shows the report with the highest ID first, so copies made now would show as newer than them.",
-        "Copy before anyone makes a report on a shielded project."
+        "Copy before anyone makes a report on a shielded project.",
+        "If a listed report is a half-made copy from a run that was interrupted, delete it and run again."
     )
 }
 $WithItemAttachments = @($ReportsToCopy | Where-Object { (Get-ItemValue $_ "Attachments") -eq $true })
@@ -495,6 +501,9 @@ foreach ($Entry in $HubEntries | Where-Object { -not $CopiedEntries.ContainsKey(
 if ($Problems.Count -gt 0) {
     Write-Host "[ERROR] Not everything is on the project, so nothing is removed from the hub:" -ForegroundColor Red
     $Problems | ForEach-Object { Write-Host "         $_" -ForegroundColor Red }
+    if ($Problems | Where-Object { $_ -like 'the file *' }) {
+        Write-Host "         A report's files are copied only with the report: delete that report's copy and its folder of files on the project, and run again." -ForegroundColor Red
+    }
     exit 1
 }
 Write-Host "[SUCCESS] Every report, file and archive log entry the hub has of the project is on the project" -ForegroundColor Green

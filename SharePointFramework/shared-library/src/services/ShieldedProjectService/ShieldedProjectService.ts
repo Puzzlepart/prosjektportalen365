@@ -55,8 +55,6 @@ type SystemUpdatableListItem = SP.ListItem & { systemUpdate?: () => void }
 
 /**
  * Stores the item without a new version where `sp.js` can, else with one.
- *
- * @param item The list item
  */
 function updateWithoutVersion(item: SP.ListItem): void {
   const updatable = item as SystemUpdatableListItem
@@ -67,8 +65,6 @@ function updateWithoutVersion(item: SP.ListItem): void {
 /**
  * Writes a warning of the replacement of a list's own columns to the log: the setup shows it in
  * its advanced log.
- *
- * @param message The warning
  */
 function warnOfReplacement(message: string): void {
   Logger.write(`(ShieldedProjectService) (replaceListColumns) ${message}`, LogLevel.Warning)
@@ -138,7 +134,7 @@ const LIST_FIELD_ATTRIBUTES = [
  * again: what is there already is kept.
  */
 export class ShieldedProjectService {
-  /** The hub's site columns, read when the first site column is to be made (`_getHubSiteColumns`). */
+  /** The hub's site columns, read when the first site column is to be made. */
   private _hubSiteColumns: Promise<HubSiteColumn[]>
 
   /**
@@ -156,8 +152,6 @@ export class ShieldedProjectService {
    * Ensures the list on the project site, with the hub content type and its fields, and read
    * access for the given groups. A list without items is given the content type as a new one is:
    * the setup makes the list for status reports empty, ahead of the rest.
-   *
-   * @param params Parameters
    */
   public async ensureList(
     params: EnsureProjectDataListParams
@@ -170,6 +164,7 @@ export class ShieldedProjectService {
       {
         Hidden: params.hidden ?? true,
         EnableVersioning: true,
+        // A document library has no item attachments to turn off.
         ...(params.template === 100 ? { EnableAttachments: false } : {})
       }
     )
@@ -178,7 +173,7 @@ export class ShieldedProjectService {
       await this.ensureContentType(params.contentTypeId)
       const isNew = created || (await this._hasNoItems(list))
       listContentTypeId = await this._bindContentType(list, params.contentTypeId, isNew)
-      // Before the fields are linked to the content type: a replaced column lost its links.
+      // Before the fields are linked to the content type: a replaced column loses its links.
       if (params.replaceListColumns && !created) {
         await this.replaceListColumns(params.listName, params.contentTypeId, params.progressFunc)
       }
@@ -200,8 +195,6 @@ export class ShieldedProjectService {
    * Ensures the content type on the project site with the ID it has on the hub, after the custom
    * content types it is built on. A content type created here has the hub's name and group; its
    * fields are added to the lists that use it (see `ensureList`).
-   *
-   * @param contentTypeId Content type ID
    */
   public async ensureContentType(contentTypeId: string): Promise<void> {
     const existing = new Set(
@@ -232,9 +225,6 @@ export class ShieldedProjectService {
    * which no list can be given under the hub's ID, and no search for the hub's ID finds.
    *
    * @param id Content type ID, as on the hub
-   * @param name Name
-   * @param description Description
-   * @param group Group
    */
   private async _addContentType(
     id: string,
@@ -263,7 +253,6 @@ export class ShieldedProjectService {
    * Gives the groups read access to the list, which then no longer inherits from the project
    * site: the site's own groups keep the access they had.
    *
-   * @param list List
    * @param groupNames Names of the project site's groups
    */
   public async grantRead(list: IList, groupNames: string[]): Promise<void> {
@@ -293,7 +282,6 @@ export class ShieldedProjectService {
   /**
    * Gives the list's items the content type, with the given properties.
    *
-   * @param listName Title of the list
    * @param listContentTypeId The list's own copy of the content type
    * @param properties Properties to set on every item
    */
@@ -316,29 +304,16 @@ export class ShieldedProjectService {
 
   /**
    * Replaces the columns a list has of its own for fields of the hub's content type by site
-   * columns of the project site, with their values. Search gives the portfolio a field's values
-   * only where the field was added from a site column. A list made before the project was
-   * shielded has columns of its own: the portfolio showed the project without its properties, and
-   * a program did not find it among its projects, which it finds by their site ID
-   * (`GtSiteIdOWSTEXT`).
+   * columns of the project site, with their values: search gives the portfolio a field's values
+   * only where the field was added from a site column, and a list made before the project was
+   * shielded has columns of its own.
    *
-   * Before anything is changed, the columns' schemas and the items' values are written to a file
-   * in the project site's assets (`getListColumnBackupFileName`). Then, column by column, the site
-   * column is made where the site lacks it, the list's own column is removed (SharePoint removes a
-   * managed metadata column's hidden note with it), the site column is added, and the values are
-   * written back without a new version: people by the ID the site has for them, terms by theirs.
-   * Where the site column cannot be added, the column gets its values back as the list's own, and
-   * the other columns are left as they are. The file is removed when every value is back. A file
-   * a setup that stopped midway left is written back from first, into the fields without a value.
+   * The columns' schemas and the items' values are backed up to the project site's assets first
+   * (`getListColumnBackupFileName`), and the backup is removed when every value is back; one a
+   * setup that stopped midway left is written back from first. A column that cannot be replaced
+   * gets its values back as the list's own, and the columns after it are left as they are. What
+   * is never replaced: `getListColumnReplacements`. Never throws: a warning says what was left.
    *
-   * Left as they are: lookups, a field the hub's content type hides in its forms (`syncList` keeps
-   * it the list's own for any project), and a field whose type differs from the hub's; see
-   * `getListColumnReplacements`. The search crawls the properties item again when the setup
-   * stores the site's ID and URL on it (`setItemsContentType`), after this.
-   *
-   * The setup goes on whatever happens here, and a warning says what was left.
-   *
-   * @param listName Title of the list
    * @param contentTypeId Content type ID, as on the hub
    * @param progressFunc Progress function, given the field being replaced
    *
@@ -365,7 +340,6 @@ export class ShieldedProjectService {
    * list, or one without items, loses the default content type of its template, so the items get
    * this one.
    *
-   * @param list List
    * @param contentTypeId Content type ID on the site
    * @param removeOthers Whether to remove the list's other content types
    */
@@ -404,8 +378,6 @@ export class ShieldedProjectService {
 
   /**
    * Whether the list has no items, folders included.
-   *
-   * @param list List
    */
   private async _hasNoItems(list: IList): Promise<boolean> {
     const { ItemCount } = await list.select('ItemCount')<{ ItemCount: number }>()
@@ -413,27 +385,16 @@ export class ShieldedProjectService {
   }
 
   /**
-   * Gives the list the fields of the hub content type, and of what the hub list has given its own
-   * copy of it, linked to the list's copy of the content type.
-   *
-   * A field is added from a site column of the project site, made from the hub's site column
-   * where the site lacks one. Search gives the portfolio a list field's values (`…OWSTEXT` and
-   * the like) only when the field was added from a site column: a column made on the list itself
-   * is indexed without them.
+   * Gives the list the fields of the hub content type, and with `includeHubListFields` those the
+   * hub list has given its own copy of it: each added from a site column of the project site
+   * (`_addListField`) and linked to the list's copy of the content type, which last gets what the
+   * hub's content type says of each field (`_applyFieldLinkSettings`).
    *
    * SharePoint links a field it adds to a list to the list's default content type by itself, and
-   * a taxonomy field's hidden companions with it. The links are therefore read after the fields
-   * are added, only the missing ones are made, and a link SharePoint refuses is warned of only
-   * where the field is still not linked afterwards.
+   * a taxonomy field's hidden companions with it: the links are read after the fields are added,
+   * and a refused link is warned of only where the field is still not linked.
    *
-   * Last, the list's copy of the content type is given what the hub's content type says of each
-   * field: whether its forms hide it, and require it (`_applyFieldLinkSettings`).
-   *
-   * @param listName Title of the list
-   * @param contentTypeId Content type ID
    * @param listContentTypeId The list's own copy of the content type
-   * @param includeHubListFields Whether to take what the hub list has given its copy too
-   * @param progressFunc Progress function
    */
   private async _ensureFields(
     listName: string,
@@ -558,7 +519,6 @@ export class ShieldedProjectService {
    * are left alone, and the others are changed in one query.
    *
    * @param jsomContext The project site's JSOM context
-   * @param listName Title of the list
    * @param listContentType The list's copy of the content type
    * @param links The field links of the list's copy, by the name of the field
    * @param hubLinks The field links of the hub's content type
@@ -622,7 +582,6 @@ export class ShieldedProjectService {
    * again adds what is missing.
    *
    * @param listName Title of the list, on the hub and on the project site
-   * @param contentTypeId Content type ID
    * @param contentTypeFieldNames Internal names of the content type's own fields
    */
   private async _getHubListOwnFields(
@@ -656,14 +615,11 @@ export class ShieldedProjectService {
 
   /**
    * Adds a hub field to the list from a site column of the project site: the site's own where it
-   * has one of that name, else one made here from the hub's site column of that name, as the
-   * setup's own step for site columns makes them. The hub field's own schema is what its content
-   * type or list says of it, and is used only where the hub has no such site column. Where the
-   * site column cannot be made, or the list will not take it, the list gets a column of its own
-   * from the hub field's schema, as it did before, and a warning says what that costs.
+   * has one of that name, else one made from the hub's site column of that name
+   * (`getSiteColumnSchema`). Where that fails, the list gets a column of its own from the hub
+   * field's schema, and a warning says that search gives the portfolio no values of it.
    *
    * @param jsomContext The project site's JSOM context
-   * @param spList The list
    * @param field The field on the hub
    * @param siteFieldNames Internal names of the project site's site columns, added to here
    */
@@ -694,6 +650,8 @@ export class ShieldedProjectService {
         LogLevel.Warning
       )
     }
+    // Made with its internal name as display name, then given its title, as `syncList` makes a
+    // field: SharePoint can name a new field after its display name.
     const created = spList
       .get_fields()
       .addFieldAsXml(
@@ -724,10 +682,8 @@ export class ShieldedProjectService {
   /**
    * See `replaceListColumns`. The names of the fields replaced are added to `replaced` as they are.
    *
-   * @param listName Title of the list
    * @param contentTypeId Content type ID, as on the hub
    * @param replaced The internal names of the fields replaced
-   * @param progressFunc Progress function
    */
   private async _replaceListColumns(
     listName: string,
@@ -849,10 +805,8 @@ export class ShieldedProjectService {
    * goes to the recycle bin when every value is back. A field the setup removed from the list and
    * did not add again is added from the project site's site column.
    *
-   * @param context The replacement
    * @param names Internal names of the backup's columns that are not to be replaced now
    * @param hubFields The fields of the hub's content type
-   * @param hubSiteColumns The hub's site columns
    *
    * @returns Whether every value is back
    */
@@ -891,9 +845,6 @@ export class ShieldedProjectService {
 
   /**
    * Replaces one column of the list's own by the project site's site column, with its values.
-   *
-   * @param context The replacement
-   * @param replacement The column
    */
   private async _replaceListColumn(
     context: IReplacementContext,
@@ -949,7 +900,6 @@ export class ShieldedProjectService {
    * Removes the list's own hidden note column of a managed metadata column, which SharePoint
    * removes along with that column itself: only one still there is removed.
    *
-   * @param context The replacement
    * @param replacement The managed metadata column
    */
   private async _removeListNote(
@@ -967,9 +917,6 @@ export class ShieldedProjectService {
    * Adds the project site's site columns of a field to the list, the hidden note of a managed
    * metadata field first, each made from the hub's where the site lacks it. A column the list has
    * is left as it is.
-   *
-   * @param context The replacement
-   * @param unit The field
    */
   private async _addSiteColumns(
     context: IReplacementContext,
@@ -999,8 +946,6 @@ export class ShieldedProjectService {
    * from the backup's schema where the list has lost it, the managed metadata column's hidden
    * note first.
    *
-   * @param context The replacement
-   * @param replacement The column
    * @param error What the replacement failed with
    */
   private async _restoreListColumn(
@@ -1020,6 +965,7 @@ export class ShieldedProjectService {
       for (const schemaXml of [column.noteSchemaXml, column.schemaXml].filter(Boolean)) {
         const internalName = getSchemaAttribute(schemaXml, 'Name')
         if (inList.has(internalName)) continue
+        // Under its internal name first, as in `_addListField`.
         const created = context.spList
           .get_fields()
           .addFieldAsXml(
@@ -1049,7 +995,6 @@ export class ShieldedProjectService {
    * Writes the backed-up values of the columns back, without a new version, where they differ
    * from the backup, and reads them again.
    *
-   * @param context The replacement
    * @param names Internal names of the columns
    * @param onlyIntoEmpty Whether only fields without a value get one: a setup that stopped
    * midway left the backup, and a value set since is kept
@@ -1103,10 +1048,7 @@ export class ShieldedProjectService {
    * Gives an item a backed-up value, as JSOM takes it: a person by the ID the site has for the
    * person, a term by its ID, through the managed metadata field, which sets its hidden note too.
    *
-   * @param context The replacement
-   * @param item The list item
    * @param name Internal name of the field
-   * @param type The field's type
    * @param value The value, as the backup keeps it
    */
   private _setValue(
@@ -1145,6 +1087,7 @@ export class ShieldedProjectService {
           SP.Taxonomy.TaxonomyField
         ) as SP.Taxonomy.TaxonomyField
         const terms = (Array.isArray(value) ? value : [value]) as ITermColumnValue[]
+        // -1 for a term's number in the site's hidden list of terms: SharePoint finds or makes it.
         if (type === 'TaxonomyFieldType') {
           const term = new SP.Taxonomy.TaxonomyFieldValue()
           term.set_label(terms[0].label)
@@ -1172,7 +1115,6 @@ export class ShieldedProjectService {
   /**
    * The values of the list's items in the columns, as JSOM reads them.
    *
-   * @param context The replacement
    * @param names Internal names of the columns
    */
   private async _readItemValues(
@@ -1196,8 +1138,6 @@ export class ShieldedProjectService {
 
   /**
    * Where the backup of a list's columns is, server relative, in the project site's assets.
-   *
-   * @param listId The ID of the list
    */
   private _getBackupUrl(listId: string): string {
     const path = decodeURIComponent(new URL(this._projectUrl).pathname).replace(/\/$/, '')
@@ -1236,8 +1176,6 @@ export class ShieldedProjectService {
   /**
    * Moves the backup to the project site's recycle bin, once every value is back. One left would
    * be written back from by a later setup, into the fields without a value.
-   *
-   * @param context The replacement
    */
   private async _removeBackup({ listName, backupUrl }: IReplacementContext): Promise<void> {
     try {

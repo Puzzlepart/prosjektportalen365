@@ -277,6 +277,12 @@
   <data name="Choice_GtPermissionLevel_Read" xml:space="preserve">
     <value>Lese</value>
   </data>
+  <data name="Choice_GtPermissionScope_ShieldedLists" xml:space="preserve">
+    <value>Skjermede lister</value>
+  </data>
+  <data name="Choice_GtPermissionScope_Site" xml:space="preserve">
+    <value>Område</value>
+  </data>
   <data name="Choice_GtPlannerPreviewType_Automatic" xml:space="preserve">
     <value>Automatisk (automatic)</value>
   </data>
@@ -3391,6 +3397,12 @@
   <data name="SiteFields_GtPermissionLevel_DisplayName" xml:space="preserve">
     <value>Rettighetsnivå</value>
   </data>
+  <data name="SiteFields_GtPermissionScope_Description" xml:space="preserve">
+    <value>Hvor gruppen får tilgang. «Område» gir rettighetsnivået på hele prosjektområdet. «Skjermede lister» gir bare lesetilgang til listene et skjermet prosjekt lagrer prosjektdata i (status, statusvedlegg, prosjektegenskaper og arkiveringslogg), og gjelder bare prosjekter med et tillegg som skjermer prosjektdata.</value>
+  </data>
+  <data name="SiteFields_GtPermissionScope_DisplayName" xml:space="preserve">
+    <value>Omfang</value>
+  </data>
   <data name="SiteFields_GtPlannerName_Description" xml:space="preserve">
     <value>Velg et eget navn for planen. Brukes om du vil opprette flere planer for samme prosjekt. Det fullstendige plannavnet vil også inneholde navnet på området/prosjektet.</value>
   </data>
@@ -3918,6 +3930,12 @@
   </data>
   <data name="SiteFields_GtSettingsValue_DisplayName" xml:space="preserve">
     <value>Verdi</value>
+  </data>
+  <data name="SiteFields_GtShieldsProjectData_Description" xml:space="preserve">
+    <value>Prosjekter med dette tillegget lagrer statusrapporter, prosjektegenskaper og arkiveringslogg på prosjektområdet i stedet for på porteføljeområdet. Skjerming kan ikke fjernes fra et prosjekt.</value>
+  </data>
+  <data name="SiteFields_GtShieldsProjectData_DisplayName" xml:space="preserve">
+    <value>Skjermer prosjektdata</value>
   </data>
   <data name="SiteFields_GtShowElementPortfolio_Description" xml:space="preserve">
     <value>Velg 'Ja' dersom elementet skal synliggjøes på porteføljetidslinjen</value>
@@ -4503,23 +4521,5 @@
   </data>
   <data name="WebParts_UsefulLinks_Title" xml:space="preserve">
     <value>Nyttige lenker</value>
-  </data>
-  <data name="Choice_GtPermissionScope_Site" xml:space="preserve">
-    <value>Område</value>
-  </data>
-  <data name="Choice_GtPermissionScope_ShieldedLists" xml:space="preserve">
-    <value>Skjermede lister</value>
-  </data>
-  <data name="SiteFields_GtPermissionScope_DisplayName" xml:space="preserve">
-    <value>Omfang</value>
-  </data>
-  <data name="SiteFields_GtPermissionScope_Description" xml:space="preserve">
-    <value>Hvor gruppen får tilgang. «Område» gir tilgangsnivået på hele prosjektområdet. «Skjermede lister» gir bare lesetilgang til listene et skjermet prosjekt lagrer prosjektdata i (status, statusvedlegg, prosjektegenskaper og arkiveringslogg), og gjelder bare prosjekter med et tillegg som skjermer prosjektdata.</value>
-  </data>
-  <data name="SiteFields_GtShieldsProjectData_DisplayName" xml:space="preserve">
-    <value>Skjermer prosjektdata</value>
-  </data>
-  <data name="SiteFields_GtShieldsProjectData_Description" xml:space="preserve">
-    <value>Prosjekter med dette tillegget lagrer statusrapporter, prosjektegenskaper og arkiveringslogg på prosjektområdet i stedet for på porteføljeområdet. Skjerming kan ikke fjernes fra et prosjekt.</value>
   </data>
 </root>

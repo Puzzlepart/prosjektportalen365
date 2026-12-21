@@ -304,7 +304,7 @@ const BACKUP = `/sites/skjermet/SiteAssets/pp365-list-columns-${LIST_ID}.json`
 const PHASE_NOTE = 'b8f3c2a1-0d4e-4f5a-9b6c-7d8e9f0a1b2c'
 const TAGS_NOTE = 'c9a4d3b2-1e5f-4a6b-8c7d-8e9f0a1b2c3d'
 const PHASE = 'a1b2c3d4-0000-4000-8000-000000000001'
-const DISTRICT = 'a1b2c3d4-0000-4000-8000-000000000002'
+const HEALTH = 'a1b2c3d4-0000-4000-8000-000000000002'
 const SCHOOL = 'a1b2c3d4-0000-4000-8000-000000000003'
 
 const ids: Record<string, string> = {}
@@ -340,7 +340,7 @@ const HUB_FIELDS: [string, string, Record<string, string>?][] = [
   ['GtParentProject', 'Lookup']
 ]
 
-/** The values of the project's properties item, and of a second item that has fewer. */
+/** The values of the project's properties item. */
 const VALUES = {
   GtSiteId: 'site-2',
   GtProjectOwner: { user: 7 },
@@ -349,7 +349,7 @@ const VALUES = {
   GtIsProgram: false,
   GtProjectServiceArea: ['Helse', 'Skole'],
   GtProjectPhase: { term: PHASE },
-  GtProjectTags: [{ term: DISTRICT }, { term: SCHOOL }],
+  GtProjectTags: [{ term: HEALTH }, { term: SCHOOL }],
   GtProjectDocuments: {
     url: 'https://contoso.sharepoint.com/sites/skjermet',
     description: 'Dokumenter'

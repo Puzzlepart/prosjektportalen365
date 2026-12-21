@@ -205,7 +205,8 @@ describe('ProjectStatus', () => {
   })
 
   it('says that the project data is not available while it is unresolved whether the project is shielded', async () => {
-    // The title and text are the library's (nb-no); its strings have no typings here.
+    // SharedLibraryStrings' ShieldedProjectUnresolvedErrorTitle and -Text (nb-no); its strings
+    // have no typings here.
     const service = jest.requireMock('../../data').default.portalDataService
     try {
       service.shieldedProjectState = 'unresolved'

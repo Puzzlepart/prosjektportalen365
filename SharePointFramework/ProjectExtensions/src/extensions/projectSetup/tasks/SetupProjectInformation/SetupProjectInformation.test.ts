@@ -14,8 +14,10 @@ jest.mock('../../../../data', () => ({
   }
 }))
 // The first step of a shielded setup is a stand-in too: `steps` records it and the sync of the
-// properties list, in order, and `shielding.fails` makes it fail.
+// properties list, in order, `synced` what the sync was asked for, and `shielding.fails` makes
+// the first step fail.
 const steps: string[] = []
+const synced: any[] = []
 const shielding = { fails: false }
 jest.mock('../ShieldProjectData', () => ({
   startShielding: () => {
@@ -49,8 +51,9 @@ function taskParams(createNewEntity: jest.Mock) {
   return {
     templateSchema: { Parameters: { ProjectContentTypeId: '0x0100abc' }, Version: '1.15.0' },
     portalDataService: {
-      syncList: () => {
+      syncList: (syncParams: any) => {
         steps.push('syncList')
+        synced.push(syncParams)
         return Promise.resolve({ list: { items } })
       }
     },
@@ -77,6 +80,7 @@ const warnings = (onProgress: jest.Mock) =>
 beforeEach(() => {
   hub.ideaUpdates = []
   steps.length = 0
+  synced.length = 0
   shielding.fails = false
 })
 
@@ -196,12 +200,15 @@ describe('SetupProjectInformation', () => {
       jest.fn()
     )
     expect(steps).toEqual(['startShielding', 'syncList'])
+    // The project is not shielded yet when its properties list is made: the setup says so itself.
+    expect(synced).toEqual([expect.objectContaining({ fromSiteColumns: true })])
   })
 
   it('makes no list for status reports in a setup that does not shield the project', async () => {
     const params = taskParams(jest.fn(() => Promise.resolve({})))
     await new SetupProjectInformation(setupData()).execute(params, jest.fn())
     expect(steps).toEqual(['syncList'])
+    expect(synced).toEqual([expect.objectContaining({ fromSiteColumns: false })])
   })
 
   it('stores nothing of a shielded project when its list for status reports cannot be made', async () => {

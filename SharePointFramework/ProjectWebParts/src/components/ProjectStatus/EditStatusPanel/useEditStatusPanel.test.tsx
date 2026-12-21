@@ -10,11 +10,11 @@ import * as React from 'react'
 import { ProjectStatusContext } from '../context'
 import { getReportWeb, useEditStatusPanel } from './useEditStatusPanel'
 
-/**
- * Where the status panel looks up people and terms. A shielded project keeps its reports on its
- * own site, so the panel looks them up there: on the hub, a term was not taken and a person got
- * the ID the hub has for them, which on the project site is someone else or no one.
- */
+// Where the status panel looks up people and terms. A shielded project keeps its reports on its
+// own site, so the panel looks them up there: on the hub, a term is not taken and a person gets
+// the ID the hub has for them, which on the project site is someone else or no one.
+
+/** Stand-ins for the hub's web and the project site's, told apart by identity. */
 const HUB_WEB = { title: 'hub' } as any
 const PROJECT_WEB = { title: 'project site' } as any
 

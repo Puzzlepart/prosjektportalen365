@@ -16,12 +16,13 @@ Tre regler holder løsningen sammen:
 - Maloppsett kobler malen til tillegget i `GtProjectExtensions` og låser valget med `IsDefaultExtensionsLocked`. Standardmalene endres ikke.
 - Oppsettet er skjermet når et valgt tillegg har `GtShieldsProjectData`, eller når prosjektet er skjermet fra før. Skjerming kan ikke fjernes.
 - Innsynsgruppen er raden i `Tillatelseskonfigurasjon` med omfanget «Skjermede lister» (`GtPermissionScope`). Installasjonen legger inn en rad for `Porteføljeinnsyn` hvis den mangler (`PostInstall.ps1`).
+- Rader i `Tillatelseskonfigurasjon` uten mal gjelder alle oppsett, også skjermede (`_getPermissionConfiguration` i `SitePermissions`), og gir gruppen rettighetsnivået på hele prosjektområdet, også på listene for prosjektdata, som kopierer områdets tilganger når de bryter arven. En rad som ikke skal gjelde skjermede prosjekter, knyttes til malene som ikke er skjermet.
 
 ### Oppsettet (ProjectExtensions)
 
 Oppgavene står i `ProjectExtensions/src/extensions/projectSetup/tasks/`. For et skjermet oppsett gjør de dette:
 
-- **`SitePermissions`** lager gruppene fra radene med «Skjermede lister» på prosjektområdet og kopierer medlemmene, men gir dem ingen tilgang til området. Det gjør `ShieldProjectData`. En gruppe som er tom på huben, hoppes over, og radene hoppes over for vanlige prosjekter.
+- **`SitePermissions`** lager gruppene fra radene med «Skjermede lister» på prosjektområdet og kopierer medlemmene, men gir dem ingen tilgang til området. `ShieldProjectData` gir dem lesetilgang til de fire listene. En gruppe som er tom på huben, hoppes over, og radene hoppes over for vanlige prosjekter.
 - **`SetupProjectInformation`** kaller først `startShielding` (i `tasks/ShieldProjectData`). Den lager den lokale statuslisten tom og synlig, så prosjektet er skjermet fra det steget. Et oppsett som stopper senere, skriver da ingenting til huben.
   - Huboppføringen og idédataene hoppes over, men hubloggen skrives.
   - Skjermes et eksisterende prosjekt, leser steget prosjektets rad i hubens `Prosjekter` og slår på `GtIsProgram` og `GtIsParentProject` på det lokale elementet (`withEntryFlags` i `templateRecord.ts`). Raden kan bare slå et flagg på. Huben blir bare lest.
@@ -54,7 +55,7 @@ Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedPr
 
 ### Datalaget (shared-library)
 
-- **Tilstanden:** `PortalDataService.configure` avgjør én gang per økt om prosjektet er skjermet (`_resolveShieldedProject`), ved å se etter den lokale listen `Prosjektstatus`. `shieldedProjectState` blir `shielded`, `none` eller `unresolved` når lesingen feilet. På huben, og med en oppgitt `url`, sjekkes det ikke.
+- **Tilstanden:** `PortalDataService.configure` avgjør ved hver konfigurering, altså hver sidelasting, om prosjektet er skjermet (`_resolveShieldedProject`), ved å se etter den lokale listen `Prosjektstatus`. `shieldedProjectState` blir `shielded`, `none` eller `unresolved` når lesingen feilet. På huben, og med en oppgitt `url`, sjekkes det ikke.
 - **Rutingen:** `_webFor(list)` sender `SHIELDED_PROJECT_DATA_LISTS` (statuslisten og vedleggene) til prosjektområdet når prosjektet er skjermet. Er tilstanden uavklart, kaster den `ShieldedProjectUnresolvedError`, og ellers går alt til huben. `getProjectDataWeb()` gir webben der prosjektdataene ligger, og statusskjemaet bruker den som `targetWeb`, så personer og termer slås opp der rapporten lagres (`getReportWeb` i `useEditStatusPanel.ts`).
 - **Mens det er uavklart:** `isListAvailable` er usann for datalistene, og webdelene viser `ShieldedProjectUnresolvedMessage` fra shared-library. Statussiden viser den med overskriften «Prosjektdata er ikke tilgjengelig». Prosjektinformasjon og fasevelgeren viser fortsatt verdiene, med overskriften «Kan ikke endres nå». Datahentingen gir da ingen rett til å redigere, kjøre oppsettet på nytt eller bytte fase, og rettighetene sjekkes ikke.
 - **Ingen hubsynkronisering:** `syncPropertyItemToHub` hoppes over, og `updateProjectPhase` skriver bare lokalt. Ingenting kaller `ensureEntityItem`, som ellers ville laget huboppføringen igjen. Advarselen om at porteføljeområdet ikke ble oppdatert, vises ikke.
@@ -91,9 +92,9 @@ Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedPr
   - **Hva som beholdes:** Opprettet, Endret, Opprettet av og Endret av. Personer kopieres etter innloggingsnavn, og termer etter term-ID.
   - **Elementene til filene** leses fra listen med `Get-PnPListItem`. `Get-PnPFile -AsListItem` gir tidene i områdets tidssone uten å si hvilken, og de ble først kopiert én eller to timer for sent.
   - **Flere personer i et felt** sendes som `[string[]]`. PnP leser hver person i en liste med `as string`, og fra en PowerShell-pipeline er de `PSObject`.
-  - **Rapporter** lages uten verdier, og verdiene settes i et eget steg. Med innholdstype lager `Add-PnPListItem` elementet før verdiene. En kopi som feiler halvveis, går til prosjektets papirkurv, og skriptet stopper.
+  - **Rapporter** lages uten verdier, og verdiene settes i et eget steg. Med innholdstype lager `Add-PnPListItem` elementet før verdiene. En kopi som feiler halvveis, går til prosjektets papirkurv, og skriptet stopper. Filene kopieres bare sammen med rapporten: feiler en fil, slettes rapportens kopi og filmappen for hånd før neste kjøring.
   - **Oppbevaringspolicy:** filene flyttes før mappen. En oppbevaringspolicy på huben avviser å slette en mappe med filer i.
-- **Innsynsgruppen** er et øyeblikksbilde fra oppsettet. Senere endringer i gruppen på huben når ikke prosjekter som alt er opprettet.
+- **Innsynsgruppen** er et øyeblikksbilde fra oppsettet. Senere endringer i gruppen på huben når ikke prosjekter som alt er opprettet, før oppsettveiviseren kjøres på nytt: da legger `SitePermissions` til hubgruppens medlemmer igjen, og ingen fjernes.
 - **Søket** følger tilgangen hvert element hadde da det sist ble indeksert, ikke gruppemedlemskapet nå. Tas noen ut av en gruppe, kan de se prosjektets elementer i søket til elementene indekseres på nytt, ved en endring eller med «Indekser liste på nytt».
 - **PP-assistenten** støtter ikke skjermede prosjekter i 1.16.0. Den skriver `GtAi*`-feltene på hubens liste og finner ingen publisert rapport der for et skjermet prosjekt. Oppsettet gir likevel den lokale statuslisten de samme `GtAi*`-feltene som hublisten.
 

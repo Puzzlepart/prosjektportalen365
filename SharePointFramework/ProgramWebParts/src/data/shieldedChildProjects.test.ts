@@ -1,5 +1,6 @@
 import { fetchShieldedProjectItems, isShieldedProjectItem } from './shieldedChildProjects'
 
+/** The hub entries' project content type, and a list's copy of it, as a properties list has it. */
 const PROJECT = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C'
 const LIST_COPY = `${PROJECT}00A1B2C3D4E5F60718293A4B5C6D7E8F90`
 const SITE = 'a2f7c7f5-37d5-4d6f-9d6b-0d0f5a6b7c8d'

@@ -412,7 +412,8 @@ describe('StatusReportColumn', () => {
     // did not return.
     expect(renderCell({ ...P4, _hubId: 'hub-2' }).container).toBeEmptyDOMElement()
     cleanup()
-    // Nor is the report of another hub's shielded project, which lies on the project's own site.
+    // Nor a report the data does not hold under the row's site: `fetchData` reads none for another
+    // hub's shielded project.
     const shielded = { StatusReportId: 101, StatusReportWebUrl: 'https://contoso.sharepoint.com' }
     expect(renderCell({ ...P4, _hubId: 'hub-2', ...shielded }).container).toBeEmptyDOMElement()
     cleanup()
@@ -791,6 +792,10 @@ function standInWeb(lists: Record<string, Array<Record<string, any>>>, queries: 
  * value's colour and shape, and the reports the configured hub's rows point to, by id.
  */
 describe('fetchData', () => {
+  afterEach(() => {
+    for (const url of Object.keys(projectWebs)) delete projectWebs[url]
+  })
+
   it('reads the reports the rows point to by id, 50 to a request, and no report where no row has one', async () => {
     const queries: Queries = {}
     const ids = Array.from({ length: 55 }, (_id, index) => index + 1)

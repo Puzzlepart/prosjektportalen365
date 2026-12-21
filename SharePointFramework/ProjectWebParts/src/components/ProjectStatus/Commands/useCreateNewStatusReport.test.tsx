@@ -4,15 +4,15 @@ import * as React from 'react'
 import { ProjectStatusContext } from '../context'
 import { copyFieldValue, useCreateNewStatusReport } from './useCreateNewStatusReport'
 
-/**
- * A new report is given the last report's values. SharePoint keeps the `Label` a term is written
- * with as the term's name, and gives the term's number in the site's hidden list of terms as its
- * `Label` when it is read: copied as read, a new report got «6» for «Region nord». A term goes with
- * its name, from the last report's text of the field, which the data service gives the term's name.
- */
+/** Two terms as SharePoint gives them when read: `Label` is the term's number, not its name. */
 const NORTH = { Label: '6', TermGuid: '11111111-1111-4111-8111-111111111111', WssId: 6 }
 const SOUTH = { Label: '7', TermGuid: '22222222-2222-4222-8222-222222222222', WssId: 7 }
 
+// A new report is given the last report's values. SharePoint keeps the `Label` a term is written
+// with as the term's name, and gives the term's number in the site's hidden list of terms as its
+// `Label` when it is read: copied as read, a new report gets «6» for «Region nord». A term goes
+// with its name, from the last report's text of the field, which the data service gives the
+// term's name.
 describe('copyFieldValue', () => {
   it('copies a value that is not a term as it is', () => {
     expect(copyFieldValue('Choice', { value: 'Grønn', valueAsText: 'Grønn' })).toBe('Grønn')

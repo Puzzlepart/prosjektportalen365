@@ -58,7 +58,7 @@ export interface IListColumnLeft {
   reason: 'type' | 'note'
 }
 
-/** A person, by the ID the project site has for the person, with the name for the backup's reader. */
+/** A person, by the ID the project site has for them, with the name for the backup's reader. */
 export interface IUserColumnValue {
   id: number
   name: string
@@ -96,7 +96,7 @@ export interface IListColumnBackup {
   listId: string
   /** The columns, by internal name: their type, and the schemas to make them again from. */
   columns: Record<string, { type: string; schemaXml: string; noteSchemaXml?: string }>
-  /** The items' values, by the item's ID and the column's internal name. An empty value is left out. */
+  /** The items' values, by item ID and the column's internal name. An empty value is left out. */
   items: Record<string, Record<string, ListColumnValue>>
 }
 
@@ -108,8 +108,6 @@ export interface IItemValues {
 
 /**
  * A GUID as it is compared: in lower case, without braces.
- *
- * @param id The GUID
  */
 export function normalizeId(id: unknown): string {
   return `${id ?? ''}`.replace(/[{}]/g, '').trim().toLowerCase()
@@ -117,8 +115,6 @@ export function normalizeId(id: unknown): string {
 
 /**
  * The `Field` element of a schema, or nothing for a schema that cannot be read.
- *
- * @param schemaXml The field's schema
  */
 function parseSchema(schemaXml: string): Element | undefined {
   if (!schemaXml) return undefined
@@ -128,9 +124,6 @@ function parseSchema(schemaXml: string): Element | undefined {
 
 /**
  * An attribute of the `Field` element of a schema.
- *
- * @param schemaXml The field's schema
- * @param name Name of the attribute
  */
 export function getSchemaAttribute(schemaXml: string, name: string): string | undefined {
   return parseSchema(schemaXml)?.getAttribute(name) ?? undefined
@@ -141,7 +134,6 @@ export function getSchemaAttribute(schemaXml: string, name: string): string | un
  * its source. A field added from a site column names the site, or SharePoint.
  *
  * @param field The field, as the list has it
- * @param listId The ID of the list
  */
 export function isListColumn(field: Pick<IListFieldSchema, 'SchemaXml'>, listId: string): boolean {
   const source = getSchemaAttribute(field?.SchemaXml, 'SourceID')
@@ -151,8 +143,6 @@ export function isListColumn(field: Pick<IListFieldSchema, 'SchemaXml'>, listId:
 /**
  * The ID of the hidden note column a managed metadata field keeps its values in as text, from the
  * field's `TextField` property.
- *
- * @param schemaXml The field's schema
  */
 export function getTaxonomyNoteId(schemaXml: string): string | undefined {
   const properties = Array.from(parseSchema(schemaXml)?.getElementsByTagName('Property') ?? [])
@@ -168,8 +158,6 @@ export function getTaxonomyNoteId(schemaXml: string): string | undefined {
 
 /**
  * Whether the type is that of a managed metadata field.
- *
- * @param type The field's type
  */
 export function isTaxonomyType(type: string): boolean {
   return type === 'TaxonomyFieldType' || type === 'TaxonomyFieldTypeMulti'
@@ -180,7 +168,6 @@ export function isTaxonomyType(type: string): boolean {
  * of its name, and for a managed metadata field the hub's site column for its hidden note.
  *
  * @param field The field, as the hub's content type or a list has it
- * @param hubSiteColumns The hub's site columns
  */
 export function getSiteColumnUnit(
   field: SiteColumn,
@@ -211,9 +198,6 @@ export function getSiteColumnUnit(
  *   metadata field the hub has no site column for the note of (`reason: 'note'`).
  *
  * @param hubFields The fields of the hub's content type
- * @param hubSiteColumns The hub's site columns
- * @param listFields The list's fields
- * @param listId The ID of the list
  */
 export function getListColumnReplacements(
   hubFields: IColumnField[],
@@ -257,10 +241,6 @@ export function getListColumnReplacements(
 
 /**
  * Calls a JSOM value's getter, or reads the property of a value JSOM left as plain data.
- *
- * @param value The value
- * @param getter Name of the getter
- * @param property Name of the property
  */
 function read(value: any, getter: string, property: string): any {
   return typeof value?.[getter] === 'function' ? value[getter]() : value?.[property]
@@ -269,8 +249,6 @@ function read(value: any, getter: string, property: string): any {
 /**
  * The values of a field that holds several: an array, a JSOM collection, or a collection JSOM left
  * as plain data.
- *
- * @param value The value
  */
 function toArray(value: any): any[] {
   if (value == null) return []
@@ -304,9 +282,6 @@ function orNothing<T>(values: T[]): T[] | undefined {
 
 /**
  * A value as JSOM reads it from an item, as the backup keeps it, or nothing for an empty value.
- *
- * @param value The value
- * @param type The field's type
  */
 export function toListColumnValue(value: unknown, type: string): ListColumnValue | undefined {
   if (value == null || value === '') return undefined
@@ -344,7 +319,6 @@ export function toListColumnValue(value: unknown, type: string): ListColumnValue
  * A value in one line, to compare it: people by their ID, terms by theirs, a link by its address.
  *
  * @param value The value, as the backup keeps it
- * @param type The field's type
  */
 export function getValueKey(value: ListColumnValue | undefined, type: string): string {
   if (value == null) return ''
@@ -412,8 +386,6 @@ export function addToBackup(
 /**
  * The name of the file in the project site's assets a list's columns and values are backed up to
  * while its columns are replaced.
- *
- * @param listId The ID of the list
  */
 export function getListColumnBackupFileName(listId: string): string {
   return `pp365-list-columns-${normalizeId(listId)}.json`

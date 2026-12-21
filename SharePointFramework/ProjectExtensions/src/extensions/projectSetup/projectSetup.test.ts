@@ -25,7 +25,11 @@ const hub = {
   updates: [] as any[],
   /** Whether the user can add to the hub's project list; `undefined` makes the check fail. */
   canWrite: true as boolean | undefined,
-  /** What usage statistics read of the hub's data service (`hubPortal`); nothing by default */
+  /**
+   * What a test adds to the customizer's own data service: what usage statistics read of it
+   * (`hubPortal`), and its `url` and `isShieldedProject` for the shielding notice. Nothing by
+   * default.
+   */
   portal: {} as Record<string, any>,
   /**
    * What the adapter's data service settled about the site when configured: a project site with
@@ -1198,6 +1202,25 @@ describe('ProjectSetup', () => {
     })
     expect(hub.updates).toEqual([])
     expect(dialogs.progress.warning.title).toBe(strings.ProjectNotRegisteredInHubTitle)
+  })
+
+  it('does not warn that a shielded project is not registered in the portfolio, though the user cannot add to its project list', async () => {
+    hub.canWrite = false
+    hub.shieldedProjectState = 'shielded'
+    await projectSetup()
+    await setUpWith()
+    expect(dialogs.progress.isComplete).toBe(true)
+    expect(dialogs.progress.warning).toBeUndefined()
+  })
+
+  it('leaves the hub alone when a shielded project is set up as a forced parent project', async () => {
+    hub.shieldedProjectState = 'shielded'
+    saveMenu([])
+    await projectSetup({
+      web: { WelcomePage: 'SitePages/Prosjektforside.aspx' },
+      properties: { forceTemplate: 'Byggeprosjekt' }
+    })
+    expect(hub.updates).toEqual([])
   })
 
   it('switches a multilingual site to one language and reloads before the setup', async () => {

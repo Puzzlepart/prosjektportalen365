@@ -88,7 +88,7 @@ export interface IProjectSetupData extends IProjectSetupDialogState {
 
   /**
    * Whether the project is shielded: a selected extension shields project data
-   * (`GtShieldsProjectData`), or the project was shielded already, or it could not be determined.
+   * (`GtShieldsProjectData`), or the project was shielded already.
    * A shielded project keeps its project data on its own site and writes nothing about itself to
    * the hub's lists with data about every project.
    */

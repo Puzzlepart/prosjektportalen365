@@ -29,7 +29,6 @@ export function getContentTypeLineage(contentTypeId: string): string[] {
  * Whether a content type on a list is the list's own copy of a site content type. A list keeps a
  * child of each content type added to it: the site content type's ID followed by `00` and a GUID.
  *
- * @param listContentTypeId ID of a content type on a list
  * @param contentTypeId ID of the site content type
  */
 export function isListContentTypeOf(listContentTypeId: string, contentTypeId: string): boolean {
@@ -42,7 +41,6 @@ export function isListContentTypeOf(listContentTypeId: string, contentTypeId: st
  * Whether a content type is built on another, however many content types lie between them: its
  * ID starts with the other's, which ends where a new part of the ID begins.
  *
- * @param contentTypeId ID of the content type
  * @param ancestorId ID of the content type it may be built on
  */
 export function isBuiltOnContentType(contentTypeId: string, ancestorId: string): boolean {

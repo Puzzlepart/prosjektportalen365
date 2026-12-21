@@ -203,7 +203,8 @@ export class ProjectDataService extends DataService<IProjectDataServiceParams> {
 
   /**
    * Reads local project information with a hub-entity fallback.
-   * Returns empty values when neither a local item nor an entity service is available.
+   * Returns empty values when there is no local item and no entity to fall back on: no entity
+   * service, or a shielded project, which has no entity in the hub.
    */
   public async getProjectInformationData(): Promise<IProjectInformationData> {
     let data: IProjectInformationData = null
@@ -237,7 +238,7 @@ export class ProjectDataService extends DataService<IProjectDataServiceParams> {
       }
     } else {
       this._logInfo(
-        'Local property item not found and no entity service available (hub unavailable).',
+        'Local property item not found and no entity to read (hub unavailable or shielded).',
         'getPropertiesData'
       )
       data = {
@@ -269,6 +270,7 @@ export class ProjectDataService extends DataService<IProjectDataServiceParams> {
    *
    * @param syncToHub Whether to update the project's entity in the hub too (default `true`).
    * `false` leaves the hub to the caller, which then decides what a failed hub update means.
+   * Never for a shielded project, which has no entity there.
    *
    * @returns The phase properties written, for the caller to write to the hub
    */

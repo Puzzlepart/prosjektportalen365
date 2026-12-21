@@ -126,8 +126,8 @@ export async function publishedSnapshots(
  * REST. Used before a flow (leftovers of a run that failed) and after it. Older drafts of the
  * user's own stay: outside the window they are not the flow's leftovers.
  *
- * @param reportsSiteUrl The site whose status list holds them: the hub, or a shielded project's own,
- * whose users have ids of its own
+ * @param reportsSiteUrl The site whose status list holds them: the hub, or a shielded project's
+ * own, whose users have ids of its own
  */
 export async function deleteOwnDraftReports(
   page: Page,

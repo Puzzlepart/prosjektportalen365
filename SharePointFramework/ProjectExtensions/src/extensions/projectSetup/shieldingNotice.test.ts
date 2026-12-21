@@ -67,7 +67,9 @@ describe('getShieldingNotice', () => {
       )}`
     )
     expect(entry).toContain('ser ikke prosjektets medlemmer prosjektet i porteføljeoversikten')
-    expect(entry).toContain(resource.Security_SiteGroup_PortfolioInsight_Title)
+    expect(entry).toContain(
+      `gruppen ${resource.Security_SiteGroup_PortfolioInsight_Title} ser det to ganger`
+    )
   })
 
   it('names the lists without links when the hub is not known', () => {

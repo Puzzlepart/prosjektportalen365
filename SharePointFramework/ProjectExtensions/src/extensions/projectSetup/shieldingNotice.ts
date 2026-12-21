@@ -11,8 +11,6 @@ export interface ISetupNotice {
 /**
  * A hub list by its title, linked to the list when the hub's address is known.
  *
- * @param title The list's title
- * @param hubUrl The hub's address
  * @param listUrl The list's address within the hub
  * @param view The view to open, with its query
  */
@@ -22,14 +20,9 @@ function listLink(title: string, hubUrl: string | undefined, listUrl: string, vi
 }
 
 /**
- * What a project that is set up already keeps on the hub when it gets an extension that shields
- * it. It first says what shielding is, naming the insight group as the hub's template names it.
- * The setup moves and removes nothing, so it then says what stays there, readable by everyone who
- * reads the hub, and what follows from leaving it, and recommends clearing it out: while the
- * project's entry stays, the portfolio overview's usual view, which takes a site with one entry in
- * search only, hides the project from its members and shows it twice to the insight group. Each
- * list is linked, and the two that name the project by its site ID are filtered on it, so whoever
- * may write to the hub can remove what should not stay.
+ * The warning for a project that is set up already and gets an extension that shields it: what it
+ * keeps on the hub, since the setup moves and removes nothing. Each list is linked, and the two
+ * that name the project by its site ID are filtered on it.
  *
  * @param hubUrl The hub's address; without it the lists are named, not linked
  * @param siteId The project's site ID

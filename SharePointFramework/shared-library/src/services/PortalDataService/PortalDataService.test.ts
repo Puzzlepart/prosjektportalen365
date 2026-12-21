@@ -255,21 +255,29 @@ describe('PortalDataService', () => {
         ])
       })
 
-      it("names the term in the site's language when the site is Norwegian or English", async () => {
-        const { service, queries } = portal({
-          [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
-          [HIDDEN_LIST]: () => [{ ID: 7, Term1044: 'Region nord', Term: 'North region' }]
-        })
-        ;(service as any)._configuration.spfxContext.pageContext.web = { language: 1044 }
-        const [report] = await service.getStatusReports({ useCaching: false })
-        expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('Region nord')
-        expect(queries.find(({ list }) => list === HIDDEN_LIST).calls[0]).toEqual([
-          'select',
-          'ID',
-          'Term1044',
-          'Term'
-        ])
-      })
+      it.each([
+        [1044, 'Region nord'],
+        [1033, 'Northern region']
+      ])(
+        "names the term in the language of the page's site when that is Norwegian or English (%i)",
+        async (language, name) => {
+          const { service, queries } = portal({
+            [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
+            [HIDDEN_LIST]: () => [
+              { ID: 7, Term1044: 'Region nord', Term1033: 'Northern region', Term: 'Nord' }
+            ]
+          })
+          ;(service as any)._configuration.spfxContext.pageContext.web = { language }
+          const [report] = await service.getStatusReports({ useCaching: false })
+          expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe(name)
+          expect(queries.find(({ list }) => list === HIDDEN_LIST).calls[0]).toEqual([
+            'select',
+            'ID',
+            `Term${language}`,
+            'Term'
+          ])
+        }
+      )
 
       it('reads no names for reports without a term', async () => {
         const { service, queries } = portal({ [LISTS.PROJECT_STATUS]: () => [REPORT] })
@@ -870,6 +878,29 @@ describe('PortalDataService', () => {
       expect(service.isListAvailable('PROJECT_STATUS')).toBe(true)
     })
 
+    it("names a report's terms from the project site's own hidden list of terms, not the hub's", async () => {
+      // A term's number (`WssId`) is its row in the hidden list of the site that holds the report:
+      // the hub's list has another term under the same number.
+      const { service, hubQueries } = shielded(
+        'shielded',
+        {
+          [LISTS.PROJECT_STATUS]: () => [
+            {
+              Id: 7,
+              GtSiteId: 'site-1',
+              GtcArea: { Label: '7', TermGuid: '11111111-1111-4111-8111-111111111111', WssId: 7 },
+              FieldValuesAsText: { GtcArea: '7' }
+            }
+          ],
+          TaxonomyHiddenList: () => [{ ID: 7, Term: 'Region nord' }]
+        },
+        { TaxonomyHiddenList: () => [{ ID: 7, Term: 'Region sør' }] }
+      )
+      const [report] = await service.getStatusReports({})
+      expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('Region nord')
+      expect(hubQueries).toHaveLength(0)
+    })
+
     it('reads the configuration on the hub', async () => {
       const { service, projectQueries } = shielded(
         'shielded',
@@ -916,7 +947,8 @@ describe('PortalDataService', () => {
     })
 
     it("reads them from the copy of a template's own content type, which is built on the one asked for", async () => {
-      const templateCopy = `${LIST_COPY}00B1B2C3D4E5F60718293A4B5C6D7E8F91`
+      const template = `${STATUS}BA`
+      const templateCopy = `${template}00B1B2C3D4E5F60718293A4B5C6D7E8F91`
       const { service } = shielded('shielded', {
         [STATUS_CONTENT_TYPES]: () => [{ StringId: templateCopy }],
         [`${STATUS_CONTENT_TYPES}/${templateCopy}`]: () => ({ Fields: [field('GtStatusOwn')] })
@@ -963,6 +995,7 @@ describe('PortalDataService', () => {
       expect(service.isListAvailable('PROJECT_STATUS')).toBe(false)
       expect(await service.getStatusReports({})).toEqual([])
       await expect(service.deleteStatusReport(7)).rejects.toThrow()
+      await expect(service.addItemToList('PROJECTS', {})).rejects.toThrow(LISTS.PROJECTS)
       await expect(service.getStatusReportFields(STATUS)).rejects.toThrow()
       expect(() => service.getProjectDataWeb()).toThrow()
       expect(hubQueries).toHaveLength(0)

@@ -48,6 +48,7 @@ import { NO_TEMPLATE_ID } from '../../constants'
 import { ShieldProjectData, startShielding } from '.'
 
 const PROJECT = 'https://contoso.sharepoint.com/sites/skjermet'
+/** Content type IDs: the hub's own, a template's built on them, and another template's. */
 const STATUS = '0x010022252E35737A413FB56A1BA53862F6D5'
 const ARCHIVE_LOG = '0x0100D9254F0E5237494285C0BB7BEA0A754A'
 const STANDARD_PROJECT = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C'
@@ -88,6 +89,7 @@ function taskParams(parameters: Record<string, string> = {}, storedParameters = 
   return { params, updates, web }
 }
 
+/** Setup data for a shielded project, with the insight group named for its lists. */
 const shielded = (overrides: Record<string, any> = {}) =>
   ({ isShieldedProject: true, shieldedListGroupNames: ['Porteføljeinnsyn'], ...overrides }) as any
 
@@ -303,7 +305,9 @@ describe('ShieldProjectData', () => {
     expect(again.updates).toEqual([])
   })
 
-  it('stops with the task error when a list cannot be set up, before it completes the status report list and marks the template parameters: the list, made when the setup started, keeps the project shielded until the setup runs again', async () => {
+  it('stops with the task error when a list cannot be set up, before it completes the status report list and marks the template parameters', async () => {
+    // The list for status reports, made when the setup started (`startShielding`), keeps the
+    // project shielded until the setup runs again.
     service.failOn = resource.Lists_ArchiveLog_Title
     const { params, updates } = taskParams()
     const error = await new ShieldProjectData(shielded())

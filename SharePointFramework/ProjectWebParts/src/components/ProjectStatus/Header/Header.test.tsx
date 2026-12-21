@@ -40,7 +40,8 @@ describe('ProjectStatus Header', () => {
   })
 
   it('marks a shielded project beside the status page title, not beside the section in the project information', () => {
-    // The tag's text is the library's («Skjermet» in nb-no); its strings have no typings here.
+    // SharedLibraryStrings' ShieldedIndicatorText («Skjermet» in nb-no); its strings have no
+    // typings here.
     ;(useHeader as jest.Mock).mockReturnValue({
       title: 'Prosjektstatus',
       description: 'Publisert',

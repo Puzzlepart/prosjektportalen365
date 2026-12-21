@@ -473,7 +473,7 @@ describe.each(ROW_BUILDERS)('%s, for the status report column', (builder) => {
     ])
   })
 
-  it("names the project's own site for a shielded project and for its report, which search finds outside the hub, and none for what lies in the hub", async () => {
+  it("names the project's own site for a shielded project's report, which search finds outside the hub, and none for a report in the hub; the insight group's rows name it for the project too", async () => {
     const hubUrl = 'https://contoso.sharepoint.com/sites/portefolje'
     const shieldedUrl = 'https://contoso.sharepoint.com/sites/skjermet'
     // Alfa has an entry and a report in the hub's lists. Beta is shielded: its properties item
@@ -745,10 +745,11 @@ describe('shielded projects, as search answers the queries for them', () => {
             customActionComponentIds: [PROJECT_SETUP_COMPONENT_IDS[0]]
           })
         )
-      const [, { projects }] = await Promise.all([
+      const [listed, { projects }] = await Promise.all([
         adapter.fetchEnrichedProjects(CARD_FIELDS),
         adapter.fetchProjectsAwaitingSetup(60, CARD_FIELDS)
       ])
+      expect(listed.map((project) => project.title)).toContain('Beta')
       expect(projects.map((project) => project.title)).toEqual(['Gamma'])
       expect(probe.mock.calls).toEqual([[GAMMA_GROUP]])
       expect(readItem).toHaveBeenCalledTimes(1)

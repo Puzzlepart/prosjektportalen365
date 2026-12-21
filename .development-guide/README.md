@@ -1086,6 +1086,11 @@ Det som tegner i sin egen beholder, fjerner komponenten når verten fjernes (bas
 - **JSDoc (`/** */`)** på det som eksporteres og på hooks og komponenter: én kort linje om hva det er til, og `@param`/`@returns` bare når det ikke er åpenbart.
 - **`//`-kommentarer** bare for det som ikke kan leses av koden: hvorfor noe er gjort slik (en begrensning, en felle, en omvei rundt et rammeverk), ikke hva neste linje gjør.
 - Hold dem korte. En kommentar som gjentar koden, blir feil første gang koden endres.
+- **`@param` og `@returns`** tas med når de sier noe navnet og typen ikke sier: hvem sin (`@param siteId The hub's site ID`), hvilken form (`@param id Content type ID, as on the hub`), hva et tomt svar betyr. En linje som gjentar navnet (`@param list List`), tas ikke med, så en blokk kan godt dokumentere én av fire parametere.
+- **Grunnen, ikke historien.** Skriv det som gjelder koden slik den står, i presens. Hva som var feil før, og når det ble funnet, hører hjemme i commit-meldingen og `CHANGELOG.md`.
+- **Les kommentaren på nytt når koden ved siden av endres.** En kommentar er en del av endringen.
+- **I tester** sier testens navn hva som skal gjelde. En kommentar sier hvorfor tilfellet er med, eller hva en stand-in står for, ikke hva stegene gjør.
+- Ingenting sjekker dette automatisk: ESLint har ingen regel for kommentarer. Les kommentarene i din egen diff før du committer.
 
 ```tsx
 /**
@@ -1828,7 +1833,7 @@ Kjør testene i en løsning med `npm test` (`heft test`), eller bare bygg-og-tes
 
 ### Ende-til-ende med Playwright (`e2e/`)
 
-`e2e/` er Rush-prosjektet `pp365-e2e`, med fire mapper: `tests/smoke` (røyktester av sider og webdeler), `tests/flows` (brukerreiser; fire av dem skriver til testtenanten og rydder etter seg), `tests/local` (en løsnings lokale bundle via en utviklingsserver, bare med `E2E_LOCAL_BUNDLE=1`, aldri i CI) og `tests/diagnostics` (målinger til en feilrapport hos Microsoft, som bunntekstens plassholdere på listesider, bare med `E2E_PLACEHOLDER_DIAGNOSTICS=1`, aldri i CI; se `e2e/README.md`). Røyktestene logger inn som en dedikert testbruker, åpner hub-sidene og et prosjektområde, venter på at SPFx-lerretet rendrer, sjekker at forventede webdeler monteres, og feiler på nettleserfeil som betyr at en bundle er ødelagt («Cannot find module», «Failed to load component», «ChunkLoadError»). Det siste er nettopp symptomet på et delt bibliotek som ikke er pakket inn, og er det pakkebeviset i `Build-Release.ps1` sikrer på byggetidspunktet.
+`e2e/` er Rush-prosjektet `pp365-e2e`, med fire mapper: `tests/smoke` (røyktester av sider og webdeler), `tests/flows` (brukerreiser; fem av dem skriver til testtenanten og rydder etter seg), `tests/local` (en løsnings lokale bundle via en utviklingsserver, bare med `E2E_LOCAL_BUNDLE=1`, aldri i CI) og `tests/diagnostics` (målinger til en feilrapport hos Microsoft, som bunntekstens plassholdere på listesider, bare med `E2E_PLACEHOLDER_DIAGNOSTICS=1`, aldri i CI; se `e2e/README.md`). Røyktestene logger inn som en dedikert testbruker, åpner hub-sidene og et prosjektområde, venter på at SPFx-lerretet rendrer, sjekker at forventede webdeler monteres, og feiler på nettleserfeil som betyr at en bundle er ødelagt («Cannot find module», «Failed to load component», «ChunkLoadError»). Det siste er nettopp symptomet på et delt bibliotek som ikke er pakket inn, og er det pakkebeviset i `Build-Release.ps1` sikrer på byggetidspunktet.
 
 Kjøring i CI: jobben «End-to-end smoke (test channel)» i `ci-channel-test.yml` kjører etter en vellykket «Upgrade (test channel)», altså mot den pakken som nettopp ble rullet ut til `SP_URL_TEST`. Arbeidsflyten utløses av push til grenene i `on.push.branches` (i dag `releases/1.16` og `main`) når filer under `SharePointFramework/`, `Install/`, `Templates/`, `e2e/` eller `integration/`, publiseringsskriptet `.tasks/publish-test-report.js` eller arbeidsflytfilen selv er endret, og kan startes manuelt for en gren med `gh workflow run ci-channel-test.yml --ref <gren>` (`workflow_dispatch`). Actions-fanen har knappen «Run workflow» for det siden 1.15.0, fordi den leser `main`s kopi av arbeidsflyten. En manuell kjøring har ikke noe commit-emne og tar derfor hele løpet: grenens bygg, maler inkludert, ligger på testtenanten til neste kjøring erstatter det. Merk at en push til en av disse grenene oppgraderer testtenanten. E2E-jobben følger begge oppgraderingsløpene: den vanlige oppgraderingen og pakke-oppgraderingen som `[apps-only]`/`[apps-only:<løsninger>]` bruker. `[skip-e2e]` i commit-emnet hopper over E2E-jobben; `[skip-upgrade]` hopper over oppgraderingen og dermed også E2E.
 
@@ -1853,6 +1858,7 @@ Variabler og hemmeligheter i GitHub:
 |---|---|---|
 | `SP_URL_TEST` | variabel (finnes) | Hub-URL for testkanalen |
 | `E2E_PROJECT_URL` | variabel | Et eksisterende, ferdig oppsatt prosjektområde i huben, ikke huben selv (prosjekttestene hoppes over med melding hvis variabelen mangler eller peker på huben) |
+| `E2E_SHIELDED_PROJECT_URL` | variabel | Et skjermet prosjekt i huben, satt opp med tillegget «Skjerming» og reservert for nettlesertestene (`tests/flows/shielded-project.spec.ts`; testene hoppes over uten variabelen) |
 | `E2E_PROGRAM_URL` | variabel | Et eksisterende programområde i huben med minst ett underprosjekt (programtestene hoppes over med melding hvis variabelen mangler eller peker på huben) |
 | `E2E_USERNAME` | hemmelighet | Testbrukerens UPN |
 | `E2E_PASSWORD` | hemmelighet | Testbrukerens passord |
@@ -1890,7 +1896,7 @@ Lokalt: `cp .env.example .env` i `integration/`, forny økten ved behov, bygg bi
 
 Regler for testene:
 
-- Skriv bare til `INTEGRATION_PROJECT_URL` og til hub-rader testen selv har laget. `INTEGRATION_PROJECT_URL` er et prosjekt i testhuben som er reservert for disse testene. Gjenopprett i `finally` fra det testen leste først. Pek aldri en variabel på prosjektet i `E2E_PROJECT_URL`, som nettlesertestene og håndtestingen bruker.
+- Skriv bare til `INTEGRATION_PROJECT_URL`, til `INTEGRATION_SHIELDED_PROJECT_URL` og til hub-rader testen selv har laget. `INTEGRATION_PROJECT_URL` er et prosjekt i testhuben som er reservert for disse testene, og `INTEGRATION_SHIELDED_PROJECT_URL` et skjermet prosjekt reservert for dem (`tests/shielded-project.test.ts`). Gjenopprett i `finally` fra det testen leste først. Pek aldri en variabel på prosjektene i `E2E_PROJECT_URL` og `E2E_SHIELDED_PROJECT_URL`, som nettlesertestene og håndtestingen bruker.
 - Sjekk det SharePoint returnerte eller lagret, lest tilbake, ikke det koden sendte. Hold påstandene uavhengige av tidssone og av andre prosjekters data.
 - Ingen hemmelighet havner i en logg, en rapport eller en fil: ingen token, informasjonskapsel eller sertifikat skrives ut.
 
@@ -1903,6 +1909,7 @@ HTML-rapporten lages av `src/reporters/html.ts`, en egen rapportør for `node:te
 | `SP_URL_TEST` | variabel | `INTEGRATION_HUB_URL` |
 | `E2E_PROGRAM_URL` | variabel | `INTEGRATION_PROGRAM_URL` |
 | `INTEGRATION_PROJECT_URL` | variabel | Prosjektet testene skriver til, reservert for dem |
+| `INTEGRATION_SHIELDED_PROJECT_URL` | variabel | Det skjermede prosjektet testene skriver til, reservert for dem (`tests/shielded-project.test.ts`) |
 | `INTEGRATION_SECOND_HUB_URL` | variabel | En hub nummer to blant dem `AvailableProgramHubs` nevner; bare lesing (`tests/multi-hub.test.ts`) |
 | `E2E_USERNAME` | hemmelighet | `INTEGRATION_USER`, brukeren biblioteket handler for app-only |
 | `CI_CERT_BASE64`, `CI_CLIENT_ID`, `CI_TENANT` | hemmeligheter | Sertifikatinnloggingen, fra arbeidsflytens `env` |
@@ -2425,12 +2432,13 @@ Tre regler holder løsningen sammen:
 - Maloppsett kobler malen til tillegget i `GtProjectExtensions` og låser valget med `IsDefaultExtensionsLocked`. Standardmalene endres ikke.
 - Oppsettet er skjermet når et valgt tillegg har `GtShieldsProjectData`, eller når prosjektet er skjermet fra før. Skjerming kan ikke fjernes.
 - Innsynsgruppen er raden i `Tillatelseskonfigurasjon` med omfanget «Skjermede lister» (`GtPermissionScope`). Installasjonen legger inn en rad for `Porteføljeinnsyn` hvis den mangler (`PostInstall.ps1`).
+- Rader i `Tillatelseskonfigurasjon` uten mal gjelder alle oppsett, også skjermede (`_getPermissionConfiguration` i `SitePermissions`), og gir gruppen rettighetsnivået på hele prosjektområdet, også på listene for prosjektdata, som kopierer områdets tilganger når de bryter arven. En rad som ikke skal gjelde skjermede prosjekter, knyttes til malene som ikke er skjermet.
 
 ### Oppsettet (ProjectExtensions)
 
 Oppgavene står i `ProjectExtensions/src/extensions/projectSetup/tasks/`. For et skjermet oppsett gjør de dette:
 
-- **`SitePermissions`** lager gruppene fra radene med «Skjermede lister» på prosjektområdet og kopierer medlemmene, men gir dem ingen tilgang til området. Det gjør `ShieldProjectData`. En gruppe som er tom på huben, hoppes over, og radene hoppes over for vanlige prosjekter.
+- **`SitePermissions`** lager gruppene fra radene med «Skjermede lister» på prosjektområdet og kopierer medlemmene, men gir dem ingen tilgang til området. `ShieldProjectData` gir dem lesetilgang til de fire listene. En gruppe som er tom på huben, hoppes over, og radene hoppes over for vanlige prosjekter.
 - **`SetupProjectInformation`** kaller først `startShielding` (i `tasks/ShieldProjectData`). Den lager den lokale statuslisten tom og synlig, så prosjektet er skjermet fra det steget. Et oppsett som stopper senere, skriver da ingenting til huben.
   - Huboppføringen og idédataene hoppes over, men hubloggen skrives.
   - Skjermes et eksisterende prosjekt, leser steget prosjektets rad i hubens `Prosjekter` og slår på `GtIsProgram` og `GtIsParentProject` på det lokale elementet (`withEntryFlags` i `templateRecord.ts`). Raden kan bare slå et flagg på. Huben blir bare lest.
@@ -2463,7 +2471,7 @@ Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedPr
 
 ### Datalaget (shared-library)
 
-- **Tilstanden:** `PortalDataService.configure` avgjør én gang per økt om prosjektet er skjermet (`_resolveShieldedProject`), ved å se etter den lokale listen `Prosjektstatus`. `shieldedProjectState` blir `shielded`, `none` eller `unresolved` når lesingen feilet. På huben, og med en oppgitt `url`, sjekkes det ikke.
+- **Tilstanden:** `PortalDataService.configure` avgjør ved hver konfigurering, altså hver sidelasting, om prosjektet er skjermet (`_resolveShieldedProject`), ved å se etter den lokale listen `Prosjektstatus`. `shieldedProjectState` blir `shielded`, `none` eller `unresolved` når lesingen feilet. På huben, og med en oppgitt `url`, sjekkes det ikke.
 - **Rutingen:** `_webFor(list)` sender `SHIELDED_PROJECT_DATA_LISTS` (statuslisten og vedleggene) til prosjektområdet når prosjektet er skjermet. Er tilstanden uavklart, kaster den `ShieldedProjectUnresolvedError`, og ellers går alt til huben. `getProjectDataWeb()` gir webben der prosjektdataene ligger, og statusskjemaet bruker den som `targetWeb`, så personer og termer slås opp der rapporten lagres (`getReportWeb` i `useEditStatusPanel.ts`).
 - **Mens det er uavklart:** `isListAvailable` er usann for datalistene, og webdelene viser `ShieldedProjectUnresolvedMessage` fra shared-library. Statussiden viser den med overskriften «Prosjektdata er ikke tilgjengelig». Prosjektinformasjon og fasevelgeren viser fortsatt verdiene, med overskriften «Kan ikke endres nå». Datahentingen gir da ingen rett til å redigere, kjøre oppsettet på nytt eller bytte fase, og rettighetene sjekkes ikke.
 - **Ingen hubsynkronisering:** `syncPropertyItemToHub` hoppes over, og `updateProjectPhase` skriver bare lokalt. Ingenting kaller `ensureEntityItem`, som ellers ville laget huboppføringen igjen. Advarselen om at porteføljeområdet ikke ble oppdatert, vises ikke.
@@ -2500,9 +2508,9 @@ Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedPr
   - **Hva som beholdes:** Opprettet, Endret, Opprettet av og Endret av. Personer kopieres etter innloggingsnavn, og termer etter term-ID.
   - **Elementene til filene** leses fra listen med `Get-PnPListItem`. `Get-PnPFile -AsListItem` gir tidene i områdets tidssone uten å si hvilken, og de ble først kopiert én eller to timer for sent.
   - **Flere personer i et felt** sendes som `[string[]]`. PnP leser hver person i en liste med `as string`, og fra en PowerShell-pipeline er de `PSObject`.
-  - **Rapporter** lages uten verdier, og verdiene settes i et eget steg. Med innholdstype lager `Add-PnPListItem` elementet før verdiene. En kopi som feiler halvveis, går til prosjektets papirkurv, og skriptet stopper.
+  - **Rapporter** lages uten verdier, og verdiene settes i et eget steg. Med innholdstype lager `Add-PnPListItem` elementet før verdiene. En kopi som feiler halvveis, går til prosjektets papirkurv, og skriptet stopper. Filene kopieres bare sammen med rapporten: feiler en fil, slettes rapportens kopi og filmappen for hånd før neste kjøring.
   - **Oppbevaringspolicy:** filene flyttes før mappen. En oppbevaringspolicy på huben avviser å slette en mappe med filer i.
-- **Innsynsgruppen** er et øyeblikksbilde fra oppsettet. Senere endringer i gruppen på huben når ikke prosjekter som alt er opprettet.
+- **Innsynsgruppen** er et øyeblikksbilde fra oppsettet. Senere endringer i gruppen på huben når ikke prosjekter som alt er opprettet, før oppsettveiviseren kjøres på nytt: da legger `SitePermissions` til hubgruppens medlemmer igjen, og ingen fjernes.
 - **Søket** følger tilgangen hvert element hadde da det sist ble indeksert, ikke gruppemedlemskapet nå. Tas noen ut av en gruppe, kan de se prosjektets elementer i søket til elementene indekseres på nytt, ved en endring eller med «Indekser liste på nytt».
 - **PP-assistenten** støtter ikke skjermede prosjekter i 1.16.0. Den skriver `GtAi*`-feltene på hubens liste og finner ingen publisert rapport der for et skjermet prosjekt. Oppsettet gir likevel den lokale statuslisten de samme `GtAi*`-feltene som hublisten.
 

@@ -284,8 +284,9 @@ describe('ProjectPhases', () => {
     expect(screen.queryByTitle(strings.ChangePhaseText)).toBeNull()
   })
 
-  it('says that nothing can be changed while it is unresolved whether the project is shielded, under the phases', async () => {
-    // The title is the library's («Kan ikke endres nå» in nb-no); its strings have no typings here.
+  it('says that nothing can be changed while it is unresolved whether the project is shielded, and still shows the phases', async () => {
+    // SharedLibraryStrings' ShieldedProjectUnresolvedReadOnlyTitle («Kan ikke endres nå» in nb-no);
+    // its strings have no typings here.
     const service = jest.requireMock('data/SPDataAdapter').default.portalDataService
     renderPhases(phases[0])
     await findPhaseName('Konsept')

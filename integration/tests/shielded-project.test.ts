@@ -47,7 +47,7 @@ interface IRoleAssignment {
   RoleDefinitionBindings: Array<{ RoleTypeKind: number }>
 }
 
-/** The roles of role assignments, as `principal:role type` pairs, SharePoint's own limited access left out. */
+/** Role assignments as `principal:role type` pairs, SharePoint's own limited access left out. */
 const roles = (assignments: IRoleAssignment[]) =>
   assignments
     .flatMap(({ PrincipalId, RoleDefinitionBindings }) =>

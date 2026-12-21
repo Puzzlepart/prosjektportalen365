@@ -9,7 +9,8 @@ import strings from 'ProjectWebPartsStrings'
 /**
  * The web that holds the report list: the project site for a shielded project, otherwise the hub.
  * The panel looks up people and terms there, so a person gets the ID that web has for them; looked
- * up on the hub, a shielded project's report lost its people and terms, or got another person.
+ * up on the hub, a shielded project's report would lose its people and terms, or get another
+ * person.
  * Nothing while it is unresolved whether the project is shielded, when the panel cannot be opened.
  *
  * @param portalDataService The data adapter's portal data service

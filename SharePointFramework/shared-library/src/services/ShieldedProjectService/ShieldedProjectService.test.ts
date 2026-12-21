@@ -64,8 +64,9 @@ const READER = 7
  * The hub and the project site through structural stand-ins for the parts of PnPjs the service
  * uses outside JSOM. The hub answers for its content types. The project site has the content
  * types in `siteContentTypes` and the groups in `groups`, by name and ID; its list inherits from
- * the site unless `unique` is set. What the service does is recorded in `did`: `contentTypes`
- * is what it asked the REST API to make, which leaves the ID out.
+ * the site unless `unique` is set, and `created` says whether `lists.ensure` made it now. What
+ * the service does is recorded in `did`: `contentTypes` is what it asked the REST API to make,
+ * which leaves the ID out.
  */
 function sites({
   siteContentTypes = [] as string[],
@@ -251,11 +252,17 @@ describe('ShieldedProjectService', () => {
       expect(result.listContentTypeId).toBeUndefined()
     })
 
-    it('leaves a list the portfolio searches visible, since search leaves hidden lists out, and hides it again for no one', async () => {
-      const { service, did } = sites({ created: false })
-      await service.ensureList({ listName: 'Prosjektstatusvedlegg', template: 101, hidden: false })
+    it('leaves a list the portfolio searches visible, since search leaves hidden lists out', async () => {
+      const { service, did } = sites()
+      await service.ensureList({ listName: 'Prosjektstatus', template: 100, hidden: false })
       expect(did.ensured).toEqual([
-        ['Prosjektstatusvedlegg', '', 101, false, { Hidden: false, EnableVersioning: true }]
+        [
+          'Prosjektstatus',
+          '',
+          100,
+          false,
+          { Hidden: false, EnableVersioning: true, EnableAttachments: false }
+        ]
       ])
     })
 

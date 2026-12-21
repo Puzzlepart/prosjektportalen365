@@ -253,7 +253,8 @@ async function fetchData(
       selectedScope,
       error
     })
-    // Unresolved whether the project is shielded: the error says so, not that the hub is out of reach.
+    // Unresolved whether the project is shielded: the error says so, not that the hub is out of
+    // reach.
     if (SPDataAdapter.portalDataService?.shieldedProjectState === 'unresolved') {
       throw error
     }

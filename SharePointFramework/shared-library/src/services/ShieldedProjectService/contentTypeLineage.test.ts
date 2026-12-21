@@ -15,7 +15,7 @@ describe('getContentTypeLineage', () => {
   })
 
   it("gives a template's content type after the one it is built on", () => {
-    const template = `${PROJECT}00A1B2C3D4E5F60718293A4B5C6D7E8F90`
+    const template = `${PROJECT}00${GUID}`
     expect(getContentTypeLineage(template)).toEqual([PROJECT, template])
   })
 
@@ -34,7 +34,7 @@ describe('getContentTypeLineage', () => {
 
   it('names the built-in content types on the way as well, which the caller knows the site to have', () => {
     const document = '0x0101'
-    const custom = `${document}00A1B2C3D4E5F60718293A4B5C6D7E8F90`
+    const custom = `${document}00${GUID}`
     expect(getContentTypeLineage(document)).toEqual([document])
     expect(getContentTypeLineage(custom)).toEqual([document, custom])
     // Item itself is what every lineage is built on.

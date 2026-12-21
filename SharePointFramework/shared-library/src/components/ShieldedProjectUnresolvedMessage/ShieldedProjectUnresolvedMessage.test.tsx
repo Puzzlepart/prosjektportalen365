@@ -1,5 +1,6 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
-// Babel, so mocks are not hoisted. `UserMessage` is stood in for by one that shows what it is given.
+// Babel, so mocks are not hoisted. `UserMessage` is stood in for by one that shows what it is
+// given.
 jest.mock('../UserMessage', () => ({
   UserMessage: (props: any) => {
     const React = jest.requireActual('react')

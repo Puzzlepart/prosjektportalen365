@@ -21,7 +21,6 @@ function normalizeSiteId(id: unknown): string {
  * shielded project has no entry in the hub. Every project site has a properties item; those of
  * other projects have neither.
  *
- * @param item The properties item
  * @param siteId ID of the site the item was read from
  */
 export function isShieldedProjectItem(
@@ -67,7 +66,8 @@ export async function fetchShieldedProjectItems<T extends { GtSiteId?: string }>
       try {
         const item = await readItem(site.url)
         if (!isShieldedProjectItem(item, site.siteId)) return undefined
-        // The hub's entries name the site; so does a shielded project's item, from its setup.
+        // The callers read the site's address from `GtSiteUrl`, as the hub's entries have it. The
+        // setup writes it on a shielded project's item; one without it gets the program's.
         return { ...item, GtSiteUrl: item.GtSiteUrl || site.url } as unknown as T
       } catch {
         return undefined

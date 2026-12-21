@@ -402,6 +402,7 @@ describe('ProjectNews util', () => {
   it("ties a shielded project's page to it by the site and hub ids only, and copies none of its values to the news site", async () => {
     // The page is on the news site, the hub by default, which more people may read.
     hub.fields = ['GtSiteId', 'GtProjectPhase']
+    hub.rows = [{ GtProjectPhase: 'Gjennomføring' }]
     hub.selected = undefined
     hub.shielded = true
     const client = httpClient(['GtSiteId', 'GtHubSiteId', 'GtProjectPhase'])

@@ -1,5 +1,6 @@
 import { IList } from '@pnp/sp/lists'
 
+/** What `ShieldedProjectService.ensureList` is asked for: a list of the project site's own. */
 export type EnsureProjectDataListParams = {
   /**
    * Title of the list, the same as the hub list it replaces for a shielded project.
@@ -50,12 +51,11 @@ export type EnsureProjectDataListParams = {
 
   /**
    * Progress function, given the field being added.
-   *
-   * @param progress Progress text
    */
   progressFunc?: (progress: string) => void
 }
 
+/** What `ShieldedProjectService.ensureList` gives back. */
 export type EnsureProjectDataListResult = {
   /**
    * The list on the project site.

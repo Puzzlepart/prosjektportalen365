@@ -103,6 +103,8 @@ describe('getListColumnReplacements', () => {
     hubField('GtBudgetTotal', 'Currency', 'Hidden="TRUE"'),
     hubField('GtParentProject', 'Lookup'),
     { ...hubField('GtCalculated', 'Calculated'), ReadOnlyField: true },
+    { ...hubField('GtReadOnly'), ReadOnlyField: true },
+    { ...hubField('GtFromBase'), FromBaseType: true },
     hubField('GtProjectNumber', 'Number'),
     hubField('GtProjectGoals', 'Note'),
     hubField('GtProjectLocation', 'Geolocation')
@@ -122,6 +124,8 @@ describe('getListColumnReplacements', () => {
     field('GtBudgetTotal', 'Currency', { extra: 'Hidden="TRUE"' }),
     field('GtParentProject', 'Lookup'),
     field('GtCalculated', 'Calculated'),
+    field('GtReadOnly'),
+    field('GtFromBase'),
     // Made by hand on the project, as text.
     field('GtProjectNumber', 'Text'),
     // From a site column already.
@@ -162,6 +166,8 @@ describe('getListColumnReplacements', () => {
       'GtBudgetTotal',
       'GtParentProject',
       'GtCalculated',
+      'GtReadOnly',
+      'GtFromBase',
       'GtProjectGoals',
       'GtProjectLocation',
       'j25543a5815d485da9a5e0773ad762e9'
@@ -187,6 +193,7 @@ describe('getListColumnReplacements', () => {
   })
 
   it('replaces nothing in a list made from site columns, as one shielded from the start', () => {
+    // The budget stays the list's own there too: the content type hides it.
     const fromSiteColumns = listFields.map((listField) =>
       listField.InternalName === 'GtBudgetTotal'
         ? listField

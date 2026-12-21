@@ -320,6 +320,11 @@ try {
     if ($null -ne $HasInsightRow) {
         Write-Host "[INFO] [$PermissionConfigList] already has a row for [$InsightGroupTitle]"
     }
+    elseif ($null -eq (Get-PnPField -List $PermissionConfigList -Identity "GtPermissionScope" -ErrorAction SilentlyContinue)) {
+        # An upgrade without the template (-SkipTemplate) of a hub from before 1.16.0: the list has
+        # no scope column yet, and this step adds the row once the template has been applied.
+        Write-Host "[INFO] [$PermissionConfigList] has no scope column yet: the row for [$InsightGroupTitle] is added by the next upgrade that applies the template"
+    }
     else {
         Add-PnPListItem -List $PermissionConfigList -Values @{
             "GtSPGroupName"     = $InsightGroupTitle;

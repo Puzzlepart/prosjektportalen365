@@ -300,7 +300,8 @@ const ensure = (shielded: ShieldedProjectService, includeHubListFields = false) 
   })
 
 beforeEach(() => {
-  // A new list: its own title field, and a site with one of the hub's columns already.
+  // A list the setup made empty, ahead of the rest: its own title field, and a site with one of
+  // the hub's columns already.
   sp.siteColumns = new Set(['Title', 'GtStatusTime'])
   sp.listFields = new Set(['Title'])
   sp.links = new Set(['Title'])
@@ -600,11 +601,20 @@ describe('ShieldedProjectService: a list without items', () => {
     expect(sp.listContentTypes).toEqual([ITEM_COPY, LIST_COPY])
     expect(result.listContentTypeId).toBe(LIST_COPY)
   })
+
+  it('leaves a folder content type on a list without items, which a list may keep beside its own', async () => {
+    const FOLDER = '0x012000F1E2D3C4B5A60718293A4B5C6D7E8F90'
+    sp.listContentTypes = [ITEM_COPY, FOLDER]
+    await ensure(service())
+    expect(did.removedContentTypes).toEqual([ITEM_COPY])
+    expect(sp.listContentTypes).toEqual([FOLDER, LIST_COPY])
+  })
 })
 
 describe("ShieldedProjectService: a list's own columns", () => {
-  /** Records the call, with how many fields the list had been given by then. */
+  /** How many fields the list had been given when each call came. */
   let calls: number[]
+  /** Stands in for the replacement, and records the call in `calls`. */
   const replaceListColumns = () =>
     jest.spyOn(ShieldedProjectService.prototype, 'replaceListColumns').mockImplementation(() => {
       calls.push(did.fromSiteColumn.length)

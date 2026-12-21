@@ -33,7 +33,7 @@ skjermet prosjekt ligger de på prosjektområdet:
 | --- | --- | --- |
 | Statusrapporter, også utkast | Prosjektstatus på porteføljeområdet | Prosjektstatus på prosjektområdet |
 | Øyeblikksbilder og frosne seksjonsdata | Prosjektstatusvedlegg på porteføljeområdet | Prosjektstatusvedlegg på prosjektområdet |
-| Prosjektinformasjon | Prosjektegenskaper på prosjektområdet, kopiert til Prosjekter på porteføljeområdet | Bare Prosjektegenskaper på prosjektområdet |
+| Prosjektegenskaper | Prosjektegenskaper på prosjektområdet, kopiert til Prosjekter på porteføljeområdet | Bare Prosjektegenskaper på prosjektområdet |
 | Arkiveringslogg | Porteføljeområdet | Prosjektområdet |
 | Tidslinjeelementer | Tidslinjeinnhold på porteføljeområdet | Kan ikke registreres |
 | Logg | Porteføljeområdet | Porteføljeområdet, som før |
@@ -53,16 +53,26 @@ skjermet prosjekt ligger de på prosjektområdet:
    huber) til i kolonnen **Utvidelser** på malene som skal være skjermet, og huk av for **Lås valgte
    utvidelser?**, så tillegget ikke kan velges bort.
 2. Legg dem som skal se skjermede prosjekter, inn i gruppen **Porteføljeinnsyn** på porteføljeområdet.
-   Installasjonen har lagt inn en rad for gruppen i **Tillatelseskonfigurasjon** med omfanget
-   «Skjermede lister», som gir lesetilgang til listene for prosjektdata og ingenting annet. Flere
-   grupper kan få innsyn med flere rader med det samme omfanget.
-3. Prosjektets deltakere trenger bare **Minimum lesetilganger på hub** på porteføljeområdet. Den som
-   oppretter prosjektet, må være leser eller medlem på porteføljeområdet.
+   Installasjonen legger inn en rad for gruppen i **Tillatelseskonfigurasjon** med omfanget
+   «Skjermede lister», som gir lesetilgang til listene for prosjektdata og ingenting annet. Hadde
+   gruppen en rad der fra før, legges ingen ny inn. Kontroller da raden: med omfanget «Område» får
+   gruppen rettighetsnivået på hele prosjektområdet, også på skjermede prosjekter. Flere grupper kan
+   få innsyn med flere rader med omfanget «Skjermede lister».
+3. Se over de andre radene i **Tillatelseskonfigurasjon**. En rad uten mal gjelder alle prosjekter,
+   også de skjermede, og gir gruppen rettighetsnivået på hele prosjektområdet, med listene for
+   prosjektdata. En rad som ikke skal gjelde skjermede prosjekter, knyttes til malene som ikke er
+   skjermet.
+4. Prosjektets deltakere trenger bare **Minimum lesetilganger på hub** på porteføljeområdet. Den som
+   oppretter prosjektet, må være leser eller medlem på porteføljeområdet. For å lage statusrapporter
+   og redigere prosjektinformasjonen må deltakeren ha en prosjektadministrasjonsrolle, for eksempel
+   prosjektleder, som i andre prosjekter.
 
 Innsynsgruppen kopieres til prosjektområdet når prosjektet opprettes: en gruppe med samme navn får
 de samme medlemmene. Senere endringer i gruppen på porteføljeområdet når ikke prosjekter som alt er
-opprettet. Legg da personen til i gruppen på prosjektområdet. En gruppe som er tom på
-porteføljeområdet, hoppes over, så Porteføljeinnsyn må ha medlemmer før prosjektet opprettes.
+opprettet, før oppsettveiviseren kjøres på prosjektet igjen: da legges nye medlemmer til, men ingen
+fjernes. Legg ellers personen til i gruppen på prosjektområdet, eller ta personen ut der. En gruppe
+som er tom på porteføljeområdet, hoppes over, så Porteføljeinnsyn må ha medlemmer før prosjektet
+opprettes.
 
 ## Hva innsynsgruppen ser
 
@@ -75,7 +85,8 @@ porteføljeområdet, hoppes over, så Porteføljeinnsyn må ha medlemmer før pr
 - **Programmets oversikt** og **tidslinjen for underområdene** viser skjermede underprosjekter.
 - **Usikkerheter, leveranser og annet** som hentes fra prosjektområdenes egne lister, vises bare for
   dem som kan lese listene. Innsynsgruppen kan ikke det.
-- **Prosjektets sider** kan ikke åpnes. Innsynsgruppen får «Du trenger tilgang».
+- **Prosjektets sider** kan ikke åpnes. Innsynsgruppen får «Du trenger tilgang». Visningene til de
+  fire listene for prosjektdata kan åpnes, og listene kan eksporteres.
 - **Programadministrasjonen** viser bare underprosjekter brukeren kan åpne. Den som skal legge til og
   fjerne underprosjekter, trenger derfor tilgang til underprosjektenes områder. Det holder ikke å
   være med i innsynsgruppen.
@@ -107,7 +118,7 @@ tillegget Skjerming valgt.
   listene.
 - **Feltene i Prosjektegenskaper** gjøres om til områdekolonner, med verdiene, så porteføljen og
   programmet finner prosjektet i søket.
-- **Data på porteføljeområdet flyttes ikke av oppsettet.** Den er fortsatt lesbar for alle som
+- **Data på porteføljeområdet flyttes ikke av oppsettet.** De er fortsatt lesbare for alle som
   kan lese porteføljeområdet.
 - **Raden i Prosjekter:** så lenge den ligger der, ser ikke prosjektets medlemmer prosjektet i
   porteføljeoversikten, og innsynsgruppen ser det to ganger.
@@ -138,7 +149,8 @@ nyere, rett etter at prosjektet er skjermet, før noen lager statusrapporter i p
 
 - **Oppslag** i porteføljeområdets lister.
 - **Personer prosjektområdet ikke finner.** Skriptet nevner dem.
-- **Vedlegg på selve rapportelementet.**
+- **Filer lagt ved selve rapportelementet** (elementvedlegg). Filene i Prosjektstatusvedlegg
+  kopieres.
 - **Tidslinjeelementene.** De mister koblingen til prosjektet når raden i Prosjekter fjernes.
 
 **Når skriptet stopper:**
@@ -150,7 +162,9 @@ nyere, rett etter at prosjektet er skjermet, før noen lager statusrapporter i p
   kjør med `-IgnoreMissingColumns` for å la de verdiene ligge.
 - **En kopi som feiler:** går den halvveis, flyttes kopien til prosjektets papirkurv, og skriptet
   sier hvilken rapport det gjelder og hvorfor. Rett årsaken og kjør skriptet igjen. En ny kjøring
-  kopierer bare det som mangler.
+  kopierer bare rapportene og oppføringene som mangler.
+- **En fil som feiler:** filene kopieres sammen med rapporten sin. Mangler en fil etterpå, slett
+  rapportens kopi og filmappen dens på prosjektet, og kjør skriptet igjen.
 - **`-RemoveFromHub`** fjerner ingenting før alt er på prosjektet.
 
 ## Holde skjermede prosjekter oppdatert

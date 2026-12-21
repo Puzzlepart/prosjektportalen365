@@ -28,11 +28,10 @@ export interface IFieldLinkSettings {
  * The schema a site column of the project site is made from: that of the hub's own site column
  * of the name, where the hub has one. A field read from a content type carries what that content
  * type says of it, and a field read from a list what the list does. The hub's project content
- * type hides the budget fields a status report fills in: a site column made from its reading of
- * them was hidden in the status report list too, and the report's panel lost four fields.
+ * type hides the budget fields in its forms: a site column made from its reading of them would be
+ * hidden in the status report list too, where a report fills them in.
  *
  * @param field The field, as it was read from the hub's content type or list
- * @param hubSiteColumns The hub's site columns
  */
 export function getSiteColumnSchema(
   field: Pick<IListFieldSchema, 'InternalName' | 'SchemaXml'>,
@@ -47,8 +46,6 @@ export function getSiteColumnSchema(
 /**
  * Whether a field's schema says the field is hidden. Read from a content type, it says so both
  * for a site column that is hidden itself and for one the content type hides in its forms.
- *
- * @param field The field
  */
 export function isHiddenInSchema(field: { SchemaXml?: string }): boolean {
   const [fieldElement] = `${field?.SchemaXml ?? ''}`.split('>')
@@ -62,7 +59,6 @@ export function isHiddenInSchema(field: { SchemaXml?: string }): boolean {
  * apart. Without the hub's site column, the field counts as hidden itself.
  *
  * @param field The field, as it was read from the hub's content type
- * @param hubSiteColumns The hub's site columns
  */
 export function isHiddenByContentType(
   field: Pick<IListFieldSchema, 'InternalName' | 'SchemaXml'>,
@@ -129,7 +125,6 @@ export function getListContentTypeFieldNames(
  * the list's order. A lookup is left out: it looks up in a list on the hub, which a list on the
  * project site cannot.
  *
- * @param hubListFields The hub list's fields
  * @param linkedNames Internal names of the fields the list's copy of the content type links
  * @param contentTypeFieldNames Internal names of the content type's own fields
  */

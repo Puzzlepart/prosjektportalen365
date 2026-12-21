@@ -116,7 +116,6 @@ function getShieldedProjectWebUrl(
  * project.
  *
  * @param statusReport The report's search result
- * @param hubSiteId The hub's site ID
  */
 function getStatusReportWebUrl(
   statusReport: Record<string, any> | undefined,
@@ -829,7 +828,6 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    * hub's list.
    *
    * @param siteId The hub's site ID
-   * @param fields Fields to read
    */
   private async _fetchAllProjectItems(
     siteId: string,
@@ -848,7 +846,6 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    * project content type, which the hub's own entries have too; those are left out by site.
    *
    * @param siteId The hub's site ID
-   * @param fields Fields to read
    */
   private async _fetchShieldedProjectItems(
     siteId: string,
@@ -895,7 +892,6 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    * people, the item names no one.
    *
    * @param webUrl The project site
-   * @param selectFields Fields to read
    * @param fields Persona fields
    */
   private async _fetchShieldedProjectItem(
@@ -905,8 +901,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
   ): Promise<any> {
     const sp = spfi(webUrl).using(SPFx(this._spfxContext))
     // A query of its own for each attempt: PnPjs keeps `select` and `expand` on the query they are
-    // called on, so the attempts with fewer fields sent the first attempt's fields again, and a
-    // field the list lacks took every shielded project out of the project list.
+    // called on, so a shared one would send the first attempt's fields again.
     const items = () => sp.web.lists.getByTitle(resource.Lists_ProjectProperties_Title).items
     const userFields = [fields?.primaryUserField, fields?.secondaryUserField].filter(Boolean)
     const plainFields = selectFields.filter((field) => !userFields.some((u) => field === `${u}Id`))

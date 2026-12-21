@@ -63,7 +63,7 @@ const COUNT_TEXTS: Record<StatusCountKind, [string, string]> = {
   green: [strings.StatusCountGreenOne, strings.StatusCountGreenOther]
 }
 
-/** Each column's reports by key, indexed once per data object: a cell looks its report up by key. */
+/** Each column's reports by key, indexed once per data object: a cell looks its report up. */
 const reportsByKey = new WeakMap<IStatusReportColumnData, Map<string, IStatusReport>>()
 
 /** How the details show: not at all, as a preview while the pointer rests, or as a dialog. */

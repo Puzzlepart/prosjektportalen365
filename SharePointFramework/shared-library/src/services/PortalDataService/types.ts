@@ -159,8 +159,9 @@ export type SyncListParams = {
   properties?: Record<string, string>
 
   /**
-   * Whether every field the list lacks is added from a site column of the project site, made from
-   * the hub field's schema where the site has none. By default it is for a shielded project,
+   * Whether a field the list lacks is added from a site column of the project site, made from the
+   * hub's site column of that name where the site has none; a field the hub's content type hides
+   * in its forms stays the list's own (`syncList`). By default it is for a shielded project,
    * whose properties the portfolio finds by search: search gives a list field's values only when
    * the field was added from a site column. The setup says so itself, since a project it is
    * shielding is not shielded yet when its properties list is made.
@@ -197,7 +198,7 @@ export interface IProjectDetails {
 
 /**
  * Where the current site keeps its project data:
- * - `none`: on the hub, as before (also every site that is not a project).
+ * - `none`: on the hub (also every site that is not a project).
  * - `shielded`: on the project site. The project has the extension «Skjerming», which adds the
  *   project data lists to the site.
  * - `unresolved`: unknown, because the check failed. Project data is neither read nor written.
@@ -225,20 +226,22 @@ export const SHIELDED_PROJECT_HUB_ONLY_LISTS: PortalDataServiceList[] = [
 /**
  * Generates an error for when it could not be determined whether the project is shielded.
  */
-export const ShieldedProjectUnresolvedError = (): ErrorWithIntent =>
-  new ErrorWithIntent(
+export function ShieldedProjectUnresolvedError(): ErrorWithIntent {
+  return new ErrorWithIntent(
     strings.ShieldedProjectUnresolvedErrorText,
     'warning',
     strings.ShieldedProjectUnresolvedErrorTitle
   )
+}
 
 /**
  * Generates an error for when a shielded project would write to a hub list with project data.
  *
  * @param listName Title of the hub list
  */
-export const ShieldedProjectHubListError = (listName: string): Error =>
-  new Error(format(strings.ShieldedProjectHubListErrorText, listName))
+export function ShieldedProjectHubListError(listName: string): Error {
+  return new Error(format(strings.ShieldedProjectHubListErrorText, listName))
+}
 
 /**
  * Generates an error for when the user does not have access to the portfolio.

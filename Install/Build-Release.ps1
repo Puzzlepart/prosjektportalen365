@@ -107,11 +107,9 @@ Starts a log of the machine's memory in CI: one line every half minute, written 
 log from a thread of its own, with what is in use and the four largest processes. Returns the job
 to stop, or nothing outside CI and where /proc/meminfo is missing (Windows, macOS).
 
-The rebuild's own output goes to a file, so the job log is silent for a quarter of an hour, and a
-runner that is stopped from outside leaves no trace of why: on 2026-11-30 two builds ended with
-«The runner has received a shutdown signal» twelve minutes into the rebuild. These lines are in
-the log whatever happens to the process, and they show what a change to the tests or the build
-costs in memory.
+The rebuild's own output goes to a file, so a runner that is stopped from outside leaves no trace
+of why. These lines are in the job log whatever happens to the process, and they show what a
+change to the tests or the build costs in memory (the CI chapter, «Minne»).
 #>
 function Start-MemoryLog() {
     if (-not $CI.IsPresent -or -not (Test-Path '/proc/meminfo')) { return $null }

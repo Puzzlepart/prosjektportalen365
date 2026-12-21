@@ -27,6 +27,7 @@ jest.mock('@fluentui/react-components', () => {
 })
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { axeComponent } from 'pp365-jest-config/lib/axe'
 import strings from 'SharedLibraryStrings'
 import resource from 'SharedResources'
 import * as React from 'react'
@@ -39,14 +40,14 @@ afterEach(async () => {
 })
 
 describe('ShieldedIndicator', () => {
-  it('is a tag named after its text, its shield hidden from screen readers', () => {
-    render(<ShieldedIndicator />)
+  it('is a tag named after its text, its shield hidden from screen readers', async () => {
+    const { container } = render(<ShieldedIndicator />)
     const tag = screen.getByRole('button', { name: strings.ShieldedIndicatorText })
-    expect(tag).toHaveAttribute('aria-expanded', 'false')
     // The text names the tag: the shield beside it is decoration.
     const shields = tag.querySelectorAll('svg')
     expect(shields.length).toBeGreaterThan(0)
     shields.forEach((shield) => expect(shield).toHaveAttribute('aria-hidden', 'true'))
+    expect(await axeComponent(container)).toHaveNoViolations()
   })
 
   it('opens what shielding means, naming the insight group as the template does', () => {

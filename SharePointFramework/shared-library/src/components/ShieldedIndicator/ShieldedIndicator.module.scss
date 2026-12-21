@@ -1,5 +1,6 @@
-// A grey tag with white text and a marigold shield, which fills on hover and keyboard focus as
-// the shield of a Fluent button does.
+// A dark tag with inverted text and a marigold shield. The fills are Fluent's neutral foreground
+// tokens: its tags have no dark neutral variant. The shield fills on hover and keyboard focus,
+// as a Fluent button's icon does.
 .root {
   .tag {
     background-color: var(--colorNeutralForeground2);

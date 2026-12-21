@@ -45,8 +45,6 @@ interface IPropertiesItem {
  * (`PortalDataService.shieldedProjectState`), so a setup that stops after this leaves a project
  * whose data is read and written on its own site, never on the hub, until the setup is run again
  * and `ShieldProjectData` completes the list with its content type, fields and access.
- *
- * @param params Task parameters
  */
 export async function startShielding(params: IBaseTaskParams): Promise<void> {
   const service = new ShieldedProjectService(
@@ -80,12 +78,7 @@ export class ShieldProjectData extends BaseTask {
     super('ShieldProjectData', data)
   }
 
-  /**
-   * Execute ShieldProjectData
-   *
-   * @param params Task parameters
-   * @param onProgress On progress function
-   */
+  /** Sets up the project's own lists for project data, if the project is shielded. */
   public async execute(
     params: IBaseTaskParams,
     onProgress: OnProgressCallbackFunction
@@ -148,7 +141,6 @@ export class ShieldProjectData extends BaseTask {
    * project content type with the site's ID, URL and group.
    *
    * @param service The service that builds the lists
-   * @param params Task parameters
    * @param parameters The template's parameters
    * @param readerGroupNames The groups for insight into shielded projects
    * @param progressFunc Tells of each field as it is added
@@ -165,8 +157,8 @@ export class ShieldProjectData extends BaseTask {
     const properties = await service.ensureList({
       listName: resource.Lists_ProjectProperties_Title,
       template: 100,
-      // Without it the list got no content type, and the item no site ID: search did not find the
-      // project for the portfolio, and the step still said it went well.
+      // Without it the list gets no content type and the item no site ID: search then does not find
+      // the project for the portfolio, and the step still says it went well.
       contentTypeId: parameters.ProjectContentTypeId || PROJECT_CONTENT_TYPE_ID,
       hidden: false,
       // A project set up before it was shielded has its properties in columns of the list's own,
@@ -210,8 +202,6 @@ export class ShieldProjectData extends BaseTask {
 
   /**
    * Reads the project's properties item, which `SetupProjectInformation` has made.
-   *
-   * @param params Task parameters
    */
   private async _getPropertiesItem(params: IBaseTaskParams): Promise<IPropertiesItem | undefined> {
     const list = params.web.lists.getByTitle(resource.Lists_ProjectProperties_Title)
@@ -225,7 +215,6 @@ export class ShieldProjectData extends BaseTask {
    * parameters as they are (without a template, or with `skipUpdateTemplateParameters`). It is
    * for information only: whether a project is shielded is decided by its list for status reports.
    *
-   * @param params Task parameters
    * @param item The properties item, as read before the lists were set up
    * @param templateParameters The template parameters stored on the item
    */
