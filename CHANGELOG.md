@@ -2,7 +2,7 @@
 
 Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer detaljert endringslogg for siste hovedversjon.
 
-## 1.16.0 - TBA
+## 1.15.1 - 22.12.2026
 
 ### Ny funksjonalitet
 
@@ -10,9 +10,10 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Forbedringer
 
-- `sp-js-provisioning` er oppgradert til 1.6.2. En prosjektmal eller malpakke kan nå aktivere en funksjon på områdesamlingen med `"scope": "site"` i `Features`. En funksjon SharePoint avviser, stopper ikke lenger oppsettet eller importen: den står som feil i loggen, og oppsettet fullføres med advarsler. Malpakker som bruker `"scope": "site"`, krever 1.16.0
+- `sp-js-provisioning` er oppgradert til 1.6.2. En prosjektmal eller malpakke kan nå aktivere en funksjon på områdesamlingen med `"scope": "site"` i `Features`. En funksjon SharePoint avviser, stopper ikke lenger oppsettet eller importen: den står som feil i loggen, og oppsettet fullføres med advarsler. Malpakker som bruker `"scope": "site"`, krever 1.15.1
 - `CleanupProsjektportalenInstall.ps1` beholder nå huben og prosjektområdene som standard. Skriptet fjerner appene (også installasjonen på huben), områdedesignene, site scriptene og søkekonfigurasjonen, og gir huben en ny forside med webdelen `Områder`, som viser områdene i huben. Prosjektområdene røres ikke, og termgruppen `Prosjektportalen` beholdes. Med den nye parameteren `-FullRemoval` slettes også prosjektområdene, huben og termgruppen, etter en tydelig advarsel og en bekreftelse der hubens adresse må skrives inn
 - Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1`, sammen med `-FullRemoval`, sletter de slettede områdene fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
+- `Setup-PPAssistant.ps1 -ProvisionFoundry` setter nå et budsjettvarsel i Azure Cost Management på Foundry-ressursen: 1000 per måned i abonnementets faktureringsvaluta, med e-post ved 50, 80 og 100 prosent og når prognosen passerer 100 prosent. Beløpet settes med `-FoundryBudget`, mottakerne med `-FoundryBudgetEmail`, og `-NoFoundryBudget` dropper varselet. Et budsjett er et varsel, ikke et tak: Azure stopper ikke forbruket [#1801](https://github.com/Puzzlepart/prosjektportalen365/pull/1801)
 
 ### Feilrettinger
 

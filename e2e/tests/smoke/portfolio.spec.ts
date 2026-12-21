@@ -67,7 +67,7 @@ test.describe('portfolio hub', () => {
     await openPage(await resolvePage(hub, PAGES.home))
     const search = webPartByAlias(page, 'ProjectListWebPart').getByRole('searchbox').first()
     await expect(search).toBeVisible({ timeout: 60_000 })
-    // It stayed at 227 px on every width until 1.16: `width: inherit` takes only `auto` from a
+    // It stayed at 227 px on every width until 1.15.1: `width: inherit` takes only `auto` from a
     // flex item. The box and the toolbar share the row, the gap between them all that is left.
     const { box, toolbar, row } = await search.evaluate((input) => {
       const width = (element: Element | null | undefined) =>

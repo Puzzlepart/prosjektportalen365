@@ -291,7 +291,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
       this.hubSiteId = pageContext?.legacyPageContext?.hubSiteId || ''
       const storage = new PnPClientStorage().local
       if (!hasHubId(this.hubSiteId)) {
-        // A site without a hub has none to look up. Before 1.16.0 it was looked up all the same,
+        // A site without a hub has none to look up. Before 1.15.1 it was looked up all the same,
         // search answered the empty id with any address, and that address was stored for a year
         // as the hub of every site without one.
         storage.delete('hubsite__url')

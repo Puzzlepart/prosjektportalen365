@@ -283,7 +283,7 @@ test('a migrated site is left alone: no old value is copied back into an item em
 })
 
 test("a site that lacks the field gets it when the hub's previous version is 1.14.0 or later", { skip }, () => {
-    // The step was skipped for good here until 1.16.0: the version said the hub had 1.14.0, not that
+    // The step was skipped for good here until 1.15.1: the version said the hub had 1.14.0, not that
     // the sites had been upgraded.
     assert.deepEqual(runOf('site never upgraded, hub on 1.15.0').calls, [...FIELD_ADDED, ...VALUES_COPIED])
 })

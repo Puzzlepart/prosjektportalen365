@@ -478,7 +478,7 @@ test('the step asks the resources only for texts both languages have', () => {
 })
 
 test('the step calls no PnP cmdlet the bundled PnP.PowerShell lacks', () => {
-    // Set-PnPNavigationNode, which no version of the module has had, left every menu untouched until 1.16.0.
+    // Set-PnPNavigationNode, which no version of the module has had, left every menu untouched until 1.15.1.
     const bundle = path.join(ROOT, 'Install', 'PnP.PowerShell')
     const versions = fs.readdirSync(bundle).filter((entry) => fs.existsSync(path.join(bundle, entry, 'PnP.PowerShell.psd1')))
     assert.equal(versions.length, 1, `Install/PnP.PowerShell holds ${versions.length} versions`)
@@ -513,7 +513,7 @@ test('a site from 1.13.1 gets every title, help text, view, content type and men
     assert.deepEqual(analysis.types.map((entry) => entry.name), [NO.ContentTypes_Benefit_Name])
     assert.equal(followup.title, NO.Lists_BenefitsFollowup_Title)
     assert.deepEqual(followup.types.map((entry) => entry.name), [NO.ContentTypes_BenefitFollowup_Name])
-    // The lookups to the benefit are in the indicator list. Until 1.16.0 the step looked for them in the follow-up list.
+    // The lookups to the benefit are in the indicator list. Until 1.15.1 the step looked for them in the follow-up list.
     assert.equal(indicators.title, 'Måleindikatorer')
     assert.deepEqual(textsOf(indicators.fields), {
         Title: ['Tittel', ''],
