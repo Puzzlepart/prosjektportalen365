@@ -37,6 +37,7 @@ import {
 import {
   getClassProperties,
   isHubSite,
+  isSameDataSourceCategory,
   isUnauthorizedError,
   makeUrlAbsolute,
   transformFieldXml,
@@ -983,7 +984,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    * `ProjectColumn` objects. The `renderAs` property is set to the `dataType` property in lower case
    * and with spaces replaced with underscores.
    *
-   * If the `dataSourceCategory` is null or empty, all columns are returned.
+   * If the `dataSourceCategory` is null or empty, all columns are returned. The benefit overview's
+   * category under its earlier name counts as the same category (`isSameDataSourceCategory`).
    *
    * @param dataSourceCategory Category for data source (optional - returns all columns if not specified)
    * @param level Level for data source
@@ -1005,7 +1007,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
 
       const filteredColumnItems = columnItems.filter(
         (col) =>
-          col.GtDataSourceCategory === dataSourceCategory ||
+          isSameDataSourceCategory(col.GtDataSourceCategory, dataSourceCategory) ||
           col.GtDataSourceCategory === null ||
           (!col.GtDataSourceCategory && !col.GtDataSourceLevel) ||
           (!col.GtDataSourceCategory && _.contains(col.GtDataSourceLevel, level))
