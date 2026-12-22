@@ -24,18 +24,18 @@ the project site cannot find any more is left out, and named.
 With -RemoveFromHub the script then moves the hub's reports, their folders of files, the archive log
 entries and the project's entry in Prosjekter to the hub's recycle bin, so only those who can read
 the project site see them. It does so only when every report, file and entry is on the project
-site. Timeline items (Tidslinjeinnhold) stay on the hub, since a shielded project cannot have them:
-they are counted, and lose their link to the project when its entry in Prosjekter goes.
+site, and with -Confirm it asks first. Timeline items (Tidslinjeinnhold) stay on the hub, since a
+shielded project cannot have them: they are counted, and lose their link to the project when its
+entry in Prosjekter goes.
 
 Run it right after the project is shielded, before anyone makes a status report on it: it stops if
 the project's list has reports that are not copies from the hub, as copies made after them would
 show as the newest. A value in a column the project's list does not have stops it too, before
 anything is copied: run the setup wizard on the project again, which adds the hub list's columns,
-or run with -IgnoreMissingColumns to leave those values out. A second run copies only the reports
-and entries that are missing: a copy is known by its Created time and its title. A report or an
-entry whose copy fails halfway goes to the project's recycle bin, and the script stops and says
-why. A report's files are copied with the report only: if a file fails, delete the report's copy
-and its folder of files on the project, and run again.
+or run with -IgnoreMissingColumns to leave those values out. A second run copies only what is
+missing: a report or an entry is known by its Created time and its title, a file by its name in
+the folder of its report's copy. A copy that fails halfway goes to the project's recycle bin, and
+the script stops and says why.
 
 The script is in the Scripts folder of the release package, beside the scripts it uses. Run it with
 -WhatIf first.
@@ -129,7 +129,7 @@ function Test-SameUrl {
 }
 
 function Get-SiteRelativeUrl {
-    # A list's folder relative to its site, as Add-PnPFile and Get-PnPFolderItem take it.
+    # A list's folder relative to its site, as Add-PnPFile and Remove-PnPFolder take it.
     param($List, $Web)
     return $List.RootFolder.ServerRelativeUrl.Substring($Web.ServerRelativeUrl.TrimEnd('/').Length).TrimStart('/')
 }
@@ -240,11 +240,41 @@ function Stop-HalfCopy {
     exit 1
 }
 
-function Get-FolderFiles {
-    # The files in a folder, or none when the folder is not there.
-    param([string]$FolderSiteRelativeUrl, $Connection)
-    try { return @(Get-PnPFolderItem -FolderSiteRelativeUrl $FolderSiteRelativeUrl -ItemType File -Connection $Connection) }
-    catch { return @() }
+function Stop-HalfFile {
+    # A file copied without its times and people goes to the project's recycle bin, so the next run
+    # copies it again instead of taking it for done.
+    param([string]$ServerRelativeUrl, [string]$Label, $ErrorRecord)
+    Remove-PnPFile -ServerRelativeUrl $ServerRelativeUrl -Recycle -Force -Connection $ProjectConnection | Out-Null
+    Write-Host "[ERROR] $Label could not be copied: $($ErrorRecord.Exception.Message)" -ForegroundColor Red
+    Write-Host "         The half-made copy went to the project's recycle bin. Correct the cause and run the script again." -ForegroundColor Red
+    exit 1
+}
+
+function Get-LibraryFiles {
+    # The files of a status files library, by the folder they lie in (a report's ID), read from the
+    # library's own items. A folder that is not there has no entry. A read that fails stops the
+    # script: a library that could not be read must never pass as one without files, least of all
+    # before the hub's copies are removed.
+    param([string]$ListTitle, $List, $Connection)
+    $Root = $List.RootFolder.ServerRelativeUrl.TrimEnd('/')
+    $Files = @{}
+    foreach ($Item in @(Get-PnPListItem -List $ListTitle -PageSize 500 -Connection $Connection)) {
+        if ("$(Get-ItemValue $Item 'FSObjType')" -ne "0") { continue }
+        $Folder = "$(Get-ItemValue $Item 'FileDirRef')"
+        if (-not $Folder.StartsWith("$Root/", [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+        $Name = $Folder.Substring($Root.Length + 1)
+        if ($Name.Contains('/')) { continue }
+        if (-not $Files.ContainsKey($Name)) { $Files[$Name] = [System.Collections.Generic.List[object]]::new() }
+        $Files[$Name].Add($Item)
+    }
+    return $Files
+}
+
+function Get-FilesIn {
+    # A folder's files, from Get-LibraryFiles, or none.
+    param($LibraryFiles, $FolderName)
+    if ($LibraryFiles.ContainsKey("$FolderName")) { return @($LibraryFiles["$FolderName"]) }
+    return @()
 }
 #endregion
 
@@ -411,12 +441,19 @@ Get-PnPContentType -List $StatusTitle -Connection $HubConnection | ForEach-Objec
 $ProjectContentTypes = @(Get-PnPContentType -List $StatusTitle -Connection $ProjectConnection | ForEach-Object { $_.Name })
 #endregion
 
-#region Copy the status reports and their files
+#region Copy the status reports
 $HubFilesFolder = Get-SiteRelativeUrl $HubLists[$FilesTitle] $HubWeb
 $ProjectFilesFolder = Get-SiteRelativeUrl $ProjectLists[$FilesTitle] $ProjectWeb
+$HubFiles = Get-LibraryFiles $FilesTitle $HubLists[$FilesTitle] $HubConnection
 $LeftOutColumns = [System.Collections.Generic.HashSet[string]]::new()
+# The ID of each hub report's copy, by the report's ID: the copies the project had, and those made now.
+$CopyIds = @{}
+foreach ($Report in $HubReports) {
+    $Copy = $CopiedReports[(Get-CopyKey $Report)]
+    if ($null -ne $Copy) { $CopyIds["$($Report.Id)"] = $Copy.Id }
+}
 foreach ($Report in $ReportsToCopy) {
-    $Files = Get-FolderFiles "$HubFilesFolder/$($Report.Id)" $HubConnection
+    $Files = @(Get-FilesIn $HubFiles $Report.Id)
     $Label = "[$(Get-ItemValue $Report 'Title')] (hub ID $($Report.Id), $(Get-ItemValue $Report 'GtSiteId'), $($Files.Count) file(s))"
     if (-not $PSCmdlet.ShouldProcess("[$StatusTitle] on the project", "Copy the report $Label")) { continue }
     $Copy = Get-CopyValues $Report $StatusColumns
@@ -435,18 +472,40 @@ foreach ($Report in $ReportsToCopy) {
         Set-SystemValues -ListTitle $StatusTitle -Id $NewItem.Id -Source $Report
     }
     catch { Stop-HalfCopy $StatusTitle $NewItem.Id "The report $Label" $_ }
-    foreach ($File in $Files) {
-        $Stream = Get-PnPFile -Url $File.ServerRelativeUrl -AsMemoryStream -Connection $HubConnection
-        $Stream.Position = 0
-        $Added = Add-PnPFile -Folder "$ProjectFilesFolder/$($NewItem.Id)" -FileName $File.Name -Stream $Stream -Connection $ProjectConnection
-        # The file's item is read from its list, as the reports are: read through the file, its times
-        # are in the site's time zone (see ConvertTo-UtcDate).
-        $SourceFileId = (Get-PnPFile -Url $File.ServerRelativeUrl -AsListItem -Connection $HubConnection).Id
-        $SourceFileItem = Get-PnPListItem -List $FilesTitle -Id $SourceFileId -Connection $HubConnection
-        $AddedFileItem = Get-PnPFile -Url $Added.ServerRelativeUrl -AsListItem -Connection $ProjectConnection
-        Set-SystemValues -ListTitle $FilesTitle -Id $AddedFileItem.Id -Source $SourceFileItem
-    }
+    $CopyIds["$($Report.Id)"] = $NewItem.Id
     Write-Host "[SUCCESS] Copied the report $Label as ID $($NewItem.Id)" -ForegroundColor Green
+}
+#endregion
+
+#region Copy the reports' files
+# In a pass of its own over every report that has a copy, also the copies of an earlier run: a run
+# that stopped at a file is completed by the next. A file is known by its name in the copy's folder.
+$ProjectFiles = Get-LibraryFiles $FilesTitle $ProjectLists[$FilesTitle] $ProjectConnection
+foreach ($Report in $HubReports) {
+    if (-not $CopyIds.ContainsKey("$($Report.Id)")) { continue }
+    $CopyId = $CopyIds["$($Report.Id)"]
+    $Have = @(Get-FilesIn $ProjectFiles $CopyId | ForEach-Object { Get-ItemValue $_ "FileLeafRef" })
+    $Copied = 0
+    foreach ($File in @(Get-FilesIn $HubFiles $Report.Id)) {
+        $Name = Get-ItemValue $File "FileLeafRef"
+        if ($Name -in $Have) { continue }
+        $Label = "[$Name] of the report [$(Get-ItemValue $Report 'Title')] (hub ID $($Report.Id))"
+        if (-not $PSCmdlet.ShouldProcess("[$FilesTitle] on the project", "Copy the file $Label")) { continue }
+        $Stream = Get-PnPFile -Url (Get-ItemValue $File "FileRef") -AsMemoryStream -Connection $HubConnection
+        $Stream.Position = 0
+        $Added = Add-PnPFile -Folder "$ProjectFilesFolder/$CopyId" -FileName $Name -Stream $Stream -Connection $ProjectConnection
+        try {
+            # The original's times are those of its item as the library's list gives it: read through
+            # the file, they are in the site's time zone (see ConvertTo-UtcDate).
+            $AddedItem = Get-PnPFile -Url $Added.ServerRelativeUrl -AsListItem -Connection $ProjectConnection
+            Set-SystemValues -ListTitle $FilesTitle -Id $AddedItem.Id -Source $File
+        }
+        catch { Stop-HalfFile $Added.ServerRelativeUrl "The file $Label" $_ }
+        $Copied++
+    }
+    if ($Copied -gt 0) {
+        Write-Host "[SUCCESS] Copied $Copied file(s) of the report [$(Get-ItemValue $Report 'Title')] (hub ID $($Report.Id)) to the folder of its copy (ID $CopyId)" -ForegroundColor Green
+    }
 }
 #endregion
 
@@ -471,9 +530,10 @@ if ($script:UsersNotFound.Count -gt 0) {
 #endregion
 
 #region Check the copies, and move the hub's copies to its recycle bin
+$HubCopies = "$($HubReports.Count) report(s) with their files, $($HubEntries.Count) archive log entry(ies)$(if ($null -ne $HubProjectEntry) { " and the project's entry in [$ProjectsTitle]" })"
 if ($WhatIfPreference) {
     if ($RemoveFromHub.IsPresent) {
-        Write-Host "[INFO] -RemoveFromHub: once every report, file and entry is on the project, the hub's $($HubReports.Count) report(s) with their folders of files, $($HubEntries.Count) archive log entry(ies) and the project's entry in [$ProjectsTitle] go to the hub's recycle bin"
+        Write-Host "[INFO] -RemoveFromHub: once every report, file and entry is on the project, the hub's $HubCopies go to the hub's recycle bin"
     }
     Write-Host "[INFO] Nothing was changed (-WhatIf)"
     exit 0
@@ -485,14 +545,16 @@ $CopiedReports = @{}
 foreach ($Report in $ProjectReports) { $CopiedReports[(Get-CopyKey $Report)] = $Report }
 $CopiedEntries = @{}
 foreach ($Entry in $ProjectEntries) { $CopiedEntries[(Get-CopyKey $Entry)] = $Entry }
+# Both libraries are read again: what is removed below is what the hub has now.
+$HubFiles = Get-LibraryFiles $FilesTitle $HubLists[$FilesTitle] $HubConnection
+$ProjectFiles = Get-LibraryFiles $FilesTitle $ProjectLists[$FilesTitle] $ProjectConnection
 $Problems = [System.Collections.Generic.List[string]]::new()
 foreach ($Report in $HubReports) {
     $Copy = $CopiedReports[(Get-CopyKey $Report)]
     if ($null -eq $Copy) { $Problems.Add("the report [$(Get-ItemValue $Report 'Title')] (hub ID $($Report.Id)) is not on the project"); continue }
-    $HubFiles = Get-FolderFiles "$HubFilesFolder/$($Report.Id)" $HubConnection
-    $ProjectFiles = @(Get-FolderFiles "$ProjectFilesFolder/$($Copy.Id)" $ProjectConnection | ForEach-Object { $_.Name })
-    foreach ($File in $HubFiles | Where-Object { $_.Name -notin $ProjectFiles }) {
-        $Problems.Add("the file [$($File.Name)] of the report [$(Get-ItemValue $Report 'Title')] (hub ID $($Report.Id)) is not on the project")
+    $Have = @(Get-FilesIn $ProjectFiles $Copy.Id | ForEach-Object { Get-ItemValue $_ "FileLeafRef" })
+    foreach ($File in @(Get-FilesIn $HubFiles $Report.Id) | Where-Object { (Get-ItemValue $_ "FileLeafRef") -notin $Have }) {
+        $Problems.Add("the file [$(Get-ItemValue $File 'FileLeafRef')] of the report [$(Get-ItemValue $Report 'Title')] (hub ID $($Report.Id)) is not on the project")
     }
 }
 foreach ($Entry in $HubEntries | Where-Object { -not $CopiedEntries.ContainsKey((Get-CopyKey $_)) }) {
@@ -501,9 +563,6 @@ foreach ($Entry in $HubEntries | Where-Object { -not $CopiedEntries.ContainsKey(
 if ($Problems.Count -gt 0) {
     Write-Host "[ERROR] Not everything is on the project, so nothing is removed from the hub:" -ForegroundColor Red
     $Problems | ForEach-Object { Write-Host "         $_" -ForegroundColor Red }
-    if ($Problems | Where-Object { $_ -like 'the file *' }) {
-        Write-Host "         A report's files are copied only with the report: delete that report's copy and its folder of files on the project, and run again." -ForegroundColor Red
-    }
     exit 1
 }
 Write-Host "[SUCCESS] Every report, file and archive log entry the hub has of the project is on the project" -ForegroundColor Green
@@ -512,13 +571,17 @@ if (-not $RemoveFromHub.IsPresent) {
     Write-Host "[INFO] The hub keeps its copies, readable by everyone who reads the hub. Run again with -RemoveFromHub to move them to the hub's recycle bin."
     exit 0
 }
+if (-not $PSCmdlet.ShouldProcess("[$HubUrl]", "Move what the hub has of the project to its recycle bin: $HubCopies")) {
+    Write-Host "[INFO] Nothing was removed from the hub"
+    exit 0
+}
 foreach ($Report in $HubReports) {
     # The files go first, then their folder, then the report: a run that stops keeps the report, so
     # the next run finds it. A site under a retention policy will not delete a folder with files
     # in it ("You must delete all the items in this folder before you can delete the folder").
-    $Files = Get-FolderFiles "$HubFilesFolder/$($Report.Id)" $HubConnection
+    $Files = @(Get-FilesIn $HubFiles $Report.Id)
     foreach ($File in $Files) {
-        Remove-PnPFile -ServerRelativeUrl $File.ServerRelativeUrl -Recycle -Force -Connection $HubConnection | Out-Null
+        Remove-PnPFile -ServerRelativeUrl (Get-ItemValue $File "FileRef") -Recycle -Force -Connection $HubConnection | Out-Null
     }
     if ($Files.Count -gt 0) {
         try {
@@ -536,7 +599,7 @@ foreach ($Entry in $HubEntries) {
 if ($null -ne $HubProjectEntry) {
     Remove-PnPListItem -List $ProjectsTitle -Identity $HubProjectEntry.Id -Recycle -Force -Connection $HubConnection | Out-Null
 }
-Write-Host "[SUCCESS] Moved $($HubReports.Count) report(s) with their files, $($HubEntries.Count) archive log entry(ies)$(if ($null -ne $HubProjectEntry) { " and the project's entry in [$ProjectsTitle]" }) to the hub's recycle bin" -ForegroundColor Green
+Write-Host "[SUCCESS] Moved $HubCopies to the hub's recycle bin" -ForegroundColor Green
 if ($TimelineItems.Count -gt 0) {
     Write-Host "[WARNING] $($TimelineItems.Count) timeline item(s) of the project stay in the hub's [$TimelineTitle], without their link to the project" -ForegroundColor Yellow
 }

@@ -161,11 +161,10 @@ nyere, rett etter at prosjektet er skjermet, før noen lager statusrapporter i p
   ikke har, stopper skriptet før noe kopieres. Kjør oppsettveiviseren på prosjektet igjen, eller
   kjør med `-IgnoreMissingColumns` for å la de verdiene ligge.
 - **En kopi som feiler:** går den halvveis, flyttes kopien til prosjektets papirkurv, og skriptet
-  sier hvilken rapport det gjelder og hvorfor. Rett årsaken og kjør skriptet igjen. En ny kjøring
-  kopierer bare rapportene og oppføringene som mangler.
-- **En fil som feiler:** filene kopieres sammen med rapporten sin. Mangler en fil etterpå, slett
-  rapportens kopi og filmappen dens på prosjektet, og kjør skriptet igjen.
-- **`-RemoveFromHub`** fjerner ingenting før alt er på prosjektet.
+  sier hvilken rapport eller fil det gjelder og hvorfor. Rett årsaken og kjør skriptet igjen. En ny
+  kjøring kopierer bare det som mangler, også en fil til en rapport som alt er kopiert.
+- **`-RemoveFromHub`** fjerner ingenting før alt er på prosjektet, og ingenting hvis en liste eller
+  et bibliotek ikke kan leses. Med `-Confirm` spør skriptet før det rydder.
 
 ## Holde skjermede prosjekter oppdatert
 
