@@ -5,7 +5,7 @@ on:
     # main too, as in ci-channel-test.yml: both share the dev hub, and the release branch's next
     # push puts its build back.
     branches:
-      - releases/1.15
+      - releases/1.16
       - main
     paths:
       - 'SharePointFramework/**'

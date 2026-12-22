@@ -309,6 +309,31 @@ describe('a read that fails, as the user is told of it and as usage statistics c
     })
   })
 
+  it("reads a benefit data source with its indicators and follow-ups under the category's earlier name too", async () => {
+    // A page made before 1.14.0 names a data source that kept the category «Gevinstoversikt»:
+    // read as any other search, its benefits, indicators and follow-ups came as loose rows.
+    const { adapter } = adapterOnHub()
+    const joined = jest
+      .spyOn(adapter, 'fetchBenefitItemsWithSource')
+      .mockImplementation(() => Promise.resolve([{ Title: 'Kortere saksbehandling' }]))
+    const search = jest.fn(() => Promise.resolve({ PrimarySearchResults: [], TotalRows: 0 }))
+    ;(adapter as any)._sp.search = search
+    for (const category of [
+      'Gevinstoversikt',
+      resource.Lists_DataSources_Category_BenefitOverview
+    ]) {
+      const dataSource = { category, searchQuery: 'ContentTypeId:0x01004F46*', columns: [] }
+      adapter.dataSourceService = { getByName: () => Promise.resolve(dataSource) } as any
+      expect(await adapter.fetchItemsWithSource('Gevinster', ['Title'])).toEqual([
+        { Title: 'Kortere saksbehandling' }
+      ])
+      // The join asks for the properties as they are: no file columns, which benefits lack.
+      expect(joined).toHaveBeenLastCalledWith(dataSource, ['Title'])
+    }
+    expect(joined).toHaveBeenCalledTimes(2)
+    expect(search).not.toHaveBeenCalled()
+  })
+
   it('keeps what SharePoint answered as the cause of a data source that cannot be read', async () => {
     const { adapter } = adapterOnHub()
     adapter.dataSourceService = { getByName: () => Promise.reject(httpError(429)) } as any

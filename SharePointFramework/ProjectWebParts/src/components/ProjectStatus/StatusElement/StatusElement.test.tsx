@@ -1,3 +1,17 @@
+// jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
+// Babel, so mocks are not hoisted. Fluent's Tooltip is the real one, which also notes where each
+// tooltip was told to place itself: jsdom lays nothing out, so no test here can see it hidden.
+const placed: Array<{ target?: { getBoundingClientRect: () => DOMRect } }> = []
+jest.mock('@fluentui/react-components', () => {
+  const actual = jest.requireActual('@fluentui/react-components')
+  const { createElement } = jest.requireActual('react')
+  const Tooltip = (props: any) => {
+    placed.push(props.positioning ?? {})
+    return createElement(actual.Tooltip, props)
+  }
+  return { ...actual, Tooltip }
+})
+
 import { render, screen } from '@testing-library/react'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
 import strings from 'ProjectWebPartsStrings'
@@ -26,6 +40,10 @@ function renderElement(props: Record<string, any> = {}, header: Record<string, a
   )
 }
 
+beforeEach(() => {
+  placed.length = 0
+})
+
 describe('StatusElement', () => {
   it('shows the label, the value and the comment with its line breaks', () => {
     renderElement()
@@ -50,6 +68,33 @@ describe('StatusElement', () => {
     const host = screen.getByRole('img', { name: 'Fremdrift: Grønn' })
     expect(host.querySelector('.element')).toBeNull()
     expect(host.querySelector('.icon')).not.toBeNull()
+  })
+
+  it.each([
+    ['an icon shown alone', { iconsOnly: true }, () => screen.getByRole('img')],
+    [
+      'a truncated comment',
+      { truncateComment: 10 },
+      () => screen.getByText('Alle milep...').closest('.tooltipHost')
+    ]
+  ])(
+    'places the tooltip of %s against a stand-in for its host, which no cell clips (#1814)',
+    (_, props, getHost) => {
+      // Placed against the host itself, Fluent hid the tooltip as escaped from the summary
+      // section's cell (`overflow: hidden`): the status summary never showed from 1.15.0.
+      renderElement(props)
+      const host = getHost() as HTMLElement
+      const box = { left: 40, top: 300, width: 20, height: 20 } as DOMRect
+      jest.spyOn(host, 'getBoundingClientRect').mockReturnValue(box)
+      const { target } = placed[placed.length - 1]
+      expect(target).not.toBeInstanceOf(Element)
+      expect(target.getBoundingClientRect()).toBe(box)
+    }
+  )
+
+  it('wraps nothing in a tooltip where the whole status is shown', () => {
+    renderElement()
+    expect(placed).toEqual([])
   })
 
   it('describes an icon shown alone by its comment only, not by its name again (WCAG 4.1.2)', () => {

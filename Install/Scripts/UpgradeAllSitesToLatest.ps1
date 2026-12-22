@@ -71,17 +71,43 @@ else {
     Write-Host "No .current-channel-config.json in the package: upgrading all sites with the main channel's ids" -ForegroundColor Yellow
 }
 
+# The sites that were not upgraded, each with its URL and the reason. IsError tells a failure (owner
+# access or an upgrade step failed) from a site left alone on purpose (locked, or no Prosjektportalen
+# site): only a failure fails the run in CI.
+$global:__SkippedSites = [System.Collections.Generic.List[object]]::new()
+$CleanupWarnings = [System.Collections.Generic.List[object]]::new()
+
+function SkipSite($Url, $Reason, [bool]$IsError = $false) {
+    $global:__SkippedSites.Add([PSCustomObject]@{ Url = $Url; Reason = $Reason; IsError = $IsError })
+}
+
 function UpgradeSite($Url) {
     Connect-SharePoint -Url $Url -ConnectionInfo $ConnectionInfo
     # The setup wizard creates the list with the localized title (Prosjektegenskaper, en-US ProjectProperties), and its URL follows that title, so neither is the same in both languages
     $ProjectPropertiesListTitle = Get-Resource -Name "Lists_ProjectProperties_Title"
-    $ProjectPropertiesList = Get-PnPList -Identity $ProjectPropertiesListTitle -ErrorAction SilentlyContinue
+    $ProjectPropertiesList = Find-SiteList -Identity $ProjectPropertiesListTitle
     if ($null -eq $ProjectPropertiesList) {
         Write-Host "`t`tNo $ProjectPropertiesListTitle list found - this site is not a qualified Prosjektportalen site. Skipping upgrade of site $Url" -ForegroundColor Yellow
+        SkipSite -Url $Url -Reason "No $ProjectPropertiesListTitle list - not a Prosjektportalen site"
         return
     }
+    # Each step runs for itself: one that throws is logged, the site's other steps still run, and the
+    # site is reported as failed once they have. The steps do not build on each other, and a step
+    # that fails on a site for good (a field SharePoint will not change) must not keep the others
+    # from that site on every run.
+    $UpgradeStepFailures = [System.Collections.Generic.List[string]]::new()
     Get-ChildItem $ScriptDir/UpgradeAllSitesToLatest -Filter *.ps1 | ForEach-Object {
-        . $_.FullName
+        $UpgradeStep = $_
+        try {
+            . $UpgradeStep.FullName
+        }
+        catch {
+            Write-Host "`t`t[ERROR] $($UpgradeStep.BaseName) failed: $($_.Exception.Message)" -ForegroundColor Red
+            $UpgradeStepFailures.Add("$($UpgradeStep.BaseName): $($_.Exception.Message)")
+        }
+    }
+    if ($UpgradeStepFailures.Count -gt 0) {
+        throw "$($UpgradeStepFailures.Count) step(s) failed ($($UpgradeStepFailures -join '; '))"
     }
 }
 
@@ -147,10 +173,23 @@ try {
 
     Write-Host "Retrieving all sites of the Project Portal hub..."
     $ProjectsHub = Get-PnPTenantSite -Identity $Url
-    $ProjectsInHub = Get-PnPTenantSite -Template "GROUP#0" | Where-Object { $_.HubSiteId -eq $ProjectsHub.HubSiteId -and $_.Url -ne $ProjectsHub.Url } | ForEach-Object { return $_.Url }
+    $SitesInHub = @(Get-PnPTenantSite -Template "GROUP#0" | Where-Object { $_.HubSiteId -eq $ProjectsHub.HubSiteId -and $_.Url -ne $ProjectsHub.Url })
+
+    # A locked site (ReadOnly, NoAccess or NoAdditions, typically an archived project) cannot be
+    # changed: Set-PnPTenantSite -Owners answers "Attempted to perform an unauthorized operation",
+    # which stopped the run at the first one, and the upgrade steps would fail the same way. Such
+    # sites are left as they are: not unlocked, not taken out of the hub.
+    $LockedSites = @($SitesInHub | Where-Object { -not [string]::IsNullOrEmpty($_.LockState) -and $_.LockState -ne "Unlock" })
+    $ProjectsInHub = @($SitesInHub | Where-Object { [string]::IsNullOrEmpty($_.LockState) -or $_.LockState -eq "Unlock" } | ForEach-Object { $_.Url })
 
     Write-Host "The following sites were found to be part of the Project Portal hub:"
     $ProjectsInHub | ForEach-Object { Write-Host "`t$_" }
+    if ($LockedSites.Count -gt 0) {
+        # One line per lock state here; each site is listed with its URL in the summary at the end
+        $LockedSummary = ($LockedSites | Group-Object -Property LockState | ForEach-Object { "$($_.Count) site(s) due to LockState $($_.Name)" }) -join ", "
+        Write-Host "[WARNING] Skipping $LockedSummary. These sites are left as they are and are listed in the summary at the end." -ForegroundColor Yellow
+        $LockedSites | ForEach-Object { SkipSite -Url $_.Url -Reason "LockState $($_.LockState)" }
+    }
 
     # Signed in as an app with a certificate (as CI is), the app reaches every site through its
     # application permissions, and SharePoint refuses to make it a site owner ("Kan ikke fullføre
@@ -169,24 +208,50 @@ try {
         while ("y", "n" -notcontains $GrantAccessConfirm)
     }
 
+    # Each site is handled for itself: one that fails is logged and left, and the run goes on with
+    # the next. The first failure used to stop the run, with every site after it not upgraded.
+    $GrantFailedUrls = [System.Collections.Generic.List[string]]::new()
     if (-not $AppOnly -and ($GrantAccessConfirm -eq "y" -or $CI_MODE)) {
-        $ProjectsInHub | ForEach-Object -Begin { $ProgressCount = 0 } {
+        $ProgressCount = 0
+        foreach ($SiteUrl in $ProjectsInHub) {
             [Int16]$PercentComplete = (++$ProgressCount) * 100 / $ProjectsInHub.Count
-            Write-Progress -Activity "Granting access to all sites in the hub" -Status "$PercentComplete% Complete" -PercentComplete $PercentComplete -CurrentOperation "Processing site $_"
-        
-            Write-Host "`tGranting access to $_"
-            Set-PnPTenantSite -Url $_ -Owners $UserName
+            Write-Progress -Activity "Granting access to all sites in the hub" -Status "$PercentComplete% Complete" -PercentComplete $PercentComplete -CurrentOperation "Processing site $SiteUrl"
+
+            try {
+                Write-Host "`tGranting access to $SiteUrl"
+                Set-PnPTenantSite -Url $SiteUrl -Owners $UserName -ErrorAction Stop
+            }
+            catch {
+                Write-Host "[WARNING] Failed to grant access to $SiteUrl, leaving the site: $($_.Exception.Message)" -ForegroundColor Yellow
+                SkipSite -Url $SiteUrl -Reason "Failed to grant access: $($_.Exception.Message)" -IsError $true
+                $GrantFailedUrls.Add($SiteUrl)
+            }
         }
     }
 
+    # A site where the owner access failed is not tried (the locked ones are not in the list).
+    $SitesToUpgrade = @($ProjectsInHub | Where-Object { $GrantFailedUrls -notcontains $_ })
+    $UpgradedCount = 0
+
     Write-Host "Upgrading existing sites from version $global:__PreviousVersion to $global:__InstalledVersion..."
-    $ProjectsInHub | ForEach-Object -Begin { $ProgressCount = 0 } {    
-        [Int16]$PercentComplete = (++$ProgressCount) * 100 / $ProjectsInHub.Count
-        Write-Progress -Activity "Upgrading all sites in hub" -Status "$PercentComplete% Complete" -PercentComplete $PercentComplete -CurrentOperation "Processing site $_"
-    
-        Write-Host "`tProcessing site $_"
-        UpgradeSite -Url $_
-        Write-Host "`t`tDone processing $_" -ForegroundColor Green
+    $ProgressCount = 0
+    foreach ($SiteUrl in $SitesToUpgrade) {
+        [Int16]$PercentComplete = (++$ProgressCount) * 100 / $SitesToUpgrade.Count
+        Write-Progress -Activity "Upgrading all sites in hub" -Status "$PercentComplete% Complete" -PercentComplete $PercentComplete -CurrentOperation "Processing site $SiteUrl"
+
+        Write-Host "`tProcessing site $SiteUrl"
+        try {
+            UpgradeSite -Url $SiteUrl
+            # UpgradeSite itself lists a site without the project properties list as skipped
+            if ($global:__SkippedSites.Url -notcontains $SiteUrl) {
+                $UpgradedCount++
+                Write-Host "`t`tDone processing $SiteUrl" -ForegroundColor Green
+            }
+        }
+        catch {
+            Write-Host "[ERROR] Failed to upgrade $SiteUrl, continuing with the next site: $($_.Exception.Message)" -ForegroundColor Red
+            SkipSite -Url $SiteUrl -Reason "Upgrade failed: $($_.Exception.Message)" -IsError $true
+        }
     }
 
     if (-not $CI_MODE -and -not $AppOnly) {
@@ -198,23 +263,57 @@ try {
     }
 
     if (-not $AppOnly -and ($RemoveAccessConfirm -eq "y" -or $CI_MODE)) {
-        $ProjectsInHub | ForEach-Object -Begin { $ProgressCount = 0 } {    
-            [Int16]$PercentComplete = (++$ProgressCount) * 100 / $ProjectsInHub.Count
-            Write-Progress -Activity "Removing admin access" -Status "$PercentComplete% Complete" -PercentComplete $PercentComplete -CurrentOperation "Processing site $_"
-        
+        # A site the access could not be given to has none to remove
+        $SitesToRemoveAccessFrom = @($ProjectsInHub | Where-Object { $GrantFailedUrls -notcontains $_ })
+        $ProgressCount = 0
+        foreach ($SiteUrl in $SitesToRemoveAccessFrom) {
+            [Int16]$PercentComplete = (++$ProgressCount) * 100 / $SitesToRemoveAccessFrom.Count
+            Write-Progress -Activity "Removing admin access" -Status "$PercentComplete% Complete" -PercentComplete $PercentComplete -CurrentOperation "Processing site $SiteUrl"
+
             try {
-                Write-Host "`tRemoving access to $_"
-                Connect-SharePoint -Url $_ -ConnectionInfo $ConnectionInfo
-                Remove-PnPSiteCollectionAdmin -Owners $UserName
+                Write-Host "`tRemoving access to $SiteUrl"
+                Connect-SharePoint -Url $SiteUrl -ConnectionInfo $ConnectionInfo
+                Remove-PnPSiteCollectionAdmin -Owners $UserName -ErrorAction Stop
             }
             catch {
-                Write-Host "`t`tFailed to remove access to $_" -ForegroundColor Yellow
+                Write-Host "[WARNING] Failed to remove access to $($SiteUrl): $($_.Exception.Message)" -ForegroundColor Yellow
+                $CleanupWarnings.Add([PSCustomObject]@{ Url = $SiteUrl; Reason = $_.Exception.Message })
             }
         }
     }
 
     Write-Progress -Activity "Upgrading all sites in hub" -Status "Completed" -PercentComplete 100 -Completed
-    Write-Host "Upgrade of all project sites is complete" -ForegroundColor Green
+
+    # The summary: how many sites were upgraded, which were left alone and why, and which failed.
+    # A failed site is not called skipped: the steps that did not fail have run on it.
+    $SkippedSites = @($global:__SkippedSites | Where-Object { -not $_.IsError })
+    $FailedSites = @($global:__SkippedSites | Where-Object { $_.IsError })
+    $FailedCount = $FailedSites.Count
+    Write-Host ""
+    Write-Host "Summary: $UpgradedCount site(s) upgraded, $($SkippedSites.Count) skipped, $FailedCount failed."
+    if ($SkippedSites.Count -gt 0) {
+        Write-Host "Skipped sites:" -ForegroundColor Yellow
+        $SkippedSites | ForEach-Object { Write-Host "`t$($_.Url): $($_.Reason)" -ForegroundColor Yellow }
+    }
+    if ($FailedCount -gt 0) {
+        Write-Host "Failed sites:" -ForegroundColor Red
+        $FailedSites | ForEach-Object { Write-Host "`t$($_.Url): $($_.Reason)" -ForegroundColor Red }
+    }
+    if ($CleanupWarnings.Count -gt 0) {
+        Write-Host "Access cleanup warnings:" -ForegroundColor Yellow
+        $CleanupWarnings | ForEach-Object {
+            Write-Host "`t$($_.Url): Failed to remove access: $($_.Reason)" -ForegroundColor Yellow
+        }
+    }
+
+    if ($FailedCount -gt 0) {
+        Write-Host "Upgrade of project sites is complete, but $FailedCount site(s) failed. See the list above and the log file." -ForegroundColor Red
+        # A failed upgrade must fail the CI job; it ended green before. A locked site is skipped on purpose and does not.
+        if ($CI_MODE) { $global:__UpgradeFailed = $true }
+    }
+    else {
+        Write-Host "Upgrade of all project sites is complete" -ForegroundColor Green
+    }
 }
 catch {
     Write-Host "[ERROR] An error occurred during the upgrade process. Check the log file for more information." -ForegroundColor Red
@@ -253,7 +352,15 @@ $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_Inst
 $InstallationEntry = Add-PnPListItem -List $InstallationEntriesList.Id -Values $InstallEntry -ErrorAction SilentlyContinue
 
 if ($null -ne $InstallationEntry) {
-    $AttachmentOutput = Add-PnPListItemAttachment -List $InstallationEntriesList.Id -Identity $InstallationEntry.Id -Path $LogFilePath -ErrorAction SilentlyContinue
+    # The list goes by title: PnP.PowerShell 3.5.0 throws a NullReferenceException in this cmdlet
+    # when -List is an id or a list object. The run is done by now, so a failed attachment is a
+    # warning and never fails it.
+    try {
+        $AttachmentOutput = Add-PnPListItemAttachment -List $InstallationEntriesList.Title -Identity $InstallationEntry.Id -Path $LogFilePath -ErrorAction Stop
+    }
+    catch {
+        Write-Host "[WARNING] The run was logged, but the log file could not be attached to the entry. The log file is at $LogFilePath. $($_.Exception.Message)" -ForegroundColor Yellow
+    }
 }
 
     

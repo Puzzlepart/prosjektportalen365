@@ -1,8 +1,8 @@
 # Software Bill of Materials (SBOM)
 
 **Project:** Prosjektportalen 365<br>
-**Version:** 1.15.0<br>
-**Generated:** 2026-11-18T08:36:30.303Z<br>
+**Version:** 1.15.1<br>
+**Generated:** 2026-12-21T23:45:59.983Z<br>
 **Format:** CycloneDX-inspired Markdown
 
 ## Overview
@@ -16,67 +16,67 @@ This SBOM documents all software dependencies used in the Prosjektportalen 365 p
 
 ## Projects in Monorepo
 
-### pp365 (1.15.0)
+### pp365 (1.15.1)
 
 - **Production Dependencies:** 0
 - **Development Dependencies:** 5
 
-### pp365-shared-library (1.15.0)
+### pp365-shared-library (1.15.1)
 
 - **Production Dependencies:** 36
 - **Development Dependencies:** 23
 
-### pp365-portfolioextensions (1.15.0)
+### pp365-portfolioextensions (1.15.1)
 
 - **Production Dependencies:** 22
 - **Development Dependencies:** 24
 
-### pp365-portfoliowebparts (1.15.0)
+### pp365-portfoliowebparts (1.15.1)
 
 - **Production Dependencies:** 37
 - **Development Dependencies:** 25
 
-### pp365-programwebparts (1.15.0)
+### pp365-programwebparts (1.15.1)
 
 - **Production Dependencies:** 32
 - **Development Dependencies:** 24
 
-### pp365-projectextensions (1.15.0)
+### pp365-projectextensions (1.15.1)
 
 - **Production Dependencies:** 32
 - **Development Dependencies:** 24
 
-### pp365-projectwebparts (1.15.0)
+### pp365-projectwebparts (1.15.1)
 
 - **Production Dependencies:** 42
 - **Development Dependencies:** 26
 
-### pp365-templates (1.15.0)
+### pp365-templates (1.15.1)
 
 - **Production Dependencies:** 3
 - **Development Dependencies:** 3
 
-### pp365-spfx-tasks (1.15.0)
+### pp365-spfx-tasks (1.15.1)
 
 - **Production Dependencies:** 6
 - **Development Dependencies:** 2
 
-### pp365-eslint-config (1.15.0)
+### pp365-eslint-config (1.15.1)
 
 - **Production Dependencies:** 9
 - **Development Dependencies:** 0
 
-### pp365-jest-config (1.15.0)
+### pp365-jest-config (1.15.1)
 
 - **Production Dependencies:** 6
 - **Development Dependencies:** 0
 
-### pp365-e2e (1.15.0)
+### pp365-e2e (1.15.1)
 
 - **Production Dependencies:** 0
 - **Development Dependencies:** 5
 
-### pp365-integration (1.15.0)
+### pp365-integration (1.15.1)
 
 - **Production Dependencies:** 0
 - **Development Dependencies:** 14
@@ -154,7 +154,7 @@ This section lists all unique dependencies across all projects.
 | resx-json-typescript-converter | ^1.0.1 | pp365-templates |
 | shade-blend-color | ~1.0.0 | pp365-shared-library, pp365-projectwebparts |
 | smoothscroll-polyfill | ~0.4.4 | pp365-projectwebparts |
-| sp-js-provisioning | 1.6.1 | pp365-portfolioextensions, pp365-projectextensions |
+| sp-js-provisioning | 1.6.2 | pp365-portfolioextensions, pp365-projectextensions |
 | spfx-jsom | 0.6.6 | pp365-shared-library, pp365-projectextensions, pp365-projectwebparts |
 | ts-morph | 25.0.1 | pp365-spfx-tasks |
 | tslib | 2.8.1 | pp365-shared-library, pp365-portfolioextensions, pp365-portfoliowebparts, +3 more |
@@ -327,7 +327,7 @@ This section provides a detailed view of dependencies for each project.
 | react-gauge-component | ~1.2.61 |
 | react-markdown | ^8.0.3 |
 | rehype-raw | ^6.1.1 |
-| sp-js-provisioning | 1.6.1 |
+| sp-js-provisioning | 1.6.2 |
 | tslib | 2.8.1 |
 | underscore | ~1.13.6 |
 
@@ -534,7 +534,7 @@ This section provides a detailed view of dependencies for each project.
 | react-gauge-component | ~1.2.61 |
 | react-markdown | ^8.0.3 |
 | rehype-raw | ^6.1.1 |
-| sp-js-provisioning | 1.6.1 |
+| sp-js-provisioning | 1.6.2 |
 | spfx-jsom | 0.6.6 |
 | tslib | 2.8.1 |
 | underscore | ~1.13.6 |

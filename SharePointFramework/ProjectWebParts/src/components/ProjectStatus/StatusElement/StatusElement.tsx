@@ -12,8 +12,17 @@ import { useStatusElement } from './useStatusElement'
 /** Displays a section's status icon, value, comment and optional total. */
 export const StatusElement: FC<IStatusElementProps> = (props) => {
   const { headerProps } = useContext(SectionContext)
-  const { commentProps, iconSize, useWrapper, fluentProviderId, iconName, commentId, hasComment } =
-    useStatusElement(props)
+  const {
+    commentProps,
+    iconSize,
+    useWrapper,
+    setTooltipHost,
+    tooltipTarget,
+    fluentProviderId,
+    iconName,
+    commentId,
+    hasComment
+  } = useStatusElement(props)
   const Label = props.asHeading ? 'h3' : 'div'
   return (
     <IdPrefixProvider value={fluentProviderId}>
@@ -27,6 +36,7 @@ export const StatusElement: FC<IStatusElementProps> = (props) => {
             <Tooltip
               withArrow
               relationship={props.iconsOnly ? 'inaccessible' : 'description'}
+              positioning={{ target: tooltipTarget }}
               content={
                 <div className={styles.tooltipContent}>
                   <StatusElement />
@@ -34,6 +44,7 @@ export const StatusElement: FC<IStatusElementProps> = (props) => {
               }
             >
               <span
+                ref={setTooltipHost}
                 className={styles.tooltipHost}
                 {...(props.iconsOnly
                   ? {
