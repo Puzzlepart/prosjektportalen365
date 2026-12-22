@@ -135,8 +135,10 @@ export interface IListGridProps {
 
   /**
    * `'none'` leaves out the checks and the selection by a click on a row, for a user who may only
-   * look. `'single'` holds one row, by a radio in place of the check, for a list that picks a
-   * target (a folder): toggling the selected row again clears it. Defaults to `'multiselect'`.
+   * look. `'single'` holds one row, for a list that picks a target (a folder): checking another
+   * row unchecks the first, toggling the selected row again clears it, and there is no «Velg
+   * alle». Its checks are square, as every list's (a radio until 2026-12-18). Defaults to
+   * `'multiselect'`.
    */
   selectionMode?: 'multiselect' | 'single' | 'none'
 

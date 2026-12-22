@@ -24,6 +24,8 @@ export default ({ onFolderClick }: { onFolderClick: (folder: SPFolder) => void }
       fieldName: 'Title',
       name: ProjectExtensionsStrings.NameLabel,
       minWidth: 200,
+      // Text: the column menu names its sorts «A til Å» and «Å til A».
+      data: { type: 'Text' },
       onRender: (folder: SPFolder) => {
         return (
           <FolderLink name={folder.name} url={folder.url} onClick={() => onFolderClick(folder)} />

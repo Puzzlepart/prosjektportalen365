@@ -3,6 +3,12 @@ jest.mock('data', () => ({
   SPDataAdapter: { getFolders: jest.fn() }
 }))
 
+// An open Fluent menu is positioned against its target, slow under jsdom: the column menu is its
+// own items as buttons (the harness's stand-in).
+jest.mock('pp365-shared-library', () =>
+  jest.requireActual('pp365-jest-config/lib/columnMenuStandIn').withColumnMenuStandIn()
+)
+
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as React from 'react'
@@ -60,12 +66,49 @@ function renderScreen({
 
 const setupUser = () => userEvent.setup({ pointerEventsCheck: 0 })
 
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
+/** The folders' names in the order the rows show them. */
+const folderNames = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => row.textContent?.trim())
+
 describe('TargetFolderScreen', () => {
   it('explains what the screen is for', () => {
     renderScreen()
     expect(
       screen.getByText(strings.DocumentTemplateDialogScreenTargetFolderInfoTitle)
     ).toBeInTheDocument()
+  })
+
+  it('searches the folders, offers no filters, and sorts by name from the column menu, the sort taken away when chosen again (D78)', async () => {
+    const user = setupUser()
+    renderScreen({
+      currentLibrary: folder('Dokumenter', {
+        isLibrary: true,
+        folders: [folder('Bravo'), folder('Alfa'), folder('Charlie')]
+      })
+    })
+    expect(screen.queryByRole('button', { name: strings.ShowHideFiltersLabel })).toBeNull()
+    const name = screen.getByRole('button', { name: strings.NameLabel })
+    await user.click(name)
+    // Only the sorts: a folder has nothing but its name to group by.
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      libraryStrings.ListSortAToZLabel,
+      libraryStrings.ListSortZToALabel
+    ])
+    await user.click(screen.getByRole('menuitem', { name: libraryStrings.ListSortZToALabel }))
+    expect(folderNames()).toEqual(['Charlie', 'Bravo', 'Alfa'])
+    await user.click(name)
+    await user.click(screen.getByRole('menuitem', { name: libraryStrings.ListSortZToALabel }))
+    expect(folderNames()).toEqual(['Alfa', 'Bravo', 'Charlie'])
+    await user.type(
+      screen.getByRole('searchbox', { name: strings.TargetFolderSearchPlaceholder }),
+      'br'
+    )
+    expect(folderNames()).toEqual(['Bravo'])
   })
 
   it("lists the library's folders by name, sorted", () => {

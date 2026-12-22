@@ -258,6 +258,7 @@ define([], function () {
     ViewFormSaveButtonLabel: 'Save',
     ViewFormCancelButtonLabel: 'Cancel',
     ListSearchBoxPlaceholder: 'Search...',
+    PropertyValueRenderError: 'Could not display value',
     ListErrorTitle: 'An error occurred',
     ListDeleteConfirmTitle: 'Confirm deletion',
     ListDeleteConfirmText: 'Are you sure you want to delete {0} item?',

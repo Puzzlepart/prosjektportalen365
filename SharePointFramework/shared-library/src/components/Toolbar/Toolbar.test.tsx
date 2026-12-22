@@ -122,11 +122,15 @@ describe('Toolbar', () => {
     expect(screen.getByText('Skjult')).not.toBeVisible()
   })
 
-  it('renders no toolbar for far items it has none of, which would be read as an empty one', () => {
+  it('renders no toolbar for items or far items it has none of, which would be read as an empty one and take a gap', () => {
     const { rerender } = render(<Toolbar items={[new ListMenuItem('Ny')]} />)
     expect(screen.getAllByRole('toolbar')).toHaveLength(1)
     rerender(<Toolbar items={[new ListMenuItem('Ny')]} farItems={[new ListMenuItem('Filtrer')]} />)
     expect(screen.getAllByRole('toolbar')).toHaveLength(2)
+    // Only far items, as the document template dialog's filter button: one toolbar, theirs.
+    rerender(<Toolbar farItems={[new ListMenuItem('Filtrer')]} />)
+    expect(screen.getAllByRole('toolbar')).toHaveLength(1)
+    expect(screen.getByRole('toolbar')).toContainElement(screen.getByText('Filtrer'))
   })
 
   it('marks its buttons as where the focus goes back to when what they opened from state closes (WCAG 2.4.3)', () => {

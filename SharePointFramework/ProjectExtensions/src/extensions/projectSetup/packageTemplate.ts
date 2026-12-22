@@ -1,5 +1,6 @@
 import type { IWeb } from '@pnp/sp/webs'
-import { TEMPLATE_PACKAGE_STORE_FOLDER } from 'pp365-shared-library'
+import { ProjectTemplate, TEMPLATE_PACKAGE_STORE_FOLDER } from 'pp365-shared-library'
+import { CloudTemplatePackage } from 'pp365-shared-library/lib/services'
 import { Schema } from 'sp-js-provisioning'
 
 /**
@@ -88,4 +89,55 @@ export async function getImportedPackageTemplate(
     if (error?.status === 404) return undefined
     throw error
   }
+}
+
+/** Where a catalog template's own project template is read from. */
+export interface IPackageTemplateSources {
+  /** The hub's web */
+  hubWeb: IWeb
+
+  /** The title of the hub's Template Library (Malbibliotek) */
+  libraryTitle: string
+
+  /** A cloud template's package, when it has been downloaded already */
+  cloudPackage?: CloudTemplatePackage
+}
+
+/**
+ * Reads a catalog template's own project template: a cloud template's from its package
+ * (downloaded here when it has not been), an imported one's from the hub's Template Library.
+ * Other templates have none.
+ *
+ * @param template The template
+ * @param sources The hub's web and library, and the cloud template's package
+ */
+export async function getPackageTemplate(
+  template: ProjectTemplate,
+  { hubWeb, libraryTitle, cloudPackage }: IPackageTemplateSources
+): Promise<Schema | undefined> {
+  if (template.isCloudTemplate) {
+    const pkg = cloudPackage ?? (await CloudTemplatePackage.fromUrl(template.cloudSourceUrl))
+    return (await pkg.getProjectTemplateSchema()) as Schema
+  }
+  if (!template.isImportedTemplate || !template.packageId) return undefined
+  return await getImportedPackageTemplate(hubWeb, libraryTitle, template.packageId)
+}
+
+/**
+ * The parameters a setup with a template uses (the project's content type and column groups among
+ * them), settled as the setup settles them: the Maloppsett row's over the template file's, and a
+ * package's own over both.
+ *
+ * @param template The template
+ * @param sources The hub's web and library, and the cloud template's package
+ */
+export async function getTemplateParameters(
+  template: ProjectTemplate,
+  sources: IPackageTemplateSources
+): Promise<Record<string, any>> {
+  const [base, pkg] = await Promise.all([
+    template.getSchema() as Promise<Schema>,
+    getPackageTemplate(template, sources)
+  ])
+  return layerPackageTemplate(base, pkg).templateSchema.Parameters
 }

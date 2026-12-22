@@ -373,22 +373,23 @@ describe('ListGrid', () => {
   describe('as a picker (the document template dialog, the project setup)', () => {
     const rowName = (title: string) => format(strings.ListSelectNamedRowLabel, title)
 
-    it('holds one row in a single selection, by a radio, and clears it when the row is toggled again', () => {
+    it('holds one row in a single selection, by a square check as every list has, and clears it when the row is toggled again', () => {
       const onSelectionChange = jest.fn()
       const props = { selectionMode: 'single' as const, onSelectionChange }
       const { rerender } = render(grid({ ...props, selectedItems: [] }))
       expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable')
-      // No «Velg alle»: one row at a time.
-      expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
-      expect(screen.getAllByRole('radio')).toHaveLength(3)
+      // No «Velg alle»: one row at a time. A check per row, no radio.
+      expect(screen.queryByRole('checkbox', { name: strings.ListSelectAllLabel })).toBeNull()
+      expect(screen.getAllByRole('checkbox')).toHaveLength(3)
+      expect(screen.queryAllByRole('radio')).toHaveLength(0)
       fireEvent.click(screen.getByText('Bravo'))
       expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[1]])
       rerender(grid({ ...props, selectedItems: [ITEMS[1]] }))
-      expect(screen.getByRole('radio', { name: rowName('Bravo') })).toBeChecked()
+      expect(screen.getByRole('checkbox', { name: rowName('Bravo') })).toBeChecked()
       fireEvent.click(screen.getByText('Charlie'))
       expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[2]])
       // A list that picks a target lets the user change their mind.
-      fireEvent.click(screen.getByRole('radio', { name: rowName('Bravo') }))
+      fireEvent.click(screen.getByRole('checkbox', { name: rowName('Bravo') }))
       expect(onSelectionChange).toHaveBeenLastCalledWith([])
     })
 
@@ -495,7 +496,7 @@ describe('ListGrid', () => {
         expect(screen.getByRole('checkbox', { name: rowName('Bravo') })).toHaveFocus()
       })
 
-      it('selects a single selection with Space on its radio, and clears it with Space again', async () => {
+      it('selects a single selection with Space on its check, and clears it with Space again', async () => {
         const user = setupUser()
         const onSelectionChange = jest.fn()
         const { rerender } = renderBetween({
@@ -505,7 +506,7 @@ describe('ListGrid', () => {
         })
         screen.getByRole('searchbox', { name: 'Søk' }).focus()
         await user.tab()
-        expect(screen.getByRole('radio', { name: rowName('Alfa') })).toHaveFocus()
+        expect(screen.getByRole('checkbox', { name: rowName('Alfa') })).toHaveFocus()
         await user.keyboard(' ')
         expect(onSelectionChange).toHaveBeenLastCalledWith([ITEMS[0]])
         rerender(

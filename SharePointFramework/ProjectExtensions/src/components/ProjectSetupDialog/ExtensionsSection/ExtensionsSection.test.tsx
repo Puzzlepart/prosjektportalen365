@@ -10,9 +10,13 @@ const mockItems = [
 ]
 jest.mock('./useExtensionsSection', () => ({
   useExtensionsSection: () => ({
-    items: mockItems,
-    columns: jest.requireActual('./useColumns').useColumns(new Set(['a'])),
-    onColumnHeaderClick: jest.fn(),
+    // The list as `useSectionList` hands it: the rows, the real columns and a closed menu.
+    list: {
+      items: mockItems,
+      columns: jest.requireActual('./useColumns').useColumns(new Set(['a'])),
+      openMenu: jest.fn(),
+      menuProps: { onSort: jest.fn(), onDismiss: jest.fn() }
+    },
     selectedItems: [mockItems[0]],
     onSelectionChange: mockOnSelectionChange,
     searchTerm: '',
@@ -31,9 +35,15 @@ import * as React from 'react'
 import { ExtensionsSection } from './ExtensionsSection'
 
 describe('ExtensionsSection', () => {
-  it('lists the items with their descriptions', () => {
+  it('lists the items with their descriptions, and whether the template sets them after the description', () => {
     render(<ExtensionsSection />)
     expect(screen.getByText('Alfa')).toBeInTheDocument()
+    // «Angitt i mal» after the description (D80), and «Nei» where the template sets none.
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers.indexOf(strings.SetInTemplateLabel)).toBe(
+      headers.indexOf(strings.DescriptionLabel) + 1
+    )
+    expect(screen.getAllByText(strings.NoLabel).length).toBeGreaterThan(0)
     expect(screen.getByText('Beskrivelse av Bravo')).toBeInTheDocument()
   })
 

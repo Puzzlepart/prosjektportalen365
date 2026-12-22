@@ -1,5 +1,7 @@
 import {
   getImportedPackageTemplate,
+  getPackageTemplate,
+  getTemplateParameters,
   layerPackageTemplate,
   mergeTemplateParameters
 } from './packageTemplate'
@@ -111,5 +113,56 @@ describe('getImportedPackageTemplate', () => {
     await expect(
       getImportedPackageTemplate(hubWeb({}, denied), 'Malbibliotek', 'pp-testprosjekt')
     ).rejects.toBe(denied)
+  })
+})
+
+/** The parameters the setup uses with a template, which the dialog reads too (project data). */
+describe('getTemplateParameters', () => {
+  const LIBRARY = '/sites/pp/Malbibliotek'
+  const PACKAGE = { Parameters: { ProjectContentTypeId: '0x0100VEI' } }
+  const hubWeb: any = {
+    lists: {
+      getByTitle: () => ({
+        rootFolder: { select: () => () => Promise.resolve({ ServerRelativeUrl: LIBRARY }) }
+      })
+    },
+    getFileByServerRelativePath: (url: string) => ({
+      getJSON: () =>
+        url === `${LIBRARY}/pp-packages/pp-vei/template.json`
+          ? Promise.resolve(PACKAGE)
+          : Promise.reject({ status: 404 })
+    })
+  }
+  const sources = { hubWeb, libraryTitle: 'Malbibliotek' }
+  const template = (overrides: Record<string, any> = {}): any => ({
+    getSchema: () => Promise.resolve(standard()),
+    ...overrides
+  })
+
+  it("gives a local template the Maloppsett row's parameters, and reads no package", async () => {
+    expect(await getTemplateParameters(template(), sources)).toEqual(STANDARD_PARAMETERS)
+    expect(await getPackageTemplate(template({ isImportedTemplate: true }), sources)).toBe(
+      undefined
+    )
+  })
+
+  it("lets an imported package's content type win over the row's", async () => {
+    const parameters = await getTemplateParameters(
+      template({ isImportedTemplate: true, packageId: 'pp-vei' }),
+      sources
+    )
+    expect(parameters.ProjectContentTypeId).toBe('0x0100VEI')
+    expect(parameters.ProvisionSiteFields).toBe(STANDARD_PARAMETERS.ProvisionSiteFields)
+  })
+
+  it('reads a cloud template from the package that is downloaded already', async () => {
+    const cloudPackage: any = {
+      getProjectTemplateSchema: () => Promise.resolve({ Parameters: { ProjectContentTypeId: 'C' } })
+    }
+    const parameters = await getTemplateParameters(template({ isCloudTemplate: true }), {
+      ...sources,
+      cloudPackage
+    })
+    expect(parameters.ProjectContentTypeId).toBe('C')
   })
 })

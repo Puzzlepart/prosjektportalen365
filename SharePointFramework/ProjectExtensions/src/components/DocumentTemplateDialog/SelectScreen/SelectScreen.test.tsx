@@ -1,3 +1,9 @@
+// An open Fluent menu is positioned against its target, slow under jsdom: the column menu is its
+// own items as buttons (the harness's stand-in). Before the imports: Jest does not hoist mocks.
+jest.mock('pp365-shared-library', () =>
+  jest.requireActual('pp365-jest-config/lib/columnMenuStandIn').withColumnMenuStandIn()
+)
+
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
 import userEvent from '@testing-library/user-event'
@@ -7,6 +13,8 @@ import { TemplateSelectorContext } from '../../../extensions/templateSelector/co
 import { DocumentTemplateDialogContext } from '../context'
 import { SELECTION_CHANGED } from '../reducer'
 import { SelectScreen } from './index'
+
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
 
 /**
  * The screen reads only these fields off `TemplateItem`, so a stand-in keeps the test away from the
@@ -24,6 +32,8 @@ function template(name: string, overrides: Record<string, any> = {}) {
     parentFolderUrl: '/sites/x/Maler',
     level: 1,
     isFolder: false,
+    fileExtension: name.split('.').pop(),
+    modifiedTime: 0,
     getFileTypeIconOptions: () => ({ extension: 'docx' }),
     ...overrides
   }
@@ -124,6 +134,49 @@ describe('SelectScreen', () => {
       screen.getByRole('checkbox', { name: 'Velg Rapporter' }).closest('[role="row"]')
     )
     expect(await screen.findByText('Årsrapport.docx')).toBeInTheDocument()
+  })
+
+  it('searches the templates by what they show, the type included, with the filters on the type and the phase beside it (D78)', async () => {
+    const user = setupUser()
+    renderScreen([
+      template('Mal A.docx', { phase: 'Konsept' }),
+      template('Budsjett.xlsx'),
+      template('Rapporter', { isFolder: true })
+    ])
+    expect(screen.getByRole('button', { name: strings.ShowHideFiltersLabel })).toBeInTheDocument()
+    await user.type(
+      screen.getByRole('searchbox', { name: strings.DocumentTemplateSearchPlaceholder }),
+      'excel'
+    )
+    expect(rowNames(['Mal A.docx', 'Budsjett.xlsx', 'Rapporter'])).toEqual(['Budsjett.xlsx'])
+  })
+
+  it('groups by the type from the column menu its header opens on a click, a folder named «Mappe»', async () => {
+    const user = setupUser()
+    renderScreen([
+      template('Mal A.docx'),
+      template('Budsjett.xlsx'),
+      template('Rapporter', { isFolder: true }),
+      template('Mal B.docx')
+    ])
+    const type = screen.getByRole('button', { name: strings.TypeLabel })
+    expect(type).toHaveAttribute('aria-haspopup', 'menu')
+    await user.click(type)
+    await user.click(
+      screen.getByRole('menuitem', {
+        name: libraryStrings.ListGroupByColumnLabel.replace('{0}', strings.TypeLabel)
+      })
+    )
+    expect(
+      screen
+        .getAllByRole('row')
+        .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
+        .filter((text) => text.startsWith(`${strings.TypeLabel}:`))
+    ).toEqual([
+      `${strings.TypeLabel}: ${strings.FileTypeExcelLabel}(1)`,
+      `${strings.TypeLabel}: ${strings.FileTypeFolderLabel}(1)`,
+      `${strings.TypeLabel}: ${strings.FileTypeWordLabel}(2)`
+    ])
   })
 
   it('reports the templates the user selects', async () => {

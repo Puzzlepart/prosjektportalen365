@@ -206,7 +206,6 @@ declare interface IProjectWebPartsStrings {
   ProjectDeliveriesGroupName: string
   ProjectInformationDataFetchErrorText: string
   ProjectInformationNoHubAccessMessage: string
-  PropertyValueRenderError: string
   ProjectInformationStatusReportHeaderText: string
   ProjectInformationStatusReportHeaderDescription: string
   ProjectStatusNoHubAccessErrorText: string

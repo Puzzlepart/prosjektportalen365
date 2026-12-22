@@ -13,7 +13,8 @@ const item = (key: string, text: string, mandatory = false) =>
 
 /** Exposes the hook's sorted items and visible selection count. */
 const Probe: React.FC = () => {
-  const { items, selectedCountText } = useContentConfigSection()
+  const { list, selectedCountText } = useContentConfigSection()
+  const items = list.items
   return (
     <>
       <div data-testid='items'>{items.map((i) => i.text).join('|')}</div>
@@ -55,6 +56,54 @@ describe('useContentConfigSection', () => {
     )
     expect(screen.getByTestId('items')).toHaveTextContent('Alfa|Mike|Bravo|Sierra|Echo|Zulu')
     expect(screen.getByTestId('count')).toHaveTextContent('2 valgte elementer')
+  })
+
+  it('tells the content the selected template sets in Maloppsett, which the list sorts and groups by (D80)', () => {
+    /** Groups by «Angitt i mal» and shows the groups with their content. */
+    const Grouped: React.FC = () => {
+      const { list } = useContentConfigSection()
+      const column = list.columns.find((c) => c.fieldName === 'inTemplate')
+      React.useEffect(() => list.menuProps.onGroupBy(column), [])
+      return (
+        <div data-testid='groups'>
+          {(list.groups ?? [])
+            .map((group) =>
+              [
+                group.name,
+                ...list.items
+                  .slice(group.startIndex, group.startIndex + group.count)
+                  .map((i) => i.text)
+              ].join(':')
+            )
+            .join('|')}
+        </div>
+      )
+    }
+    render(
+      <ProjectSetupDialogContext.Provider
+        value={
+          {
+            props: {
+              data: {
+                contentConfig: [
+                  { ...item('1', 'Fasesjekkpunkter'), id: 1 },
+                  { ...item('2', 'Planneroppgaver'), id: 2 },
+                  { ...item('3', 'Risiko'), id: 3 }
+                ]
+              }
+            },
+            state: { selectedTemplate: { contentConfig: [2, 3] }, selectedContentConfig: [] },
+            dispatch: jest.fn()
+          } as any
+        }
+      >
+        <Grouped />
+      </ProjectSetupDialogContext.Provider>
+    )
+    expect(screen.getByTestId('groups')).toHaveTextContent(
+      `${strings.SetInTemplateLabel}: ${strings.YesLabel}:Planneroppgaver:Risiko|` +
+        `${strings.SetInTemplateLabel}: ${strings.NoLabel}:Fasesjekkpunkter`
+    )
   })
 
   it('marks the list content the project has from an earlier run, and neither locks nor forces it', () => {

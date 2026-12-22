@@ -21,6 +21,9 @@ import {
 import resource from 'SharedResources'
 import { format } from '../../util'
 
+/** Fields a project takes from project data whatever their prefix or group. */
+const FORCED_PROJECT_FIELDS = ['GtIsParentProject', 'GtIsProgram', 'GtCurrentVersion']
+
 /**
  * Provides shared SharePoint clients, permissions and project-field mapping.
  */
@@ -340,6 +343,37 @@ export class SPDataAdapterBase<
   }
 
   /**
+   * The hub's fields for a project of a content type, or of the standard one («Prosjekt»).
+   */
+  private _getEntityFields(projectContentTypeId?: string): Promise<SPField[]> {
+    const service = projectContentTypeId
+      ? this.entityService.usingParams({ contentTypeId: projectContentTypeId })
+      : this.entityService
+    return service.getEntityFields() as Promise<SPField[]>
+  }
+
+  /**
+   * The names of the fields `getMappedProjectProperties` takes for a project of a content type:
+   * a value in any other field does not come along. Not set when the fields cannot be read, which
+   * is not the same as none.
+   *
+   * @param projectContentTypeId The project's content type on the hub
+   * @param customSiteFieldsGroup The group of custom columns taken beside the portal's own
+   */
+  public async getMappedProjectFieldNames(
+    projectContentTypeId: string,
+    customSiteFieldsGroup?: string
+  ): Promise<string[] | undefined> {
+    if (!this.entityService) return undefined
+    // The entity service gives no fields, not an error, for a content type it cannot read.
+    const fields = await this._getEntityFields(projectContentTypeId)
+    if (_.isEmpty(fields)) return undefined
+    return this._getFieldsToSync(fields, customSiteFieldsGroup, FORCED_PROJECT_FIELDS).map(
+      ({ InternalName }) => InternalName
+    )
+  }
+
+  /**
    * Maps project field values to the destination web's update payload.
    *
    * Source users are resolved and ensured on the destination web before their IDs are written.
@@ -372,11 +406,7 @@ export class SPDataAdapterBase<
     }
     try {
       const [fields, siteUsers, targetListFields] = await Promise.all([
-        options.projectContentTypeId
-          ? (this.entityService
-              .usingParams({ contentTypeId: options.projectContentTypeId })
-              .getEntityFields() as Promise<SPField[]>)
-          : (this.entityService.getEntityFields() as Promise<SPField[]>),
+        this._getEntityFields(options.projectContentTypeId),
         sourceWeb.siteUsers.select('Id', 'Email', 'LoginName', 'Title').using(DefaultCaching)(),
         options.targetListName
           ? destinationWeb.lists.getByTitle(options?.targetListName).fields.using(DefaultCaching)<
@@ -384,11 +414,10 @@ export class SPDataAdapterBase<
             >()
           : Promise.resolve<SPField[]>([])
       ])
-      const forcedFields = ['GtIsParentProject', 'GtIsProgram', 'GtCurrentVersion']
       const fieldsToSync = this._getFieldsToSync(
         fields,
         options.customSiteFieldsGroup,
-        forcedFields,
+        FORCED_PROJECT_FIELDS,
         options.projectDataSync
       )
       return await fieldsToSync.reduce(async ($properties, field) => {

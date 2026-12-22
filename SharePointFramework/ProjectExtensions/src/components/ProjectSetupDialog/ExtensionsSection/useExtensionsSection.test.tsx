@@ -13,7 +13,8 @@ const item = (key: string, text: string, mandatory = false) =>
 
 /** Exposes the hook's sorted items and visible selection count. */
 const Probe: React.FC = () => {
-  const { items, selectedCountText } = useExtensionsSection()
+  const { list, selectedCountText } = useExtensionsSection()
+  const items = list.items
   return (
     <>
       <div data-testid='items'>{items.map((i) => i.text).join('|')}</div>

@@ -1,15 +1,18 @@
-import { ContentConfig, IListColumn, useListGridSort } from 'pp365-shared-library'
+import { ContentConfig } from 'pp365-shared-library'
 import { useState } from 'react'
 import { isAddedBefore } from '../../../extensions/projectSetup/listContentRecord'
 import { useProjectSetupDialogContext } from '../context'
 import { ON_LIST_CONTENT_CONFIG_CHANGED } from '../reducer'
 import { getSelectedCountText } from '../selectedCountText'
 import { useSearchAnnouncement } from '../useSearchAnnouncement'
+import { useSectionList } from '../useSectionList'
+import { IN_TEMPLATE_FIELD, inTemplateText } from '../templateColumn'
+import { contentConfigText } from './contentConfigText'
 import { useColumns } from './useColumns'
 
 /**
  * Filters list content and manages mandatory selections, allowing existing content to be re-added.
- * The table sorts by a column when its header is clicked, and keeps the ranked order until then.
+ * The list keeps the ranked order until its column menu sorts or groups it (`useSectionList`).
  */
 export function useContentConfigSection() {
   const context = useProjectSetupDialogContext()
@@ -56,8 +59,20 @@ export function useContentConfigSection() {
       )
     : sortedItems
 
-  const columns = useColumns(mandatoryKeys, addedKeys)
-  const sort = useListGridSort(items, columns)
+  // What the selected template sets in its Maloppsett row; a cloud template's own content all.
+  const templateKeys = new Set(
+    allItems
+      .filter(
+        (item) => !!cloud || !!context.state.selectedTemplate?.contentConfig?.includes(item.id)
+      )
+      .map((item) => String(item.key))
+  )
+  const columns = useColumns(mandatoryKeys, addedKeys, templateKeys)
+  const list = useSectionList(items, columns, (item, column) =>
+    column.fieldName === IN_TEMPLATE_FIELD
+      ? inTemplateText(templateKeys.has(String(item.key)))
+      : contentConfigText(item, column)
+  )
 
   const onSelectionChange = (selected: ContentConfig[]) => {
     const newSelection = new Set(selected.map((item) => String(item.key)))
@@ -75,17 +90,15 @@ export function useContentConfigSection() {
   useSearchAnnouncement(searchTerm, items.length, allItems.length)
 
   return {
-    items: sort.items,
-    columns: sort.columns,
-    onColumnHeaderClick: (column: IListColumn) => sort.toggleSort(column),
+    list,
     // The table selects and locks by the items it shows.
-    selectedItems: sort.items.filter((item) => selectedKeys.has(String(item.key))),
+    selectedItems: list.items.filter((item) => selectedKeys.has(String(item.key))),
     onSelectionChange,
     searchTerm,
     onSearch: setSearchTerm,
     selectedCountText,
     // What the template requires stays selected; Tab into the list starts after it.
-    lockedItems: sort.items.filter((item) => mandatoryKeys.has(String(item.key))),
+    lockedItems: list.items.filter((item) => mandatoryKeys.has(String(item.key))),
     hasAddedItems: addedKeys.size > 0
   }
 }

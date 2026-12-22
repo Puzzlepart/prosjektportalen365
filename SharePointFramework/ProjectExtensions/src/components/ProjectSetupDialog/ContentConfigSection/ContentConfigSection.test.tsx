@@ -12,9 +12,13 @@ const mockItems = [
 ]
 jest.mock('./useContentConfigSection', () => ({
   useContentConfigSection: () => ({
-    items: mockItems,
-    columns: jest.requireActual('./useColumns').useColumns(new Set(['a']), mockAdded.keys),
-    onColumnHeaderClick: jest.fn(),
+    // The list as `useSectionList` hands it: the rows, the real columns and a closed menu.
+    list: {
+      items: mockItems,
+      columns: jest.requireActual('./useColumns').useColumns(new Set(['a']), mockAdded.keys),
+      openMenu: jest.fn(),
+      menuProps: { onSort: jest.fn(), onDismiss: jest.fn() }
+    },
     selectedItems: [mockItems[0]],
     onSelectionChange: mockOnSelectionChange,
     searchTerm: '',
@@ -30,6 +34,7 @@ import userEvent from '@testing-library/user-event'
 import { axeComponent } from 'pp365-jest-config/lib/axe'
 import { layOutForTabster } from 'pp365-jest-config/lib/tabsterLayout'
 import strings from 'ProjectExtensionsStrings'
+import resource from 'SharedResources'
 import * as React from 'react'
 import { ContentConfigSection } from './ContentConfigSection'
 
@@ -38,10 +43,22 @@ describe('ContentConfigSection', () => {
     mockAdded.keys = new Set()
   })
 
-  it('lists the items with their descriptions', () => {
+  it('lists the items with their descriptions and content types, the headers opening the column menu', () => {
     render(<ContentConfigSection />)
     expect(screen.getByText('Alfa')).toBeInTheDocument()
     expect(screen.getByText('Beskrivelse av Bravo')).toBeInTheDocument()
+    // The content type's name, as the hub's list «Listeinnhold» has it (D79).
+    expect(screen.getAllByText(resource.ContentTypes_ListContent_Name)).toHaveLength(2)
+    expect(screen.getByRole('button', { name: strings.ContentTypeLabel })).toHaveAttribute(
+      'aria-haspopup',
+      'menu'
+    )
+    // Whether the template sets it in Maloppsett, after the description (D80): here neither.
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers.indexOf(strings.SetInTemplateLabel)).toBe(
+      headers.indexOf(strings.DescriptionLabel) + 1
+    )
+    expect(screen.getAllByText(strings.NoLabel)).toHaveLength(2)
     expect(screen.queryByText(strings.ContentConfigAddedText)).toBeNull()
     expect(screen.queryByText(strings.ContentConfigAddedInfoText)).toBeNull()
   })

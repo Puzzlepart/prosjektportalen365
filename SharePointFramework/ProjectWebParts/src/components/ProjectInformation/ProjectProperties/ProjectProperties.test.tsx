@@ -193,6 +193,7 @@ describe('ProjectProperties', () => {
         }
       })
     ])
-    expect(screen.getAllByText(strings.PropertyValueRenderError)).toHaveLength(2)
+    // The text of the shared read view (`PropertyListItem`), from shared-library's strings.
+    expect(screen.getAllByText('Kunne ikke vise verdi')).toHaveLength(2)
   })
 })

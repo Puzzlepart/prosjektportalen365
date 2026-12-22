@@ -251,6 +251,7 @@ declare interface ISharedLibraryStrings {
   ViewFormSaveButtonLabel: string
   ViewFormCancelButtonLabel: string
   ListSearchBoxPlaceholder: string
+  PropertyValueRenderError: string
   ListErrorTitle: string
   ListDeleteConfirmTitle: string
   ListDeleteConfirmText: string

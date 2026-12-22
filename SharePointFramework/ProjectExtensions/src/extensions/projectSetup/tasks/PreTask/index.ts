@@ -1,6 +1,6 @@
 import { IProjectSetupData } from 'extensions/projectSetup'
 import * as strings from 'ProjectExtensionsStrings'
-import { CloudTemplatePackage, PortalDataService } from 'pp365-shared-library/lib/services'
+import { PortalDataService } from 'pp365-shared-library/lib/services'
 import { getTermStore, ITermSetInfo, SpEntityPortalService } from 'pp365-shared-library'
 import initSpfxJsom, { ExecuteJsomQuery } from 'spfx-jsom'
 import { BaseTask, BaseTaskError, IBaseTaskParams } from '../@BaseTask'
@@ -9,7 +9,7 @@ import resource from 'SharedResources'
 import SPDataAdapter from 'data/SPDataAdapter'
 import { Schema } from 'sp-js-provisioning'
 import { NO_TEMPLATE_ID } from '../../constants'
-import { getImportedPackageTemplate, layerPackageTemplate } from '../../packageTemplate'
+import { getPackageTemplate, layerPackageTemplate } from '../../packageTemplate'
 
 /** Prepares template schemas, validates hub dependencies and initializes provisioning services. */
 export class PreTask extends BaseTask {
@@ -68,20 +68,14 @@ export class PreTask extends BaseTask {
    */
   private async _getPackageTemplate(): Promise<Schema | undefined> {
     const template = this.data.selectedTemplate
-    if (template.isCloudTemplate) {
-      const cloudPackage =
-        this.data.resolvedCloudTemplate?.package ??
-        (await CloudTemplatePackage.fromUrl(template.cloudSourceUrl))
-      return (await cloudPackage.getProjectTemplateSchema()) as Schema
-    }
-    if (!template.isImportedTemplate || !template.packageId) return undefined
     try {
-      return await getImportedPackageTemplate(
-        SPDataAdapter.portalDataService.web,
-        resource.Lists_TemplateLibrary_Title,
-        template.packageId
-      )
+      return await getPackageTemplate(template, {
+        hubWeb: SPDataAdapter.portalDataService.web,
+        libraryTitle: resource.Lists_TemplateLibrary_Title,
+        cloudPackage: this.data.resolvedCloudTemplate?.package
+      })
     } catch (error) {
+      if (template.isCloudTemplate) throw error
       throw new BaseTaskError(this.taskName, strings.PreTaskErrorMessage, error)
     }
   }

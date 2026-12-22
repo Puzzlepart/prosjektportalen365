@@ -26,7 +26,9 @@ const hub = {
   /** Whether the user can add to the hub's project list; `undefined` makes the check fail. */
   canWrite: true as boolean | undefined,
   /** What usage statistics read of the hub's data service (`hubPortal`); nothing by default */
-  portal: {} as Record<string, any>
+  portal: {} as Record<string, any>,
+  /** The project's row in the hub's Prosjektdata; none by default */
+  projectData: undefined as any
 }
 /** What the page did as the setup ended, in order: usage statistics' flush, then the navigation. */
 const leaving: string[] = []
@@ -53,7 +55,7 @@ class FakePortalDataService {
     return Promise.resolve(hub.lists[list] ?? [])
   }
   public getProjectData() {
-    return Promise.resolve(undefined)
+    return Promise.resolve(hub.projectData)
   }
   public currentUserHasPermissionsToList() {
     if (hub.canWrite === undefined) return Promise.reject(new Error('Fant ikke listen'))
@@ -424,6 +426,7 @@ beforeEach(() => {
   hub.updates = []
   hub.canWrite = true
   hub.portal = {}
+  hub.projectData = undefined
   site.refusedUrls = []
   site.updateError = undefined
   graph.members = [{ mail: USER }]
@@ -464,6 +467,28 @@ describe('ProjectSetup', () => {
     expect(dialogs.setup.tasks).toEqual(['ApplyTemplate'])
     expect(dialogs.setup.validation).toBe(ProjectSetupValidation.Ready)
     expect(dialogs.error).toBeUndefined()
+  })
+
+  it("gives the tasks the project's data on the hub as read, and as edited in the dialog when they were", async () => {
+    const read = { id: 2, Title: 'Som lest' }
+    const edited = { id: 2, Title: 'Som redigert' }
+    hub.projectData = read
+    await projectSetup()
+    expect(dialogs.setup.data.projectData).toBe(read)
+    await setUpWith()
+    expect(run.data.projectData).toBe(read)
+
+    await projectSetup()
+    act(() => {
+      dialogs.setup.onSubmit({
+        selectedTemplate: TEMPLATES[0],
+        selectedExtensions: [],
+        selectedContentConfig: [],
+        projectData: edited
+      })
+    })
+    await settle()
+    expect(run.data.projectData).toBe(edited)
   })
 
   it('runs the tasks in order, passing each one what the last one returned, and finishes', async () => {

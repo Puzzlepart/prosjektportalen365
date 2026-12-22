@@ -3,6 +3,11 @@
   flex-direction: column;
   gap: 8px;
   padding-bottom: 8px;
+
+  // Fluent's 250 px at least is wider than the dialog at 320 px (400 % zoom, WCAG 1.4.10).
+  :global(.fui-Combobox) {
+    min-width: 0;
+  }
 }
 
 .option {

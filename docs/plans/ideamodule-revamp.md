@@ -575,6 +575,97 @@ portfolio overview, and asked for these in every list where they apply.
   and the idea overview to the list's order), the portfolio overview to the search's order
   (`CLEAR_SORT`, the rows as fetched kept as `fetchedItems`), the aggregated overview to the
   project name's.
+- **D78. The document template dialog's lists as every list** (2026-12-18, the walkthrough of
+  ProjectExtensions): screen 1 (the templates) gets the shared header with a search box and
+  filters, on the type and the phase, a new column «Type» (the program a file opens in, «Mappe»,
+  or the extension, `templateType`), and the column menu on a click that sorts (`Endret` by time)
+  and groups (type, phase), the folders kept first; screen 2 (the folders) a search box and the
+  column menu's sorts, no filters, a folder having nothing but its name (`usePickerList`). A
+  single selection's checks are square, as every list's (`ListGrid` drew radios for it). The
+  first screen's least widths fit the dialog's 850 px, grouped or not.
+- **D79. The project setup's lists as every list** (2026-12-18): both tabs («Prosjekttillegg»,
+  «Standardinnhold») get the column menu on a click, sorting both ways (the sort taken away back
+  to the section's own order: required, selected, then by name) and changing a width
+  (`useSectionList`); «Standardinnhold» a third column «Innholdstype», the content type's name as
+  the hub's «Listeinnhold» has it (`contentTypeName`: Listeinnhold, Planneroppgaver,
+  Tidslinjeelementer), which the list groups by. The dialog is 50 % wider, 1275 px where there is
+  room, the descriptions taking the added width. Seen in the browser on `PR1808TestA` (closed with
+  «Lukk», not set up): 33 rows grouped into the three content types, the required rows still
+  checked and locked, no sideways scroll.
+- **D80. «Angitt i mal» in the project setup** (2026-12-18): both tabs get a column after the
+  description, «Ja» for list content or an extension the selected template sets in its Maloppsett
+  row (`contentConfig`, `extensions`; everything a cloud template bundles), else «Nei», which the
+  list sorts and groups by (`templateColumn.ts`). The tabs sort by the text the cells show, so the
+  columns with no field of their own («Innholdstype», «Angitt i mal») sort too. The lock beside
+  what a template requires is filled, in the brand colour the buttons' filled icons take
+  (`colorBrandForeground1`, 6.2:1 on white) and 18 px, 10 % smaller than a small button's icon
+  (`LockedMark`, one for both tabs; it was a 12 px outline, then 20 px and grey until the user's
+  look on 2026-12-21). Seen with «Enkel prosjektmal», the one test-hub template that locks list
+  content.
+- **D81. The project's data in the project setup** (2026-12-21, the user's look at the message
+  «Prosjektdata funnet»): the message stands under the template and above the tabs, and
+  points with an arrow on its lower edge (Fluent's popover arrow, in the message's own colours;
+  `ProjectDataMessage`, `useTabPointer`) at the middle of a third tab, «Prosjektdata», which is
+  there only when the setup found a row for the site in the hub's Prosjektdata. The pointer is
+  measured from the layout (`offsetLeft`, which the dialog's opening scale does not change) after
+  every render, and when the message or a tab changes size. The tab shows the row's filled-in
+  fields in read mode as the project information shows a project's: the rendering of one property
+  moved from ProjectWebParts' `ProjectProperty` to shared (`PropertyList`, `PropertyListItem`),
+  and the project information renders through it now. The row is read as the project information
+  reads a project's properties (`readProjectDataProperties`: the fields of the row's content type
+  named and ordered by the hub's project columns, the values with their texts and people, the
+  list's id, and whether the user may edit the row), once for the dialog. The fields lie in columns, as the dialog is
+  wide. A user who may edit the row gets «Rediger prosjektdata», which opens the form the project
+  information is edited in (`CustomEditPanel`) on the hub's row, without `GtSiteUrl`, which ties
+  the row to the site. Both show the fields of the row's content type, required where it requires
+  them and without those it hides (the user's rule, 2026-12-22): the list holds a content type per
+  kind of project, and until then a «Prosjekt» row's form had the research project's fields too
+  (38 fields, now 16: the ones the setup takes, D83). «Prosjekt» hides its title, so neither shows it, though the setup still
+  takes the project's title from the row. The idea module's project data form (D39,
+  `readProjectDataForm`) still shows every field of the list, and takes a field for required when
+  any content type requires it: left for the idea module's walkthrough. A save goes to the hub's row, and the saved row to the dialog's state
+  (`PROJECT_DATA_SAVED`), which the setup lays over its data, so `SetupProjectInformation` fills
+  the project information from the edited values. The tab area keeps one height whatever the tab
+  holds, so the tabs do not move under the pointer. In a low window the tab gives way down to
+  188 px and scrolls, and below that the dialog's content scrolls: until 2026-12-22 the content
+  cut off what the tab had no room for, in the list tabs too. Measured from 1512 x 770 down to
+  320 x 500: the last field and the last row can be reached, and nothing scrolls sideways.
+  No usage event: the setup has no provider for
+  one, and an event needs the contract. Tried in the browser on `PR1808TestA` (the message, the
+  pointer within 1 px of the tab's middle, the read view, a save, Escape and the focus back);
+  that an edited value reaches the project information is held by unit tests only, as the setup
+  is never run on that site.
+- **D82. The template's info box leaves the project setup** (2026-12-22, the user: it takes room and
+  is not needed): «… inneholder konfigurasjon for …. Dette er valgt som standard.» is gone with its
+  two strings. The tabs' counts say how much is chosen, to a screen reader too, and «Angitt i mal»
+  (D80) what the template set. The same day «Standardinnhold» became the first tab and the one the
+  dialog opens on («Prosjekttillegg» when there is no list content), and «Prosjektdata funnet»
+  (D81) an info message, in grey rather than green, with its title and text on one line.
+- **D83. A warning for project data the template leaves out** (2026-12-22, asked and confirmed by
+  the user): the setup takes the fields of the template's content type, and a value in any other
+  field was lost without a word. The dialog now compares the row's filled-in fields with those the
+  setup will take (`useUnusedProjectData`), by the setup's own rules: the template's parameters
+  (`getTemplateParameters`: Maloppsett over the template file, a package's over both; `PreTask`
+  reads a package the same way) and the adapter's field selection (`getMappedProjectFieldNames`,
+  which `getMappedProjectProperties` maps by). It compares fields, not content types, since
+  «Enkel prosjektmal» has a type of its own with the same fields. The message above the tabs turns
+  into a warning that names the template, and the tab names the values; without a template it says
+  the data are not used. The setup is not stopped, the row's content type not changed, and the
+  template's own empty fields not mentioned. Nothing is said when the fields cannot be read.
+  Tried on `PR1808TestA` with Standardmal, Enkel prosjektmal, Veiprosjekt and the cloud
+  Forskningsprosjekt; «without a template» is held by tests only, as it takes a project that is
+  set up already. At first every template warned of four budget fields on the test hub (total
+  budget, costs, forecast and last reported): the status report's, which the hub's «Prosjekt»
+  hides and Prosjektdata's copy of it shows. 1.13.0 took them out of the template, which leaves
+  them on hubs from before it (seen on `pp365-test` and `pp365_i18n`, not on the two newer
+  hubs). At the user's word the tab and the form leave out what the hub's content type hides.
+- After D78, the user's next look at «Hent dokumentmal»: the search box and the filter button
+  stood 30 px apart, with 15 px left after the button. The shared `Toolbar` drew an empty toolbar
+  for its items when it had none, and the filter panel's provider in the row, each taking a gap;
+  now neither (the panel's wrapper out of the flow), the far items kept at the row's end by
+  `margin-left: auto` where a toolbar spans its row (the status page's). The screens' info boxes
+  got 16 px above and below their text (`infoMessage`). Seen: 15 px between them, as in every
+  list header, the button flush with the table, the text 16 px from the box's edges.
 
 ### Proposed, not confirmed
 
@@ -1066,7 +1157,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D77. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D83. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.

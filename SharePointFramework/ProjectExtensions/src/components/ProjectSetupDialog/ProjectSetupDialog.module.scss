@@ -1,12 +1,29 @@
-// 850 px where there is room, never wider than the window (WCAG 1.4.10): at 850 px in a narrower
-// window the dialog's close button and actions lay past its edge, out of reach.
+// 1275 px where there is room, never wider than the window (WCAG 1.4.10): at a fixed width in a
+// narrower window the dialog's close button and actions lay past its edge, out of reach.
 .root {
-  width: 850px !important;
+  // 50 % wider than until 2026-12-18 (850 px): the lists' descriptions get the room.
+  width: 1275px !important;
   max-width: calc(100vw - 32px) !important;
 
+  // More of a low window than the other dialogs take (236 px less than the window): the template,
+  // the messages and the tabs leave little for what the tab holds.
+  :global(.fui-DialogBody) {
+    max-height: calc(100vh - 80px);
+  }
+
+  // A column whose tabs give way first, and whose tab scrolls what it has no room for. Where even
+  // the least of them does not fit (a very low window, 400 % zoom), the content scrolls, so
+  // nothing lies past its edge, out of reach (WCAG 1.4.10).
   .content {
-    min-height: auto;
-    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  // What stands above the tabs, one block, so its margins collapse as in running text.
+  .intro {
+    flex: none;
   }
 
   .subText {
@@ -16,15 +33,18 @@
     font-weight: 400;
   }
 
+  // One height whatever the tab holds: a tab with less in it would make the dialog shorter and
+  // move the tabs under the pointer.
   .configPane {
     display: flex;
+    flex: 0 1 calc(70vh - 248px);
     flex-direction: column;
     gap: 8px;
-    min-height: 300px;
-    max-height: calc(70vh - 200px);
 
     .tabList {
       flex-shrink: 0;
+      // Three tabs are wider than a narrow window: they wrap, not run past the edge (WCAG 1.4.10).
+      flex-wrap: wrap;
       margin-bottom: 0;
     }
 
@@ -38,12 +58,13 @@
       margin-left: 4px;
     }
 
+    // The least height is the tab's own, not the pane's: in a narrow window the tabs take several
+    // lines, and what they hold keeps its room.
     .tabContent {
-      flex: 1;
+      flex: 1 1 0;
       overflow-y: auto;
       position: relative;
-      min-height: 250px;
-      max-height: calc(70vh - 300px);
+      min-height: 188px;
     }
 
     .emptyTabMessage {
@@ -58,10 +79,6 @@
   }
 
   .hubAccessMessage {
-    margin: 0 0 10px 0;
-  }
-
-  .projectDataMessage {
     margin: 0 0 10px 0;
   }
 }

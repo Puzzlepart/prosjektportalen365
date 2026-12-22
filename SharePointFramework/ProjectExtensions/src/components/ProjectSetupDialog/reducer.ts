@@ -1,5 +1,10 @@
 import { createAction, createReducer } from '@reduxjs/toolkit'
-import { ContentConfig, ProjectExtension, ProjectTemplate } from 'pp365-shared-library'
+import {
+  ContentConfig,
+  ItemFieldValues,
+  ProjectExtension,
+  ProjectTemplate
+} from 'pp365-shared-library'
 import { first, uniq } from 'underscore'
 import { IProjectSetupData } from '../../extensions/projectSetup/types'
 import { createNoTemplateOption } from '../../extensions/projectSetup/noTemplate'
@@ -24,6 +29,8 @@ export const ON_CLOUD_TEMPLATE_RESOLVED = createAction<IResolvedCloudTemplate>(
 )
 /** Records a cloud-package resolution failure. */
 export const ON_CLOUD_TEMPLATE_ERROR = createAction<string>('ON_CLOUD_TEMPLATE_ERROR')
+/** Takes the project data as saved in the dialog, for the setup to fill the project information from. */
+export const PROJECT_DATA_SAVED = createAction<ItemFieldValues>('PROJECT_DATA_SAVED')
 
 /** Empty selections before setup data is initialized. */
 export const initialState: IProjectSetupDialogState = {
@@ -124,5 +131,8 @@ export default (data: IProjectSetupData) =>
       .addCase(ON_CLOUD_TEMPLATE_ERROR, (state, { payload }) => {
         state.isResolvingCloudTemplate = false
         state.cloudTemplateError = payload
+      })
+      .addCase(PROJECT_DATA_SAVED, (state: IProjectSetupDialogState, { payload }) => {
+        state.projectData = payload
       })
   )

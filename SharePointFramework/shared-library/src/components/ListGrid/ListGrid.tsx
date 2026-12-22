@@ -301,7 +301,9 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                     {selectable && (
                       <TableSelectionCell
                         role='gridcell'
-                        type={single ? 'radio' : 'checkbox'}
+                        // A square check in a single selection too, as in every list: a radio
+                        // looked like another kind of list (the document template dialog).
+                        type='checkbox'
                         subtle={props.subtleSelection}
                         checked={selection.isSelected(entry.item)}
                         onClick={(event: MouseEvent) => {
@@ -314,10 +316,6 @@ export const ListGrid: FC<IListGridProps> = (props) => {
                         checkboxIndicator={{
                           'aria-label': selectRowLabel(entry.item),
                           disabled: selection.isLocked(entry.item) || undefined,
-                          ...(entry.item === entryItem && ENTERED_HERE)
-                        }}
-                        radioIndicator={{
-                          'aria-label': selectRowLabel(entry.item),
                           ...(entry.item === entryItem && ENTERED_HERE)
                         }}
                       />

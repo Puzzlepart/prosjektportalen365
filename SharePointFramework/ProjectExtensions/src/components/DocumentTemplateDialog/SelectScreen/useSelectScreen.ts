@@ -1,12 +1,24 @@
 import { TemplateItem } from 'models'
+import strings from 'ProjectExtensionsStrings'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { TemplateSelectorContext } from '../../../extensions/templateSelector/context'
 import { DocumentTemplateDialogContext } from '../context'
 import { SELECTION_CHANGED } from '../reducer'
 import { useFolderFocus } from '../useFolderFocus'
+import { usePickerList } from '../usePickerList'
 import columns from './columns'
+import { templateCompareFor, templateText } from './templateText'
 
-/** Manages template-folder navigation, sorted rows and the dialog's template selection. */
+/** Whether a template is a folder, kept before the files however the list is sorted. */
+const isFolder = (item: TemplateItem) => item.isFolder
+
+/** The fields the filter panel offers: the type and the phase. */
+const FILTER_FIELDS = ['fileType', 'phase']
+
+/**
+ * Manages template-folder navigation, the dialog's template selection, and the list as every list
+ * has it (`usePickerList`): a search box, filters on the type and the phase, and the column menu.
+ */
 export function useSelectScreen() {
   const context = useContext(TemplateSelectorContext)
   const { state, dispatch } = useContext(DocumentTemplateDialogContext)
@@ -28,6 +40,16 @@ export function useSelectScreen() {
     []
   )
 
+  const list = usePickerList({
+    items: templates,
+    columns: listColumns,
+    textOf: templateText,
+    compareFor: templateCompareFor,
+    isFolder,
+    searchPlaceholder: strings.DocumentTemplateSearchPlaceholder,
+    filterFields: FILTER_FIELDS
+  })
+
   useFolderFocus(folder, containerRef)
 
   const isFirstRender = useRef(true)
@@ -44,8 +66,7 @@ export function useSelectScreen() {
     templateLibrary: context.templateLibrary,
     folder,
     setFolder,
-    templates,
-    columns: listColumns,
+    list,
     // The table selects by the objects it shows.
     selectedItems: templates.filter((template) =>
       state.selected.some((item) => item.id === template.id)

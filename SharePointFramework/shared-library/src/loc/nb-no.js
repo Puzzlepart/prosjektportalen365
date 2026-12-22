@@ -257,6 +257,7 @@ define([], function () {
     ViewFormSaveButtonLabel: 'Lagre',
     ViewFormCancelButtonLabel: 'Avbryt',
     ListSearchBoxPlaceholder: 'Søk...',
+    PropertyValueRenderError: 'Kunne ikke vise verdi',
     ListErrorTitle: 'Det har oppstått en feil',
     ListDeleteConfirmTitle: 'Bekreft sletting',
     ListDeleteConfirmText: 'Er du sikker på at du vil slette {0} element?',

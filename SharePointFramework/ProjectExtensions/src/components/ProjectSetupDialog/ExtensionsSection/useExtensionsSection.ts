@@ -1,14 +1,20 @@
-import { IListColumn, ProjectExtension, useListGridSort } from 'pp365-shared-library'
+import { IListColumn, ProjectExtension } from 'pp365-shared-library'
 import { useState } from 'react'
 import { useProjectSetupDialogContext } from '../context'
 import { ON_EXTENSIONS_CHANGED } from '../reducer'
 import { getSelectedCountText } from '../selectedCountText'
 import { useSearchAnnouncement } from '../useSearchAnnouncement'
+import { useSectionList } from '../useSectionList'
+import { IN_TEMPLATE_FIELD, inTemplateText } from '../templateColumn'
 import { useColumns } from './useColumns'
 
+/** An extension's text in a column. */
+const extensionText = (item: ProjectExtension, column: IListColumn) =>
+  String((item as Record<string, any>)?.[column.fieldName] ?? '')
+
 /**
- * Filters and ranks available extensions while retaining mandatory selections. The table sorts by
- * a column when its header is clicked, and keeps the ranked order until then.
+ * Filters and ranks available extensions while retaining mandatory selections. The list keeps the
+ * ranked order until its column menu sorts it (`useSectionList`).
  */
 export function useExtensionsSection() {
   const context = useProjectSetupDialogContext()
@@ -43,8 +49,18 @@ export function useExtensionsSection() {
       )
     : sortedItems
 
-  const columns = useColumns(mandatoryKeys)
-  const sort = useListGridSort(items, columns)
+  // What the selected template sets in its Maloppsett row; a cloud template's own extensions all.
+  const templateKeys = new Set(
+    allItems
+      .filter((item) => !!cloud || !!context.state.selectedTemplate?.extensions?.includes(item.id))
+      .map((item) => String(item.key))
+  )
+  const columns = useColumns(mandatoryKeys, templateKeys)
+  const list = useSectionList(items, columns, (item, column) =>
+    column.fieldName === IN_TEMPLATE_FIELD
+      ? inTemplateText(templateKeys.has(String(item.key)))
+      : extensionText(item, column)
+  )
 
   const onSelectionChange = (selected: ProjectExtension[]) => {
     const newSelection = new Set(selected.map((item) => String(item.key)))
@@ -62,16 +78,14 @@ export function useExtensionsSection() {
   useSearchAnnouncement(searchTerm, items.length, allItems.length)
 
   return {
-    items: sort.items,
-    columns: sort.columns,
-    onColumnHeaderClick: (column: IListColumn) => sort.toggleSort(column),
+    list,
     // The table selects and locks by the items it shows.
-    selectedItems: sort.items.filter((item) => selectedKeys.has(String(item.key))),
+    selectedItems: list.items.filter((item) => selectedKeys.has(String(item.key))),
     onSelectionChange,
     searchTerm,
     onSearch: setSearchTerm,
     selectedCountText,
     // What the template requires stays selected; Tab into the list starts after it.
-    lockedItems: sort.items.filter((item) => mandatoryKeys.has(String(item.key)))
+    lockedItems: list.items.filter((item) => mandatoryKeys.has(String(item.key)))
   }
 }

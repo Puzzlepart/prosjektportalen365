@@ -243,7 +243,6 @@ define([], function () {
     ProjectDeliveriesGroupName: 'Project deliveries (beta)',
     ProjectInformationDataFetchErrorText: 'An error occurred while retrieving project information.',
     ProjectInformationNoHubAccessMessage: 'The project was loaded without access to the hub site.',
-    PropertyValueRenderError: 'Could not display value',
     ProjectInformationStatusReportHeaderText: 'Status report published',
     ProjectStatusNoHubAccessErrorText:
       'Project status cannot be loaded without access to the hub site. If you believe you should have this access, ask an administrator to grant you access to the hub site.',

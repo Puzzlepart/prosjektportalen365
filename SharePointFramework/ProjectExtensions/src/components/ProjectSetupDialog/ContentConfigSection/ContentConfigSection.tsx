@@ -1,6 +1,11 @@
 import { SearchBox } from '@fluentui/react-components'
 import strings from 'ProjectExtensionsStrings'
-import { ListGrid, getFluentIcon, getSearchBoxDismissProps } from 'pp365-shared-library'
+import {
+  ListGrid,
+  ListGridColumnMenu,
+  getFluentIcon,
+  getSearchBoxDismissProps
+} from 'pp365-shared-library'
 import React from 'react'
 import { ProjectSetupDialogSectionComponent } from '../types'
 import styles from './ContentConfigSection.module.scss'
@@ -11,9 +16,7 @@ import { useContentConfigSection } from './useContentConfigSection'
  */
 export const ContentConfigSection: ProjectSetupDialogSectionComponent = () => {
   const {
-    items,
-    columns,
-    onColumnHeaderClick,
+    list,
     selectedItems,
     onSelectionChange,
     searchTerm,
@@ -46,9 +49,13 @@ export const ContentConfigSection: ProjectSetupDialogSectionComponent = () => {
       </div>
       {hasAddedItems && <p className={styles.addedInfo}>{strings.ContentConfigAddedInfoText}</p>}
       <ListGrid
-        items={items}
-        columns={columns}
-        onColumnHeaderClick={onColumnHeaderClick}
+        items={list.items}
+        columns={list.columns}
+        groups={list.groups}
+        groupedBy={list.groupedBy}
+        onColumnHeaderClick={list.openMenu}
+        onColumnHeaderContextMenu={list.openMenu}
+        headerOpensMenu
         getRowId={(item) => String(item.key)}
         getRowName={(item) => item.text}
         selectedItems={selectedItems}
@@ -59,6 +66,7 @@ export const ContentConfigSection: ProjectSetupDialogSectionComponent = () => {
         wrapMultiline
         embedded
       />
+      <ListGridColumnMenu {...list.menuProps} />
     </div>
   )
 }

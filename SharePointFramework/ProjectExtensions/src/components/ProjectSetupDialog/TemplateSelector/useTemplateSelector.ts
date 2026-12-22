@@ -2,7 +2,6 @@ import { useAnnounce } from '@fluentui/react-components'
 import { Logger, LogLevel } from '@pnp/logging'
 import strings from 'ProjectExtensionsStrings'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { isEmpty } from 'underscore'
 import { ProjectSetupValidation } from '../../../extensions/projectSetup/types'
 import { useProjectSetupDialogContext } from '../context'
 import {
@@ -129,24 +128,6 @@ export function useTemplateSelector() {
     }
   }, [selectedTemplate?.id])
 
-  const templateHasExtensions = !isEmpty(selectedTemplate?.extensions)
-  const templateHasContentConfig = !isEmpty(selectedTemplate?.contentConfig)
-
-  const validationMessage =
-    templateHasExtensions || templateHasContentConfig
-      ? format(
-          strings.TemplateConfigMessage,
-          selectedTemplate?.text,
-          [
-            templateHasExtensions && strings.ExtensionsSectionHeaderText,
-            templateHasContentConfig && strings.ContentConfigSectionHeaderText
-          ]
-            .filter(Boolean)
-            .join(strings.TemplateConfigConjunction)
-            .toLowerCase()
-        )
-      : undefined
-
   const showPlannerWarning = context.props.validation === ProjectSetupValidation.UserNotGroupMember
 
   return {
@@ -157,7 +138,6 @@ export function useTemplateSelector() {
     query,
     selectedTemplate,
     isSingleTemplate,
-    validationMessage,
     showPlannerWarning,
     isCloudTemplate,
     isResolvingCloudTemplate,
