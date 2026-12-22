@@ -159,6 +159,20 @@ define([], function () {
     DataGridSelectAllLabel: 'Velg alle',
     DataGridSelectRowLabel: 'Velg rad',
     DataGridSelectNamedRowLabel: 'Velg {0}',
-    ProjectPropertiesNotFoundErrorText: 'Fant ikke prosjektegenskapene i listen "{0}".'
+    ProjectPropertiesNotFoundErrorText: 'Fant ikke prosjektegenskapene i listen "{0}".',
+    ShieldedProjectUnresolvedErrorTitle: 'Prosjektdata er ikke tilgjengelig',
+    ShieldedProjectUnresolvedErrorText:
+      'Kunne ikke avgjøre om prosjektet er skjermet. Prosjektdata vises og lagres ikke før dette er avklart. Last inn siden på nytt, eller ta kontakt med en administrator.',
+    ShieldedProjectUnresolvedReadOnlyTitle: 'Kan ikke endres nå',
+    ShieldedProjectUnresolvedReadOnlyText:
+      'Kunne ikke avgjøre om prosjektet er skjermet, så ingenting kan endres her før det er avklart. Last inn siden på nytt, eller ta kontakt med en administrator.',
+    ShieldedProjectHubListErrorText:
+      'Prosjektet er skjermet, og data fra prosjektet lagres ikke i listen "{0}" på porteføljeområdet.',
+    ShieldedProjectContentTypeIdErrorText:
+      'Innholdstypen "{0}" ble opprettet med ID-en {1} på prosjektområdet, ikke {2} som på porteføljeområdet.',
+    ShieldedIndicatorText: 'Skjermet',
+    ShieldedIndicatorInfoTitle: 'Prosjektet er skjermet',
+    ShieldedIndicatorInfoText:
+      'Statusrapporter, prosjektegenskaper og arkiveringslogg lagres her på prosjektområdet, ikke på porteføljeområdet. Bare de som har tilgang til prosjektområdet, og gruppen {0}, kan se dem, også i porteføljeoversikten. Skjermingen kan ikke tas bort.'
   }
 })

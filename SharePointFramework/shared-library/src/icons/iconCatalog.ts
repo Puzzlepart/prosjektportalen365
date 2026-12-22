@@ -165,6 +165,8 @@ import {
   RecordStopRegular,
   SettingsFilled,
   SettingsRegular,
+  ShieldFilled,
+  ShieldRegular,
   SparkleCircleFilled,
   SparkleCircleRegular,
   TableCellEditFilled,
@@ -462,6 +464,10 @@ export const iconCatalog = {
   Settings: {
     regular: SettingsRegular,
     filled: SettingsFilled
+  },
+  Shield: {
+    regular: ShieldRegular,
+    filled: ShieldFilled
   },
   ContentSettings: {
     regular: ContentSettingsRegular,

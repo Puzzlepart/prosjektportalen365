@@ -135,6 +135,21 @@ declare interface IProjectExtensionsStrings {
   NoHubWriteAccessTitle: string
   NoHubWriteAccessMessage: string
   HubWriteSkippedLogText: string
+  ShieldedProjectHubWriteSkippedLogText: string
+  ShieldProjectDataText: string
+  ShieldProjectDataSubText: string
+  ShieldProjectDataFieldText: string
+  ShieldProjectDataErrorMessage: string
+  ShieldingExistingProjectTitle: string
+  ShieldingExistingProjectAboutText: string
+  ShieldingExistingProjectIntroText: string
+  ShieldingExistingProjectEntryText: string
+  ShieldingExistingProjectReportsText: string
+  ShieldingExistingProjectTimelineText: string
+  ShieldingExistingProjectArchiveLogText: string
+  ShieldingExistingProjectOutroText: string
+  ShieldingUnresolvedErrorMessage: string
+  ShieldingUnresolvedErrorStack: string
   HubWriteDeniedLogText: string
   ProjectNotRegisteredInHubTitle: string
   ProjectNotRegisteredInHubMessage: string

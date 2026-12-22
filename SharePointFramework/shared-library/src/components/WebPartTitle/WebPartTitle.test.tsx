@@ -38,6 +38,16 @@ describe('WebPartTitle', () => {
     )
   })
 
+  it('shows an indicator after the title, outside the heading, so it is not read as the title', () => {
+    render(<WebPartTitle title='Prosjektinformasjon' indicator={<span>Skjermet</span>} />)
+    const heading = screen.getByRole('heading', { level: 2, name: 'Prosjektinformasjon' })
+    const indicator = screen.getByText('Skjermet')
+    expect(heading).not.toContainElement(indicator)
+    expect(
+      heading.compareDocumentPosition(indicator) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
   it('hides the heading without a title, and the info label without a description', () => {
     const { container } = render(<WebPartTitle />)
     expect(container.querySelector('h2')).not.toBeVisible()

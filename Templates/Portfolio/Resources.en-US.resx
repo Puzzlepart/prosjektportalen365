@@ -277,6 +277,12 @@
   <data name="Choice_GtPermissionLevel_Read" xml:space="preserve">
     <value>Read</value>
   </data>
+  <data name="Choice_GtPermissionScope_ShieldedLists" xml:space="preserve">
+    <value>Shielded lists</value>
+  </data>
+  <data name="Choice_GtPermissionScope_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
   <data name="Choice_GtPlannerPreviewType_Automatic" xml:space="preserve">
     <value>Automatic (automatic)</value>
   </data>
@@ -3391,6 +3397,12 @@
   <data name="SiteFields_GtPermissionLevel_DisplayName" xml:space="preserve">
     <value>Permission level</value>
   </data>
+  <data name="SiteFields_GtPermissionScope_Description" xml:space="preserve">
+    <value>Where the group gets access. 'Site' gives the permission level on the whole project site. 'Shielded lists' gives read access only to the lists a shielded project stores project data in (status, status attachments, project properties and archive log), and applies only to projects with an extension that shields project data.</value>
+  </data>
+  <data name="SiteFields_GtPermissionScope_DisplayName" xml:space="preserve">
+    <value>Scope</value>
+  </data>
   <data name="SiteFields_GtPlannerName_Description" xml:space="preserve">
     <value>Choose a custom name for the plan. Used if you want to create multiple plans for the same project. The full plan name will also include the name of the site/project.</value>
   </data>
@@ -3918,6 +3930,12 @@
   </data>
   <data name="SiteFields_GtSettingsValue_DisplayName" xml:space="preserve">
     <value>Value</value>
+  </data>
+  <data name="SiteFields_GtShieldsProjectData_Description" xml:space="preserve">
+    <value>Projects with this extension store status reports, project properties and the archive log on the project site instead of on the portfolio site. Shielding cannot be removed from a project.</value>
+  </data>
+  <data name="SiteFields_GtShieldsProjectData_DisplayName" xml:space="preserve">
+    <value>Shields project data</value>
   </data>
   <data name="SiteFields_GtShowElementPortfolio_Description" xml:space="preserve">
     <value>Select 'Yes' if the element should be displayed on the portfolio timeline</value>

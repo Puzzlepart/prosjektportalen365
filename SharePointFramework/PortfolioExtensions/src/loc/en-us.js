@@ -323,6 +323,7 @@ define([], function () {
     CatalogHubTemplateMissing: 'Hub template {0} was not found in the package.',
     CatalogNoProjectExtensions: 'The package contains no project extensions.',
     CatalogExtensionFileMissing: 'Extension file {0} was not found in the package.',
+    CatalogShieldingColumnMissing: 'The list {0} on the portfolio site lacks the column that lets an extension shield project data, so the extension would not shield anything. Run the upgrade of Prosjektportalen again with the portfolio template (without -SkipTemplate), and try again.',
     CatalogFetchError: 'Could not fetch the catalog (HTTP {0}).',
     CatalogInvalidJson: 'The catalog response was not valid JSON.',
     CatalogMissingPackagesArray: 'The catalog is missing the packages array.',

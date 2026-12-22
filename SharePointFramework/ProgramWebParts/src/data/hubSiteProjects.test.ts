@@ -36,9 +36,10 @@ const SITES = [
 ]
 
 describe('hubSiteProjects', () => {
-  it('reads the sites’ creation date and the projects’ phase from search', () => {
+  it('reads the sites’ creation date, the projects’ phase and the site each project item is on from search', () => {
     expect(HUB_SITE_PROJECT_SITE_PROPERTIES).toContain('Created')
     expect(HUB_SITE_PROJECT_ITEM_PROPERTIES).toContain('GtProjectPhaseTextOWSTEXT')
+    expect(HUB_SITE_PROJECT_ITEM_PROPERTIES).toContain('SiteId')
   })
 
   it('joins each project item with its site and hub, with the creation date and the phase', () => {
@@ -86,6 +87,22 @@ describe('hubSiteProjects', () => {
       HUBS
     )
     expect(projects.map((project) => project.SiteId)).toEqual(['site-b'])
+  })
+
+  it('gives a project shielded after its setup one row, with the phase from its own site and not from its old entry in the hub', () => {
+    const projects = toHubSiteProjects(
+      [
+        { GtSiteIdOWSTEXT: 'site-a', SiteId: 'hub-1', GtProjectPhaseTextOWSTEXT: 'Konsept' },
+        { GtSiteIdOWSTEXT: 'site-b', SiteId: 'hub-2', GtProjectPhaseTextOWSTEXT: 'Planlegge' },
+        { GtSiteIdOWSTEXT: 'site-a', SiteId: 'site-a', GtProjectPhaseTextOWSTEXT: 'Gjennomføre' }
+      ],
+      SITES,
+      HUBS
+    )
+    expect(projects.map(({ SiteId, Phase }) => [SiteId, Phase])).toEqual([
+      ['site-b', 'Planlegge'],
+      ['site-a', 'Gjennomføre']
+    ])
   })
 
   it('takes the item’s title when the site has none', () => {

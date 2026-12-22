@@ -29,6 +29,8 @@ import {
   getUserPhoto,
   groupLatestReportBySeries,
   isBenefitOverviewCategory,
+  isOnProjectSite,
+  normalizeSiteId,
   parseScopedSiteId,
   IGraphGroup,
   invalidateProjectsCache,
@@ -46,7 +48,8 @@ import {
   SPTimelineConfigurationItem,
   TimelineConfigurationModel,
   TimelineContentModel,
-  format
+  format,
+  withoutOutdatedHubEntries
 } from 'pp365-shared-library'
 import resource from 'SharedResources'
 import _ from 'underscore'
@@ -80,6 +83,44 @@ import {
   IProjectsData,
   PortfolioInstance
 } from './types'
+
+/**
+ * The content type of the projects' entries in the hub, and of a shielded project's properties
+ * item on its own site.
+ */
+const PROJECT_CONTENT_TYPE_ID = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C'
+
+/**
+ * The site of a shielded project, whose properties item search found on the project site itself
+ * rather than in the hub: the information panel reads the project from there for those who may
+ * read its lists for project data but not open the site.
+ *
+ * @param project The project's search result
+ * @param siteIdProperty The managed property with the project's site ID
+ */
+function getShieldedProjectWebUrl(
+  project: Record<string, any>,
+  siteIdProperty: string
+): string | undefined {
+  return isOnProjectSite(project, siteIdProperty) ? project.SPWebUrl : undefined
+}
+
+/**
+ * The site of a report that search found outside the hub, on a shielded project's own site, whose
+ * status report list holds it; `undefined` for a report in the hub's list. A project shielded
+ * after it was made keeps its older reports in the hub, so the report itself tells, not the
+ * project.
+ *
+ * @param statusReport The report's search result
+ */
+function getStatusReportWebUrl(
+  statusReport: Record<string, any> | undefined,
+  hubSiteId: string
+): string | undefined {
+  if (!statusReport?.SiteId || !statusReport.SPWebUrl) return undefined
+  const isInHub = normalizeSiteId(statusReport.SiteId) === normalizeSiteId(hubSiteId)
+  return isInHub ? undefined : statusReport.SPWebUrl
+}
 
 /**
  * Data adapter for Portfolio Web Parts.
@@ -298,7 +339,8 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
             SPWebUrl: site?.SPWebUrl,
             SiteId: site.SiteId,
             // After the spreads, so the project's own properties cannot overwrite the report's id.
-            StatusReportId: parseInt(statusReport?.ListItemId, 10) || undefined
+            StatusReportId: parseInt(statusReport?.ListItemId, 10) || undefined,
+            StatusReportWebUrl: getStatusReportWebUrl(statusReport, siteId)
           }),
           series,
           siteIdProperty
@@ -329,9 +371,11 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
             ...project,
             Path: site?.Path,
             SPWebUrl: site?.SPWebUrl,
+            ProjectWebUrl: getShieldedProjectWebUrl(project, siteIdProperty),
             SiteId: project[siteIdProperty],
             // After the spreads, so the project's own properties cannot overwrite the report's id.
-            StatusReportId: parseInt(statusReport?.ListItemId, 10) || undefined
+            StatusReportId: parseInt(statusReport?.ListItemId, 10) || undefined,
+            StatusReportWebUrl: getStatusReportWebUrl(statusReport, siteId)
           }),
           series,
           siteIdProperty
@@ -389,9 +433,13 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
   ) {
     // eslint-disable-next-line prefer-const
     let [{ results: projects, managedProperties }, sites, statusReports] = await Promise.all([
+      // `SiteId` and `SPWebUrl` are the site the project's item is on: the hub for an entry in
+      // its list, the project's own site for a shielded project (`getShieldedProjectWebUrl`).
       this._fetchItemsForView(view, [
         ...configuration.columns.map((f) => f.fieldName),
-        siteIdProperty
+        siteIdProperty,
+        'SiteId',
+        'SPWebUrl'
       ]),
       this._fetchItems(`DepartmentId:{${siteId}} contentclass:STS_Site`, [
         'Path',
@@ -401,12 +449,22 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       ]),
       this._fetchItems(
         `DepartmentId:{${siteId}} ContentTypeId:0x010022252E35737A413FB56A1BA53862F6D5* (GtModerationStatusOWSCHCS:${config.MODERATION_STATUS_PUBLISHED_NO} OR GtModerationStatusOWSCHCS:${config.MODERATION_STATUS_PUBLISHED_EN})`,
-        [...configuration.columns.map((f) => f.fieldName), siteIdProperty, 'ListItemId'],
+        // `SiteId` and `SPWebUrl` tell a report on a shielded project's own site from the hub's.
+        [
+          ...configuration.columns.map((f) => f.fieldName),
+          siteIdProperty,
+          'ListItemId',
+          'SiteId',
+          'SPWebUrl'
+        ],
         500,
         { Refiners: configuration.refiners.map((ref) => ref.fieldName).join(',') }
       )
     ])
-    projects = projects.map((item) => cleanDeep({ ...item }))
+    projects = withoutOutdatedHubEntries(
+      projects.map((item) => cleanDeep({ ...item })),
+      siteIdProperty
+    )
     sites = sites.map((item) => cleanDeep({ ...item }))
     statusReports = sortStatusReportsLatestFirst(statusReports).map((item) =>
       cleanDeep({ ...item })
@@ -630,6 +688,9 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
 
     const getUserFromField = (item: any, field?: string) => {
       if (!field) return undefined
+      // A shielded project's people are read from its own site, and never looked up among the
+      // hub's users: the IDs on its item are the project site's.
+      if (item.__users) return item.__users[field]
       const value = item[`${field}Id`] ?? item[field]
       const userId = Array.isArray(value) ? _.first(_.sortBy(value, (num) => num)) : value
       return getUserById(userId)
@@ -761,6 +822,124 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     )
   }
 
+  /**
+   * The project items of the hub's projects and of shielded projects, each project once: one
+   * shielded after its setup can still have an entry in the hub's list, which is no longer
+   * updated and gives way to the item on the project's own site.
+   *
+   * @param siteId The hub's site ID
+   */
+  private async _fetchAllProjectItems(
+    siteId: string,
+    fields?: IEnrichedProjectsFields
+  ): Promise<any[]> {
+    const [hubItems, shieldedItems] = await Promise.all([
+      this._fetchProjectItems(siteId, fields),
+      this._fetchShieldedProjectItems(siteId, fields)
+    ])
+    const shieldedSiteIds = new Set(
+      shieldedItems.map((item) => normalizeSiteId(item.GtSiteId)).filter(Boolean)
+    )
+    return [
+      ...hubItems.filter((item) => !shieldedSiteIds.has(normalizeSiteId(item.GtSiteId))),
+      ...shieldedItems
+    ]
+  }
+
+  /**
+   * The properties items of shielded projects: found by search, so only the projects the user
+   * may read, and read from each project site. A shielded project's properties item has the
+   * project content type, which the hub's own entries have too; those are left out by site.
+   *
+   * @param siteId The hub's site ID
+   */
+  private async _fetchShieldedProjectItems(
+    siteId: string,
+    fields?: IEnrichedProjectsFields
+  ): Promise<any[]> {
+    const selectFields = this._buildProjectItemsSelectFields(fields)
+    const fieldsHash = getHashCode(selectFields.slice().sort().join(','))
+    return getOrFetchProjectsCache('items', `${siteId}_shielded_${fieldsHash}`, async () => {
+      const webUrls = await this._findShieldedProjects(siteId)
+      const items = await Promise.all(
+        webUrls.map((webUrl) => this._fetchShieldedProjectItem(webUrl, selectFields, fields))
+      )
+      return items.filter(Boolean)
+    })
+  }
+
+  /**
+   * The sites of the shielded projects the user may read, found by their properties items, which
+   * have the project content type. The hub's own entries have it too, and are left out by site.
+   * The site's address is asked for as `SPWebUrl`, the name it is read by (see `_fetchItems`).
+   *
+   * @param siteId The hub's site ID
+   */
+  private async _findShieldedProjects(siteId: string): Promise<string[]> {
+    try {
+      const results = await this._fetchItems(
+        `DepartmentId:{${siteId}} ContentTypeId:${PROJECT_CONTENT_TYPE_ID}* -SiteId:${siteId}`,
+        ['SiteId', 'SPWebUrl']
+      )
+      return _.uniq(results.map((result) => result.SPWebUrl).filter(Boolean))
+    } catch (error) {
+      Logger.log({
+        message: `(DataAdapter) (_findShieldedProjects) Could not search for shielded projects: ${error?.message}`,
+        level: LogLevel.Warning
+      })
+      return []
+    }
+  }
+
+  /**
+   * The properties item of a shielded project, read from its site, with the people in the persona
+   * fields (`__users`), since their IDs are the project site's. A field the item does not have
+   * makes SharePoint reject the query, so it is retried with fewer fields; read without its
+   * people, the item names no one.
+   *
+   * @param webUrl The project site
+   * @param fields Persona fields
+   */
+  private async _fetchShieldedProjectItem(
+    webUrl: string,
+    selectFields: string[],
+    fields?: IEnrichedProjectsFields
+  ): Promise<any> {
+    const sp = spfi(webUrl).using(SPFx(this._spfxContext))
+    // A query of its own for each attempt: PnPjs keeps `select` and `expand` on the query they are
+    // called on, so a shared one would send the first attempt's fields again.
+    const items = () => sp.web.lists.getByTitle(resource.Lists_ProjectProperties_Title).items
+    const userFields = [fields?.primaryUserField, fields?.secondaryUserField].filter(Boolean)
+    const plainFields = selectFields.filter((field) => !userFields.some((u) => field === `${u}Id`))
+    const attempts = [
+      () =>
+        items()
+          .select(...plainFields, ...userFields.flatMap((u) => [`${u}/Title`, `${u}/EMail`]))
+          .expand(...userFields)
+          .top(1)(),
+      () =>
+        items()
+          .select(...plainFields)
+          .top(1)(),
+      () => items().top(1)()
+    ]
+    for (const attempt of attempts) {
+      try {
+        const [item] = await attempt()
+        if (!item) return null
+        item.__users = userFields.reduce((users, field) => {
+          const user = Array.isArray(item[field]) ? item[field][0] : item[field]
+          if (user?.Title) users[field] = { Title: user.Title, Email: user.EMail }
+          return users
+        }, {})
+        return item
+      } catch {
+        continue
+      }
+    }
+    return null
+  }
+
   private async _fetchProjectSites(siteId: string): Promise<ISearchResult[]> {
     return getOrFetchProjectsCache('sites', siteId, () =>
       this._fetchItems(`DepartmentId:${siteId} contentclass:STS_Site`, ['Title', 'SiteId'])
@@ -796,7 +975,11 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     if (uniqueRefiners.length === 0 || !hubSiteId) return new Map()
 
     const siteIdProperty = 'GtSiteIdOWSTEXT'
-    const selectProperties = _.uniq([...uniqueRefiners.map((r) => r.fieldName), siteIdProperty])
+    const selectProperties = _.uniq([
+      ...uniqueRefiners.map((r) => r.fieldName),
+      siteIdProperty,
+      'SiteId'
+    ])
 
     const portfolioConfig = await this.getPortfolioConfig()
     const queryTemplate =
@@ -808,7 +991,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     )
 
     const map = new Map<string, Record<string, any>>()
-    for (const item of results) {
+    for (const item of withoutOutdatedHubEntries(results, siteIdProperty)) {
       const itemSiteId = (item as any)[siteIdProperty]
       if (!itemSiteId) continue
       const properties: Record<string, any> = {}
@@ -865,7 +1048,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
 
     const [templateMap, items, sites, memberOfGroups, users] = await Promise.all([
       this._fetchTemplateMap(),
-      this._fetchProjectItems(siteId, fields),
+      this._fetchAllProjectItems(siteId, fields),
       this._fetchProjectSites(siteId),
       this._fetchProjectMemberOfGroups(siteId),
       this._fetchProjectSiteUsers(siteId)
@@ -897,6 +1080,10 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
    *
    * The same groups tell whether the cached memberships are older than a project of the user's.
    * They are then dropped, and `membershipStale` tells the caller to fetch the projects again.
+   *
+   * A group with a project is not looked up. The projects are read as the project list reads
+   * them, so a shielded project, which has no item in the hub's list, counts too; with the same
+   * `fields` the two share the requests.
    */
   public async fetchProjectsAwaitingSetup(
     maxAgeDays: number,
@@ -907,7 +1094,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     try {
       const hubSiteId = this._spfxContext.pageContext.site.id.toString()
       const [items, groups, memberOfGroups] = await Promise.all([
-        this._fetchProjectItems(hubSiteId, fields),
+        this._fetchAllProjectItems(hubSiteId, fields),
         msGraph.Get<IOwnedGroup[]>('/me/ownedObjects/$/microsoft.graph.group', [
           'id',
           'displayName',
@@ -984,7 +1171,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
 
     const [templateMap, items] = await Promise.all([
       this._fetchTemplateMap(),
-      this._fetchProjectItems(siteId, fields)
+      this._fetchAllProjectItems(siteId, fields)
     ])
 
     const result: IProjectsData = { items, sites: [], memberOfGroups: [], users: [] }
@@ -1038,12 +1225,17 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       )
     }
 
-    const [items, sites, memberOfGroups, users] = await localStore.getOrPut(
+    const [hubItems, sites, memberOfGroups, users] = await localStore.getOrPut(
       cacheKey,
       async () =>
         await Promise.all([
           getAllItems(list.items.select(...selectFields).filter(`GtSiteId eq '${siteId}'`)),
-          this._fetchItems(`SiteId:${siteId} contentclass:STS_Site`, ['Title', 'SiteId']),
+          // `SPWebUrl`: where a shielded project's properties item is read, below.
+          this._fetchItems(`SiteId:${siteId} contentclass:STS_Site`, [
+            'Title',
+            'SiteId',
+            'SPWebUrl'
+          ]),
           this.fetchMemberGroups(),
           spHub.web.siteUsers.select('Id', 'Title', 'Email')()
         ]),
@@ -1057,6 +1249,13 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       }
     })
 
+    // A shielded project has no entry in the hub: its properties item is read from its site, with
+    // its people, since their IDs are the project site's and name others among the hub's users.
+    let items = hubItems
+    if (items.length === 0 && sites[0]?.SPWebUrl) {
+      const item = await this._fetchShieldedProjectItem(sites[0].SPWebUrl, selectFields, fields)
+      items = item ? [item] : []
+    }
     const result: IProjectsData = {
       items,
       sites,
@@ -1105,9 +1304,29 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     if (!odataQuery || dataSource?.includes(`(${strings.ProjectLevel})`)) {
       return undefined
     }
-    return await this._sp.web.lists
-      .getByTitle(resource.Lists_Projects_Title)
-      .items.filter(`${odataQuery}`)<any[]>()
+    const siteId = this._spfxContext.pageContext.site.id.toString()
+    const [hubProjects, shieldedWebUrls] = await Promise.all([
+      this._sp.web.lists.getByTitle(resource.Lists_Projects_Title).items.filter(`${odataQuery}`)<
+        any[]
+      >(),
+      this._findShieldedProjects(siteId)
+    ])
+    // A shielded project's properties item has the fields of the hub's entries, so the data
+    // source's filter is run against it on the project site.
+    const shieldedProjects = await Promise.all(
+      shieldedWebUrls.map(async (webUrl) => {
+        try {
+          return await spfi(webUrl)
+            .using(SPFx(this._spfxContext))
+            .web.lists.getByTitle(resource.Lists_ProjectProperties_Title)
+            .items.filter(`${odataQuery}`)
+            .top(1)<any[]>()
+        } catch {
+          return []
+        }
+      })
+    )
+    return [...hubProjects, ..._.flatten(shieldedProjects)]
   }
 
   /** Check whether the current user can view the named group's membership. */
@@ -1124,6 +1343,10 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
 
   /**
    * Page through all search results, adding the source URL and identity fields.
+   *
+   * Search names a property in its answer as the query names it, in the spelling the query gives
+   * first: the site's address added here comes back as `SPWebURL`. A caller that reads it as
+   * `SPWebUrl` asks for it by that name in `selectProperties`.
    */
   private async _fetchItems(
     queryTemplate: string,

@@ -1,0 +1,40 @@
+// A dark tag with inverted text and a marigold shield. The fills are Fluent's neutral foreground
+// tokens: its tags have no dark neutral variant. The shield fills on hover and keyboard focus,
+// as a Fluent button's icon does.
+.root {
+  .tag {
+    background-color: var(--colorNeutralForeground2);
+    color: var(--colorNeutralForegroundInverted);
+
+    .icon {
+      color: var(--colorPaletteMarigoldBorderActive);
+    }
+
+    &:hover,
+    &:focus-visible {
+      :global(.fui-Icon-filled) {
+        display: inline;
+      }
+
+      :global(.fui-Icon-regular) {
+        display: none;
+      }
+    }
+
+    &:hover {
+      background-color: var(--colorNeutralForeground3);
+      color: var(--colorNeutralForegroundInverted);
+    }
+
+    &:hover:active {
+      background-color: var(--colorNeutralBackgroundInverted);
+      color: var(--colorNeutralForegroundInverted);
+    }
+  }
+}
+
+.info {
+  display: grid;
+  row-gap: 6px;
+  max-width: 360px;
+}

@@ -53,11 +53,12 @@ function normalizeGuid(guid?: string): string {
 
 /**
  * The groups that may be projects awaiting the setup: Microsoft 365 groups created within
- * `maxAgeDays` that no item of the hub's Projects list belongs to, newest first and at most
+ * `maxAgeDays` that no project belongs to, newest first and at most
  * {@link AWAITING_SETUP_CANDIDATE_LIMIT}. None when `maxAgeDays` is not a positive number.
  *
  * @param groups The groups the user owns
- * @param projectGroupIds The `GtGroupId` of every item of the Projects list
+ * @param projectGroupIds The `GtGroupId` of every project: the items of the hub's Projects list
+ *   and the properties items of the shielded projects, which have no item in the hub's list
  * @param maxAgeDays How old a group can be, in days
  * @param now The current time
  */
@@ -83,13 +84,13 @@ export function selectAwaitingSetupCandidates(
 
 /**
  * Whether the cached memberships are older than a project of the user's: a group the user owns
- * that was created within {@link MEMBERSHIP_CACHE_WINDOW_MINUTES}, has an item in the Projects
- * list and is not among the cached memberships. Such a project would be left out of the user's
- * own projects until the cache expires. An older group is never counted, so an owner who is not
- * a member of a group does not make the cache look stale for good.
+ * that was created within {@link MEMBERSHIP_CACHE_WINDOW_MINUTES}, belongs to a project and is
+ * not among the cached memberships. Such a project would be left out of the user's own projects
+ * until the cache expires. An older group is never counted, so an owner who is not a member of a
+ * group does not make the cache look stale for good.
  *
  * @param groups The groups the user owns
- * @param projectGroupIds The `GtGroupId` of every item of the Projects list
+ * @param projectGroupIds The `GtGroupId` of every project, the shielded ones included
  * @param memberGroupIds The ids of the groups the cache says the user is a member of
  * @param now The current time
  */

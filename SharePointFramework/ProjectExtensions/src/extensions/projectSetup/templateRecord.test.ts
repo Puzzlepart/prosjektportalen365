@@ -1,4 +1,4 @@
-import { recordTemplate } from './templateRecord'
+import { recordTemplate, withEntryFlags } from './templateRecord'
 
 /** The template a setup applied. */
 const template = (text: string, isProgram = false, isParentProject = false) => ({
@@ -76,5 +76,31 @@ describe('recordTemplate', () => {
       GtProjectTemplate: 'Ingen mal',
       GtProjectExtensions: 'Fasesider'
     })
+  })
+})
+
+describe('withEntryFlags', () => {
+  const record = recordTemplate(template('Standardmal'), [])
+
+  it('turns on the flags the project entry on the hub has', () => {
+    // A program shielded from an existing project had `GtIsProgram` on its entry only.
+    expect(withEntryFlags(record, { GtIsProgram: true, GtIsParentProject: false })).toEqual({
+      ...record,
+      GtIsProgram: true,
+      GtIsParentProject: false
+    })
+    expect(withEntryFlags(record, { GtIsParentProject: true })).toMatchObject({
+      GtIsProgram: false,
+      GtIsParentProject: true
+    })
+  })
+
+  it('keeps a flag the record has, whatever the entry says', () => {
+    const parent = recordTemplate(template('Standardmal', false, true), [])
+    expect(withEntryFlags(parent, { GtIsProgram: false, GtIsParentProject: false })).toEqual(parent)
+  })
+
+  it('leaves the record as it is without an entry', () => {
+    expect(withEntryFlags(record)).toBe(record)
   })
 })

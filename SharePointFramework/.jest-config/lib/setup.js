@@ -93,4 +93,46 @@ if (typeof window !== 'undefined') {
   if (!document.documentElement.getAttribute('dir')) {
     document.documentElement.setAttribute('dir', 'ltr')
   }
+  unboundSelectorCaches(document)
+}
+
+/**
+ * Lifts nwsapi's limit of 1000 compiled selectors in jsdom's two selector caches. Fluent UI v9
+ * puts more distinct selectors than that in a test's document, and past the limit each one is
+ * compiled anew for every computed style: one test file took 47 s and held 1.8 GB, against 7 s
+ * and 0.3 GB (README.md). A test file's document is short-lived, so its caches need no limit.
+ *
+ * jsdom keeps its engines on the document's implementation object: one for `querySelector` and
+ * `matches`, one that does not throw, for computed styles. Where jsdom or nwsapi has another
+ * shape, nothing is changed, and a warning says so: look here after upgrading either.
+ */
+function unboundSelectorCaches(doc) {
+  // jsdom makes the two engines on first use.
+  doc.querySelector('html')
+  window.getComputedStyle(doc.documentElement)
+  const implSymbol = Object.getOwnPropertySymbols(doc).find(
+    (symbol) => symbol.description === 'impl'
+  )
+  const impl = implSymbol ? doc[implSymbol] : undefined
+  let unbounded = 0
+  for (const engine of [impl?._nwsapi, impl?._nwsapiDontThrow]) {
+    for (const name of ['matchLambdas', 'selectLambdas', 'matchResolvers', 'selectResolvers']) {
+      const cache = engine?.[name]
+      if (typeof cache?.get !== 'function' || typeof cache?.set !== 'function') continue
+      const entries = new Map()
+      Object.assign(cache, {
+        get: (key) => entries.get(key),
+        set: (key, value) => (entries.set(key, value), value),
+        has: (key) => entries.has(key),
+        clear: () => entries.clear(),
+        size: () => entries.size
+      })
+      unbounded++
+    }
+  }
+  if (unbounded === 0) {
+    console.warn(
+      'pp365-jest-config: no selector caches of jsdom were found to unbound (lib/setup.js)'
+    )
+  }
 }

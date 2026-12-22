@@ -9,7 +9,9 @@ import { PortalDataServiceDefaultConfiguration } from './types'
 /**
  * The hub's lists through a structural stand-in for `web.lists.getByTitle(...).items`, and for
  * the list itself (`getByTitle(...).select(...)`): each query records its calls and answers with
- * `answer(calls)`, or fails with the error it returns.
+ * `answer(calls)`, or fails with the error it returns. A list's own content types answer under
+ * `<title>/contentTypes`, one of them under `<title>/contentTypes/<id>`, and a content type of
+ * the site under `contentTypes/<id>`.
  */
 type Answer = (calls: any[][]) => any
 function hubWeb(answers: Record<string, Answer>) {
@@ -35,9 +37,14 @@ function hubWeb(answers: Record<string, Answer>) {
         get items() {
           return query(title)
         },
+        contentTypes: {
+          select: (...fields: string[]) => query(`${title}/contentTypes`).select(...fields),
+          getById: (id: string) => query(`${title}/contentTypes/${id}`)
+        },
         select: (...fields: string[]) => query(title).select(...fields)
       })
-    }
+    },
+    contentTypes: { getById: (id: string) => query(`contentTypes/${id}`) }
   }
   return { web, queries }
 }
@@ -221,6 +228,72 @@ describe('PortalDataService', () => {
       })
       const reports = await service.getStatusReports({ userFields: ['GtStatusOwner'] })
       expect(reports.map(({ id }) => id)).toEqual([4])
+    })
+
+    describe('a field with a term', () => {
+      // Read as a list, with the texts expanded, SharePoint gives a term field's number in the
+      // site's hidden list of terms as its text, and as its `Label`: the status form showed «7».
+      const TERM_REPORT = {
+        ...REPORT,
+        GtcArea: { Label: '7', TermGuid: '11111111-1111-4111-8111-111111111111', WssId: 7 },
+        FieldValuesAsText: { ...REPORT.FieldValuesAsText, GtcArea: '7' }
+      }
+      const HIDDEN_LIST = 'TaxonomyHiddenList'
+
+      it("gives the term's name as the field's text, from the hidden list of terms of the site that holds the reports", async () => {
+        const { service, queries } = portal({
+          [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
+          [HIDDEN_LIST]: () => [{ ID: 7, Term: 'Region nord' }]
+        })
+        const [report] = await service.getStatusReports({})
+        expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('Region nord')
+        expect(queries.find(({ list }) => list === HIDDEN_LIST).calls).toEqual([
+          ['select', 'ID', 'Term'],
+          ['filter', 'ID eq 7'],
+          ['top', 1],
+          ['using', expect.anything()]
+        ])
+      })
+
+      it.each([
+        [1044, 'Region nord'],
+        [1033, 'Northern region']
+      ])(
+        "names the term in the language of the page's site when that is Norwegian or English (%i)",
+        async (language, name) => {
+          const { service, queries } = portal({
+            [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
+            [HIDDEN_LIST]: () => [
+              { ID: 7, Term1044: 'Region nord', Term1033: 'Northern region', Term: 'Nord' }
+            ]
+          })
+          ;(service as any)._configuration.spfxContext.pageContext.web = { language }
+          const [report] = await service.getStatusReports({ useCaching: false })
+          expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe(name)
+          expect(queries.find(({ list }) => list === HIDDEN_LIST).calls[0]).toEqual([
+            'select',
+            'ID',
+            `Term${language}`,
+            'Term'
+          ])
+        }
+      )
+
+      it('reads no names for reports without a term', async () => {
+        const { service, queries } = portal({ [LISTS.PROJECT_STATUS]: () => [REPORT] })
+        await service.getStatusReports({})
+        expect(queries.map(({ list }) => list)).not.toContain(HIDDEN_LIST)
+      })
+
+      it('still gives the reports, with the texts SharePoint gave, when the names cannot be read', async () => {
+        const { service } = portal({
+          [LISTS.PROJECT_STATUS]: () => [TERM_REPORT],
+          [HIDDEN_LIST]: () => forbidden()
+        })
+        const [report] = await service.getStatusReports({})
+        expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('7')
+        expect(service.isListAvailable('PROJECT_STATUS')).toBe(true)
+      })
     })
 
     it('gives no reports when access to the list is denied, and keeps the rest of the hub', async () => {
@@ -767,6 +840,226 @@ describe('PortalDataService', () => {
     it('keeps every other category to its own columns, and gives all of them when no category is asked for', async () => {
       expect(await columnsOf('Leveranseoversikt')).toEqual(['Title', 'GtDeliveryStatus'])
       expect(await columnsOf(undefined)).toHaveLength(COLUMNS.length)
+    })
+  })
+
+  describe('a shielded project', () => {
+    /**
+     * A project site that keeps its project data in its own lists, beside the hub: `local` answers
+     * for the project site, `hub` for the hub.
+     */
+    function shielded(
+      state: 'shielded' | 'unresolved',
+      local: Record<string, Answer>,
+      hub: Record<string, Answer> = {}
+    ) {
+      const project = hubWeb(local)
+      const { service, queries } = portal(hub)
+      ;(service as any)._sp = { web: project.web }
+      service.shieldedProjectState = state
+      return { service, hubQueries: queries, projectQueries: project.queries }
+    }
+
+    it('reads its status reports on the project site, also when the hub is out of reach', async () => {
+      const { service, hubQueries, projectQueries } = shielded('shielded', {
+        [LISTS.PROJECT_STATUS]: () => [{ Id: 7, GtSiteId: 'site-1', FieldValuesAsText: {} }]
+      })
+      service.isAvailable = false
+      const reports = await service.getStatusReports({})
+      expect(reports.map(({ id }) => id)).toEqual([7])
+      expect(projectQueries.map(({ list }) => list)).toEqual([LISTS.PROJECT_STATUS])
+      expect(hubQueries).toHaveLength(0)
+    })
+
+    it('keeps the hub available when its own list denies access', async () => {
+      const { service } = shielded('shielded', { [LISTS.PROJECT_STATUS]: () => forbidden() })
+      expect(await service.getStatusReports({})).toEqual([])
+      expect(service.isAvailable).toBe(true)
+      expect(service.isListAvailable('PROJECT_STATUS')).toBe(true)
+    })
+
+    it("names a report's terms from the project site's own hidden list of terms, not the hub's", async () => {
+      // A term's number (`WssId`) is its row in the hidden list of the site that holds the report:
+      // the hub's list has another term under the same number.
+      const { service, hubQueries } = shielded(
+        'shielded',
+        {
+          [LISTS.PROJECT_STATUS]: () => [
+            {
+              Id: 7,
+              GtSiteId: 'site-1',
+              GtcArea: { Label: '7', TermGuid: '11111111-1111-4111-8111-111111111111', WssId: 7 },
+              FieldValuesAsText: { GtcArea: '7' }
+            }
+          ],
+          TaxonomyHiddenList: () => [{ ID: 7, Term: 'Region nord' }]
+        },
+        { TaxonomyHiddenList: () => [{ ID: 7, Term: 'Region sør' }] }
+      )
+      const [report] = await service.getStatusReports({})
+      expect(report.fieldValues.get('GtcArea', { format: 'text' })).toBe('Region nord')
+      expect(hubQueries).toHaveLength(0)
+    })
+
+    it('reads the configuration on the hub', async () => {
+      const { service, projectQueries } = shielded(
+        'shielded',
+        {},
+        { [LISTS.PROJECT_COLUMNS]: () => [{ Id: 1, GtInternalName: 'GtProjectManager' }] }
+      )
+      expect((await service.getProjectColumns()).map((column) => column.internalName)).toEqual([
+        'GtProjectManager'
+      ])
+      expect(projectQueries).toHaveLength(0)
+    })
+
+    const STATUS = '0x010022252E35737A413FB56A1BA53862F6D5'
+    const LIST_COPY = `${STATUS}00A1B2C3D4E5F60718293A4B5C6D7E8F90`
+    const STATUS_CONTENT_TYPES = `${LISTS.PROJECT_STATUS}/contentTypes`
+    /** A field as SharePoint gives it: the forms it shows in are told by its schema only. */
+    const field = (InternalName: string, attributes = '') => ({
+      InternalName,
+      SchemaXml: `<Field Name="${InternalName}" ${attributes}/>`
+    })
+    const names = (fields: { InternalName?: string }[]) =>
+      fields.map(({ InternalName }) => InternalName)
+
+    it("reads a report's fields from its own list's copy of the content type, not from the content type on the site, which has none", async () => {
+      const { service, hubQueries, projectQueries } = shielded('shielded', {
+        [STATUS_CONTENT_TYPES]: () => [
+          // A folder, which the list may keep beside the reports' content type.
+          { StringId: '0x012000F1E2D3C4B5A60718293A4B5C6D7E8F90' },
+          { StringId: LIST_COPY }
+        ],
+        [`${STATUS_CONTENT_TYPES}/${LIST_COPY}`]: () => ({
+          Fields: [field('GtStatusTime'), field('GtSiteId', 'ShowInEditForm="FALSE" ')]
+        }),
+        [`contentTypes/${STATUS}`]: () => ({ Fields: [field('Title')] })
+      })
+      const fields = await service.getStatusReportFields(STATUS)
+      expect(names(fields)).toEqual(['GtStatusTime', 'GtSiteId'])
+      expect(fields.map(({ ShowInEditForm }) => ShowInEditForm)).toEqual([true, false])
+      expect(projectQueries.map(({ list }) => list)).toEqual([
+        STATUS_CONTENT_TYPES,
+        `${STATUS_CONTENT_TYPES}/${LIST_COPY}`
+      ])
+      expect(hubQueries).toHaveLength(0)
+    })
+
+    it("reads them from the copy of a template's own content type, which is built on the one asked for", async () => {
+      const template = `${STATUS}BA`
+      const templateCopy = `${template}00B1B2C3D4E5F60718293A4B5C6D7E8F91`
+      const { service } = shielded('shielded', {
+        [STATUS_CONTENT_TYPES]: () => [{ StringId: templateCopy }],
+        [`${STATUS_CONTENT_TYPES}/${templateCopy}`]: () => ({ Fields: [field('GtStatusOwn')] })
+      })
+      expect(names(await service.getStatusReportFields(STATUS))).toEqual(['GtStatusOwn'])
+    })
+
+    it('has no fields to edit a report by when its list has no content type built on the one asked for', async () => {
+      const { service, projectQueries } = shielded('shielded', {
+        [STATUS_CONTENT_TYPES]: () => [
+          { StringId: '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C00A1B2C3D4E5F60718293A4B5C6D7E8F90' }
+        ]
+      })
+      expect(await service.getStatusReportFields(STATUS)).toEqual([])
+      expect(projectQueries.map(({ list }) => list)).toEqual([STATUS_CONTENT_TYPES])
+    })
+
+    it("leaves every other project reading the hub's content type", async () => {
+      const { service, queries } = portal({
+        [`contentTypes/${STATUS}`]: () => ({ Fields: [field('GtStatusTime')] })
+      })
+      expect(names(await service.getStatusReportFields(STATUS))).toEqual(['GtStatusTime'])
+      expect(queries.map(({ list }) => list)).toEqual([`contentTypes/${STATUS}`])
+    })
+
+    it('never writes to the hub lists with data about every project', async () => {
+      const { service } = shielded('shielded', {})
+      await expect(service.addItemToList('PROJECTS', { Title: 'Prosjekt' })).rejects.toThrow(
+        LISTS.PROJECTS
+      )
+      await expect(service.updateItemInList('TIMELINE_CONTENT', 1, {})).rejects.toThrow(
+        LISTS.TIMELINE_CONTENT
+      )
+      await expect(service.deleteItemFromList('TIMELINE_CONTENT', 1)).rejects.toThrow(
+        LISTS.TIMELINE_CONTENT
+      )
+    })
+
+    it('neither reads nor writes project data while it is unresolved', async () => {
+      const { service, hubQueries, projectQueries } = shielded('unresolved', {
+        [LISTS.PROJECT_STATUS]: () => [{ Id: 7, FieldValuesAsText: {} }]
+      })
+      expect(service.isShieldedProject).toBe(true)
+      expect(service.isListAvailable('PROJECT_STATUS')).toBe(false)
+      expect(await service.getStatusReports({})).toEqual([])
+      await expect(service.deleteStatusReport(7)).rejects.toThrow()
+      await expect(service.addItemToList('PROJECTS', {})).rejects.toThrow(LISTS.PROJECTS)
+      await expect(service.getStatusReportFields(STATUS)).rejects.toThrow()
+      expect(() => service.getProjectDataWeb()).toThrow()
+      expect(hubQueries).toHaveLength(0)
+      expect(projectQueries).toHaveLength(0)
+    })
+  })
+
+  describe('whether the project is shielded', () => {
+    /**
+     * Settles the state for a site with the given hub, whose lists answer `lists`.
+     */
+    async function resolve(
+      legacyPageContext: { siteId?: string; hubSiteId?: string },
+      lists: () => any[] | Error,
+      url?: string
+    ) {
+      const service = new PortalDataService()
+      const filters: string[] = []
+      ;(service as any)._configuration = {
+        ...PortalDataServiceDefaultConfiguration,
+        url,
+        spfxContext: { pageContext: { legacyPageContext } }
+      }
+      ;(service as any)._sp = {
+        web: {
+          lists: {
+            filter: (filter: string) => {
+              filters.push(filter)
+              return {
+                select: () => () => {
+                  const result = lists()
+                  return result instanceof Error ? Promise.reject(result) : Promise.resolve(result)
+                }
+              }
+            }
+          }
+        }
+      }
+      await (service as any)._resolveShieldedProject()
+      return { state: service.shieldedProjectState, filters }
+    }
+    const PROJECT = { siteId: '{11111111-aaaa}', hubSiteId: '22222222-bbbb' }
+
+    it('is shielded when the project site has its own list for status reports', async () => {
+      const { state, filters } = await resolve(PROJECT, () => [{ Id: 'list-1' }])
+      expect(state).toBe('shielded')
+      expect(filters).toEqual([`Title eq '${LISTS.PROJECT_STATUS}'`])
+    })
+
+    it('is not shielded without that list', async () => {
+      expect((await resolve(PROJECT, () => [])).state).toBe('none')
+    })
+
+    it('is unresolved when the lists cannot be read', async () => {
+      expect((await resolve(PROJECT, () => new Error('500'))).state).toBe('unresolved')
+    })
+
+    it('is never shielded on the hub, outside a hub, or for another portfolio', async () => {
+      const hub = { siteId: '{22222222-BBBB}', hubSiteId: '22222222-bbbb' }
+      expect((await resolve(hub, () => [{ Id: 'list-1' }])).state).toBe('none')
+      expect((await resolve({ siteId: '{1}' }, () => [{ Id: 'list-1' }])).state).toBe('none')
+      expect(
+        (await resolve(PROJECT, () => [{ Id: 'list-1' }], 'https://contoso/sites/pp')).state
+      ).toBe('none')
     })
   })
 })

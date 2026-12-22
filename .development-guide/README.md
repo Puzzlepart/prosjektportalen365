@@ -162,6 +162,15 @@
 		* [Lagring og personvern i koden](#lagring-og-personvern-i-koden)
 		* [Teste](#teste)
 		* [Installasjon og oppgradering](#installasjon-og-oppgradering)
+	* [➤ Skjermede prosjekter](#-skjermede-prosjekter)
+		* [Hvordan et prosjekt blir skjermet](#hvordan-et-prosjekt-blir-skjermet)
+		* [Oppsettet (ProjectExtensions)](#oppsettet-projectextensions)
+		* [Et prosjekt som skjermes etter oppsettet](#et-prosjekt-som-skjermes-etter-oppsettet)
+		* [Datalaget (shared-library)](#datalaget-shared-library)
+		* [Webdelene på prosjektet](#webdelene-p-prosjektet)
+		* [Porteføljen og programmene](#portefljen-og-programmene)
+		* [Drift](#drift)
+		* [Testing](#testing)
 	* [➤ Maler](#-maler)
 		* [Mappene](#mappene)
 		* [Bygge og validere](#bygge-og-validere)
@@ -1077,6 +1086,11 @@ Det som tegner i sin egen beholder, fjerner komponenten når verten fjernes (bas
 - **JSDoc (`/** */`)** på det som eksporteres og på hooks og komponenter: én kort linje om hva det er til, og `@param`/`@returns` bare når det ikke er åpenbart.
 - **`//`-kommentarer** bare for det som ikke kan leses av koden: hvorfor noe er gjort slik (en begrensning, en felle, en omvei rundt et rammeverk), ikke hva neste linje gjør.
 - Hold dem korte. En kommentar som gjentar koden, blir feil første gang koden endres.
+- **`@param` og `@returns`** tas med når de sier noe navnet og typen ikke sier: hvem sin (`@param siteId The hub's site ID`), hvilken form (`@param id Content type ID, as on the hub`), hva et tomt svar betyr. En linje som gjentar navnet (`@param list List`), tas ikke med, så en blokk kan godt dokumentere én av fire parametere.
+- **Grunnen, ikke historien.** Skriv det som gjelder koden slik den står, i presens. Hva som var feil før, og når det ble funnet, hører hjemme i commit-meldingen og `CHANGELOG.md`.
+- **Les kommentaren på nytt når koden ved siden av endres.** En kommentar er en del av endringen.
+- **I tester** sier testens navn hva som skal gjelde. En kommentar sier hvorfor tilfellet er med, eller hva en stand-in står for, ikke hva stegene gjør.
+- Ingenting sjekker dette automatisk: ESLint har ingen regel for kommentarer. Les kommentarene i din egen diff før du committer.
 
 ```tsx
 /**
@@ -1752,7 +1766,7 @@ Alle løsningene peker på det samme Jest-oppsettet gjennom `config/jest.config.
 
 | Fil | Gjør |
 |---|---|
-| `lib/setup.js` | Registrerer `@testing-library/jest-dom`-matchere og polyfiller det Fluent UI trenger som jsdom mangler (`matchMedia`, `ResizeObserver`, `IntersectionObserver`, `scrollTo`). |
+| `lib/setup.js` | Registrerer `@testing-library/jest-dom`-matchere og polyfiller det Fluent UI trenger som jsdom mangler (`matchMedia`, `ResizeObserver`, `IntersectionObserver`, `scrollTo`). Gir også jsdoms cacher av kompilerte selektorer plass til alle selektorene (`unboundSelectorCaches`): selektormotoren nwsapi holder 1000, og Fluent UI legger flere enn det i dokumentet når en test rendrer mye av det. jsdom kjører alle for hver stil den regner ut (rollespørringer, tilgjengelige navn, `toBeVisible`), så over grensen ble hver selektor kompilert på nytt hver gang, og V8-dekningen holdt på hver kompilerte funksjon til testfilen var ferdig: testfilen til malkatalogen brukte 47 sekunder og 1,8 GB, med cachene 7 sekunder og 0,3 GB. Finner funksjonen ingenting å endre etter en oppgradering av jsdom eller nwsapi, står en advarsel i testutskriften. |
 | `lib/resolver.js` | Løser SPFx-strengmoduler (`SharedLibraryStrings`, `SharedResources`, `<Løsning>Strings`) slik SPFx gjør det: via `localizedResources` i `config/config.json`, til `nb-no`-bunten. Sett `PP365_TEST_LOCALE=en-us` for å teste engelsk. |
 | `lib/amdTransform.js` | Gjør AMD-strengbuntene (`define([], function () { ... })`) om til CommonJS. En syntaksfeil i en `.js`-strengfil (for eksempel `,,`) feiler dermed testkjøringen i stedet for å krasje i nettleseren. |
 | `lib/spfxStub.js`, `lib/reactMarkdownStub.js`, `lib/noopPluginStub.js` | Erstatter `@microsoft/sp-*` (krever Microsoft-interne moduler i Node), `react-markdown` og `rehype-*`/`remark-*` (ESM-only). `@microsoft/sp-lodash-subset` peker på ekte `lodash`. `window.__themeState__` får standardpaletten SharePoint ellers leverer. |
@@ -1803,6 +1817,7 @@ Regler og fakta som gjelder:
 - Fluent UI v8 og v9 rendrer under jsdom. Første innlasting av `@fluentui/react-components` i en testfil tar 15-45 sekunder; samle testene for én funksjon i én fil i stedet for én fil per lite delkomponent.
 - En knapp inni et Fluent `Tooltip`: et klikk med user-event flytter pekeren over knappen, verktøytipset åpnes og plasseres, og det fikk en test til å henge over 30 sekunder i CI, selv om den besto lokalt (knappen som åpner alle grupper i `List.test.tsx`, 2026-10-19). Bruk `fireEvent.click` når det er selve klikket som testes.
 - En test har 30 sekunder på seg (`testTimeout` i `pp365-jest-config`), ikke Jests 5. CI bygger to løsninger samtidig, og tester som tok 1-2 sekunder lokalt, feilet der tilfeldig på 5 sekunder, en ny test hver gang (2026-10-19). Gi ikke en test en lavere grense selv; en test som henger, feiler fortsatt. En test som åpner en ekte Fluent v9-meny, kan få en høyere grense som tredje argument til `it`: å åpne menyen tok rundt 24 sekunder under jsdom på en maskin under last, og CI gikk over 30 (`ProjectMenu.test.tsx`, 2026-11-10).
+- En Jest-arbeider som holder mer enn 1 GB når en testfil er ferdig, byttes ut med en ny (`workerIdleMemoryLimit` i `pp365-jest-config`). En arbeider beholder rundt 120 MB for hver testfil den har kjørt (jsdom, Fluent UI og V8-dekning), uansett minnetak i Node. Minnebruken vokste derfor med hver nye testfil, til kjøreren i CI ble stoppet midt i bygget 30. november 2026 (se «Felles for arbeidsflytene» i [Kontinuerlig integrasjon](../ci/kontinuerlig-integrasjon.md)). Grensen sjekkes bare mellom testfilene, så én tung fil kan ta en arbeider forbi den: testfilen til malkatalogen tok en arbeider til 4,7 GB, til selektorcachene i `lib/setup.js` fikk plass til alle selektorene. Grensen og cachene virker på hver sin vekst: med cachene og uten grensen endte arbeiderne til ProjectWebParts og PortfolioWebParts på 9,2 og 9,6 GB til sammen.
 - Interaksjon: bruk `@testing-library/user-event` (`userEvent.setup()`), ikke `fireEvent`, for klikk og tasting. Unntak for Fluent v9-menyer: `user-event` sin pekersekvens på et menyelement stopper aldri under jsdom og lar Jest-arbeideren henge i minutter, så klikk menyelementer med `fireEvent.click`. En nestet v9-meny (undermeny) kan ikke åpnes under jsdom i det hele tatt; sjekk utløseren (`aria-haspopup="menu"`) og les valgene fra hooken som bygger dem. Hver åpen v9-meny koster dessuten titalls sekunder å rive ned under jsdom, og kostnaden vokser for hver meny en testfil har rendret: rendre menyen én gang per fil, og test valgene gjennom hooken.
 - Rollespørringer (`getByRole`) regner ut tilgjengelighetstreet for hele dokumentet og tar sekunder per kall i et stort Fluent-tre, særlig på en maskin under last. Bruk `getByText`, `getByTitle` eller `getByLabelText` når treet er stort (en åpen popover eller dialog i tillegg til web-delen), og rollespørringer der treet er lite.
 - Kombinasjonsboks-familien i Fluent v9 (`Combobox`, `Dropdown`, `TagPicker`) gikk i en endeløs render-løkke under jsdom på React 17 i det den åpnet. På React 18 åpner den og velger (prøvd 2026-10-07), men én åpning tok 40–60 sekunder på en belastet maskin, så testene står fortsatt inn for den. En test som skal velge noe, erstatter `Combobox` og `Option` med en vanlig `<select>` som holder Fluents kontrakt (`onOptionSelect` kalles med valgets verdi og tekst); se `PortfolioExtensions/src/components/IdeaApprovalDialog/IdeaApprovalDialog.test.tsx`. En test som skriver i en `TagPicker`, bruker harnessens stand-in: `jest.mock('@fluentui/react-components', () => jest.requireActual('pp365-jest-config/lib/tagPickerStandIn').withTagPickerStandIn())` (se `PeoplePicker.test.tsx`). Stand-inen sender bare videre det den er laget for: en prop komponenten setter på en del av pickeren, når fram i nettleseren, men ikke i testen før stand-inen sender den videre. `aria-describedby` på personens tagg feilet slik på main 17.11.2026 (`a55dad354`), og stand-inens `Tag` sender den videre fra `2ab3680ee`. I nettleseren fungerte familien også på React 17. En v9-komponent kan prøves i en ekte nettleser uten SharePoint ved å bunte den med webpack fra løsningens `node_modules` og kjøre den i Playwrights Chromium (slik personvelgeren ble prøvd i fase 4, slice 7).
@@ -1818,7 +1833,7 @@ Kjør testene i en løsning med `npm test` (`heft test`), eller bare bygg-og-tes
 
 ### Ende-til-ende med Playwright (`e2e/`)
 
-`e2e/` er Rush-prosjektet `pp365-e2e`, med fire mapper: `tests/smoke` (røyktester av sider og webdeler), `tests/flows` (brukerreiser; fire av dem skriver til testtenanten og rydder etter seg), `tests/local` (en løsnings lokale bundle via en utviklingsserver, bare med `E2E_LOCAL_BUNDLE=1`, aldri i CI) og `tests/diagnostics` (målinger til en feilrapport hos Microsoft, som bunntekstens plassholdere på listesider, bare med `E2E_PLACEHOLDER_DIAGNOSTICS=1`, aldri i CI; se `e2e/README.md`). Røyktestene logger inn som en dedikert testbruker, åpner hub-sidene og et prosjektområde, venter på at SPFx-lerretet rendrer, sjekker at forventede webdeler monteres, og feiler på nettleserfeil som betyr at en bundle er ødelagt («Cannot find module», «Failed to load component», «ChunkLoadError»). Det siste er nettopp symptomet på et delt bibliotek som ikke er pakket inn, og er det pakkebeviset i `Build-Release.ps1` sikrer på byggetidspunktet.
+`e2e/` er Rush-prosjektet `pp365-e2e`, med fire mapper: `tests/smoke` (røyktester av sider og webdeler), `tests/flows` (brukerreiser; fem av dem skriver til testtenanten og rydder etter seg), `tests/local` (en løsnings lokale bundle via en utviklingsserver, bare med `E2E_LOCAL_BUNDLE=1`, aldri i CI) og `tests/diagnostics` (målinger til en feilrapport hos Microsoft, som bunntekstens plassholdere på listesider, bare med `E2E_PLACEHOLDER_DIAGNOSTICS=1`, aldri i CI; se `e2e/README.md`). Røyktestene logger inn som en dedikert testbruker, åpner hub-sidene og et prosjektområde, venter på at SPFx-lerretet rendrer, sjekker at forventede webdeler monteres, og feiler på nettleserfeil som betyr at en bundle er ødelagt («Cannot find module», «Failed to load component», «ChunkLoadError»). Det siste er nettopp symptomet på et delt bibliotek som ikke er pakket inn, og er det pakkebeviset i `Build-Release.ps1` sikrer på byggetidspunktet.
 
 Kjøring i CI: jobben «End-to-end smoke (test channel)» i `ci-channel-test.yml` kjører etter en vellykket «Upgrade (test channel)», altså mot den pakken som nettopp ble rullet ut til `SP_URL_TEST`. Arbeidsflyten utløses av push til grenene i `on.push.branches` (i dag `releases/1.16` og `main`) når filer under `SharePointFramework/`, `Install/`, `Templates/`, `e2e/` eller `integration/`, publiseringsskriptet `.tasks/publish-test-report.js` eller arbeidsflytfilen selv er endret, og kan startes manuelt for en gren med `gh workflow run ci-channel-test.yml --ref <gren>` (`workflow_dispatch`). Actions-fanen har knappen «Run workflow» for det siden 1.15.0, fordi den leser `main`s kopi av arbeidsflyten. En manuell kjøring har ikke noe commit-emne og tar derfor hele løpet: grenens bygg, maler inkludert, ligger på testtenanten til neste kjøring erstatter det. Merk at en push til en av disse grenene oppgraderer testtenanten. E2E-jobben følger begge oppgraderingsløpene: den vanlige oppgraderingen og pakke-oppgraderingen som `[apps-only]`/`[apps-only:<løsninger>]` bruker. `[skip-e2e]` i commit-emnet hopper over E2E-jobben; `[skip-upgrade]` hopper over oppgraderingen og dermed også E2E.
 
@@ -1843,6 +1858,7 @@ Variabler og hemmeligheter i GitHub:
 |---|---|---|
 | `SP_URL_TEST` | variabel (finnes) | Hub-URL for testkanalen |
 | `E2E_PROJECT_URL` | variabel | Et eksisterende, ferdig oppsatt prosjektområde i huben, ikke huben selv (prosjekttestene hoppes over med melding hvis variabelen mangler eller peker på huben) |
+| `E2E_SHIELDED_PROJECT_URL` | variabel | Et skjermet prosjekt i huben, satt opp med tillegget «Skjerming» og reservert for nettlesertestene (`tests/flows/shielded-project.spec.ts`; testene hoppes over uten variabelen) |
 | `E2E_PROGRAM_URL` | variabel | Et eksisterende programområde i huben med minst ett underprosjekt (programtestene hoppes over med melding hvis variabelen mangler eller peker på huben) |
 | `E2E_USERNAME` | hemmelighet | Testbrukerens UPN |
 | `E2E_PASSWORD` | hemmelighet | Testbrukerens passord |
@@ -1880,7 +1896,7 @@ Lokalt: `cp .env.example .env` i `integration/`, forny økten ved behov, bygg bi
 
 Regler for testene:
 
-- Skriv bare til `INTEGRATION_PROJECT_URL` og til hub-rader testen selv har laget. `INTEGRATION_PROJECT_URL` er et prosjekt i testhuben som er reservert for disse testene. Gjenopprett i `finally` fra det testen leste først. Pek aldri en variabel på prosjektet i `E2E_PROJECT_URL`, som nettlesertestene og håndtestingen bruker.
+- Skriv bare til `INTEGRATION_PROJECT_URL`, til `INTEGRATION_SHIELDED_PROJECT_URL` og til hub-rader testen selv har laget. `INTEGRATION_PROJECT_URL` er et prosjekt i testhuben som er reservert for disse testene, og `INTEGRATION_SHIELDED_PROJECT_URL` et skjermet prosjekt reservert for dem (`tests/shielded-project.test.ts`). Gjenopprett i `finally` fra det testen leste først. Pek aldri en variabel på prosjektene i `E2E_PROJECT_URL` og `E2E_SHIELDED_PROJECT_URL`, som nettlesertestene og håndtestingen bruker.
 - Sjekk det SharePoint returnerte eller lagret, lest tilbake, ikke det koden sendte. Hold påstandene uavhengige av tidssone og av andre prosjekters data.
 - Ingen hemmelighet havner i en logg, en rapport eller en fil: ingen token, informasjonskapsel eller sertifikat skrives ut.
 
@@ -1893,6 +1909,7 @@ HTML-rapporten lages av `src/reporters/html.ts`, en egen rapportør for `node:te
 | `SP_URL_TEST` | variabel | `INTEGRATION_HUB_URL` |
 | `E2E_PROGRAM_URL` | variabel | `INTEGRATION_PROGRAM_URL` |
 | `INTEGRATION_PROJECT_URL` | variabel | Prosjektet testene skriver til, reservert for dem |
+| `INTEGRATION_SHIELDED_PROJECT_URL` | variabel | Det skjermede prosjektet testene skriver til, reservert for dem (`tests/shielded-project.test.ts`) |
 | `INTEGRATION_SECOND_HUB_URL` | variabel | En hub nummer to blant dem `AvailableProgramHubs` nevner; bare lesing (`tests/multi-hub.test.ts`) |
 | `E2E_USERNAME` | hemmelighet | `INTEGRATION_USER`, brukeren biblioteket handler for app-only |
 | `CI_CERT_BASE64`, `CI_CLIENT_ID`, `CI_TENANT` | hemmeligheter | Sertifikatinnloggingen, fra arbeidsflytens `env` |
@@ -1912,6 +1929,11 @@ HTML-rapporten lages av `src/reporters/html.ts`, en egen rapportør for `node:te
 2. Klassifiser:
    - *Miljø*: innlogging feilet (utløpt passord, MFA-krav, endret policy), siden finnes ikke, tenanten svarer ikke. Rett hemmelighet, policy eller variabel; kjør jobben på nytt.
    - *Utrulling*: rett etter en oppgradering kan SharePoint i noen minutter gi en side forrige versjons manifest for en komponent, og bunten det peker på har oppgraderingen fjernet («Could not load … in require»). Oppsettet `tests/deployment.setup.ts` venter derfor inntil ti minutter på at hubben og prosjektets forside laster alle bunter fra appkatalogen før testene starter. Feiler oppsettet, er en bunt fortsatt borte etter ti minutter, og utrullingen er ødelagt.
+     - En nettleser kan få utdelt det gamle manifestet til en komponent lenge etter en oppgradering. Den får det gamle ved sin første forespørsel etter oppgraderingen, uansett hvor lenge siden den var (målt 27.11.2026: oppsettveiviseren, 18 timer etter), og det nye noen minutter senere, eller ikke på et kvarter (porteføljeoversikten samme dag). Svaret følger nettleseren, ikke brukeren: samme bruker fikk det nye manifestet i en annen nettleser i samme øyeblikk. Har en tekstfil endret seg, laster ikke komponenten («Could not load … SharedLibraryStrings», eller SharePoints egen «Noe gikk galt» med `[object Object]` som teknisk informasjon). Har ingen det, kjører forrige byggs bunt uten at noe viser det.
+     - Før en komponent testene ikke laster, prøves for hånd etter en oppgradering (oppsettveiviseren på et nytt område): last en side med den, vent noen minutter og last på nytt. Blir det gamle stående, bruk en annen nettleser. Sjekk så at bunten siden henter, er den appkatalogen har. `POST /_api/web/GetClientSideComponents` med komponent-ID-en gir manifestet SharePoint deler ut; listen «Komponentmanifester for klientsiden» (`Lists/ComponentManifests`) i appkatalogen har det som ble rullet ut.
+     - «Kjør oppsettveiviser» og «Gjør om til overordnet prosjekt» legger alltid på main-kanalens oppsettveiviser (`projectSetupComponentId.ts` i ProjectWebParts), også på testhuben. Der kjører dev-hubens bygg, ikke det som prøves. Testkanalens veiviser prøves på et område som er satt opp, ved å legge på den egendefinerte handlingen selv og laste siden på nytt: `POST <område>/_api/web/usercustomactions` med `Title` `ProjectSetup`, `Location` `ClientSideExtension.ApplicationCustomizer`, testkanalens `ProjectSetup`-ID fra `channels/test.json` og egenskapene `createProjectSetupCustomAction` lager (`RunProjectSetupDialog/ProjectSetupCustomAction.ts`). Er main-kanalens bygg eldre enn det som prøves, kan knappene gjøre skade: 7.12.2026 tok en main-kanal uten skjerming (#1806) et skjermet testprosjekt for et vanlig, registrerte det i hubens Prosjekter og ga innsynsgruppen lesetilgang til hele området.
+     - Nettleseren melder en fil som er borte, som en CORS-feil: CDN-et svarer 404 uten CORS-hoder for en fil appkatalogen ikke har lenger, og konsollen viser `net::ERR_FAILED` og «blocked by CORS policy» for den. Les det virkelige svaret utenfra med sidens egne hoder: `curl -s -o /dev/null -D - -H 'Origin: https://<tenant>.sharepoint.com' -H 'Referer: https://<tenant>.sharepoint.com/' <filens adresse>`. Uten `Referer` svarer CDN-et med en omdirigering til `AccessOutsideSharePointIsNotAllowed` for alle filer.
+     - Fra en innlogget side viser appkatalogen selv hva den har, og når hver fil ble lagt inn: `<appkatalog>/_api/web/GetFolderByServerRelativeUrl('<appkatalogens sti>/ClientSideAssets/<mappen i adressen til filen>')/Files?$select=Name,TimeLastModified`. Forrige byggs bunter ligger igjen ved siden av de nye (to opplastingstidspunkt). Tekstfilene det hadde endret, var borte 30.11.2026 og lå fortsatt der 1.12.2026: den dagen kjørte det gamle manifestet forrige byggs kode uten noen feil, i mer enn to minutter etter at siden først ble åpnet, mens bunnteksten allerede viste den nye versjonen. Sjekk derfor før en test for hånd at siden henter den nyeste `<bunt>_<hash>.js` i listen (`performance.getEntriesByType('resource')`). Er det nyeste tidspunktet et annet enn oppgraderingen i din kjøring, har en annen kjøring lagt sitt bygg over; se «CI (channels/test)» i [Kontinuerlig integrasjon](../ci/kontinuerlig-integrasjon.md).
    - *Regresjon*: en webdel monteres ikke, eller det er en fatal nettleserfeil. Opprett et issue i dette repoet med lenke til kjøringen og sporingen, merk det `bug`, og stopp utgivelsen til det er rettet. Det manuelle smoke-test-issuet for utgivelsen lenker til E2E-kjøringen.
    - *Testfeil*: siden endret seg med hensikt (ny tittel, ny side). Rett testen med Playwright-CLI-ferdigheten («heal»), i egen commit.
 3. Én ny prøve i CI er slått på. En test som bare passerer på andre forsøk rapporteres som «flaky» i rapporten; tre flaky kjøringer på rad kvalifiserer til `test.fixme` med et issue, ikke til å øke antall forsøk. SharePoints React-feil på listesider (sp-dev-docs#11068) tas i testen selv: `onListPage` i `e2e/tests/fixtures/pp365.ts` laster en liste- eller biblioteksvisning én gang til når feilen slår til, siden et nytt forsøk i CI starter med kald hurtigbuffer igjen, og testen får en merknad om det.
@@ -1937,7 +1959,7 @@ HTML-rapporten lages av `src/reporters/html.ts`, en egen rapportør for `node:te
 
 ## ➤ Testoversikt
 
-Hvilke automatiske tester som dekker hver komponent, lag for lag, med noen ord om hva de sjekker. Hvordan testene skrives og kjøres, og hva vi gjør når en feiler, står i [Testregime](testing.md). Tallene er telt 2026-10-13; radene for porteføljeoversikten, den delte listen, statusformene og datoene er telt på nytt i testfilene 16.11.2026, statusformene igjen 17.11.2026. Legger du til eller fjerner en testfil, oppdaterer du raden for komponenten.
+Hvilke automatiske tester som dekker hver komponent, lag for lag, med noen ord om hva de sjekker. Hvordan testene skrives og kjøres, og hva vi gjør når en feiler, står i [Testregime](testing.md). Tallene er telt 2026-10-13; radene for porteføljeoversikten, den delte listen, statusformene og datoene er telt på nytt i testfilene 16.11.2026, statusformene igjen 17.11.2026, og malpakkekatalogen 22.12.2026. Legger du til eller fjerner en testfil, oppdaterer du raden for komponenten.
 
 Den overordnede sammenhengen mellom testlagene, CI og UU står i [Testarkitektur](testarkitektur.md). Tallene her er et datert øyeblikksbilde; rapporten fra en testkjøring viser hva som faktisk kjørte og utfallet.
 
@@ -1994,6 +2016,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | Prosjekttidslinje (prosjektnivå) | 4 filer, 17 | Smoke: listen får plass i 1280 og 1920 px. Flows: typografi | — | Tidslinjens stolper |
 | Prosjektnyheter | 2 filer, 7 | Indirekte (prosjektets forside) | — | Å opprette en nyhetsside |
 | Dynamisk liste | 6 filer, 33 | Flows: typografi, verktøylinjen på én linje (hoppes over når siden mangler) | — | Skriving og egne handlinger |
+| Skjermede prosjekter | `ShieldedProjectService`, skjermingssteget i oppsettet, datalagets ruting til prosjektområdet, meldingen når det er uavklart om prosjektet er skjermet, og at et prosjekt med en gammel rad på huben vises én gang (`util/shieldedProjects` og datalagene i PortfolioWebParts og ProgramWebParts) | Flows mot et eget skjermet prosjekt (`E2E_SHIELDED_PROJECT_URL`): statussiden er merket, og en kladd lagres på prosjektområdet og ingenting på huben (skriver); prosjektinformasjonen er merket, og huben har ingen rad for prosjektet; tidslinjen sier at et skjermet prosjekt ikke har egne tidslinjeelementer; porteføljeoversikten viser prosjektet (hoppes over det første døgnet etter en endring, til søket har fått det med) | `shielded-project` mot et eget skjermet prosjekt (skriver) | Hvem som ikke ser prosjektet, og oppsettet av et skjermet prosjekt |
 
 ### Utvidelser (PortfolioExtensions og ProjectExtensions)
 
@@ -2001,7 +2024,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 |---|---|---|---|---|
 | Footer | 2 filer, 40: montering, assistenttilgang, hjelp, versjoner | Smoke: versjonen vises | — | Lenker, hjelp og assistent bare i Jest |
 | Idébehandling, Idéregistrering, Idé – Prosjektdata | 13, 13 og 11, og delte dialoger (12) | — | — | Idéflyten er manuell |
-| Malpakkekatalog | 2 filer, 10 | — | — | Bare Jest |
+| Malpakkekatalog | 9 filer, 120: kommandoen på `Maloppsett`, listen og detaljene, kompatibilitetssjekken, importen (`PackageInstaller`, også tillegg per språk og tillegg som skjermer prosjektdata), skymalene og tilleggene deres (`CloudProjectExtension` i shared-library) | — | — | Bare Jest |
 | Oppsett av prosjekt | 12 filer, 87: utvidelsen, dialogen, reducer, progresjon og feil, og oppsett uten skrivetilgang til porteføljeområdet | — | Bevisst utelatt: kjernen går gjennom JSOM (`syncList`), og hubraden krever et nytt område per kjøring | «Opprett nytt prosjekt» i den manuelle smoke-testen, også med en bruker som bare har lesetilgang til porteføljeområdet (#1794) |
 | Oppgradering av prosjekt | 1 | — | Installasjonsloggen etter oppgraderingen (installasjonsskriptet, ikke utvidelsen) | — |
 | Dokumentmalvelger | 5 filer, 43 | Smoke: listene får plass, målmappe velges bort igjen (oppretter en mappe ved behov). Flows: kopi av en mal (skriver) | — | — |
@@ -2042,6 +2065,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | `status-reports` | 1 (skriver) | Kladd i en egen rapportserie, utfylt, lest med personen og slettet |
 | `template` | 6 (5 etter full oppgradering) | Installasjonsloggen, fargene for `Status muligheter`, interessentfeltet, programmets `Prosjektloggprodukt` mot `Programleveranser` (hoppes over til `UpgradeAllSitesToLatest.ps1` har lagt den til), matrisenes datakilder, standardvisningen |
 | `project-web-parts` | 2 (1 skriver) | ProjectWebParts' synkronisering til huben, og matrisens datakilde på programmet |
+| `shielded-project` | 6 (1 skriver) | Et skjermet prosjekt reservert for testene (`INTEGRATION_SHIELDED_PROJECT_URL`): datalaget finner listen for statusrapporter, de fire listene for prosjektdata har egne tilganger (områdets grupper og lesetilgang for Porteføljeinnsyn), ingenting i hublistene med data om alle prosjekter, egenskapene på eget element med områdets ID, en rapport med vedlegg skrevet, publisert, lest og slettet på prosjektområdet (skriver), og søket finner prosjektet slik porteføljen gjør (hoppes over det første døgnet etter en endring) |
 
 ### Hull verdt å kjenne til
 
@@ -2050,7 +2074,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 - **Bare indirekte i E2E:** Siste prosjekter og Prosjektnyheter.
 - **Manuelt:** prosjektoppsett (også med en bruker uten skrivetilgang til porteføljeområdet), publisering av statusrapport, idéflyten og å endre fase.
 - **Tilgjengelighet (#1788):** `tests/smoke/a11y-baseline.spec.ts` skanner med axe alle PP365-webdeler på sidene i `tests/fixtures/pages.ts`, som er sidene røyktestene åpner, pluss Dynamisk liste. `tests/smoke/a11y-surfaces.spec.ts` åpner panelene, dialogene, menyene og popoverne ingen annen test åpner. Den skanner dem og sjekker at fokus går tilbake når de lukkes med Escape. Statusrapporten i porteføljeoversikten åpnes med Enter, og testen sjekker også at dialogen tar fokus, at Tab går til «Lukk» og lenken og blir i dialogen, at Shift+Tab går rundt til siste kontroll, og at «Lukk» gir fokus tilbake til stripen; forhåndsvisningen under pekeren skal la fokus være og lukkes med Escape. Røyktestene for tiltaksfeltet og «Hent dokumentmal», og flytene for øyeblikksbildet, statusrapporten og programadministrasjonen, skanner flatene de åpner. `tests/smoke/a11y-visual.spec.ts` legger ved målinger og bilder for det visuelle steget: 320 px, tekstavstand og kontrastmodus, og bilder av en celle i statusrapportkolonnen og kolonnetoppen i kontrastmodus. Den feiler ingenting. Skanningene feiler bare for komponentene i `A11Y_BLOCKING`. Resultatet per komponent står i [Tilgjengelighet](tilgjengelighet.md). I Jest gir `pp365-jest-config/lib/axe` det samme for en komponent, brukt i `FieldContainer`, `LoadingSkeleton` og `WebPartTitle`.
-- **Utenfor komponentene:** `.tasks/usage-statistics-level.test.js` (55 tester av de rene PowerShell-funksjonene for bruksstatistikk i `Install/Scripts/SharedFunctions.ps1`, kjørt med pwsh over en tabell av scenarier: startnivået ved oppgradering, nivået nettleserne leser, katalogens `telemetryUrl` og oppsummeringen; hoppes over der pwsh mangler), `.tasks/check-channel-ids.test.js` (7 tester, to av dem for at oppgraderingssteget `EnsureFooterExtension.ps1` kjenner bunnteksten til hver kanal i `channels/`), `.tasks/modify-solution-files.test.js` (5 tester: kanal-ID-ene, versjonsstempelet, at bare en kanal med egne ID-er skjuler webdelene, og at `--force` bytter uansett hva `SERVE_CHANNEL` er), installasjons- og oppgraderingsskriptene kjørt med pwsh over stedfortredere for PnP-kommandoene, der hver stedfortreder skriver ned kallet som ville endret et område (`.tasks/upgrade-all-sites.test.js`, 8 tester av `UpgradeAllSitesToLatest.ps1`: låste områder ligger urørt, et område eller et steg som feiler stopper ikke de andre, oppsummeringen og exit-koden, og hvem som får eiertilgang; `.tasks/ensure-stakeholder-groups.test.js`, 10 tester av steget for `Interessentgrupper`: hvilke områder det kjører på, at hver verdi kopieres én gang, og hva det gjør når SharePoint nekter en del av det; `.tasks/pre-install-upgrade.test.js`, 6 tester av termsettet som alt finnes i termlageret ved oppgradering fra før 1.8.2; `.tasks/cleanup-install.test.js`, 17 tester av `CleanupProsjektportalenInstall.ps1`; `.tasks/setup-ppassistant-budget.test.js`, 14 tester av budsjettvarselet i `Setup-PPAssistant.ps1`) og `.tasks/publish-test-report.test.js` (35 tester av testrapportsiden, mot lokale bare repoer: rapport og metadata, én rad per kjøring og forsøk, 7 dager, størrelsesbudsjettet, escaping, antallene, commit uten foreldre, ny runde når den andre jobben pushet først, lengre ventetid og en tydelig melding når rapportrepoet ikke kan nås, ingen publisering til et område som svarer uten innlogging, deploy-nøkkelen på disk, et annet repos mappe og linjen på forsiden, at hver publisering bare endrer og sletter sitt eget, også den første, før grenen finnes, og sammen med publiseringene slik de har vært på `releases/1.15`, i begge rekkefølger, jobbens sammendrag når publiseringen feiler, og at testene aldri venter på ekte), med `npm run test:tasks` (etter `npm run rush:update`: løsningsfilenes test trenger pakkene til `pp365-spfx-tasks`), som pull request-jobben i `ci-build-debug.yml` kjører etter byggingen.
+- **Utenfor komponentene:** `.tasks/usage-statistics-level.test.js` (55 tester av de rene PowerShell-funksjonene for bruksstatistikk i `Install/Scripts/SharedFunctions.ps1`, kjørt med pwsh over en tabell av scenarier: startnivået ved oppgradering, nivået nettleserne leser, katalogens `telemetryUrl` og oppsummeringen; hoppes over der pwsh mangler), `.tasks/check-channel-ids.test.js` (7 tester, to av dem for at oppgraderingssteget `EnsureFooterExtension.ps1` kjenner bunnteksten til hver kanal i `channels/`), `.tasks/modify-solution-files.test.js` (5 tester: kanal-ID-ene, versjonsstempelet, at bare en kanal med egne ID-er skjuler webdelene, og at `--force` bytter uansett hva `SERVE_CHANNEL` er), installasjons- og oppgraderingsskriptene kjørt med pwsh over stedfortredere for PnP-kommandoene, der hver stedfortreder skriver ned kallet som ville endret et område (`.tasks/upgrade-all-sites.test.js`, 8 tester av `UpgradeAllSitesToLatest.ps1`: låste områder ligger urørt, et område eller et steg som feiler stopper ikke de andre, oppsummeringen og exit-koden, og hvem som får eiertilgang; `.tasks/ensure-stakeholder-groups.test.js`, 10 tester av steget for `Interessentgrupper`: hvilke områder det kjører på, at hver verdi kopieres én gang, og hva det gjør når SharePoint nekter en del av det; `.tasks/pre-install-upgrade.test.js`, 6 tester av termsettet som alt finnes i termlageret ved oppgradering fra før 1.8.2; `.tasks/cleanup-install.test.js`, 17 tester av `CleanupProsjektportalenInstall.ps1`; `.tasks/move-shielded-project-data.test.js`, 13 tester av `MoveShieldedProjectData.ps1` mot en hub og et prosjekt i minnet: hva en kjøring kopierer, at den neste fullfører en kjøring som stoppet ved en fil, og at ingenting fjernes fra huben når et bibliotek ikke kan leses eller ryddingen ikke er bekreftet; `.tasks/setup-ppassistant-budget.test.js`, 14 tester av budsjettvarselet i `Setup-PPAssistant.ps1`) og `.tasks/publish-test-report.test.js` (35 tester av testrapportsiden, mot lokale bare repoer: rapport og metadata, én rad per kjøring og forsøk, 7 dager, størrelsesbudsjettet, escaping, antallene, commit uten foreldre, ny runde når den andre jobben pushet først, lengre ventetid og en tydelig melding når rapportrepoet ikke kan nås, ingen publisering til et område som svarer uten innlogging, deploy-nøkkelen på disk, et annet repos mappe og linjen på forsiden, at hver publisering bare endrer og sletter sitt eget, også den første, før grenen finnes, og sammen med publiseringene slik de har vært på `releases/1.15`, i begge rekkefølger, jobbens sammendrag når publiseringen feiler, og at testene aldri venter på ekte), med `npm run test:tasks` (etter `npm run rush:update`: løsningsfilenes test trenger pakkene til `pp365-spfx-tasks`), som pull request-jobben i `ci-build-debug.yml` kjører etter byggingen.
 
 
 
@@ -2388,6 +2412,124 @@ Et nytt felt i batchen er en større endring. Det må inn i begge kontraktene, g
 
 
 
+[![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/cut.png)](#skjermede-prosjekter)
+
+## ➤ Skjermede prosjekter
+
+Fra 1.16.0 kan et prosjekt være skjermet. Statusrapportene (også utkast), vedleggene deres, prosjektegenskapene og arkiveringsloggen ligger da i lister på prosjektområdet, ikke på huben, og prosjektet får ingen rad i hublisten `Prosjekter`. Bare prosjektets medlemmer og en innsynsgruppe kan lese dem, og porteføljen og programmene finner dem med søk. Konfigurasjonen leses fortsatt fra huben: statusseksjoner, kolonner, maler, innholdstyper og Globale innstillinger. `Logg` skrives til huben som før.
+
+Designet, avgjørelsene og prøvene i tenant står i `docs/plans/skjermede-prosjekter-losningsforslag.md`. Hva en administrator gjør, står i wikien, og utkastet i `docs/wiki/Skjermede-prosjekter.md` til det er publisert.
+
+Tre regler holder løsningen sammen:
+
+- **Prosjektområdet avgjør selv om det er skjermet**, ut fra om det har den lokale listen `Prosjektstatus`. Kan det ikke avgjøres, leses og skrives ingen prosjektdata. Huben er aldri reserve.
+- **Et skjermet prosjekt skriver aldri til `Prosjekter` eller `Tidslinjeinnhold` på huben** (`SHIELDED_PROJECT_HUB_ONLY_LISTS`), og ingen kode oppretter en huboppføring for det senere.
+- **De lokale listene har hubens innholdstype-ID-er**, eller typer som arver fra dem, så de lagrede søkene i porteføljevisningene og datakildene finner også skjermede data.
+
+### Hvordan et prosjekt blir skjermet
+
+- Prosjekttillegget `Skjerming` (`Shielding` på engelske huber) er en tom sp-js-provisioning-fil i hubbiblioteket `Prosjekttillegg`, med `GtShieldsProjectData` = 1. Det følger ikke med installasjonen eller oppgraderingen. En administrator henter det fra malpakkekatalogen, der pakken heter `pp-skjerming` (kilden ligger i repoet `prosjektportalen-hosting`).
+- Kolonnen settes av `shieldsProjectData` i pakkens manifest når tillegget legges til (`PackageInstaller` i PortfolioExtensions). Mangler biblioteket kolonnen, stopper det før noe skrives, siden tillegget ellers ville blitt lagt til uten å skjerme noe.
+- Maloppsett kobler malen til tillegget i `GtProjectExtensions` og låser valget med `IsDefaultExtensionsLocked`. Standardmalene endres ikke.
+- Oppsettet er skjermet når et valgt tillegg har `GtShieldsProjectData`, eller når prosjektet er skjermet fra før. Skjerming kan ikke fjernes.
+- Innsynsgruppen er raden i `Tillatelseskonfigurasjon` med omfanget «Skjermede lister» (`GtPermissionScope`). Installasjonen legger inn en rad for `Porteføljeinnsyn` hvis den mangler (`PostInstall.ps1`).
+- Rader i `Tillatelseskonfigurasjon` uten mal gjelder alle oppsett, også skjermede (`_getPermissionConfiguration` i `SitePermissions`), og gir gruppen rettighetsnivået på hele prosjektområdet, også på listene for prosjektdata, som kopierer områdets tilganger når de bryter arven. En rad som ikke skal gjelde skjermede prosjekter, knyttes til malene som ikke er skjermet.
+
+### Oppsettet (ProjectExtensions)
+
+Oppgavene står i `ProjectExtensions/src/extensions/projectSetup/tasks/`. For et skjermet oppsett gjør de dette:
+
+- **`SitePermissions`** lager gruppene fra radene med «Skjermede lister» på prosjektområdet og kopierer medlemmene, men gir dem ingen tilgang til området. `ShieldProjectData` gir dem lesetilgang til de fire listene. En gruppe som er tom på huben, hoppes over, og radene hoppes over for vanlige prosjekter.
+- **`SetupProjectInformation`** kaller først `startShielding` (i `tasks/ShieldProjectData`). Den lager den lokale statuslisten tom og synlig, så prosjektet er skjermet fra det steget. Et oppsett som stopper senere, skriver da ingenting til huben.
+  - Huboppføringen og idédataene hoppes over, men hubloggen skrives.
+  - Skjermes et eksisterende prosjekt, leser steget prosjektets rad i hubens `Prosjekter` og slår på `GtIsProgram` og `GtIsParentProject` på det lokale elementet (`withEntryFlags` i `templateRecord.ts`). Raden kan bare slå et flagg på. Huben blir bare lest.
+- **`ShieldProjectData`** kjører rett etter `ApplyTemplate` og bruker `ShieldedProjectService` i shared-library:
+  1. `Prosjektegenskaper` får malens prosjektinnholdstype med hubens ID, og typene den bygger på. Elementet får innholdstypen, `GtSiteId`, `GtSiteUrl` og `GtGroupId`. Innholdstypene lages med JSOM (`ensureContentType`), siden REST-API-et gir en ny innholdstype sin egen ID.
+  2. `Arkiveringslogg` og `Prosjektstatusvedlegg` lages.
+  3. `Prosjektstatus` fullføres sist, med malens statusinnholdstype og hubens felt. En liste uten elementer mister standardinnholdstypen `Element`, som en ny liste gjør.
+  4. Alle fire listene bryter arven med kopi og gir gruppene fra `SitePermissions` lesetilgang (`grantRead`).
+  5. `ShieldedProject: true` skrives i `TemplateParameters`, bare til informasjon.
+- **Felt** legges til listene fra områdekolonner på prosjektområdet. Mangler området en kolonne, lages den fra hubens skjema. Et felt hubens innholdstype skjuler i skjemaene (budsjettfeltene), blir en skjult kolonne på listen.
+- **Synlighet:** `Prosjektegenskaper` og `Prosjektstatus` er synlige, fordi søket ikke tar med skjulte lister. De to andre listene er skjulte, som på huben.
+- **Advarsler:** det tjenesten går videre uten, står som advarsel i veiviserens avanserte logg.
+- **Uten mal:** velges «Ikke legg på mal på området», bruker steget malparametrene som er lagret i `TemplateParameters` på egenskapselementet (`fromStoredTemplateParameters` i loggen). Mangler `ProjectContentTypeId`, brukes standardinnholdstypen for prosjekt.
+- **Uavklart skjerming:** kan ikke datalaget avgjøre om prosjektet er skjermet, stopper oppsettet med `ShieldingUnresolved` før noe skrives.
+- **Oppdatering:** det finnes ikke noe oppgraderingsskript for skjermede områder i 1.16.0. `Kjør oppsettveiviser` tar med felt som har kommet til på hubens innholdstyper. På testhuben legger den knappen alltid på main-kanalens veiviser (se «Når en test feiler» i [Testing](testing.md)).
+
+### Et prosjekt som skjermes etter oppsettet
+
+Prosjekter som ble satt opp før de ble skjermet, har feltene i `Prosjektegenskaper` som kolonner på listen. Søket gir ikke verdiene fra slike kolonner, så porteføljen og programmene ville vist prosjektet uten egenskaper.
+
+`ShieldProjectData` setter derfor `replaceListColumns` for `Prosjektegenskaper`, og `ShieldedProjectService.replaceListColumns` (hjelperne i `listColumns.ts`) bytter kolonnene med områdekolonner. Slik gjør den det:
+
+- **Sikkerhetskopi:** verdiene skrives først til `SiteAssets/pp365-list-columns-<listens ID>.json`. Kopien går til papirkurven når alle verdiene er tilbake.
+- **Skriving:** verdiene skrives tilbake med JSOM `systemUpdate`, så elementet ikke får en ny versjon. Termer går gjennom `sp.taxonomy.js`.
+- **Når området ikke tar kolonnen:** listekolonnen lages på nytt fra kopien, med verdiene.
+- **En ny kjøring etter et stopp:** kopien som står igjen, fyller bare tomme felt. En verdi som er satt siden, beholdes og nevnes i loggen.
+- **Kolonner som står:** oppslagskolonner, felt hubens innholdstype skjuler, og felt av en annen type enn hubens forblir listens egne.
+
+Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedProjectData.ps1`, se «Drift» under.
+
+### Datalaget (shared-library)
+
+- **Tilstanden:** `PortalDataService.configure` avgjør ved hver konfigurering, altså hver sidelasting, om prosjektet er skjermet (`_resolveShieldedProject`), ved å se etter den lokale listen `Prosjektstatus`. `shieldedProjectState` blir `shielded`, `none` eller `unresolved` når lesingen feilet. På huben, og med en oppgitt `url`, sjekkes det ikke.
+- **Rutingen:** `_webFor(list)` sender `SHIELDED_PROJECT_DATA_LISTS` (statuslisten og vedleggene) til prosjektområdet når prosjektet er skjermet. Er tilstanden uavklart, kaster den `ShieldedProjectUnresolvedError`, og ellers går alt til huben. `getProjectDataWeb()` gir webben der prosjektdataene ligger, og statusskjemaet bruker den som `targetWeb`, så personer og termer slås opp der rapporten lagres (`getReportWeb` i `useEditStatusPanel.ts`).
+- **Mens det er uavklart:** `isListAvailable` er usann for datalistene, og webdelene viser `ShieldedProjectUnresolvedMessage` fra shared-library. Statussiden viser den med overskriften «Prosjektdata er ikke tilgjengelig». Prosjektinformasjon og fasevelgeren viser fortsatt verdiene, med overskriften «Kan ikke endres nå». Datahentingen gir da ingen rett til å redigere, kjøre oppsettet på nytt eller bytte fase, og rettighetene sjekkes ikke.
+- **Ingen hubsynkronisering:** `syncPropertyItemToHub` hoppes over, og `updateProjectPhase` skriver bare lokalt. Ingenting kaller `ensureEntityItem`, som ellers ville laget huboppføringen igjen. Advarselen om at porteføljeområdet ikke ble oppdatert, vises ikke.
+- **Arkiveringsloggen:** `writeToArchiveLog` og `getArchiveStatus` bruker den lokale `Arkiveringslogg`.
+- **Termer i statusrapporter:** `getStatusReports` leser `FieldValuesAsText`, som gir en terms nummer i områdets skjulte termliste, ikke navnet. Navnene hentes fra `TaxonomyHiddenList` på webben rapportene ligger på (`termNames.ts`), bare når en rapport har en term. Det gjelder alle prosjekter, ikke bare skjermede.
+
+### Webdelene på prosjektet
+
+- **Prosjektstatus** leser statusfeltene fra statuslistens egen kopi av innholdstypen, siden innholdstypen på prosjektområdet lages uten felt.
+- **Prosjektinformasjon** og **Prosjektstatus** viser merket «Skjermet» ved tittelen (`ShieldedIndicator` i shared-library, gjennom `WebPartTitle`s `indicator`). Merket vises bare når tilstanden er `shielded`. Et klikk åpner en forklaring som navngir innsynsgruppen. Den og varselet i oppsettveiviseren navngir bare `Porteføljeinnsyn`, også når flere grupper har omfanget «Skjermede lister». Det er et valg, og wikien sier det.
+- **Prosjekttidslinjen** leser periodedatoene fra det lokale egenskapselementet. Den har ingen knapp for å legge til elementer, men en melding om at tidslinjeelementer ikke støttes på skjermede prosjekter.
+- **Prosjektnyheter** kopierer ingen prosjektfelt til nyhetssiden. Siden ligger på nyhetsområdet, der flere kan lese den, så den får bare område- og hub-ID.
+- **Bunnteksten** (PortfolioExtensions) leser prosjektets detaljer lokalt.
+
+### Porteføljen og programmene
+
+- **Porteføljeoversikten, refinerne og porteføljetidslinjen** finner det lokale egenskapselementet med de lagrede søkene, på innholdstype og `DepartmentId`.
+- **Et prosjekt som er skjermet etter oppsettet**, kan ha den gamle raden sin i `Prosjekter`, og da gir søket to treff. `withoutOutdatedHubEntries` i shared-library (`util/shieldedProjects.ts`) beholder bare treffet fra prosjektets eget område. Et nytt søk etter prosjekter må derfor velge `SiteId`, området elementet ligger på, og sende treffene gjennom funksjonen.
+  - Til raden er fjernet, kan den fortsatt gi gamle opplysninger: når bare raden svarer til filteret i en visning eller en datakilde, i prosjektkortet (`fetchEnrichedProject`), i programmets prosjektliste og tidslinje (`fetchShieldedProjectItems` leser bare prosjekter uten rad) og når overordnede prosjekter hentes (`getParentProjects`).
+- **Statuskolonnen** finner siste publiserte rapport med søk og leser selve rapporten fra listen på prosjektområdet (`getShieldedReportIds` i `StatusReportColumn/data.ts`). I den sammenslåtte visningen over flere huber viser rader fra andre huber ingen status, heller ikke for skjermede prosjekter.
+- **Prosjektliste og prosjektkortet** leser hubens elementer som før, og finner skjermede prosjekter med søk på prosjektinnholdstypen uten hubens egne elementer (`-SiteId:{hub}`, `DataAdapter.ts`). Hvert element leses fra prosjektområdet (`_fetchShieldedProjectItem`), med personene derfra, siden ID-ene deres er prosjektområdets. Tåler ikke listen et felt, prøves lesingen igjen med færre felt, og hvert forsøk er en ny spørring. Har prosjektet også en rad på huben, viser Prosjektliste bare elementet fra prosjektområdet (`_fetchAllProjectItems`).
+- **Aggregeringene med datakilde** kjører datakildens OData-filter mot egenskapselementet til hvert skjermet prosjekt (`_findShieldedProjects`).
+- **Prosjektinformasjonspanelet** i porteføljen leser egenskapene fra prosjektområdet. Statusrapporten leses fra hubens liste, så for et skjermet prosjekt viser panelet ingen rapport. Det er en kjent begrensning, og statuskolonnen viser rapporten.
+- **Programmene:**
+  - Et skjermet program har `GtChildProjects` bare lokalt, og `PortalDataService.getChildProjects` leser det derfra.
+  - Underprosjektets `GtParentProjects` skrives ikke.
+  - Overordnede prosjekter finnes med søk på `GtChildProjectsOWSMTXT` (underprosjektets site-ID).
+  - Tidslinjen for underområdene leser skjermede underprosjekter fra deres egne områder (`fetchShieldedProjectItems` i `ProgramWebParts/src/data/shieldedChildProjects.ts`).
+  - Programadministrasjonen finner underprosjektene med et søk etter områder (`toHubSiteProjects`), så den viser bare de brukeren kan åpne, og hvert av dem én gang. En som bare er med i innsynsgruppen, ser ingen der. Det er eldre kode.
+
+### Drift
+
+- **Installasjon og oppgradering:** `Prosjekttillegg` får kolonnen `GtShieldsProjectData`, og `Tillatelseskonfigurasjon` får `GtPermissionScope`. Raden for `Porteføljeinnsyn` legges inn bare hvis den mangler. Tillegget følger ikke med. Søkekonfigurasjonen endres ikke.
+- **Flytteskriptet:** `Install/Scripts/MoveShieldedProjectData.ps1` følger med pakken (`Scripts/` i utgivelsen). Det kopierer et skjermet prosjekts statusrapporter med vedlegg og arkiveringslogg fra huben. Med `-RemoveFromHub` flytter det etterpå hubens kopier og prosjektets rad i `Prosjekter` til hubens papirkurv. Kjør med `-WhatIf` først.
+  - **Hva som beholdes:** Opprettet, Endret, Opprettet av og Endret av. Personer kopieres etter innloggingsnavn, og termer etter term-ID.
+  - **Filenes tider** leses fra bibliotekets elementer med `Get-PnPListItem`. `Get-PnPFile -AsListItem` gir tidene i områdets tidssone uten å si hvilken, og de ble først kopiert én eller to timer for sent.
+  - **Flere personer i et felt** sendes som `[string[]]`. PnP leser hver person i en liste med `as string`, og fra en PowerShell-pipeline er de `PSObject`.
+  - **Rapporter** lages uten verdier, og verdiene settes i et eget steg. Med innholdstype lager `Add-PnPListItem` elementet før verdiene. En kopi som feiler halvveis, går til prosjektets papirkurv, og skriptet stopper.
+  - **Filene** kopieres i et eget løp over alle rapporter som har en kopi, også kopier fra en tidligere kjøring. En kjøring som stoppet ved en fil, fullføres derfor av den neste: en fil kjennes på navnet i mappen til rapportens kopi.
+  - **Filene i en mappe** finnes fra de samme elementene (`Get-LibraryFiles`), ikke med en lesing av mappen. En mappe som ikke finnes, har ingen filer, og en lesing som feiler, stopper skriptet. Skriptets første utgave leste mappe for mappe og tok enhver feil for en tom mappe, også i kontrollen før rydding.
+  - **Ryddingen** står bak `ShouldProcess`: med `-Confirm` spør skriptet før noe flyttes til hubens papirkurv.
+  - **Tester:** `.tasks/move-shielded-project-data.test.js` kjører hele skriptet over stedfortredere for PnP-kommandoene, mot en hub og et prosjekt i minnet (`npm run test:tasks`).
+  - **Oppbevaringspolicy:** filene flyttes før mappen. En oppbevaringspolicy på huben avviser å slette en mappe med filer i.
+- **Innsynsgruppen** er et øyeblikksbilde fra oppsettet. Senere endringer i gruppen på huben når ikke prosjekter som alt er opprettet, før oppsettveiviseren kjøres på nytt: da legger `SitePermissions` til hubgruppens medlemmer igjen, og ingen fjernes.
+- **Søket** følger tilgangen hvert element hadde da det sist ble indeksert, ikke gruppemedlemskapet nå. Tas noen ut av en gruppe, kan de se prosjektets elementer i søket til elementene indekseres på nytt, ved en endring eller med «Indekser liste på nytt».
+- **PP-assistenten** støtter ikke skjermede prosjekter i 1.16.0. Den skriver `GtAi*`-feltene på hubens liste og finner ingen publisert rapport der for et skjermet prosjekt. Oppsettet gir likevel den lokale statuslisten de samme `GtAi*`-feltene som hublisten.
+
+### Testing
+
+- **Enhetstester:** reglene som verner skjermingen, er dekket i `ShieldedProjectService`, skjermingssteget i oppsettet, datalagets ruting, meldingen når det er uavklart, og at et prosjekt med en gammel rad på huben vises én gang (se [Testoversikt](testoversikt.md)).
+- **Integrasjonstesten** `integration/tests/shielded-project.test.ts` kjører mot et skjermet prosjekt som er reservert for den (`INTEGRATION_SHIELDED_PROJECT_URL`). Den sjekker listene og tilgangene, at huben ikke har noe fra prosjektet, rapporter med vedlegg på prosjektområdet, og at søket finner prosjektet.
+- **E2e** `e2e/tests/flows/shielded-project.spec.ts` kjører mot et annet reservert prosjekt (`E2E_SHIELDED_PROJECT_URL`). Den sjekker statussiden med en kladd, merket i prosjektinformasjonen, tidslinjens melding og porteføljeoversikten.
+- **Søketestene** hoppes over det første døgnet etter en endring av prosjektenes egenskaper, til søket har indeksert dem.
+- **Testhuben:** bruk aldri `Kjør oppsettveiviser` på et skjermet testprosjekt der. Knappen legger på main-kanalens veiviser, og et eldre main-bygg uten skjerming gjør prosjektet til et vanlig prosjekt. Hvordan testkanalens veiviser legges på, står under «Når en test feiler» i [Testing](testing.md).
+
+
+
 [![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/cut.png)](#maler)
 
 ## ➤ Maler
@@ -2470,6 +2612,8 @@ Et prosjektområde får malen én gang, når oppsettveiviseren kjører: se [Pros
 - egenskapslisten får nye felter fra hubens innholdstype når noen lagrer egenskapspanelet i `Prosjektinformasjon` (ikke når webdelen har `skipSyncToHub`);
 - `Install/Scripts/UpgradeAllSitesToLatest.ps1 -Url <hub>` kjører hvert skript i `Install/Scripts/UpgradeAllSitesToLatest/` på alle gruppeområder i huben som har egenskapslisten (`Prosjektegenskaper`, på engelsk `ProjectProperties`). CI kjører det bare med `[upgrade-all-sites-to-latest]` i emnelinjen. Låste områder (`LockState` ulik `Unlock`, typisk arkiverte prosjekter) hoppes over og ligger urørt. Hvert område og hvert steg kjøres for seg: feiler ett, går kjøringen videre med områdets øvrige steg og med de neste områdene. Til slutt skriver skriptet hvor mange områder som ble oppgradert, og hvilke som ble hoppet over eller feilet, med årsak. I CI gir et område som feilet, exit-kode 1 etter kjøringen; et område som ble hoppet over, gjør det ikke.
 
+Et prosjekt som skjermes etter at det ble satt opp (et tillegg med `GtShieldsProjectData`), får kolonnene egenskapslisten har på listen, byttet med områdekolonner av veiviseren, med verdiene (`ShieldedProjectService.replaceListColumns`): søket gir bare verdiene fra et felt som er lagt til fra en områdekolonne, og porteføljen og programmet finner et skjermet prosjekt i søket. Det prosjektet har på huben, flytter veiviseren ikke. `Install/Scripts/MoveShieldedProjectData.ps1`, som en administrator kjører fra pakken, kopierer statusrapporter, vedlegg og arkiveringslogg til prosjektområdet og kan rydde dem og raden i `Prosjekter` bort fra huben. Se [løsningsforslaget](../../docs/plans/skjermede-prosjekter-losningsforslag.md), avsnitt 20.
+
 ### Oppgraderingssteg
 
 Stegene i `PreInstallUpgrade.ps1` og `PostInstallUpgrade.ps1` sjekker `$PreviousVersion -lt [version]"x.y.z"`, der `$PreviousVersion` er den nyeste versjonen i hubens `Installasjonslogg`. Skriptene i `UpgradeAllSitesToLatest/` sjekker `$global:__PreviousVersion`, den nest nyeste versjonen i loggen, altså den huben hadde før siste oppgradering.
@@ -2537,7 +2681,7 @@ Veiviseren leser malfila som raden brukeren velger i `Maloppsett`, peker på (ko
 | `TimelineContentTypeId` | Innholdstypen for tidslinjeelementer. Uten den hopper veiviseren over oppsettet av tidslinjen. Finnes ikke i kildefilene | `Tidslinje innholdstype` (`GtTimelineContentType`) |
 | `TermSetIds` | Termsett per felt (under) | `Prosjektfase Termsett ID` (`GtProjectPhaseTermId`), for `GtProjectPhase` |
 
-Parameterne lagres som JSON i det skjulte feltet `TemplateParameters` i prosjektets egenskapsliste, og `Prosjektstatus` henter `ProjectStatusContentTypeId` derfra. Når veiviseren kjøres på nytt fra `Prosjektinformasjon`, beholdes de lagrede parameterne.
+Parameterne lagres som JSON i det skjulte feltet `TemplateParameters` i prosjektets egenskapsliste, og `Prosjektstatus` henter `ProjectStatusContentTypeId` derfra. Når veiviseren kjøres på nytt fra `Prosjektinformasjon`, beholdes de lagrede parameterne. Et skjermet prosjekt får også `ShieldedProject: true` der, bare til informasjon. Kjøres veiviseren på nytt uten mal, henter `ShieldProjectData` innholdstypene til listene derfra.
 
 ### TermSetIds
 
@@ -2563,12 +2707,13 @@ Oppgavene kjører i denne rekkefølgen (`ProjectExtensions/src/extensions/projec
 
 1. `PreTask` henter malen og parameterne. For en vanlig mal sjekker den at hver parameterverdi med `0x` er en innholdstype på huben, og at termsettet for `GtProjectPhase` finnes; ellers stopper veiviseren. Sjekken hoppes over når utvidelsens egenskap `forceTemplate` er satt. En mal fra malpakkekatalogen (`Malpakketype` = `Importert` eller `Sentral` i `Maloppsett`) peker på `Standardmal`, og pakkens egen prosjektmal legges oppå den (`packageTemplate.ts`). En importert pakkes mal hentes fra `Malbibliotek/pp-packages/<PpPkgId>/template.json`, der importen lagret den, og en sentral pakkes (skymal) fra `.pppkg`-fila raden peker på. Pakkens `Parameters` går foran Standardmals, termsettene nøkkel for nøkkel. En skymal sjekkes ikke mot huben. Til og med 1.15.0 ble en importert pakkes egen mal aldri lagt på, og en skymal med `Parameters` ble lagt på alene, uten innholdstypene Standardmal lager og pakkenes lister binder.
 2. `SitePermissions`.
-3. `SetupProjectInformation` lager egenskapslisten fra innholdstypen i `ProjectContentTypeId` og legger prosjektet til i hublisten `Prosjekter`.
+3. `SetupProjectInformation` lager egenskapslisten fra innholdstypen i `ProjectContentTypeId` og legger prosjektet til i hublisten `Prosjekter`. For et skjermet prosjekt lager den først den lokale statuslisten, og prosjektet legges ikke til i `Prosjekter` (se [Skjermede prosjekter](../spfx/skjermede-prosjekter.md)).
 4. `ProvisionSiteFields` kopierer kolonnene i gruppen `ProvisionSiteFields`.
 5. `ApplyTemplate` legger på malen med sp-js-provisioning, for en mal fra katalogen pakkens egen mal oppå den, og deretter hvert valgt prosjekttillegg (`Prosjekttillegg`) uten `Hooks`. Har et senere lag (pakkens mal eller et valgt tillegg) sin egen `QuickLaunch` eller `TopNavigationBar` i `Navigation`, legges det forrige laget på uten den menyen, så den siste menyen blir den prosjektet får. Motorens advarsler og feil kommer i den avanserte loggen under steget.
-6. `SetTaxonomyFields` kobler feltene i `TermSetIds`.
-7. `CopyListData` kopierer det valgte listeinnholdet (`Listeinnhold`), også Planner-oppgaver og tidslinjeelementer.
-8. `CustomActions` og `Hooks` (malens, pakkemalens og tilleggenes).
+6. `ShieldProjectData`, bare for et skjermet prosjekt: lager og fullfører listene for prosjektdata på prosjektområdet med hubens innholdstyper, og gir innsynsgruppen lesetilgang til dem.
+7. `SetTaxonomyFields` kobler feltene i `TermSetIds`.
+8. `CopyListData` kopierer det valgte listeinnholdet (`Listeinnhold`), også Planner-oppgaver og tidslinjeelementer.
+9. `CustomActions` og `Hooks` (malens, pakkemalens og tilleggenes).
 
 Veiviseren kjører bare når området settes opp, eller når en administrator kjører den på nytt. Hvordan eksisterende prosjekter ellers får endringer, står i [Maler](maler.md), «Slik når innholdet prosjektområdene».
 
@@ -2928,6 +3073,8 @@ Jobbene som rører en tenant, logger inn som appregistreringen **Prosjektportale
 
 Alle kjøringene oppgraderer den samme testhuben og appkatalogen, uansett branch, så de deler én `concurrency`-gruppe (`ci-channel-test`): en kjøring venter mens en annen kjører, i stedet for at to deployer samtidig og overskriver hverandres pakker. GitHub holder bare den nyeste ventende kjøringen i gruppen og avbryter en eldre som venter. På samme branch inneholder den nyeste commiten endringene fra den eldre, men malene fra en avbrutt full kjøring blir ikke lagt på. Push derfor commiten som trenger full kjøring sist, eller vent til den er ferdig.
 
+Bygget fra en manuelt startet kjøring for en gren blir liggende på testhuben bare til neste kjøring, og et push til release-branchen er en slik kjøring. Før noe prøves for hånd på testhuben, sjekk derfor hvilket bygg som ligger der: `gh run list --workflow ci-channel-test.yml --limit 3` viser gren og commit for den nyeste grønne kjøringen, og bunnteksten på huben viser versjonen med commiten. 30. november 2026 la et push til `releases/1.16` sine pakker over en grens bygg to timer etter grenens kjøring, og første side som ble åpnet, feilet på det gamle manifestet («E2E feiler etter utrulling til testkanalen» i [Testregime](../spfx/testing.md)). En manuelt startet kjøring på feil commit kan avbrytes mens den er i byggejobben (`gh run cancel <kjøring>`): ingenting når tenanten før oppgraderingsjobben starter.
+
 ### Testrapportsiden
 
 Testrapportsiden viser Playwright-rapporten og integrasjonsrapporten fra hver kjøring av `ci-channel-test.yml` i nettleseren, så ingen trenger å laste ned et artefakt eller kjøre `show-report`. Det er et privat GitHub Pages-område på branchen `gh-pages` i et eget, privat repo (variabelen `TEST_REPORTS_REPOSITORY`, for eksempel `Puzzlepart/prosjektportalen365-test-reports`). Adressen er tilfeldig, `https://<ord>.pages.github.io/`, og endres ikke så lenge Pages er slått på. Lenken står i jobbens sammendrag. Forsiden lister kjøringene de siste 7 dagene, nyeste først; hvordan rapportene leses, står i «Testregime». Siden viser også enhetstestene til [sp-js-provisioning](https://github.com/Puzzlepart/sp-js-provisioning), på en egen side i mappen `sp-js-provisioning/` som forsiden lenker til; se «Andre repoer på siden» under.
@@ -3042,6 +3189,7 @@ To ting å vite når du måler: løperne varierer mye (samme bygg har tatt 506 o
 ### Felles for arbeidsflytene
 
 - **Tidsgrenser.** Hver jobb har `timeout-minutes`: bygg 45, full oppgradering 60, pakkeoppgradering 20, E2E 30, integrasjonstester 20 og `UpgradeAllSitesToLatest.ps1` 120. Publiseringsstegene til testrapportsiden har sin egen grense på 10 minutter, så et steg som henger, ikke tar testjobben med seg. GitHubs standard er seks timer, og når kjøringene venter på hverandre (`concurrency`), holder en jobb som henger, alle senere like lenge.
+- **Minne.** Kjøreren har 16 GB. `NODE_OPTIONS=--max-old-space-size=8192` er et tak per prosess og begrenser ikke kjørerens minne: testene til hver løsning kjører i tre Jest-arbeidere i tillegg, og to løsninger bygger samtidig (`RUSH_PARALLELISM=2`). En arbeider beholder rundt 120 MB for hver testfil den har kjørt, så `pp365-jest-config` bytter ut en arbeider som holder mer enn 1 GB når en testfil er ferdig (`workerIdleMemoryLimit`). 30. november 2026 ble to bygg stoppet utenfra tolv minutter inn i `rush rebuild`, med «The runner has received a shutdown signal» og exit 143 i jobbens fulle logg, ingen `[ERROR]` fra byggeskriptet og alle senere steg hoppet over, også opplastingen av Rush-loggene. Minneloggen fra et bygg uten grensen (debug-kjøring 46614159994, 1. desember) viste 15,4 av 16 GB i bruk og 2 av 3 GB vekselminne ti minutter inn i bygget, idet testene til ProjectWebParts gikk mot slutten mens ProjectExtensions bygget; arbeiderne til ProjectWebParts holdt da 7,5 GB til sammen. GitHub dokumenterer ingen årsak til meldingen; de som vedlikeholder kjørerbildene, har gjenskapt den ved å bruke opp minne og vekselminne. `Build-Release.ps1` skriver derfor i CI en `[memory]`-linje hvert halve minutt under bygget, med minne i bruk, vekselminne og de fire største prosessene. Les dem når et bygg blir stoppet, og før parallelliteten økes eller testene får flere arbeidere. Med grensen var toppen 14,3 GB og ikke noe vekselminne (debug-kjøring 46617557663). Den toppen var én testfil i PortfolioExtensions, malkatalogens, der jsdoms selektorcache ikke rakk til; det er rettet i `lib/setup.js` i `pp365-jest-config` (se [Testregime](../spfx/testing.md)).
 - **Rettigheter.** `permissions: contents: read` for `GITHUB_TOKEN`; bare SBOM-jobben skriver, siden den committer `SBOM.md` ved manuell kjøring. Publiseringsstegene i `ci-channel-test.yml` pusher til et annet repo, rapportrepoet bak testrapportsiden, med deploy-nøkkelen `TEST_REPORTS_DEPLOY_KEY` over SSH, ikke med `GITHUB_TOKEN`.
 - **Rush-loggene** lastes opp som artefakt (`rush-logs-…`, 7 dager) når et bygg feiler. `Build-Release.ps1` skriver bare de siste 200 linjene i jobbloggen.
 - **Hemmelighetene** sendes til skriptene som `$env:CI_CERT_BASE64`, `$env:CI_TENANT` og `$env:CI_CLIENT_ID`, som PowerShell leser når steget kjører. De skrives dermed aldri inn i stegets skript på runneren.

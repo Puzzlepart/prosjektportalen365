@@ -6,7 +6,13 @@ import styles from './ProjectPhases.module.scss'
 import { IProjectPhasesProps } from './types'
 import { useProjectPhases } from './useProjectPhases'
 import { FluentProvider, IdPrefixProvider, Toaster } from '@fluentui/react-components'
-import { LoadingSkeleton, UserMessage, customLightTheme, withDefaults } from 'pp365-shared-library'
+import {
+  LoadingSkeleton,
+  ShieldedProjectUnresolvedMessage,
+  UserMessage,
+  customLightTheme,
+  withDefaults
+} from 'pp365-shared-library'
 import strings from 'ProjectWebPartsStrings'
 import resource from 'SharedResources'
 
@@ -24,7 +30,8 @@ export const PROJECT_PHASES_DEFAULT_PROPS: Partial<IProjectPhasesProps> = {
 /** Displays the project's phases and guides permitted users through a phase change. */
 export const ProjectPhases: FC<IProjectPhasesProps> = (incomingProps) => {
   const props = withDefaults(incomingProps, PROJECT_PHASES_DEFAULT_PROPS)
-  const { rootRef, context, fluentProviderId, toasterId } = useProjectPhases(props)
+  const { rootRef, context, fluentProviderId, toasterId, isShieldingUnresolved } =
+    useProjectPhases(props)
   return (
     <IdPrefixProvider value={fluentProviderId}>
       <FluentProvider theme={customLightTheme} className={styles.root} ref={rootRef}>
@@ -47,6 +54,11 @@ export const ProjectPhases: FC<IProjectPhasesProps> = (incomingProps) => {
                       return <ProjectPhase key={idx} phase={phase} />
                     })}
                 </ul>
+                {isShieldingUnresolved && (
+                  <div className={styles.hubSyncWarning}>
+                    <ShieldedProjectUnresolvedMessage readOnly />
+                  </div>
+                )}
                 {context.state.hubSyncWarning && (
                   <div className={styles.hubSyncWarning}>
                     <UserMessage

@@ -321,6 +321,7 @@ define([], function () {
     CatalogHubTemplateMissing: 'Fant ikke hub-malen {0} i pakken.',
     CatalogNoProjectExtensions: 'Pakken inneholder ingen prosjektutvidelser.',
     CatalogExtensionFileMissing: 'Fant ikke utvidelsesfilen {0} i pakken.',
+    CatalogShieldingColumnMissing: 'Listen {0} på porteføljeområdet mangler kolonnen som lar et tillegg skjerme prosjektdata, så tillegget ville ikke skjermet noe. Kjør oppgraderingen av Prosjektportalen på nytt med porteføljemalen (uten -SkipTemplate), og prøv igjen.',
     CatalogFetchError: 'Kunne ikke hente katalogen (HTTP {0}).',
     CatalogInvalidJson: 'Katalogsvaret er ikke gyldig JSON.',
     CatalogMissingPackagesArray: 'Katalogen mangler «packages»-listen.',

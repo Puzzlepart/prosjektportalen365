@@ -37,9 +37,9 @@ export const TitleColumn: FC<ITitleColumnProps> = (props) => {
   /**
    * Renders the title wrapped in a `ProjectInformationPanel` with a toggle button.
    *
-   * @param webAbsoluteUrl Project web URL. Omitted for projects the user has no access to,
-   * in which case the panel falls back to the current (hub) web context — so for those
-   * projects it surfaces hub-side data only, not the project's own web data.
+   * @param webAbsoluteUrl The project's web. Omitted for a project the user cannot open: the panel
+   * then falls back to the current (hub) web context and shows the hub's data for the project. A
+   * shielded project's row names its site (`ProjectWebUrl`), since the hub has no data for it.
    */
   const renderPanel = (children: ReactNode, webAbsoluteUrl?: string) => (
     <div className={styles.root}>
@@ -67,10 +67,12 @@ export const TitleColumn: FC<ITitleColumnProps> = (props) => {
 
   if (!url) {
     if (renderProjectInformationPanel && showPanelButtonWithoutUrl) {
+      // A shielded project has no entry in the hub: the panel reads it from its own site.
       return renderPanel(
         <Text size={200} className={styles.title} title={props.item.Title}>
           {props.item.Title}
-        </Text>
+        </Text>,
+        props.item?.ProjectWebUrl
       )
     }
     return (

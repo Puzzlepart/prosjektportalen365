@@ -288,6 +288,7 @@ declare interface IPortfolioExtensionsStrings {
   CatalogHubTemplateMissing: string
   CatalogNoProjectExtensions: string
   CatalogExtensionFileMissing: string
+  CatalogShieldingColumnMissing: string
   CatalogFetchError: string
   CatalogInvalidJson: string
   CatalogMissingPackagesArray: string

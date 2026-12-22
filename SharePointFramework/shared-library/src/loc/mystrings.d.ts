@@ -154,6 +154,15 @@ declare interface ISharedLibraryStrings {
   DataGridSelectRowLabel: string
   DataGridSelectNamedRowLabel: string
   ProjectPropertiesNotFoundErrorText: string
+  ShieldedProjectUnresolvedErrorTitle: string
+  ShieldedProjectUnresolvedErrorText: string
+  ShieldedProjectUnresolvedReadOnlyTitle: string
+  ShieldedProjectUnresolvedReadOnlyText: string
+  ShieldedProjectHubListErrorText: string
+  ShieldedProjectContentTypeIdErrorText: string
+  ShieldedIndicatorText: string
+  ShieldedIndicatorInfoTitle: string
+  ShieldedIndicatorInfoText: string
 }
 
 declare module 'SharedLibraryStrings' {

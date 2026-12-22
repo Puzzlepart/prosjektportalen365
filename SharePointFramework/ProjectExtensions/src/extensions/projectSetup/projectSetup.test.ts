@@ -25,8 +25,17 @@ const hub = {
   updates: [] as any[],
   /** Whether the user can add to the hub's project list; `undefined` makes the check fail. */
   canWrite: true as boolean | undefined,
-  /** What usage statistics read of the hub's data service (`hubPortal`); nothing by default */
-  portal: {} as Record<string, any>
+  /**
+   * What a test adds to the customizer's own data service: what usage statistics read of it
+   * (`hubPortal`), and its `url` and `isShieldedProject` for the shielding notice. Nothing by
+   * default.
+   */
+  portal: {} as Record<string, any>,
+  /**
+   * What the adapter's data service settled about the site when configured: a project site with
+   * its own status list is `shielded`, and `unresolved` when that could not be read.
+   */
+  shieldedProjectState: 'none' as 'none' | 'shielded' | 'unresolved'
 }
 /** What the page did as the setup ended, in order: usage statistics' flush, then the navigation. */
 const leaving: string[] = []
@@ -72,6 +81,13 @@ jest.mock('data', () => ({
   SPDataAdapter: {
     configure: () => Promise.resolve(),
     portalDataService: {
+      get shieldedProjectState() {
+        return hub.shieldedProjectState
+      },
+      // As the real data service has it: a project that might be shielded counts as one.
+      get isShieldedProject() {
+        return hub.shieldedProjectState !== 'none'
+      },
       web: {
         lists: {
           getByTitle: () => ({
@@ -424,6 +440,7 @@ beforeEach(() => {
   hub.updates = []
   hub.canWrite = true
   hub.portal = {}
+  hub.shieldedProjectState = 'none'
   site.refusedUrls = []
   site.updateError = undefined
   graph.members = [{ mail: USER }]
@@ -563,6 +580,87 @@ describe('ProjectSetup', () => {
   it('tells whether the project already has a template', async () => {
     await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
     expect(dialogs.setup.data.hasExistingTemplate).toBe(true)
+  })
+
+  it('tells what a project that is set up already keeps on the hub, when an extension that shields can be chosen', async () => {
+    hub.lists[resource.Lists_ProjectExtensions_Title] = [
+      { text: 'Skjerming', shieldsProjectData: true }
+    ]
+    hub.portal = { url: 'https://contoso.sharepoint.com/sites/portefolje' }
+    await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
+    const notice = dialogs.setup.data.shieldingNotice
+    expect(notice.title).toBe(strings.ShieldingExistingProjectTitle)
+    // The project's entry in the hub, found by the project's site ID.
+    expect(notice.text).toContain(
+      `https://contoso.sharepoint.com/sites/portefolje/${resource.Lists_Projects_Url}/AllItems.aspx?FilterField1=GtSiteId&FilterValue1=site-2&`
+    )
+  })
+
+  it('has nothing to tell of the hub for a new project, one that is shielded already, or when no extension shields', async () => {
+    const shields = { text: 'Skjerming', shieldsProjectData: true }
+    hub.lists[resource.Lists_ProjectExtensions_Title] = [shields]
+    await projectSetup()
+    expect(dialogs.setup.data.shieldingNotice).toBeUndefined()
+    delete dialogs.setup
+    hub.portal = { isShieldedProject: true }
+    await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
+    expect(dialogs.setup.data.shieldingNotice).toBeUndefined()
+    delete dialogs.setup
+    hub.portal = {}
+    hub.lists[resource.Lists_ProjectExtensions_Title] = [{ text: 'Gevinstoversikt' }]
+    await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
+    expect(dialogs.setup.data.shieldingNotice).toBeUndefined()
+  })
+
+  it('tells it again when the setup is done, if the project was shielded in it, and not if the extension was left out', async () => {
+    const shields = { text: 'Skjerming', shieldsProjectData: true }
+    hub.lists[resource.Lists_ProjectExtensions_Title] = [shields]
+    await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
+    const notice = dialogs.setup.data.shieldingNotice
+    act(() => {
+      dialogs.setup.onSubmit({
+        selectedTemplate: TEMPLATES[0],
+        selectedExtensions: [shields],
+        selectedContentConfig: []
+      })
+    })
+    await settle()
+    expect(dialogs.progress.isComplete).toBe(true)
+    expect(dialogs.progress.warning).toEqual(notice)
+    delete dialogs.progress
+    await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
+    await setUpWith()
+    expect(dialogs.progress.isComplete).toBe(true)
+    expect(dialogs.progress.warning).toBeUndefined()
+  })
+
+  it('stops before it asks for anything when it cannot tell whether the project is shielded, and stays for a reload', async () => {
+    // It took a project that might be shielded for a shielded one: a read that failed in the
+    // setup shielded an ordinary project for good, with no entry in the hub.
+    hub.shieldedProjectState = 'unresolved'
+    await projectSetup()
+    expect(dialogs.error.error.message).toBe(strings.ShieldingUnresolvedErrorMessage)
+    expect(dialogs.error.error.stack).toBe(strings.ShieldingUnresolvedErrorStack)
+    expect(dialogs.error.intent).toBe('warning')
+    expect(dialogs.setup).toBeUndefined()
+    expect(dialogs.progress).toBeUndefined()
+    expect(removal.deleteCustomizer).not.toHaveBeenCalled()
+  })
+
+  it('keeps a project that is shielded already shielded, though the extension is not chosen again', async () => {
+    hub.shieldedProjectState = 'shielded'
+    await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
+    await setUpWith()
+    expect(run.data.isShieldedProject).toBe(true)
+  })
+
+  it('does not shield an ordinary project when the extension that shields is not chosen', async () => {
+    hub.lists[resource.Lists_ProjectExtensions_Title] = [
+      { text: 'Skjerming', shieldsProjectData: true }
+    ]
+    await projectSetup()
+    await setUpWith()
+    expect(run.data.isShieldedProject).toBe(false)
   })
 
   it('tells the list content earlier runs added to the project', async () => {
@@ -1104,6 +1202,25 @@ describe('ProjectSetup', () => {
     })
     expect(hub.updates).toEqual([])
     expect(dialogs.progress.warning.title).toBe(strings.ProjectNotRegisteredInHubTitle)
+  })
+
+  it('does not warn that a shielded project is not registered in the portfolio, though the user cannot add to its project list', async () => {
+    hub.canWrite = false
+    hub.shieldedProjectState = 'shielded'
+    await projectSetup()
+    await setUpWith()
+    expect(dialogs.progress.isComplete).toBe(true)
+    expect(dialogs.progress.warning).toBeUndefined()
+  })
+
+  it('leaves the hub alone when a shielded project is set up as a forced parent project', async () => {
+    hub.shieldedProjectState = 'shielded'
+    saveMenu([])
+    await projectSetup({
+      web: { WelcomePage: 'SitePages/Prosjektforside.aspx' },
+      properties: { forceTemplate: 'Byggeprosjekt' }
+    })
+    expect(hub.updates).toEqual([])
   })
 
   it('switches a multilingual site to one language and reloads before the setup', async () => {

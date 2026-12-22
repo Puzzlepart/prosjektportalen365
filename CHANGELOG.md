@@ -6,9 +6,17 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- **Skjermede prosjekter.** Nytt prosjekttillegg, `Skjerming`, som hentes fra `Malpakkekatalog` og kobles til malene som skal være skjermet. Et skjermet prosjekt lagrer statusrapporter (også utkast), øyeblikksbilder, prosjektegenskaper og arkiveringslogg på prosjektområdet i stedet for på porteføljeområdet, og får ingen rad i listen `Prosjekter`. Bare prosjektets medlemmer og en innsynsgruppe (standard `Porteføljeinnsyn`, med det nye omfanget «Skjermede lister» i `Tillatelseskonfigurasjon`) ser dataene, og porteføljen og programmene viser dem via søk. Et eksisterende prosjekt som får tillegget, får feltene i `Prosjektegenskaper` gjort om til områdekolonner med verdiene, så søket finner dem. Data på porteføljeområdet flyttes ikke av oppsettet, men skriptet `MoveShieldedProjectData.ps1` i installasjonspakken kopierer statusrapporter, vedlegg og arkiveringslogg til prosjektet og kan rydde dem bort fra porteføljeområdet. Skjerming kan ikke fjernes, og tidslinjeelementer kan ikke registreres på skjermede prosjekter. `Prosjektinformasjon` og `Prosjektstatus` viser merket «Skjermet» ved tittelen, og et klikk på merket forklarer hva skjermingen betyr. Se releasenotes for 1.16.0 for detaljer [#1806](https://github.com/Puzzlepart/prosjektportalen365/issues/1806)
+
 ### Forbedringer
 
+- Lenker i meldinger har områdets temafarge og er understreket, i stedet for nettleserens blå farge
+- En malpakke kan ha et prosjekttillegg som skjermer prosjektdata (`shieldsProjectData` i manifestet), og egne prosjekttillegg for hvert språk (`extensions` under `localized`). Slike pakker krever 1.16.0 [#1806](https://github.com/Puzzlepart/prosjektportalen365/issues/1806)
+
 ### Feilrettinger
+
+- Rettet en feil i `Prosjektstatus` hvor redigeringsskjemaet viste et tall i stedet for termens navn i felt som peker mot et termsett. Tallet er termens nummer i områdets skjulte termliste, som SharePoint gir når rapportene leses som en liste. Navnet hentes nå fra den listen
+- Rettet en feil i `Prosjektstatus` hvor `Ny statusrapport` lagret termens nummer som navn i et termfelt som ble kopiert fra forrige rapport. Termen kopieres nå med navnet, og en term uten kjent navn kopieres ikke
 
 ---
 

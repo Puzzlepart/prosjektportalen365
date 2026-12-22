@@ -54,6 +54,12 @@
   // still fails, 30 s on.
   "testTimeout": 30000,
 
+  // A worker that holds more than this when a test file ends is replaced by a new one: a worker
+  // keeps about 120 MB for every test file it has run, which stopped CI's runner for memory
+  // (.development-guide/spfx/testing.md has the figures). It is checked between test files, so
+  // one heavy file can still take a worker past it.
+  "workerIdleMemoryLimit": "1GB",
+
   "transformIgnorePatterns": ["[\\/]lib-commonjs[\\/](?!loc[\\/]).*\\.js$"],
 
   // Jest matches these keys against the native path and, unlike transformIgnorePatterns, does
