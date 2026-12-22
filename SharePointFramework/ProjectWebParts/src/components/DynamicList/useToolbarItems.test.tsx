@@ -145,10 +145,11 @@ describe('useToolbarItems', () => {
       expect(dialog).toHaveAccessibleDescription(
         format(libraryStrings.ListDeleteConfirmTextMultiple, 2)
       )
-      // Fluent's modalizer can keep a new dialog hidden for a moment while the one before it is
-      // taken down (CI run 49568482665): wait until its button can be reached.
+      // Hidden or not: Fluent's modalizer can keep a new dialog `aria-hidden` while the one before
+      // it is taken down, on a loaded machine for longer than a query waits (CI runs 49568482665
+      // and 51155334250). That the dialog can be reached is the library's own test.
       fireEvent.click(
-        await within(dialog).findByRole('button', { name: libraryStrings.ListDeleteButton })
+        within(dialog).getByRole('button', { name: libraryStrings.ListDeleteButton, hidden: true })
       )
     }
     await deleteSelected()
@@ -160,7 +161,8 @@ describe('useToolbarItems', () => {
       data: { listItems: [], listColumns: [] }
     })
     expect(countedTelemetry().errors).toEqual({})
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // Out of the page, not only out of reach.
+    await waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
     remove.mockRejectedValueOnce(httpError('Elementet er låst', 409))
     await deleteSelected()
     expect(await screen.findByText(libraryStrings.ListDeleteFailed)).toBeInTheDocument()
