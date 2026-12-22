@@ -29,6 +29,8 @@ import {
   getUserPhoto,
   groupLatestReportBySeries,
   isBenefitOverviewCategory,
+  isOnProjectSite,
+  normalizeSiteId,
   parseScopedSiteId,
   IGraphGroup,
   invalidateProjectsCache,
@@ -46,7 +48,8 @@ import {
   SPTimelineConfigurationItem,
   TimelineConfigurationModel,
   TimelineContentModel,
-  format
+  format,
+  withoutOutdatedHubEntries
 } from 'pp365-shared-library'
 import resource from 'SharedResources'
 import _ from 'underscore'
@@ -87,11 +90,6 @@ import {
  */
 const PROJECT_CONTENT_TYPE_ID = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C'
 
-/** A site ID as search and the page context give it, compared without braces and case. */
-function normalizeSiteId(id: unknown): string {
-  return `${id ?? ''}`.replace(/[{}]/g, '').toLowerCase()
-}
-
 /**
  * The site of a shielded project, whose properties item search found on the project site itself
  * rather than in the hub: the information panel reads the project from there for those who may
@@ -104,9 +102,7 @@ function getShieldedProjectWebUrl(
   project: Record<string, any>,
   siteIdProperty: string
 ): string | undefined {
-  const isOnProjectSite =
-    !!project.SiteId && normalizeSiteId(project.SiteId) === normalizeSiteId(project[siteIdProperty])
-  return isOnProjectSite ? project.SPWebUrl : undefined
+  return isOnProjectSite(project, siteIdProperty) ? project.SPWebUrl : undefined
 }
 
 /**
@@ -465,7 +461,10 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
         { Refiners: configuration.refiners.map((ref) => ref.fieldName).join(',') }
       )
     ])
-    projects = projects.map((item) => cleanDeep({ ...item }))
+    projects = withoutOutdatedHubEntries(
+      projects.map((item) => cleanDeep({ ...item })),
+      siteIdProperty
+    )
     sites = sites.map((item) => cleanDeep({ ...item }))
     statusReports = sortStatusReportsLatestFirst(statusReports).map((item) =>
       cleanDeep({ ...item })
@@ -824,8 +823,9 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
   }
 
   /**
-   * The project items of the hub's projects and of shielded projects, which have no entry in the
-   * hub's list.
+   * The project items of the hub's projects and of shielded projects, each project once: one
+   * shielded after its setup can still have an entry in the hub's list, which is no longer
+   * updated and gives way to the item on the project's own site.
    *
    * @param siteId The hub's site ID
    */
@@ -837,7 +837,13 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
       this._fetchProjectItems(siteId, fields),
       this._fetchShieldedProjectItems(siteId, fields)
     ])
-    return [...hubItems, ...shieldedItems]
+    const shieldedSiteIds = new Set(
+      shieldedItems.map((item) => normalizeSiteId(item.GtSiteId)).filter(Boolean)
+    )
+    return [
+      ...hubItems.filter((item) => !shieldedSiteIds.has(normalizeSiteId(item.GtSiteId))),
+      ...shieldedItems
+    ]
   }
 
   /**
@@ -969,7 +975,11 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     if (uniqueRefiners.length === 0 || !hubSiteId) return new Map()
 
     const siteIdProperty = 'GtSiteIdOWSTEXT'
-    const selectProperties = _.uniq([...uniqueRefiners.map((r) => r.fieldName), siteIdProperty])
+    const selectProperties = _.uniq([
+      ...uniqueRefiners.map((r) => r.fieldName),
+      siteIdProperty,
+      'SiteId'
+    ])
 
     const portfolioConfig = await this.getPortfolioConfig()
     const queryTemplate =
@@ -981,7 +991,7 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
     )
 
     const map = new Map<string, Record<string, any>>()
-    for (const item of results) {
+    for (const item of withoutOutdatedHubEntries(results, siteIdProperty)) {
       const itemSiteId = (item as any)[siteIdProperty]
       if (!itemSiteId) continue
       const properties: Record<string, any> = {}

@@ -35,8 +35,7 @@ export function getShieldingNotice(hubUrl: string | undefined, siteId: string): 
   const items = [
     format(
       strings.ShieldingExistingProjectEntryText,
-      listLink(resource.Lists_Projects_Title, hubUrl, resource.Lists_Projects_Url, ofProject),
-      resource.Security_SiteGroup_PortfolioInsight_Title
+      listLink(resource.Lists_Projects_Title, hubUrl, resource.Lists_Projects_Url, ofProject)
     ),
     format(
       strings.ShieldingExistingProjectReportsText,

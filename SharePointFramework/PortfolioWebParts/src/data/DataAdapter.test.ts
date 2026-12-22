@@ -573,6 +573,58 @@ describe('shielded projects, as search answers the queries for them', () => {
     ])
   })
 
+  // Beta was shielded after its setup: its entry in the hub's list is still there, as it was then.
+  it.each(ROW_BUILDERS)(
+    '%s gives a project shielded after its setup one row, from its own site',
+    async (builder) => {
+      const { adapter } = adapterOnHub()
+      ;(adapter as any)._sp.search = searchAs((query) => {
+        if (query.includes('contentclass:STS_Site')) {
+          return [
+            { Title: 'Alfa', SiteId: ALFA, Path: alfaUrl, SPWebUrl: alfaUrl },
+            { Title: 'Beta', SiteId: BETA, Path: shieldedUrl, SPWebUrl: shieldedUrl }
+          ]
+        }
+        if (query.includes('0x010022252E35737A413FB56A1BA53862F6D5')) return []
+        return [
+          { GtSiteIdOWSTEXT: BETA, SiteId: 'hub-1', SPWebUrl: hubUrl, PhaseOWSTEXT: 'Konsept' },
+          { GtSiteIdOWSTEXT: ALFA, SiteId: 'hub-1', SPWebUrl: hubUrl, PhaseOWSTEXT: 'Planlegge' },
+          { ...BETA_ITEM, PhaseOWSTEXT: 'Gjennomføre' }
+        ]
+      })
+      const { items } = await adapter[builder](
+        { searchQuery: 'ContentTypeId:0x0100805E9E4FEAAB4F0EABAB2600D30DB70C*' } as any,
+        { columns: [{ fieldName: 'PhaseOWSTEXT' }], refiners: [] } as any,
+        'hub-1'
+      )
+      expect(items.map((item) => [item.SiteId, item.PhaseOWSTEXT])).toEqual([
+        [ALFA, 'Planlegge'],
+        [BETA, 'Gjennomføre']
+      ])
+    }
+  )
+
+  it("filters a project's items by what its own site says, not by its old entry in the hub", async () => {
+    const { adapter } = adapterOnHub()
+    ;(adapter as any)._spfxContext.pageContext.legacyPageContext = { hubSiteId: 'hub-1' }
+    jest
+      .spyOn(adapter, 'getPortfolioConfig')
+      .mockResolvedValue({ views: [{ searchQuery: 'ContentTypeId:0x0100805E*' }] } as any)
+    // The old entry comes last: the last of a project's hits gives its values.
+    ;(adapter as any)._sp.search = searchAs(() => [
+      { ...BETA_ITEM, PhaseOWSTEXT: 'Gjennomføre' },
+      { GtSiteIdOWSTEXT: ALFA, SiteId: 'hub-1', PhaseOWSTEXT: 'Planlegge' },
+      { GtSiteIdOWSTEXT: BETA, SiteId: 'hub-1', PhaseOWSTEXT: 'Konsept' }
+    ])
+    const values = await adapter.fetchProjectRefinerValues([
+      { fieldName: 'PhaseOWSTEXT', internalName: 'GtProjectPhase' }
+    ] as any)
+    expect([...values]).toEqual([
+      [BETA, { GtProjectPhase: 'Gjennomføre' }],
+      [ALFA, { GtProjectPhase: 'Planlegge' }]
+    ])
+  })
+
   it("reads a shielded project's properties item when the list lacks a field asked for, with fewer fields each time", async () => {
     // A project site's properties list as PnPjs reaches it: each `items` is a query of its own,
     // and `select` and `expand` stay on the query they are called on, as PnPjs keeps them.
@@ -708,6 +760,43 @@ describe('shielded projects, as search answers the queries for them', () => {
     const project = await adapter.fetchEnrichedProject(BETA, undefined, CARD_FIELDS)
     expect(project.primaryUser.name).toBeUndefined()
     expect(project.secondaryUser.name).toBeUndefined()
+  })
+
+  it("lists a project shielded after its setup once, as its own site has it, and from the hub's entry when its site cannot be read", async () => {
+    const { adapter } = adapterOnHub()
+    ;(adapter as any)._sp.search = searchAs(() => [
+      { Title: 'Alfa', SiteId: 'site-1', SPWebUrl: alfaUrl, Path: alfaUrl }
+    ])
+    const readItem = jest.spyOn(adapter as any, '_fetchShieldedProjectItem').mockResolvedValue({
+      Id: 1,
+      Title: 'Alfa',
+      GtSiteId: '{SITE-1}',
+      GtProjectPhaseText: 'Gjennomføre'
+    })
+    const listed = async () =>
+      (await adapter.fetchEnrichedProjects(CARD_FIELDS)).map(({ title, phase }) => [title, phase])
+    expect(await listed()).toEqual([['Alfa', 'Gjennomføre']])
+
+    clearProjectsCache()
+    readItem.mockResolvedValue(null)
+    expect(await listed()).toEqual([['Alfa', 'Konsept']])
+  })
+
+  it('leaves out a closed project shielded after its setup, whose old entry in the hub says it is not closed', async () => {
+    const { adapter } = adapterOnHub()
+    ;(adapter as any)._sp.search = searchAs(() => [
+      { Title: 'Alfa', SiteId: 'site-1', SPWebUrl: alfaUrl, Path: alfaUrl }
+    ])
+    jest.spyOn(adapter as any, '_fetchShieldedProjectItem').mockResolvedValue({
+      Id: 1,
+      Title: 'Alfa',
+      GtSiteId: 'site-1',
+      GtProjectLifecycleStatus: strings.LifecycleStatus_Closed
+    })
+    expect(await adapter.fetchEnrichedProjects(CARD_FIELDS)).toEqual([])
+    expect(
+      await adapter.fetchEnrichedProjects({ ...CARD_FIELDS, includeClosed: true })
+    ).toHaveLength(1)
   })
 
   it("leaves a shielded project of the user's out of the sites awaiting the setup, and reads it once for the list and the lookup", async () => {

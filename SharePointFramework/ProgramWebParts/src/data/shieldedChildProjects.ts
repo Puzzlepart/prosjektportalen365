@@ -1,3 +1,5 @@
+import { normalizeSiteId } from 'pp365-shared-library/lib/util/shieldedProjects'
+
 /** A project as a program knows it: its site, and where that site is. */
 export interface IProjectSite {
   siteId: string
@@ -9,11 +11,6 @@ export interface IProjectSite {
  * on its own site.
  */
 const PROJECT_CONTENT_TYPE_ID = '0x0100805E9E4FEAAB4F0EABAB2600D30DB70C'
-
-/** A site ID compared without braces and case. */
-function normalizeSiteId(id: unknown): string {
-  return `${id ?? ''}`.replace(/[{}]/g, '').toLowerCase()
-}
 
 /**
  * Whether a project site's properties item is a shielded project's. The setup gives it the

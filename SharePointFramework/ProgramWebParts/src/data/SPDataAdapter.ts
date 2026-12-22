@@ -49,7 +49,8 @@ import {
   SPProjectItem,
   TimelineConfigurationModel,
   TimelineContentModel,
-  format
+  format,
+  withoutOutdatedHubEntries
 } from 'pp365-shared-library'
 import { Logger, LogLevel } from '@pnp/logging'
 import _ from 'underscore'
@@ -400,9 +401,11 @@ export class SPDataAdapter
     }
 
     let [projects, sites, statusReports] = await Promise.all([
+      // `SiteId` is the site the project's item is on (`withoutOutdatedHubEntries`).
       fetchAllResults(searchQuery, [
         ...configuration.columns.map((f) => f.fieldName),
-        siteIdProperty
+        siteIdProperty,
+        'SiteId'
       ]),
       fetchAllResults(`DepartmentId:{${siteId}} contentclass:STS_Site`, [
         'Path',
@@ -417,7 +420,10 @@ export class SPDataAdapter
       )
     ])
 
-    projects = projects.map((item) => cleanDeep({ ...item }))
+    projects = withoutOutdatedHubEntries(
+      projects.map((item) => cleanDeep({ ...item })),
+      siteIdProperty
+    )
     sites = sites.map((item) => cleanDeep({ ...item }))
     statusReports = sortStatusReportsLatestFirst(statusReports).map((item) =>
       cleanDeep({ ...item })
@@ -812,7 +818,11 @@ export class SPDataAdapter
     if (uniqueRefiners.length === 0 || !hubSiteId) return new Map()
 
     const siteIdProperty = 'GtSiteIdOWSTEXT'
-    const selectProperties = _.uniq([...uniqueRefiners.map((r) => r.fieldName), siteIdProperty])
+    const selectProperties = _.uniq([
+      ...uniqueRefiners.map((r) => r.fieldName),
+      siteIdProperty,
+      'SiteId'
+    ])
 
     const portfolioConfig = await this.getPortfolioConfig()
     const queryTemplate =
@@ -824,7 +834,7 @@ export class SPDataAdapter
     )
 
     const map = new Map<string, Record<string, any>>()
-    for (const item of results) {
+    for (const item of withoutOutdatedHubEntries(results, siteIdProperty)) {
       const itemSiteId = (item as any)[siteIdProperty]
       if (!itemSiteId) continue
       const properties: Record<string, any> = {}

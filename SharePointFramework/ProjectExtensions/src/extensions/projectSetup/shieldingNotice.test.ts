@@ -56,19 +56,18 @@ describe('getShieldingNotice', () => {
     expect(outro).toBe(strings.ShieldingExistingProjectOutroText)
   })
 
-  it("says that while the project's entry stays, its members do not see it in the portfolio overview and the insight group sees it twice", () => {
+  it("says that while the project's entry stays, the portfolio and the programs can show the project with outdated information", () => {
     const [, , list] = getShieldingNotice(HUB, SITE_ID).text.split('\n\n')
     const [entry] = list.split('\n')
     expect(entry).toBe(
       `- ${format(
         strings.ShieldingExistingProjectEntryText,
-        `**[${resource.Lists_Projects_Title}](${HUB}/${resource.Lists_Projects_Url}/AllItems.aspx?FilterField1=GtSiteId&FilterValue1=${SITE_ID}&FilterType1=Text)**`,
-        resource.Security_SiteGroup_PortfolioInsight_Title
+        `**[${resource.Lists_Projects_Title}](${HUB}/${resource.Lists_Projects_Url}/AllItems.aspx?FilterField1=GtSiteId&FilterValue1=${SITE_ID}&FilterType1=Text)**`
       )}`
     )
-    expect(entry).toContain('ser ikke prosjektets medlemmer prosjektet i porteføljeoversikten')
+    expect(entry).toContain('Den oppdateres ikke lenger.')
     expect(entry).toContain(
-      `gruppen ${resource.Security_SiteGroup_PortfolioInsight_Title} ser det to ganger`
+      'kan porteføljen og programmene noen steder vise prosjektet med gamle opplysninger'
     )
   })
 

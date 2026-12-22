@@ -38,6 +38,7 @@ import {
 import {
   getClassProperties,
   isHubSite,
+  isOnProjectSite,
   isSameDataSourceCategory,
   isUnauthorizedError,
   makeUrlAbsolute,
@@ -549,12 +550,10 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
           'GtIsParentProjectOWSBOOL'
         ]
       })
-      const normalize = (id: unknown) => `${id ?? ''}`.replace(/[{}]/g, '').toLowerCase()
       return (PrimarySearchResults as Record<string, any>[])
         .filter(
           (result) =>
-            normalize(result.SiteId) === normalize(result.GtSiteIdOWSTEXT) &&
-            `${result.GtChildProjectsOWSMTXT ?? ''}`.includes(siteId)
+            isOnProjectSite(result) && `${result.GtChildProjectsOWSMTXT ?? ''}`.includes(siteId)
         )
         .map(
           (result) =>

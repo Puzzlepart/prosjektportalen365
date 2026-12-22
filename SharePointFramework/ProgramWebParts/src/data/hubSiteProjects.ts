@@ -1,4 +1,5 @@
 import { IProgramAdministrationProject } from 'components/ProgramAdministration/types'
+import { withoutOutdatedHubEntries } from 'pp365-shared-library/lib/util/shieldedProjects'
 import { IProgramHub } from './types'
 
 /**
@@ -25,11 +26,12 @@ export const HUB_SITE_PROJECT_SITE_PROPERTIES = [
 ]
 
 /**
- * Properties read from the hubs' project items; the phase as the portfolio overview's phase column
- * reads it.
+ * Properties read from the hubs' project items; `SiteId` is the site the item is on, and the phase
+ * is read as the portfolio overview's phase column reads it.
  */
 export const HUB_SITE_PROJECT_ITEM_PROPERTIES = [
   'GtSiteIdOWSTEXT',
+  'SiteId',
   'Title',
   'GtProjectPhaseTextOWSTEXT'
 ]
@@ -46,7 +48,8 @@ export function hubSiteProjectsCacheKey(hubSiteIds: string[]): string {
 
 /**
  * Joins the project items search found in the program's hubs with their sites: one row per project
- * whose site search found, with its hub, the date the site was created and the project's phase.
+ * whose site search found, with its hub, the date the site was created and the project's phase. A
+ * shielded project's old entry in its hub gives no row of its own.
  *
  * @param items Project items from search (`HUB_SITE_PROJECT_ITEM_PROPERTIES`)
  * @param sites Project sites from search (`HUB_SITE_PROJECT_SITE_PROPERTIES`)
@@ -57,7 +60,7 @@ export function toHubSiteProjects(
   sites: Record<string, any>[],
   hubs: IProgramHub[]
 ): IProgramAdministrationProject[] {
-  return items
+  return withoutOutdatedHubEntries(items)
     .filter((item) => item.GtSiteIdOWSTEXT && item.GtSiteIdOWSTEXT !== EMPTY_SITE_ID)
     .map((item) => ({ item, site: sites.find((site) => site.SiteId === item.GtSiteIdOWSTEXT) }))
     .filter(({ site }) => !!site)
