@@ -4387,9 +4387,6 @@
   <data name="WebParts_BenefitsOverviewDataSource_Title" xml:space="preserve">
     <value>Alle nyttevirkningselementer for prosjektet</value>
   </data>
-  <data name="WebParts_CurrentPhase_Title" xml:space="preserve">
-    <value>Nåværende fase</value>
-  </data>
   <data name="WebParts_Divider_Description" xml:space="preserve">
     <value>Legger til en linje for å dele områder på siden.</value>
   </data>

@@ -16,7 +16,7 @@ _No navigation nodes without a list found._
 
 ```txt
 {
-    "Version": "1.14.0",
+    "Version": "1.15.1",
     "Parameters": {
         "ProvisionSiteFields": "Kolonner for Prosjektportalen (Prosjekt)",
         "CustomSiteFields": "Egendefinerte kolonner for Prosjektportalen",
@@ -638,7 +638,7 @@ _No navigation nodes without a list found._
                                         "syncPropertiesAfterPhaseChange": true,
                                         "showSubText": true,
                                         "subTextTruncateLength": 50,
-                                        "currentPhaseViewName": "Nåværende fase"
+                                        "currentPhaseViewName": "Gjeldende fase"
                                     }
                                 },
                                 {
