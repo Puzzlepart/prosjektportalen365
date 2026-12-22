@@ -37,6 +37,7 @@ import {
 import {
   getClassProperties,
   isHubSite,
+  isSameDataSourceCategory,
   isUnauthorizedError,
   makeUrlAbsolute,
   transformFieldXml,
@@ -290,7 +291,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
       this.hubSiteId = pageContext?.legacyPageContext?.hubSiteId || ''
       const storage = new PnPClientStorage().local
       if (!hasHubId(this.hubSiteId)) {
-        // A site without a hub has none to look up. Before 1.16.0 it was looked up all the same,
+        // A site without a hub has none to look up. Before 1.15.1 it was looked up all the same,
         // search answered the empty id with any address, and that address was stored for a year
         // as the hub of every site without one.
         storage.delete('hubsite__url')
@@ -983,7 +984,8 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
    * `ProjectColumn` objects. The `renderAs` property is set to the `dataType` property in lower case
    * and with spaces replaced with underscores.
    *
-   * If the `dataSourceCategory` is null or empty, all columns are returned.
+   * If the `dataSourceCategory` is null or empty, all columns are returned. The benefit overview's
+   * category under its earlier name counts as the same category (`isSameDataSourceCategory`).
    *
    * @param dataSourceCategory Category for data source (optional - returns all columns if not specified)
    * @param level Level for data source
@@ -1005,7 +1007,7 @@ export class PortalDataService extends DataService<IPortalDataServiceConfigurati
 
       const filteredColumnItems = columnItems.filter(
         (col) =>
-          col.GtDataSourceCategory === dataSourceCategory ||
+          isSameDataSourceCategory(col.GtDataSourceCategory, dataSourceCategory) ||
           col.GtDataSourceCategory === null ||
           (!col.GtDataSourceCategory && !col.GtDataSourceLevel) ||
           (!col.GtDataSourceCategory && _.contains(col.GtDataSourceLevel, level))

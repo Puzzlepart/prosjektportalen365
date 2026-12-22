@@ -32,6 +32,7 @@ import {
   getAllItems,
   getOrFetchProjectsCache,
   groupLatestReportBySeries,
+  isBenefitOverviewCategory,
   parseScopedSiteId,
   IGraphGroup,
   IProjectDataServiceParams,
@@ -950,7 +951,8 @@ export class SPDataAdapter
         // A person's card fetches the profile by the e-mail address, which the names do not hold.
         ...getPersonSearchProperties(dataSrc.columns)
       ]
-      if (dataSrc.category.startsWith(resource.Lists_DataSources_Category_BenefitOverview)) {
+      // A page made before 1.14.0 names a data source that has the category's earlier name.
+      if (isBenefitOverviewCategory(dataSrc.category)) {
         items = await this.fetchBenefitItemsWithSource(dataSrc, [
           ...selectProperties,
           ...dataSrcProperties

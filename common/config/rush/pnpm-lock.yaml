@@ -168,8 +168,8 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       sp-js-provisioning:
-        specifier: 1.6.1
-        version: 1.6.1(@pnp/core@4.21.0)(@pnp/logging@4.21.0)(@pnp/queryable@4.21.0)(@pnp/sp@4.21.0)
+        specifier: 1.6.2
+        version: 1.6.2(@pnp/core@4.21.0)(@pnp/logging@4.21.0)(@pnp/queryable@4.21.0)(@pnp/sp@4.21.0)
       tslib:
         specifier: 2.8.1
         version: 2.8.1
@@ -693,8 +693,8 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       sp-js-provisioning:
-        specifier: 1.6.1
-        version: 1.6.1(@pnp/core@4.21.0)(@pnp/logging@4.21.0)(@pnp/queryable@4.21.0)(@pnp/sp@4.21.0)
+        specifier: 1.6.2
+        version: 1.6.2(@pnp/core@4.21.0)(@pnp/logging@4.21.0)(@pnp/queryable@4.21.0)(@pnp/sp@4.21.0)
       spfx-jsom:
         specifier: 0.6.6
         version: 0.6.6(@types/node@22.20.3)(@types/react-dom@18.2.25)(@types/react@18.2.79)
@@ -8452,8 +8452,8 @@ packages:
     resolution: {integrity: sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ==}
     engines: {node: '>= 12'}
 
-  sp-js-provisioning@1.6.1:
-    resolution: {integrity: sha512-8XxtkBQtSpEUr1KeKM1FQTN1jws4Mym9eyVayVOZCFzeG7yMxetPohC3rmrwai5rR7rqRTNKuw+vgpUPoahtfw==}
+  sp-js-provisioning@1.6.2:
+    resolution: {integrity: sha512-dk6YX5jx0yybPaduTQCx2QfpmeyjUU/O6CL283XZ/BDdhFRyLDUzm9GlUvQfjASav5/wrIb+RIQGH8gAqLYyyA==}
     engines: {node: '>=18.12.0'}
     peerDependencies:
       '@pnp/core': ^4.21.0
@@ -22515,7 +22515,7 @@ snapshots:
 
   source-map@0.7.6: {}
 
-  sp-js-provisioning@1.6.1(@pnp/core@4.21.0)(@pnp/logging@4.21.0)(@pnp/queryable@4.21.0)(@pnp/sp@4.21.0):
+  sp-js-provisioning@1.6.2(@pnp/core@4.21.0)(@pnp/logging@4.21.0)(@pnp/queryable@4.21.0)(@pnp/sp@4.21.0):
     dependencies:
       '@pnp/core': 4.21.0
       '@pnp/logging': 4.21.0

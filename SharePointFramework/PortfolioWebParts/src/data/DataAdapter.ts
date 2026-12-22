@@ -26,6 +26,7 @@ import {
   getOrFetchProjectsCache,
   getUserPhoto,
   groupLatestReportBySeries,
+  isBenefitOverviewCategory,
   parseScopedSiteId,
   IGraphGroup,
   invalidateProjectsCache,
@@ -1257,12 +1258,12 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
         ...getPersonSearchProperties(dataSrc.columns)
       ]
       const uniqueProperties = _.uniq([...selectProperties, ...dataSrcProperties])
-      const propertiesToSelect = dataSrc.category.startsWith(
-        resource.Lists_DataSources_Category_BenefitOverview
-      )
+      // A page made before 1.14.0 names a data source that has the category's earlier name.
+      const isBenefitOverview = isBenefitOverviewCategory(dataSrc.category)
+      const propertiesToSelect = isBenefitOverview
         ? uniqueProperties
         : [...uniqueProperties, 'FileExtension', 'ServerRedirectedURL']
-      if (dataSrc.category.startsWith(resource.Lists_DataSources_Category_BenefitOverview)) {
+      if (isBenefitOverview) {
         items = await this.fetchBenefitItemsWithSource(dataSrc, propertiesToSelect)
       } else {
         items = await this._fetchItems(dataSrc.searchQuery, propertiesToSelect)

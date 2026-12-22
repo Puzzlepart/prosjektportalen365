@@ -10,7 +10,6 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Én idéliste per idéprosess: nye installasjoner får listen `Ideer` med innholdstypen `Idé` i stedet for `Idéregistrering` og `Idébehandling`. Listen har egne rettigheter: alle med tilgang til huben kan melde inn ideer og redigere sine egne, og gruppen `Idebehandlere` får det nye tillatelsesnivået `Behandle ideer`, som kan behandle alle ideene
 - Nytt skript `Move-IdeasToIdeaList.ps1` i installasjonspakken flytter ideene i en idéprosess fra `Idéregistrering` og `Idébehandling` til én idéliste, med forfattere og datoer. Det sletter ingenting, kan prøves med `-WhatIf` først, og fortsetter der en avbrutt kjøring stoppet. Se [Idémodulen](https://github.com/Puzzlepart/prosjektportalen365/wiki/Idemodulen)
 - Personene i `Porteføljeoversikt`, `Aggregert oversikt`, `Prosjektliste` og `Prosjektkort` kan klikkes for et kort med bilde, stilling, avdeling, e-post, telefon, kontor og leder, og knapper for e-post, chat i Teams og samtale. Kortet åpnes med et klikk, Enter eller mellomrom. Opplysningene hentes fra brukerprofilen i SharePoint først når kortet åpnes, så listen lastes like raskt som før, og det trengs ingen nye tilganger. Personene vises med profilbilde i listen, i en liten størrelse som nettleseren henter etter listen og bare for radene som vises
-- `Prosjektliste` viser områder som venter på prosjektoppsett. Områder brukeren eier som er opprettet for et prosjekt, men der oppsettet ikke er kjørt, vises først under `Mine prosjekter` med merket «Venter på oppsett» og knappen «Fullfør oppsett». Områdene hentes fra brukerens grupper i Microsoft Graph, så de vises før søkeindeksen kjenner dem, og krever ingen nye tilganger. Ny egenskap `Vis prosjekter som venter på oppsett (dager tilbake)` (standard 60, 0 slår av) [#1807](https://github.com/Puzzlepart/prosjektportalen365/pull/1807)
 
 ### Forbedringer
 
@@ -33,8 +32,6 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - «Legg til kolonne» og «Vis eller skjul kolonner» ligger i den nye knappen «Handlinger» i verktøylinjen i `Porteføljeoversikt` og `Aggregert oversikt`, mellom visningsvelgeren og filteret, i stedet for i kolonnen «Legg til kolonne» til slutt i listen. Knappen vises for dem som kan endre kolonnene i visningen. Under «Kolonneinnstillinger» i kolonnemenyen står de to i samme rekkefølge
 - Kolonnen listen er gruppert etter, er merket i kolonneoverskriften: navnet står i en tag med grupperingsikonet foran, og skjermlesere får vite at listen er gruppert etter kolonnen
 - En tom celle er tom i alle lister. `Dynamisk liste` viste «-» der en verdi manglet; visningen av ett element viser fortsatt «-» for et felt uten verdi
-- `CleanupProsjektportalenInstall.ps1` beholder nå huben og prosjektområdene som standard. Skriptet fjerner appene (også installasjonen på huben), områdedesignene, site scriptene og søkekonfigurasjonen, og gir huben en ny forside med webdelen `Områder`, som viser områdene i huben. Prosjektområdene røres ikke, og termgruppen `Prosjektportalen` beholdes. Med den nye parameteren `-FullRemoval` slettes også prosjektområdene, huben og termgruppen, etter en tydelig advarsel og en bekreftelse der hubens adresse må skrives inn
-- Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1`, sammen med `-FullRemoval`, sletter de slettede områdene fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
 
 ### Fjernet
 
@@ -43,7 +40,6 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 ### Feilrettinger
 
 - Rettet en feil hvor tekst i hubens lister ble sortert med «Å» foran «Æ» og «Ø». Listene, og kortene i `Prosjektliste`, følger nå norsk alfabet
-- Rettet en feil hvor søkefeltet i `Prosjektliste` på forsiden var smalt, uansett bredde, og kuttet teksten sin. Det fyller nå raden ved siden av verktøylinjen, over hele webdelens bredde
 - Rettet en feil hvor listevisningen i `Prosjektliste` hadde fast bredde og gikk forbi kanten av en smalere webdel. Den følger nå webdelens bredde, og ruller sidelengs der kolonnene ikke får plass
 - Rettet en feil hvor «Legg til kolonne» i kolonnemenyen i `Porteføljeoversikt` kunne velges i en programvisning, der kolonnen «Legg til kolonne» stenger den, og hvor «Vis eller skjul kolonner» i kolonnemenyen i `Aggregert oversikt` var åpen også for den som ikke kan endre kolonnene
 - Rettet en feil hvor verktøylinjen over listene hadde en tom verktøylinje ved siden av, som skjermlesere leste opp
@@ -52,7 +48,33 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor «+N» for stikkordene som ikke fikk plass, forsvant når kolonnen ble smal. Den vises nå uansett bredde, i alle lister og på prosjektkortene
 - Rettet en feil hvor ikonene i kolonnemenyen ikke sto på linje: sorteringen og grupperingen sto lenger inn enn «Endre kolonnebredde» og «Kolonneinnstillinger»
 - Rettet en feil hvor piltastene ikke flyttet mellom valgene i undermenyene i kolonnemenyen («Kolonneinnstillinger», «Egendefinert sortering»), og hvor en skjermleser ikke fikk vite at undermenyen var en meny
+
+### Merk
+
+- Oppgraderingen flytter ingen ideer. På oppgraderte huber blir `Idéregistrering` og `Idébehandling` stående med ideene sine, uten listekommandoene, og idémodulen viser idéprosessen som ikke flyttet til ideene er flyttet. Kjør `Move-IdeasToIdeaList.ps1` rett etter oppgraderingen. Oppgraderingen skriver ut kommandoen for hver idéprosess som ikke er flyttet
+- En idé som ikke er vurdert på alle de fem kriteriene, har prioriteringen «Ikke satt», også i de gamle listene. Delvis vurderte ideer får derfor ny prioritering ved oppgradering
+- Siden `Konfigurasjon` lenker til `Ideer` og `Idékonfigurasjon` under `Idémodul`, ikke lenger til de gamle listene
+- `Idékonfigurasjon` overskrives ikke lenger ved oppgradering: tekstene og valgene administratorene har satt, blir stående
+
+---
+
+## 1.15.1 - 22.12.2026
+
+### Ny funksjonalitet
+
+- `Prosjektliste` viser områder som venter på prosjektoppsett. Områder brukeren eier som er opprettet for et prosjekt, men der oppsettet ikke er kjørt, vises først under `Mine prosjekter` med merket «Venter på oppsett» og knappen «Fullfør oppsett». Områdene hentes fra brukerens grupper i Microsoft Graph, så de vises før søkeindeksen kjenner dem, og krever ingen nye tilganger. Ny egenskap `Vis prosjekter som venter på oppsett (dager tilbake)` (standard 60, 0 slår av) [#1807](https://github.com/Puzzlepart/prosjektportalen365/pull/1807)
+
+### Forbedringer
+
+- `sp-js-provisioning` er oppgradert til 1.6.2. En prosjektmal eller malpakke kan nå aktivere en funksjon på områdesamlingen med `"scope": "site"` i `Features`. En funksjon SharePoint avviser, stopper ikke lenger oppsettet eller importen: den står som feil i loggen, og oppsettet fullføres med advarsler. Malpakker som bruker `"scope": "site"`, krever 1.15.1
+- `CleanupProsjektportalenInstall.ps1` beholder nå huben og prosjektområdene som standard. Skriptet fjerner appene (også installasjonen på huben), områdedesignene, site scriptene og søkekonfigurasjonen, og gir huben en ny forside med webdelen `Områder`, som viser områdene i huben. Prosjektområdene røres ikke, og termgruppen `Prosjektportalen` beholdes. Med den nye parameteren `-FullRemoval` slettes også prosjektområdene, huben og termgruppen, etter en tydelig advarsel og en bekreftelse der hubens adresse må skrives inn
+- Ny parameter `-PurgeDeletedSites` i `CleanupProsjektportalenInstall.ps1`, sammen med `-FullRemoval`, sletter de slettede områdene fra papirkurven i SharePoint, slik at adressene kan brukes igjen med en gang. Uten parameteren skriver skriptet ut kommandoene som gjør det senere
+- `Setup-PPAssistant.ps1 -ProvisionFoundry` setter nå et budsjettvarsel i Azure Cost Management på Foundry-ressursen: 1000 per måned i abonnementets faktureringsvaluta, med e-post ved 50, 80 og 100 prosent og når prognosen passerer 100 prosent. Beløpet settes med `-FoundryBudget`, mottakerne med `-FoundryBudgetEmail`, og `-NoFoundryBudget` dropper varselet. Et budsjett er et varsel, ikke et tak: Azure stopper ikke forbruket [#1801](https://github.com/Puzzlepart/prosjektportalen365/pull/1801)
+
+### Feilrettinger
+
 - Rettet en feil hvor oppgraderingen av en hub fra før 1.8.2 stoppet med «Term ID … is already present in termstore» når en annen hub i samme tenant allerede var oppgradert. Oppgraderingsmalen 1.8.1 hoppes nå over når termsettet «FNs bærekraftsmål» finnes i termlageret
+- Rettet en feil hvor søkefeltet i `Prosjektliste` på forsiden var smalt, uansett bredde, og kuttet teksten sin. Det fyller nå raden ved siden av verktøylinjen, over hele webdelens bredde
 - Rettet en feil i oppsettveiviseren hvor oppsettet av et nytt prosjektområde noen ganger stoppet med at listen «Project Extensions» ikke finnes på huben. Feilen kom når siden ble vist på et annet språk enn områdets. Oppsettet sjekker nå språket før det starter, laster siden på nytt én gang om nødvendig, og sier fra med en egen melding hvis siden fortsatt er på et annet språk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i oppsettveiviseren hvor bøttene i planen i Planner kom i alfabetisk rekkefølge. De kommer nå i rekkefølgen til oppgavene i `Planneroppgaver` (`GtSortOrder`), slik at fasene står i riktig rekkefølge når tavlen grupperes etter bøtte [#1810](https://github.com/Puzzlepart/prosjektportalen365/pull/1810)
 - Rettet en feil i oppsettveiviseren hvor et norsk område knyttet til en engelsk hub ikke ble avvist, og oppsettet stoppet med at listen «Prosjekttillegg» ikke finnes på huben. Området får nå meldingen om at språket må være det samme som på hubområdet, og meldingen sier ikke lenger at området må være norsk [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
@@ -65,14 +87,14 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor et område som ikke er koblet til et hubområde, fikk en tilfeldig adresse fra søk lagret som hubområde i nettleseren i ett år, slik at webdeler og utvidelser lette etter hubens lister på feil sted. Slike områder slår ikke lenger opp noe hubområde, og en adresse som er lagret fra før, fjernes [#1808](https://github.com/Puzzlepart/prosjektportalen365/pull/1808)
 - Rettet en feil i `CleanupProsjektportalenInstall.ps1` hvor områdedesignet og site scriptene fra en engelsk installasjon ble liggende igjen, og det samme gjaldt site scriptene som ikke lenger brukes etter oppgradering til 1.14.0 eller nyere (innholdstypene, `Upgrade extension`, `TemplateSelectorCommandSet` og `Footer`). Skriptet sletter nå områdedesign og site scripts for begge språk og alle kanaler, også et områdedesign med eget navn når huben bruker det. Med `-FullRemoval` slettes også en hub som ikke er koblet til en Microsoft 365-gruppe, og meldingene om prosjektområdene viser riktig adresse
 - Rettet en feil hvor `Install.ps1` og `UpgradeAllSitesToLatest.ps1` ikke fikk lagt ved loggfilen på oppføringen i `Installasjonslogg` når skriptet ble kjørt med PnP.PowerShell 3.5.0 (`-SkipLoadingBundle`), og `Install.ps1` da feilaktig meldte «Installation log list not found». Advarselen sier nå hva som faktisk feilet
+- Rettet en feil hvor `Nytteoversikt` på sider opprettet før 1.14 bare viste tittelkolonnen etter at huben var oppgradert, og listet nyttevirkninger, måleindikatorer og oppfølginger som løse rader. Det gjaldt prosjekter, programmer og overordnede prosjekter, og hubens egen side `Gevinstoversikt.aspx`. Oppgraderingen flyttet standardkolonnene til kategorien «Nytteoversikt», mens sidene og datakildene deres fortsatt har «Gevinstoversikt». Webdelen regner nå de to navnene som samme kategori, så sidene virker igjen uten at noe endres på området, også på låste områder. Kolonner og visninger virksomheten selv har laget i kategorien «Gevinstoversikt», vises også i webdeler med «Nytteoversikt» [#1827](https://github.com/Puzzlepart/prosjektportalen365/pull/1827)
+- Rettet en feil hvor hubens menypunkt «Gevinstoversikt» fortsatt pekte på den gamle siden `Gevinstoversikt.aspx` etter oppgradering til 1.14.0 eller nyere. Oppgraderingen gir nå menypunktet tittelen «Nytteoversikt» og lar det peke på `Nytteoversikt.aspx`, også på huber som allerede er oppgradert. Et menypunkt med egen tittel eller adresse røres ikke, og den gamle siden blir liggende [#1827](https://github.com/Puzzlepart/prosjektportalen365/pull/1827)
+- Rettet en feil i `UpgradeAllSitesToLatest.ps1 -GevinstTilNytte` hvor menypunktene «Gevinstoversikt», «Gevinstanalyse og gevinstrealiseringsplan» og «Gevinstoppfølging» (og de engelske titlene) aldri fikk nye titler. Steget kalte `Set-PnPNavigationNode`, som ikke finnes i PnP.PowerShell 3.2.0 som følger med pakken, og skrev bare «Failed to retitle navigation nodes». Titlene settes nå direkte på menypunktet, også på undernivåene der analyse- og oppfølgingspunktene ligger. Listene «Gevinstanalyse og gevinstrealiseringsplan» og «Gevinstoppfølging» og feltene deres fikk heller ikke nye titler på prosjektområder opprettet før 1.14: steget lette etter listene på den nye URL-en, og finner dem nå også på den gamle. Menypunktet «Gevinstarbeid» blir «Nyttearbeid». Har du kjørt `-GevinstTilNytte` med en tidligere pakke, kjør `UpgradeAllSitesToLatest.ps1` på nytt med samme bryter: `Install.ps1` kjører ikke dette steget [#1824](https://github.com/Puzzlepart/prosjektportalen365/pull/1824)
+- Rettet en feil i `UpgradeAllSitesToLatest.ps1 -GevinstTilNytte` hvor flere tekster på prosjektområder opprettet før 1.14 ble stående med gevinst: oppslagsfeltene «Gevinst» og «Gevinst-ID» i `Måleindikatorer` (steget lette etter dem i feil liste), «Gevinstansvarlig» i `Prosjektegenskaper`, hjelpetekstene på feltene, visningen «Etter gevinsttype», innholdstypene «Gevinst» og «Gevinstoppfølging» og menypunktet «Gevinster» på programmer og overordnede prosjekter. Som før endres bare tekster som er standardverdien fra en tidligere versjon, på norsk og engelsk. Gevinstsidene (sidetittelen og webdelens tittel og visninger) endres ikke [#1824](https://github.com/Puzzlepart/prosjektportalen365/pull/1824)
 
 ### Merk
 
 - `CleanupProsjektportalenInstall.ps1` sletter ikke lenger prosjektområdene, huben og termgruppen uten `-FullRemoval`. Rutiner som kjører skriptet for å slette alt, må legge til parameteren
-- Oppgraderingen flytter ingen ideer. På oppgraderte huber blir `Idéregistrering` og `Idébehandling` stående med ideene sine, uten listekommandoene, og idémodulen viser idéprosessen som ikke flyttet til ideene er flyttet. Kjør `Move-IdeasToIdeaList.ps1` rett etter oppgraderingen. Oppgraderingen skriver ut kommandoen for hver idéprosess som ikke er flyttet
-- En idé som ikke er vurdert på alle de fem kriteriene, har prioriteringen «Ikke satt», også i de gamle listene. Delvis vurderte ideer får derfor ny prioritering ved oppgradering
-- Siden `Konfigurasjon` lenker til `Ideer` og `Idékonfigurasjon` under `Idémodul`, ikke lenger til de gamle listene
-- `Idékonfigurasjon` overskrives ikke lenger ved oppgradering: tekstene og valgene administratorene har satt, blir stående
 
 ---
 

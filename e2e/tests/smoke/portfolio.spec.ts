@@ -68,7 +68,7 @@ test.describe('portfolio hub', () => {
     const projectList = webPartByAlias(page, 'ProjectListWebPart')
     const search = projectList.getByRole('searchbox').first()
     await expect(search).toBeVisible({ timeout: 60_000 })
-    // It stayed at 227 px on every width until 1.16: the project list's own command bar had
+    // It stayed at 227 px on every width until 1.15.1: the project list's own command bar had
     // `width: inherit`, which takes only `auto` from a flex item. The box and the toolbar share
     // the row, the gap between them all that is left.
     const { box, toolbar, row } = await search.evaluate((input) => {

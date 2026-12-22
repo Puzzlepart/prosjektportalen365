@@ -1,3 +1,48 @@
+<#
+The hub's menu after an upgrade from before 1.14.0. The upgrade leaves the navigation out, and the
+main template adds the benefit overview's page under its new name beside the old one, so the menu
+still points at the old page under the old title. The menu item gets today's title and page when
+it has the default title and points at the old page. An item the organization changed is left
+alone, and so is the old page. English hubs never had the old page.
+#>
+function Update-BenefitOverviewNavigationNode {
+    $OldTitle = "Gevinstoversikt"
+    $OldPageName = "Gevinstoversikt.aspx"
+    $NewTitle = Get-Resource -Name "ClientSidePages_BenefitOverview_Title"
+    $NewPageName = Get-Resource -Name "ClientSidePages_BenefitOverview_PageName"
+    if ([string]::IsNullOrEmpty($NewPageName) -or $NewPageName -eq $OldPageName) { return }
+
+    try {
+        # Everything is read before an item is changed: see the comment at Invoke-PnPQuery below.
+        $PageNames = @(Get-PnPFolder -Url SitePages -Includes Files -ErrorAction Stop | Select-Object -ExpandProperty Files | ForEach-Object { $_.Name })
+        $Nodes = @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction Stop | Where-Object { $null -ne $_ })
+        $OldNodes = @($Nodes | Where-Object { $_.Title -ceq $OldTitle -and "$($_.Url)" -match "(^|/)SitePages/$([regex]::Escape($OldPageName))$" })
+        if ($OldNodes.Count -eq 0) { return }
+        if ($PageNames -notcontains $NewPageName) {
+            Write-Host "[WARNING] The menu item [$OldTitle] points at [$OldPageName], and the page [$NewPageName] is not on the hub - the menu item is left as it is. Run the upgrade without -SkipTemplate to add the page." -ForegroundColor Yellow
+            return
+        }
+        if (@($Nodes | Where-Object { "$($_.Url)" -match "(^|/)SitePages/$([regex]::Escape($NewPageName))$" }).Count -gt 0) {
+            Write-Host "[INFO] The menu has an item for [$NewPageName] already - the item [$OldTitle] is left as it is"
+            return
+        }
+        foreach ($Node in $OldNodes) {
+            $NewUrl = "$($Node.Url)" -replace "$([regex]::Escape($OldPageName))$", $NewPageName
+            $Node.Title = $NewTitle
+            $Node.Url = $NewUrl
+            $Node.Update()
+            # Straight after Update(): PnP.PowerShell 3.2.0 has no Set-PnPNavigationNode, and another
+            # PnP cmdlet run while the change is pending swaps the connection's context, which
+            # drops the change without an error.
+            Invoke-PnPQuery
+            Write-Host "[SUCCESS] Menu item [$OldTitle] is now [$NewTitle] and points at [$NewPageName]" -ForegroundColor Green
+        }
+    }
+    catch {
+        Write-Host "[WARNING] Failed to point the menu item [$OldTitle] at [$NewPageName]: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
 $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_InstallationLog_Title") -ErrorAction Stop
 $LastInstall = Get-PnPListItem -List $InstallationEntriesList.Id -Query "<View><Query><OrderBy><FieldRef Name='Created' Ascending='False' /></OrderBy></Query></View>" | Select-Object -First 1 -Wait
 if ($null -ne $LastInstall) {
@@ -449,3 +494,6 @@ try {
 catch {
     Write-Host "[WARNING] Could not read whether the idea processes are moved to one list: $($_.Exception.Message)" -ForegroundColor Yellow
 }
+
+# By state, not by the previous version: a hub already on 1.14 or 1.15 has the old menu item too.
+Update-BenefitOverviewNavigationNode

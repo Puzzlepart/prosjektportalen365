@@ -157,7 +157,7 @@ describe('PlannerConfiguration', () => {
     const { params, onProgress } = await setUpPlan(buckets(...phases))
     expect(planner.plans).toEqual([{ id: 'plan-1', title: PLAN, owner: 'group-1' }])
     expect(board()).toEqual(phases)
-    // Each bucket is placed after the one before it. With ` !` on every bucket, as until 1.16.0,
+    // Each bucket is placed after the one before it. With ` !` on every bucket, as until 1.15.1,
     // they all had the same place, and their order was the service's to choose.
     expect(planner.buckets.map((bucket) => bucket.orderHint)).toEqual([
       ' !',

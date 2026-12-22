@@ -2847,3 +2847,23 @@ first, the idea module last on the user's word. D60 to D65 came from the portfol
 - The list view got the column menu and grouping (D69): seen in the browser, «A til Å», «Å til A»,
   «Grupper etter Fase» and «Endre kolonnebredde»; grouped by phase into «Fase: Avslutte (2)» …
   «Fase: Ikke satt (33)», the header's tag and description in place.
+- ProjectExtensions' walkthrough done (2026-12-22): the document template dialog and the project
+  setup (D78 to D83), a full rebuild green, pushed as `cbdf839a2`. ProgramWebParts is next. A
+  setup run with edited project data has not been tried on a tenant.
+
+### releases/1.16 merged in again (2026-12-22)
+
+Eleven commits since the last time: 1.15.1 with its version stamps, `sp-js-provisioning` 1.6.2, the
+benefit overview on pages from before 1.14, the menu item «Nytteoversikt», the benefit names on
+upgrade and the front page search box. Ten files conflicted. Decided in them:
+
+- The three idea commands' manifests and the project list's `Commands.module.scss` stay deleted:
+  upstream changed only the version in the first, and the search box's width in the last, which
+  the shared `ListHeader` has already.
+- The program's data adapter takes upstream's `isBenefitOverviewCategory` and keeps the person
+  card's search properties. `PostInstallUpgrade.ps1` keeps both its last steps.
+- The changelog is upstream's, with only what this branch adds under 1.16.0: what 1.15.1 released
+  left the section, and so did the search box's line, which 1.15.1 has.
+- The browser test keeps this branch's version, which checks the cards too.
+- Verified: `rush rebuild` of every project green (3 165 Jest tests, every floor kept),
+  `test:tasks` 223 of 223, `validate-loc` with nothing missing, `check-skills`.

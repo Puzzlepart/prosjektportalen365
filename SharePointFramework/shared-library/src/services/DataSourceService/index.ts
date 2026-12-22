@@ -3,6 +3,10 @@ import { ProjectContentColumn } from '../../models'
 import { IList } from '@pnp/sp/lists'
 import { IWeb } from '@pnp/sp/webs'
 import resource from 'SharedResources'
+import {
+  getDataSourceCategories,
+  isSupersededBenefitDataSource
+} from '../../util/benefitOverviewCategory'
 /**
  * Reads stored data sources and resolves their configured content columns.
  */
@@ -74,7 +78,9 @@ export class DataSourceService {
   }
 
   /**
-   * Get data sources by category and optional level.
+   * Get data sources by category and optional level. The benefit overview under today's name
+   * also lists the data sources that still have its earlier name, after its own: the views an
+   * organization made before 1.14.0, without the four that upgrade replaced.
    *
    * @param category Category
    * @param level Level (optional)
@@ -85,7 +91,11 @@ export class DataSourceService {
     level?: string,
     columns: ProjectContentColumn[] = []
   ): Promise<DataSource[]> {
-    let filter = `GtDataSourceCategory eq '${category}'`
+    const categories = getDataSourceCategories(category)
+    let filter = categories.map((name) => `GtDataSourceCategory eq '${name}'`).join(' or ')
+    if (categories.length > 1) {
+      filter = `(${filter})`
+    }
     if (level) {
       filter += ` and GtDataSourceLevel eq '${level}'`
     }
@@ -93,6 +103,18 @@ export class DataSourceService {
       .select(...Object.keys(new SPDataSourceItem()))
       .filter(filter)
       .top(500)<SPDataSourceItem[]>()
-    return items.map((item) => new DataSource(item, columns))
+    const listed =
+      categories.length > 1
+        ? [
+            // Its own first: a web part falls back to the first view when the one it names is gone.
+            ...items.filter((item) => item.GtDataSourceCategory === category),
+            ...items.filter(
+              (item) =>
+                item.GtDataSourceCategory !== category &&
+                !isSupersededBenefitDataSource(item.Title, item.GtDataSourceCategory)
+            )
+          ]
+        : items
+    return listed.map((item) => new DataSource(item, columns))
   }
 }
