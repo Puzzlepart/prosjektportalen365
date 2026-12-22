@@ -31,8 +31,9 @@ export function useTemplateSelector() {
     return def || context.props.data.templates[0]
   })()
 
+  // A site locked to a hidden template still shows it, or the selector would be empty and editable.
   const templates = context.props.data.templates
-    .filter((t) => !t.hidden)
+    .filter((t) => !t.hidden || t.isLocked)
     .sort((a, b) => a.text.localeCompare(b.text, 'nb'))
   const selectedTemplate = context.state.selectedTemplate
   const isSingleTemplate = templates.length === 1
