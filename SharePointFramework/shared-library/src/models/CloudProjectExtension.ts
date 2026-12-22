@@ -30,7 +30,8 @@ export class CloudProjectExtension extends ProjectExtension {
       FieldValuesAsText: { GtDescription: ext.description ?? '' },
       GtExtensionDefault: !!ext.defaultSelected,
       GtExtensionHidden: false,
-      GtExtensionLocked: !!ext.locked
+      GtExtensionLocked: !!ext.locked,
+      GtShieldsProjectData: !!ext.shieldsProjectData
     }
     const instance = new CloudProjectExtension(spItem, undefined)
     instance._file = ext.file

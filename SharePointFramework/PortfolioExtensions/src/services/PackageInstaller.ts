@@ -2,6 +2,7 @@ import { ListViewCommandSetContext } from '@microsoft/sp-listview-extensibility'
 import { FunctionListener, Logger, LogLevel } from '@pnp/logging'
 import '@pnp/sp/webs'
 import '@pnp/sp/lists'
+import '@pnp/sp/fields'
 import '@pnp/sp/folders'
 import '@pnp/sp/files'
 import '@pnp/sp/items'
@@ -526,9 +527,10 @@ export class PackageInstaller {
   /**
    * Resolve the effective manifest for a locale. When
    * `provisioning.localized[locale]` exists, its `hubTemplate`/`template`/
-   * `listContent` override the base provisioning and its `name`/`description`
-   * are returned for the Maloppsett item. Without a match the base manifest is
-   * returned unchanged (so single-language packages are unaffected).
+   * `extensions`/`listContent` override the base provisioning and its
+   * `name`/`description` are returned for the Maloppsett item. Without a match
+   * the base manifest is returned unchanged (so single-language packages are
+   * unaffected).
    */
   private static _applyLocale(
     manifest: IPackageManifest,
@@ -544,6 +546,7 @@ export class PackageInstaller {
       ...manifest.provisioning,
       ...(loc.hubTemplate ? { hubTemplate: loc.hubTemplate } : {}),
       ...(loc.template ? { template: loc.template } : {}),
+      ...(loc.extensions ? { extensions: loc.extensions } : {}),
       ...(loc.listContent ? { listContent: loc.listContent } : {})
     }
     return {
@@ -819,8 +822,8 @@ export class PackageInstaller {
    * from the manifest's `defaultSelected`, and `GtExtensionLocked` from `locked`
    * when the manifest declares it (a locked extension linked to the template is
    * always applied for that template and hidden in the wizard; leaving `locked`
-   * out keeps whatever lock the item already has). Re-import overwrites the file
-   * by name.
+   * out keeps whatever lock the item already has), and `GtShieldsProjectData` from
+   * `shieldsProjectData` in the same way. Re-import overwrites the file by name.
    * Returns the created/updated Prosjekttillegg items so a template's Maloppsett
    * entry can link them via `GtProjectExtensions` (Utvidelser).
    */
@@ -833,6 +836,9 @@ export class PackageInstaller {
       throw new Error(strings.CatalogNoProjectExtensions)
     }
     const web = SPDataAdapter.portalDataService.web
+    if (extensions.some((ext) => ext.shieldsProjectData)) {
+      await PackageInstaller._requireShieldingColumn()
+    }
     const rootFolder = await web.lists
       .getByTitle(resource.Lists_ProjectExtensions_Title)
       .rootFolder.select('ServerRelativeUrl')()
@@ -859,11 +865,32 @@ export class PackageInstaller {
         GtExtensionDefault: !!ext.defaultSelected,
         // Only sent when the manifest states it, so a lock set by an
         // administrator on the Prosjekttillegg item survives a re-import.
-        ...(ext.locked === undefined ? {} : { GtExtensionLocked: !!ext.locked })
+        ...(ext.locked === undefined ? {} : { GtExtensionLocked: !!ext.locked }),
+        ...(ext.shieldsProjectData === undefined
+          ? {}
+          : { GtShieldsProjectData: !!ext.shieldsProjectData })
       })
       added.push({ extensionId: ext.id, itemId: item.Id, name: ext.name })
     }
     return added
+  }
+
+  /**
+   * Throws when the hub's Prosjekttillegg library lacks the column that makes an
+   * extension shield project data, as on a hub upgraded without its templates.
+   * Checked before the file is written: the update would refuse the flag, and leave
+   * an extension that shields nothing.
+   */
+  private static async _requireShieldingColumn(): Promise<void> {
+    const columns = await SPDataAdapter.portalDataService.web.lists
+      .getByTitle(resource.Lists_ProjectExtensions_Title)
+      .fields.filter("InternalName eq 'GtShieldsProjectData'")
+      .select('InternalName')()
+    if (columns.length === 0) {
+      throw new Error(
+        format(strings.CatalogShieldingColumnMissing, resource.Lists_ProjectExtensions_Title)
+      )
+    }
   }
 
   /**

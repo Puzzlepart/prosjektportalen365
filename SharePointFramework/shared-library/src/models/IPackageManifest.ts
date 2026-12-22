@@ -34,6 +34,13 @@ export interface IManifestExtension {
    * hidden, template-bound Prosjekttillegg item.
    */
   locked?: boolean
+  /**
+   * The extension shields project data (`GtShieldsProjectData`): a project set up with it keeps its
+   * status reports and properties on its own site instead of on the hub. A package with such an
+   * extension needs `minPPVersion` 1.16.0: an earlier import adds the extension without the
+   * shielding.
+   */
+  shieldsProjectData?: boolean
 }
 
 /**
@@ -215,9 +222,9 @@ export interface IPackageManifest {
     /**
      * Per-locale provisioning overrides, keyed by BCP-47 code (e.g. `en-US`).
      * When the hub's language matches a key, the import applies that locale's
-     * `hubTemplate`/`template`/`listContent` and uses its `name`/`description`
-     * on the Maloppsett item; otherwise the base (top-level) provisioning is
-     * used. See {@link IPackageManifest.languages}.
+     * `hubTemplate`/`template`/`extensions`/`listContent` and uses its
+     * `name`/`description` on the Maloppsett item; otherwise the base (top-level)
+     * provisioning is used. See {@link IPackageManifest.languages}.
      */
     localized?: Record<
       string,
@@ -226,6 +233,7 @@ export interface IPackageManifest {
         description?: string
         hubTemplate?: string
         template?: string
+        extensions?: IManifestExtension[]
         listContent?: IManifestListContent[]
       }
     >

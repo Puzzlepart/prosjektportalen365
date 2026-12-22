@@ -116,8 +116,13 @@ function packageZip(files: Record<string, string>) {
 /**
  * The hub web: the libraries and lists the installer writes to. `items` is what the List
  * content list holds; `writes` records the files, folders and item values sent.
+ *
+ * @param columns The columns a list has, of those the installer looks for
  */
-function hubWeb(items: Array<{ Id: number; Title: string }> = []) {
+function hubWeb(
+  items: Array<{ Id: number; Title: string }> = [],
+  columns: string[] = ['GtShieldsProjectData']
+) {
   const writes = {
     files: [] as Array<{ folder: string; name: string; content: string }>,
     folders: [] as string[],
@@ -128,6 +133,16 @@ function hubWeb(items: Array<{ Id: number; Title: string }> = []) {
       getByTitle: (title: string) => ({
         rootFolder: {
           select: () => () => Promise.resolve({ ServerRelativeUrl: `/sites/pp/${title}` })
+        },
+        fields: {
+          filter: (query: string) => ({
+            select: () => () =>
+              Promise.resolve(
+                columns
+                  .filter((name) => query === `InternalName eq '${name}'`)
+                  .map((InternalName) => ({ InternalName }))
+              )
+          })
         },
         items: {
           filter: (query: string) => ({
@@ -427,6 +442,78 @@ describe('PackageInstaller.runImport', () => {
     ])
     expect(mockEngine.applied).toEqual([])
     expect(mockUpsertImported).not.toHaveBeenCalled()
+  })
+
+  describe('with an extension that shields project data', () => {
+    const extension = {
+      id: 'ext-skjerming',
+      name: 'Skjerming',
+      description: 'Lagrer prosjektdata på prosjektområdet',
+      file: 'extensions/Skjerming.json',
+      shieldsProjectData: true
+    }
+    const pkg = { ...PACKAGE, type: 'extension' }
+
+    beforeEach(() => {
+      const localized = {
+        'en-US': {
+          extensions: [
+            {
+              ...extension,
+              name: 'Shielding',
+              description: 'Stores project data on the project site',
+              file: 'extensions/Shielding.json'
+            }
+          ]
+        }
+      }
+      mockFiles = {
+        'manifest.json': JSON.stringify(
+          manifest({ type: 'extension', provisioning: { extensions: [extension], localized } })
+        ),
+        'extensions/Skjerming.json': JSON.stringify({ Parameters: {} }),
+        'extensions/Shielding.json': JSON.stringify({ Parameters: {} })
+      }
+    })
+
+    it("adds it with the shielding on, in the hub's language", async () => {
+      const norwegian = hubWeb()
+      await runImport({ pkg })
+      expect(norwegian.files.map((file) => file.name)).toEqual(['Skjerming.json'])
+      expect(norwegian.items.map((item) => item.values)).toEqual([
+        {
+          Title: 'Skjerming',
+          GtDescription: 'Lagrer prosjektdata på prosjektområdet',
+          GtExtensionDefault: false,
+          GtShieldsProjectData: true
+        }
+      ])
+
+      const english = hubWeb()
+      await runImport({ pkg, context: { pageContext: { web: { language: 1033 } } } })
+      expect(english.files.map((file) => file.name)).toEqual(['Shielding.json'])
+      expect(english.items.map((item) => item.values)).toEqual([
+        {
+          Title: 'Shielding',
+          GtDescription: 'Stores project data on the project site',
+          GtExtensionDefault: false,
+          GtShieldsProjectData: true
+        }
+      ])
+    })
+
+    // Without the column the item refuses the flag after the file is there: an extension under the
+    // name «Skjerming» that shields nothing.
+    it('writes nothing, and says why, when the library lacks the column for the shielding', async () => {
+      const writes = hubWeb([], [])
+      const { error, progress } = await failedImport(pkg)
+      expect(error.message).toBe(
+        format(strings.CatalogShieldingColumnMissing, resource.Lists_ProjectExtensions_Title)
+      )
+      expect(progress.status).toBe('error')
+      expect(progress.error).toBe(error.message)
+      expect(writes).toEqual({ files: [], folders: [], items: [] })
+    })
   })
 
   it('fails an extension package without extensions, or with a file it lacks', async () => {
