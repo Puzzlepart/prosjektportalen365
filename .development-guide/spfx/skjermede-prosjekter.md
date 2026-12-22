@@ -12,7 +12,8 @@ Tre regler holder løsningen sammen:
 
 ### Hvordan et prosjekt blir skjermet
 
-- Prosjekttillegget `Skjerming` (`Shielding` på engelske huber) er en tom sp-js-provisioning-fil i hubbiblioteket `Prosjekttillegg`, med `GtShieldsProjectData` = 1. Den lastes opp som standardinnhold fra `Templates/Content/Portfolio_content.<språk>/`.
+- Prosjekttillegget `Skjerming` (`Shielding` på engelske huber) er en tom sp-js-provisioning-fil i hubbiblioteket `Prosjekttillegg`, med `GtShieldsProjectData` = 1. Det følger ikke med installasjonen eller oppgraderingen. En administrator henter det fra malpakkekatalogen, der pakken heter `pp-skjerming` (kilden ligger i repoet `prosjektportalen-hosting`).
+- Kolonnen settes av `shieldsProjectData` i pakkens manifest når tillegget legges til (`PackageInstaller` i PortfolioExtensions). Mangler biblioteket kolonnen, stopper det før noe skrives, siden tillegget ellers ville blitt lagt til uten å skjerme noe.
 - Maloppsett kobler malen til tillegget i `GtProjectExtensions` og låser valget med `IsDefaultExtensionsLocked`. Standardmalene endres ikke.
 - Oppsettet er skjermet når et valgt tillegg har `GtShieldsProjectData`, eller når prosjektet er skjermet fra før. Skjerming kan ikke fjernes.
 - Innsynsgruppen er raden i `Tillatelseskonfigurasjon` med omfanget «Skjermede lister» (`GtPermissionScope`). Installasjonen legger inn en rad for `Porteføljeinnsyn` hvis den mangler (`PostInstall.ps1`).
@@ -65,17 +66,18 @@ Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedPr
 ### Webdelene på prosjektet
 
 - **Prosjektstatus** leser statusfeltene fra statuslistens egen kopi av innholdstypen, siden innholdstypen på prosjektområdet lages uten felt.
-- **Prosjektinformasjon** og **Prosjektstatus** viser merket «Skjermet» ved tittelen (`ShieldedIndicator` i shared-library, gjennom `WebPartTitle`s `indicator`). Merket vises bare når tilstanden er `shielded`. Et klikk åpner en forklaring som navngir innsynsgruppen.
+- **Prosjektinformasjon** og **Prosjektstatus** viser merket «Skjermet» ved tittelen (`ShieldedIndicator` i shared-library, gjennom `WebPartTitle`s `indicator`). Merket vises bare når tilstanden er `shielded`. Et klikk åpner en forklaring som navngir innsynsgruppen. Den og varselet i oppsettveiviseren navngir bare `Porteføljeinnsyn`, også når flere grupper har omfanget «Skjermede lister». Det er et valg, og wikien sier det.
 - **Prosjekttidslinjen** leser periodedatoene fra det lokale egenskapselementet. Den har ingen knapp for å legge til elementer, men en melding om at tidslinjeelementer ikke støttes på skjermede prosjekter.
 - **Prosjektnyheter** kopierer ingen prosjektfelt til nyhetssiden. Siden ligger på nyhetsområdet, der flere kan lese den, så den får bare område- og hub-ID.
 - **Bunnteksten** (PortfolioExtensions) leser prosjektets detaljer lokalt.
 
 ### Porteføljen og programmene
 
-- **Porteføljeoversikten og refinerne** trenger ingen egen kode. Søket finner det lokale egenskapselementet på innholdstype og `DepartmentId`, og et skjermet prosjekt har ingen huboppføring som gir et dobbelt treff.
-  - Den vanlige visningen tar bare med områder som har nøyaktig ett prosjekttreff. Så lenge et eksisterende prosjekt som er skjermet har raden sin i `Prosjekter`, ser medlemmene det derfor ikke, mens innsynsgruppen ser det to ganger.
+- **Porteføljeoversikten, refinerne og porteføljetidslinjen** finner det lokale egenskapselementet med de lagrede søkene, på innholdstype og `DepartmentId`.
+- **Et prosjekt som er skjermet etter oppsettet**, kan ha den gamle raden sin i `Prosjekter`, og da gir søket to treff. `withoutOutdatedHubEntries` i shared-library (`util/shieldedProjects.ts`) beholder bare treffet fra prosjektets eget område. Et nytt søk etter prosjekter må derfor velge `SiteId`, området elementet ligger på, og sende treffene gjennom funksjonen.
+  - Til raden er fjernet, kan den fortsatt gi gamle opplysninger: når bare raden svarer til filteret i en visning eller en datakilde, i prosjektkortet (`fetchEnrichedProject`), i programmets prosjektliste og tidslinje (`fetchShieldedProjectItems` leser bare prosjekter uten rad) og når overordnede prosjekter hentes (`getParentProjects`).
 - **Statuskolonnen** finner siste publiserte rapport med søk og leser selve rapporten fra listen på prosjektområdet (`getShieldedReportIds` i `StatusReportColumn/data.ts`). I den sammenslåtte visningen over flere huber viser rader fra andre huber ingen status, heller ikke for skjermede prosjekter.
-- **Prosjektliste og prosjektkortet** leser hubens elementer som før, og finner skjermede prosjekter med søk på prosjektinnholdstypen uten hubens egne elementer (`-SiteId:{hub}`, `DataAdapter.ts`). Hvert element leses fra prosjektområdet (`_fetchShieldedProjectItem`), med personene derfra, siden ID-ene deres er prosjektområdets. Tåler ikke listen et felt, prøves lesingen igjen med færre felt, og hvert forsøk er en ny spørring.
+- **Prosjektliste og prosjektkortet** leser hubens elementer som før, og finner skjermede prosjekter med søk på prosjektinnholdstypen uten hubens egne elementer (`-SiteId:{hub}`, `DataAdapter.ts`). Hvert element leses fra prosjektområdet (`_fetchShieldedProjectItem`), med personene derfra, siden ID-ene deres er prosjektområdets. Tåler ikke listen et felt, prøves lesingen igjen med færre felt, og hvert forsøk er en ny spørring. Har prosjektet også en rad på huben, viser Prosjektliste bare elementet fra prosjektområdet (`_fetchAllProjectItems`).
 - **Aggregeringene med datakilde** kjører datakildens OData-filter mot egenskapselementet til hvert skjermet prosjekt (`_findShieldedProjects`).
 - **Prosjektinformasjonspanelet** i porteføljen leser egenskapene fra prosjektområdet. Statusrapporten leses fra hubens liste, så for et skjermet prosjekt viser panelet ingen rapport. Det er en kjent begrensning, og statuskolonnen viser rapporten.
 - **Programmene:**
@@ -83,11 +85,11 @@ Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedPr
   - Underprosjektets `GtParentProjects` skrives ikke.
   - Overordnede prosjekter finnes med søk på `GtChildProjectsOWSMTXT` (underprosjektets site-ID).
   - Tidslinjen for underområdene leser skjermede underprosjekter fra deres egne områder (`fetchShieldedProjectItems` i `ProgramWebParts/src/data/shieldedChildProjects.ts`).
-  - Programadministrasjonen finner underprosjektene med et søk etter områder (`toHubSiteProjects`), så den viser bare de brukeren kan åpne. En som bare er med i innsynsgruppen, ser ingen der. Det er eldre kode.
+  - Programadministrasjonen finner underprosjektene med et søk etter områder (`toHubSiteProjects`), så den viser bare de brukeren kan åpne, og hvert av dem én gang. En som bare er med i innsynsgruppen, ser ingen der. Det er eldre kode.
 
 ### Drift
 
-- **Installasjon og oppgradering:** `Prosjekttillegg` får kolonnen `GtShieldsProjectData`, og `Tillatelseskonfigurasjon` får `GtPermissionScope`. Raden for `Porteføljeinnsyn` legges inn bare hvis den mangler. Tillegget lastes opp med standardinnholdet. Søkekonfigurasjonen endres ikke.
+- **Installasjon og oppgradering:** `Prosjekttillegg` får kolonnen `GtShieldsProjectData`, og `Tillatelseskonfigurasjon` får `GtPermissionScope`. Raden for `Porteføljeinnsyn` legges inn bare hvis den mangler. Tillegget følger ikke med. Søkekonfigurasjonen endres ikke.
 - **Flytteskriptet:** `Install/Scripts/MoveShieldedProjectData.ps1` følger med pakken (`Scripts/` i utgivelsen). Det kopierer et skjermet prosjekts statusrapporter med vedlegg og arkiveringslogg fra huben. Med `-RemoveFromHub` flytter det etterpå hubens kopier og prosjektets rad i `Prosjekter` til hubens papirkurv. Kjør med `-WhatIf` først.
   - **Hva som beholdes:** Opprettet, Endret, Opprettet av og Endret av. Personer kopieres etter innloggingsnavn, og termer etter term-ID.
   - **Filenes tider** leses fra bibliotekets elementer med `Get-PnPListItem`. `Get-PnPFile -AsListItem` gir tidene i områdets tidssone uten å si hvilken, og de ble først kopiert én eller to timer for sent.
@@ -104,7 +106,7 @@ Oppsettet flytter ingenting fra huben. Det gjør `Install/Scripts/MoveShieldedPr
 
 ### Testing
 
-- **Enhetstester:** reglene som verner skjermingen, er dekket i `ShieldedProjectService`, skjermingssteget i oppsettet, datalagets ruting og meldingen når det er uavklart (se [Testoversikt](testoversikt.md)).
+- **Enhetstester:** reglene som verner skjermingen, er dekket i `ShieldedProjectService`, skjermingssteget i oppsettet, datalagets ruting, meldingen når det er uavklart, og at et prosjekt med en gammel rad på huben vises én gang (se [Testoversikt](testoversikt.md)).
 - **Integrasjonstesten** `integration/tests/shielded-project.test.ts` kjører mot et skjermet prosjekt som er reservert for den (`INTEGRATION_SHIELDED_PROJECT_URL`). Den sjekker listene og tilgangene, at huben ikke har noe fra prosjektet, rapporter med vedlegg på prosjektområdet, og at søket finner prosjektet.
 - **E2e** `e2e/tests/flows/shielded-project.spec.ts` kjører mot et annet reservert prosjekt (`E2E_SHIELDED_PROJECT_URL`). Den sjekker statussiden med en kladd, merket i prosjektinformasjonen, tidslinjens melding og porteføljeoversikten.
 - **Søketestene** hoppes over det første døgnet etter en endring av prosjektenes egenskaper, til søket har indeksert dem.

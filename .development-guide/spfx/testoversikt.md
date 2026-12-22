@@ -1,6 +1,6 @@
 ## Testoversikt
 
-Hvilke automatiske tester som dekker hver komponent, lag for lag, med noen ord om hva de sjekker. Hvordan testene skrives og kjøres, og hva vi gjør når en feiler, står i [Testregime](testing.md). Tallene er telt 2026-10-13; radene for porteføljeoversikten, den delte listen, statusformene og datoene er telt på nytt i testfilene 16.11.2026, statusformene igjen 17.11.2026. Legger du til eller fjerner en testfil, oppdaterer du raden for komponenten.
+Hvilke automatiske tester som dekker hver komponent, lag for lag, med noen ord om hva de sjekker. Hvordan testene skrives og kjøres, og hva vi gjør når en feiler, står i [Testregime](testing.md). Tallene er telt 2026-10-13; radene for porteføljeoversikten, den delte listen, statusformene og datoene er telt på nytt i testfilene 16.11.2026, statusformene igjen 17.11.2026, og malpakkekatalogen 22.12.2026. Legger du til eller fjerner en testfil, oppdaterer du raden for komponenten.
 
 Den overordnede sammenhengen mellom testlagene, CI og UU står i [Testarkitektur](testarkitektur.md). Tallene her er et datert øyeblikksbilde; rapporten fra en testkjøring viser hva som faktisk kjørte og utfallet.
 
@@ -57,7 +57,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | Prosjekttidslinje (prosjektnivå) | 4 filer, 17 | Smoke: listen får plass i 1280 og 1920 px. Flows: typografi | — | Tidslinjens stolper |
 | Prosjektnyheter | 2 filer, 7 | Indirekte (prosjektets forside) | — | Å opprette en nyhetsside |
 | Dynamisk liste | 6 filer, 33 | Flows: typografi, verktøylinjen på én linje (hoppes over når siden mangler) | — | Skriving og egne handlinger |
-| Skjermede prosjekter | `ShieldedProjectService`, skjermingssteget i oppsettet, datalagets ruting til prosjektområdet, og meldingen når det er uavklart om prosjektet er skjermet | Flows mot et eget skjermet prosjekt (`E2E_SHIELDED_PROJECT_URL`): statussiden er merket, og en kladd lagres på prosjektområdet og ingenting på huben (skriver); prosjektinformasjonen er merket, og huben har ingen rad for prosjektet; tidslinjen sier at et skjermet prosjekt ikke har egne tidslinjeelementer; porteføljeoversikten viser prosjektet (hoppes over det første døgnet etter en endring, til søket har fått det med) | `shielded-project` mot et eget skjermet prosjekt (skriver) | Hvem som ikke ser prosjektet, og oppsettet av et skjermet prosjekt |
+| Skjermede prosjekter | `ShieldedProjectService`, skjermingssteget i oppsettet, datalagets ruting til prosjektområdet, meldingen når det er uavklart om prosjektet er skjermet, og at et prosjekt med en gammel rad på huben vises én gang (`util/shieldedProjects` og datalagene i PortfolioWebParts og ProgramWebParts) | Flows mot et eget skjermet prosjekt (`E2E_SHIELDED_PROJECT_URL`): statussiden er merket, og en kladd lagres på prosjektområdet og ingenting på huben (skriver); prosjektinformasjonen er merket, og huben har ingen rad for prosjektet; tidslinjen sier at et skjermet prosjekt ikke har egne tidslinjeelementer; porteføljeoversikten viser prosjektet (hoppes over det første døgnet etter en endring, til søket har fått det med) | `shielded-project` mot et eget skjermet prosjekt (skriver) | Hvem som ikke ser prosjektet, og oppsettet av et skjermet prosjekt |
 
 ### Utvidelser (PortfolioExtensions og ProjectExtensions)
 
@@ -65,7 +65,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 |---|---|---|---|---|
 | Footer | 2 filer, 40: montering, assistenttilgang, hjelp, versjoner | Smoke: versjonen vises | — | Lenker, hjelp og assistent bare i Jest |
 | Idébehandling, Idéregistrering, Idé – Prosjektdata | 13, 13 og 11, og delte dialoger (12) | — | — | Idéflyten er manuell |
-| Malpakkekatalog | 2 filer, 10 | — | — | Bare Jest |
+| Malpakkekatalog | 9 filer, 120: kommandoen på `Maloppsett`, listen og detaljene, kompatibilitetssjekken, importen (`PackageInstaller`, også tillegg per språk og tillegg som skjermer prosjektdata), skymalene og tilleggene deres (`CloudProjectExtension` i shared-library) | — | — | Bare Jest |
 | Oppsett av prosjekt | 12 filer, 87: utvidelsen, dialogen, reducer, progresjon og feil, og oppsett uten skrivetilgang til porteføljeområdet | — | Bevisst utelatt: kjernen går gjennom JSOM (`syncList`), og hubraden krever et nytt område per kjøring | «Opprett nytt prosjekt» i den manuelle smoke-testen, også med en bruker som bare har lesetilgang til porteføljeområdet (#1794) |
 | Oppgradering av prosjekt | 1 | — | Installasjonsloggen etter oppgraderingen (installasjonsskriptet, ikke utvidelsen) | — |
 | Dokumentmalvelger | 5 filer, 43 | Smoke: listene får plass, målmappe velges bort igjen (oppretter en mappe ved behov). Flows: kopi av en mal (skriver) | — | — |

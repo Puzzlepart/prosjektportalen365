@@ -49,20 +49,27 @@ skjermet prosjekt ligger de på prosjektområdet:
 
 ## Slik tar dere det i bruk
 
-1. Åpne **Maloppsett** på porteføljeområdet. Legg tillegget **Skjerming** (Shielding på engelske
-   huber) til i kolonnen **Utvidelser** på malene som skal være skjermet, og huk av for **Lås valgte
-   utvidelser?**, så tillegget ikke kan velges bort.
-2. Legg dem som skal se skjermede prosjekter, inn i gruppen **Porteføljeinnsyn** på porteføljeområdet.
+1. Hent tillegget **Skjerming** fra malpakkekatalogen. Åpne **Maloppsett** på porteføljeområdet, velg
+   **Malpakkekatalog** på kommandolinjen, finn pakken **Skjerming** og velg **Legg til som
+   prosjekttillegg**. Kommandoen vises for eiere av porteføljeområdet. Tillegget legges i listen
+   **Prosjekttillegg**, og heter Shielding på engelske huber. Det følger ikke med installasjonen
+   eller oppgraderingen.
+2. Legg tillegget til i kolonnen **Utvidelser** på malene i **Maloppsett** som skal være skjermet, og
+   huk av for **Lås valgte utvidelser?**, så tillegget ikke kan velges bort. Alle som setter opp et
+   prosjekt med en annen mal, kan også velge tillegget i oppsettveiviseren. Skal det bare følge
+   malene, huk av for **Skjult** på tillegget i **Prosjekttillegg**.
+3. Legg dem som skal se skjermede prosjekter, inn i gruppen **Porteføljeinnsyn** på porteføljeområdet.
    Installasjonen legger inn en rad for gruppen i **Tillatelseskonfigurasjon** med omfanget
    «Skjermede lister», som gir lesetilgang til listene for prosjektdata og ingenting annet. Hadde
    gruppen en rad der fra før, legges ingen ny inn. Kontroller da raden: med omfanget «Område» får
    gruppen rettighetsnivået på hele prosjektområdet, også på skjermede prosjekter. Flere grupper kan
-   få innsyn med flere rader med omfanget «Skjermede lister».
-3. Se over de andre radene i **Tillatelseskonfigurasjon**. En rad uten mal gjelder alle prosjekter,
+   få innsyn med flere rader med omfanget «Skjermede lister». Forklaringen på merket «Skjermet» og
+   varselet i oppsettveiviseren navngir likevel bare Porteføljeinnsyn.
+4. Se over de andre radene i **Tillatelseskonfigurasjon**. En rad uten mal gjelder alle prosjekter,
    også de skjermede, og gir gruppen rettighetsnivået på hele prosjektområdet, med listene for
    prosjektdata. En rad som ikke skal gjelde skjermede prosjekter, knyttes til malene som ikke er
    skjermet.
-4. Prosjektets deltakere trenger bare **Minimum lesetilganger på hub** på porteføljeområdet. Den som
+5. Prosjektets deltakere trenger bare **Minimum lesetilganger på hub** på porteføljeområdet. Den som
    oppretter prosjektet, må være leser eller medlem på porteføljeområdet. For å lage statusrapporter
    og redigere prosjektinformasjonen må deltakeren ha en prosjektadministrasjonsrolle, for eksempel
    prosjektleder, som i andre prosjekter.
@@ -112,7 +119,8 @@ prosjektområdet.
 ## Et prosjekt som allerede er satt opp
 
 Et eksisterende prosjekt får skjerming med **Kjør oppsettveiviser** i Prosjektinformasjon, med
-tillegget Skjerming valgt.
+tillegget Skjerming valgt. Er tillegget skjult i **Prosjekttillegg**, kan det ikke velges, men det
+følger malene det er koblet til.
 
 - **Varselet i veiviseren** viser hvilke data prosjektet har på porteføljeområdet, med lenker til
   listene.
@@ -120,8 +128,11 @@ tillegget Skjerming valgt.
   programmet finner prosjektet i søket.
 - **Data på porteføljeområdet flyttes ikke av oppsettet.** De er fortsatt lesbare for alle som
   kan lese porteføljeområdet.
-- **Raden i Prosjekter:** så lenge den ligger der, ser ikke prosjektets medlemmer prosjektet i
-  porteføljeoversikten, og innsynsgruppen ser det to ganger.
+- **Raden i Prosjekter** oppdateres ikke lenger. Porteføljen og programmene viser prosjektet én gang,
+  med opplysningene fra prosjektområdet. Noen steder kan de likevel vise gamle opplysninger fra raden,
+  for eksempel i en visning som filtrerer på en verdi bare raden har.
+
+Rydd derfor bort dataene på porteføljeområdet når prosjektet er skjermet. Skriptet under gjør det.
 
 ### Flytte dataene fra porteføljeområdet
 
