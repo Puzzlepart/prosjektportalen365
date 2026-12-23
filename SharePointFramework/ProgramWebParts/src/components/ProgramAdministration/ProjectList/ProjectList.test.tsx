@@ -2,7 +2,7 @@
 // imports, as Heft runs Jest on TypeScript's CommonJS output without hoisting.
 jest.mock('../Commands', () => ({ Commands: () => null }))
 jest.mock('pp365-shared-library', () => ({
-  ...jest.requireActual('pp365-shared-library'),
+  ...jest.requireActual('pp365-jest-config/lib/columnMenuStandIn').withColumnMenuStandIn(),
   ProjectLogo: () => null
 }))
 
@@ -71,6 +71,8 @@ const rowChecks = () => screen.queryAllByRole('checkbox', { name: /^Velg (Alfa|B
 const checked = () => rowChecks().map((check) => (check as HTMLInputElement).checked)
 const search = (value: string) =>
   fireEvent.change(screen.getByPlaceholderText('Søk'), { target: { value } })
+const menuItems = () => screen.queryAllByRole('menuitem').map((item) => item.textContent)
+const choose = (name: string) => fireEvent.click(screen.getByRole('menuitem', { name }))
 const shownTitles = () =>
   screen.getAllByText(/^(Alfa|Bravo|Charlie)$/).map((element) => element.textContent)
 
@@ -115,19 +117,39 @@ describe('ProjectList', () => {
     expect(screen.queryByRole('link', { name: 'Charlie' })).toBeNull()
   })
 
-  it('sorts by a column when its header is clicked', () => {
-    renderList({ props: { items: [BRAVO, { ...ALFA, Title: 'Charlie' }, ALFA] } })
+  it('opens the column menu on a click or a right click on a header, and sorts from it', () => {
+    renderList({ props: { items: [BRAVO, { ...ALFA, SiteId: 'c', Title: 'Charlie' }, ALFA] } })
     expect(shownTitles()).toEqual(['Alfa', 'Bravo', 'Charlie'])
     fireEvent.click(screen.getByText('Tittel'))
+    // No grouping: the groups are the hubs'.
+    expect(menuItems()).toEqual(['A til Å', 'Å til A', 'Endre kolonnebredde'])
+    choose('Å til A')
     expect(shownTitles()).toEqual(['Charlie', 'Bravo', 'Alfa'])
+    expect(menuItems()).toEqual([])
+    fireEvent.contextMenu(screen.getByText('Opprettet'))
+    expect(menuItems().slice(0, 2)).toEqual(['Eldste til nyeste', 'Nyeste til eldste'])
   })
 
-  it('sorts on a click on a column header, not on a right click', () => {
+  it('goes back to the order it opened in when the sort in force is chosen again', () => {
     renderList({ props: { items: [BRAVO, ALFA] } })
-    fireEvent.contextMenu(screen.getByText('Tittel'))
-    expect(shownTitles()).toEqual(['Alfa', 'Bravo'])
     fireEvent.click(screen.getByText('Tittel'))
+    choose('Å til A')
     expect(shownTitles()).toEqual(['Bravo', 'Alfa'])
+    fireEvent.click(screen.getByText('Tittel'))
+    choose('Å til A')
+    expect(shownTitles()).toEqual(['Alfa', 'Bravo'])
+  })
+
+  it('sorts the projects within each hub', () => {
+    renderList({
+      props: {
+        items: [ALFA, BRAVO, { SiteId: 'c', Title: 'Charlie', HubSiteId: 'hub-2' }],
+        defaultGroupsExpanded: true
+      }
+    })
+    fireEvent.click(screen.getByText('Tittel'))
+    choose('Å til A')
+    expect(shownTitles()).toEqual(['Bravo', 'Alfa', 'Charlie'])
   })
 
   it('reports a selection as site ids when the user may manage the program', () => {

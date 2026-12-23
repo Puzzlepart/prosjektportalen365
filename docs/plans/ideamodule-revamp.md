@@ -1157,7 +1157,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D83. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D84. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2867,3 +2867,27 @@ upgrade and the front page search box. Ten files conflicted. Decided in them:
 - The browser test keeps this branch's version, which checks the cards too.
 - Verified: `rush rebuild` of every project green (3 165 Jest tests, every floor kept),
   `test:tasks` 223 of 223, `validate-loc` with nothing missing, `check-skills`.
+
+### ProgramWebParts' walkthrough (from 2026-12-22)
+
+Served on the test channel, on the program `NysvmmehalliGrimstad` (30 sub-areas, the browser
+suite's own): `ProgramOversikt.aspx`, the five aggregated pages, `ProgramTidslinje.aspx` and
+`Admin.aspx`. The solution's own code hardly changed: the overviews and the timeline render
+PortfolioWebParts' and the shared library's components, and got the column menu, «Handlinger», the
+person card and the shared table through them.
+
+- Found and fixed: the aggregated overview's column menu had no «Endre kolonnebredde», on the hub
+  and in programs. Its reducer copied the menu's column and anchor and dropped the resize command,
+  so the keyboard had no way to a column's width (WCAG 2.1.1). It now keeps the menu whole, as the
+  portfolio overview's does. Tried on `ProgramLeveranser.aspx`: 336 to 396 px with the arrow key.
+- The program administration's list and its add dialog, the one list without the column menu, got
+  it at the user's word (**D84**, 2026-12-22): a click or a right click on a header sorts both ways,
+  takes the sort away when it is chosen again (back to the title's order) and changes a column's
+  width. No grouping, as the groups are the hubs'. The list sorts with the shared
+  `useListGridSort`; `projectRows.ts` keeps the search and the groups. The browser suite's test
+  that a right click opened nothing now opens the menu and sorts with it. Tried in the page and in
+  the dialog, and with the keyboard in the dialog: Escape closes the menu, not the dialog, and the
+  focus goes back to the header.
+- The pull request's first build after the merge failed on one test of the dynamic list's
+  deletion, the second time CI met it: the test asked for a button Fluent held hidden for a
+  moment. It no longer asks whether the button can be reached, which is the library's own test.

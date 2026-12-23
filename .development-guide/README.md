@@ -1976,7 +1976,7 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 
 | Komponent | Jest | E2E | Integrasjon | Ikke dekket / manuelt |
 |---|---|---|---|---|
-| Programadministrasjon | 8 filer, 48: liste, reducer, kommandoer, fjerning av underområder, hubene fra `AvailableProgramHubs` med programmets egen hub som reserve | Flows: utvalg, grupper, kolonner, søk, høyreklikk, fjerne og legge til et underområde igjen (skriver), faste kolonneoverskrifter | Programmet og prosjektene knyttet begge veier; hubene i `AvailableProgramHubs` og ett søk over dem alle (`multi-hub`) | Programmets egen adapter (legge til og fjerne) |
+| Programadministrasjon | 8 filer, 50: liste, kolonnemenyen (22.12.2026), reducer, kommandoer, fjerning av underområder, hubene fra `AvailableProgramHubs` med programmets egen hub som reserve | Flows: utvalg, grupper, kolonner, søk, sortering fra kolonnemenyen, fjerne og legge til et underområde igjen (skriver), faste kolonneoverskrifter | Programmet og prosjektene knyttet begge veier; hubene i `AvailableProgramHubs` og ett søk over dem alle (`multi-hub`) | Programmets egen adapter (legge til og fjerne) |
 | Program aggregeringsoversikt | 7, i tillegg til testene for aggregeringsoversikten | — | Søket over programmets prosjekter (`searchAggregatedItems`) | Ingen E2E |
 | Programoversikt | 5, i tillegg til testene for porteføljeoversikten | Smoke: underområdene listes med teller | Programmets prosjekter | — |
 | Prosjekttidslinje (programnivå) | 2, i tillegg til bibliotekets tidslinje | Smoke: siden lastes; programmets egen tidslinjeside (`Tidslinje.aspx`, ProjectWebParts' tidslinje med programmets elementer) tegner tidslinjen | — | Innholdet sjekkes ikke i E2E |

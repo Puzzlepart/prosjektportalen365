@@ -1,32 +1,45 @@
 import { SearchBoxProps } from '@fluentui/react-components'
 import { isEmpty } from '@microsoft/sp-lodash-subset'
-import { IListColumn } from 'pp365-shared-library'
-import { useContext, useMemo, useState } from 'react'
+import {
+  IListColumn,
+  IListGridColumnMenuProps,
+  IListGridColumnMenuTarget,
+  IListGridSort,
+  ResizeColumn,
+  useListGridSort
+} from 'pp365-shared-library'
+import { useCallback, useContext, useMemo, useState } from 'react'
 import { ProgramAdministrationContext } from '../context'
-import { createColumns } from './columns'
-import { createProjectRows, IProjectListSort } from './projectRows'
+import { PROJECT_LIST_COLUMNS } from './columns'
+import { createProjectRows, findProjects, hasSeveralHubs } from './projectRows'
 import { IProjectListProps } from './types'
 
+/** The order the lists open in, and go back to when the sort in force is chosen again. */
+const INITIAL_SORT: IListGridSort = { fieldName: 'Title', descending: false }
+
 /**
- * Derives grid rows, hub groups and columns while preserving controlled selection across searches.
+ * Derives grid rows, hub groups and columns while preserving controlled selection across searches,
+ * and the column menu every list has: sort both ways, and a column's width. The groups are the
+ * hubs', so the menu offers no other grouping.
  */
 export function useProjectList(props: IProjectListProps) {
   const context = useContext(ProgramAdministrationContext)
   const [searchTerm, setSearchTerm] = useState('')
-  const [sort, setSort] = useState<IProjectListSort>({ fieldName: 'Title', ascending: true })
+  const [menu, setMenu] = useState<IListGridColumnMenuTarget>()
+
+  const found = useMemo(() => findProjects(props.items, searchTerm), [props.items, searchTerm])
+  const sort = useListGridSort(found, PROJECT_LIST_COLUMNS, INITIAL_SORT)
 
   const { rows, groups } = useMemo(
     () =>
-      createProjectRows(props.items, {
-        searchTerm,
-        sort,
+      createProjectRows(sort.items, {
+        isGrouped: hasSeveralHubs(props.items),
+        isSearching: !!searchTerm,
         programHubs: props.programHubs,
         defaultGroupsExpanded: props.defaultGroupsExpanded
       }),
-    [props.items, searchTerm, sort, props.programHubs, props.defaultGroupsExpanded]
+    [sort.items, props.items, searchTerm, props.programHubs, props.defaultGroupsExpanded]
   )
-
-  const columns = useMemo(() => createColumns(sort), [sort])
 
   const selectedIds = useMemo(() => new Set(props.selectedItems ?? []), [props.selectedItems])
   const selectedRows = useMemo(
@@ -41,11 +54,17 @@ export function useProjectList(props: IProjectListProps) {
     props.onSelectionChange([...hidden, ...selected.map(({ SiteId }) => SiteId)])
   }
 
-  const onColumnHeaderClick = (column: IListColumn) => {
-    setSort((previous) => ({
-      fieldName: column.fieldName,
-      ascending: previous.fieldName === column.fieldName ? !previous.ascending : true
-    }))
+  const openMenu = useCallback(
+    (column: IListColumn, target: HTMLElement, resizeColumn?: ResizeColumn) =>
+      setMenu({ column, target, resizeColumn }),
+    []
+  )
+
+  const menuProps: IListGridColumnMenuProps = {
+    menu,
+    onDismiss: () => setMenu(undefined),
+    onSort: sort.sortBy,
+    onClearSort: sort.clearSort
   }
 
   const onSearch: SearchBoxProps['onChange'] = (_, data) => {
@@ -62,12 +81,13 @@ export function useProjectList(props: IProjectListProps) {
   return {
     rows,
     groups,
-    columns,
+    columns: sort.columns,
     selectionMode,
     selectedRows,
     showList,
     onSelectionChange,
-    onColumnHeaderClick,
+    openMenu,
+    menuProps,
     onSearch,
     searchTerm
   }

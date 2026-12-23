@@ -26,6 +26,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Listene i «Hent dokumentmal» er som de andre listene: søk øverst, kolonnemeny på klikk med sortering og (for malene) gruppering, og firkantede avmerkingsbokser også der bare én mappe kan velges. Malene har fått kolonnen «Type» (Word-dokument, Excel-arbeidsbok, Mappe og så videre) og filtre på type og fase
 - I kolonnemenyen i alle lister tar et nytt klikk på sorteringen som gjelder (for eksempel «A til Å») bort sorteringen, og listen går tilbake til rekkefølgen den åpnet med
 - Tabellene i seksjonene i `Prosjektstatus` har fått kolonnemenyen fra de andre listene: sortering, gruppering og kolonnebredde. Tall og datoer sorteres etter verdi
+- Listen i `Administrasjon av underområder` og i dialogen «Legg til underområder» har fått kolonnemenyen fra de andre listene: sortering begge veier og kolonnebredde
 - Et klikk på en kolonneoverskrift i `Dynamisk liste` og i tidslinjelisten i `Prosjekttidslinje` åpner kolonnemenyen, som i `Porteføljeoversikt`, og begge listene kan grupperes etter en kolonne fra menyen. En kolonne i `Dynamisk liste` kan grupperes når «Kan grupperes» er satt i Prosjektinnholdskolonner, ellers når felttypen har verdier som går igjen (tekst, valg, oppslag, person og term)
 - Listevisningen i `Prosjektliste` har fått kolonnemenyen fra `Porteføljeoversikt`: et klikk på en kolonneoverskrift sorterer begge veier, grupperer etter fase, personene eller de to feltene, og endrer bredden fra tastaturet
 - Kolonnemenyen er den samme i alle lister. Sorteringen heter etter kolonnens type, som i SharePoints egne lister («A til Å», «Minste til største», «Eldste til nyeste»), og menyen viser med en hake hvilken sortering og gruppering som gjelder. `Porteføljeoversikt` har fått «Vis eller skjul kolonner» i kolonnemenyen, som `Aggregert oversikt` har
@@ -47,6 +48,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor en verktøylinje med bare knapper til høyre fikk dobbelt mellomrom før knappene og et tomt felt etter dem (filterknappen i «Hent dokumentmal»)
 - Rettet en feil hvor «+N» for stikkordene som ikke fikk plass, forsvant når kolonnen ble smal. Den vises nå uansett bredde, i alle lister og på prosjektkortene
 - Rettet en feil hvor ikonene i kolonnemenyen ikke sto på linje: sorteringen og grupperingen sto lenger inn enn «Endre kolonnebredde» og «Kolonneinnstillinger»
+- Rettet en feil hvor «Endre kolonnebredde» manglet i kolonnemenyen i `Aggregert oversikt`, også i program, så bredden bare kunne endres med musen
 - Rettet en feil hvor piltastene ikke flyttet mellom valgene i undermenyene i kolonnemenyen («Kolonneinnstillinger», «Egendefinert sortering»), og hvor en skjermleser ikke fikk vite at undermenyen var en meny
 
 ### Merk

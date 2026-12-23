@@ -411,9 +411,12 @@ describe('PortfolioAggregation reducer', () => {
     const { phase } = categoryColumns()
     const { reducer, state } = setup()
     const target = document.createElement('div')
-    const open = reducer(state, TOGGLE_COLUMN_CONTEXT_MENU({ column: phase, target }))
+    const resizeColumn = jest.fn()
+    const open = reducer(state, TOGGLE_COLUMN_CONTEXT_MENU({ column: phase, target, resizeColumn }))
     expect(open.columnContextMenu.column).toBe(phase)
     expect(open.columnContextMenu.target).toBe(target)
+    // «Endre kolonnebredde», the keyboard's way to a column's width (WCAG 2.1.1).
+    expect(open.columnContextMenu.resizeColumn).toBe(resizeColumn)
     expect(reducer(open, TOGGLE_COLUMN_CONTEXT_MENU(null)).columnContextMenu).toBeNull()
   })
 

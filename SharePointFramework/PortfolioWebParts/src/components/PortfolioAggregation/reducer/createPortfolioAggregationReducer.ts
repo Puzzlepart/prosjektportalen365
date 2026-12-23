@@ -221,12 +221,8 @@ export const createPortfolioAggregationReducer = (
         persistSelectedColumnsInWebPartProperties(props, current(state).columns)
       })
       .addCase(TOGGLE_COLUMN_CONTEXT_MENU, (state, { payload }) => {
-        state.columnContextMenu = payload
-          ? {
-              column: payload.column,
-              target: payload.target as any
-            }
-          : null
+        // Whole, with the column's resize command. The menu's anchor is a DOM element, not a draft.
+        state.columnContextMenu = payload as any
       })
       .addCase(SET_GROUP_BY, (state, { payload }) => {
         const { column } = payload
