@@ -747,14 +747,16 @@ export default class ProjectSetup extends BaseApplicationCustomizer<IProjectSetu
         )
       ])
 
+      const lockedTemplate =
+        lockedTemplateName && templates.find((t) => t.text === lockedTemplateName)
       if (this.properties.forceTemplate) {
+        // Run again, the setup offers every template: the site's own too, though the hub hides it.
+        if (lockedTemplate) lockedTemplate.hidden = false
         return templates
-      } else if (lockedTemplateName) {
-        const lockedTemplate = templates.find((t) => t.text === lockedTemplateName)
-        if (lockedTemplate) {
-          lockedTemplate.isLocked = true
-          return [lockedTemplate]
-        }
+      }
+      if (lockedTemplate) {
+        lockedTemplate.isLocked = true
+        return [lockedTemplate]
       }
       return templates
     } catch (error) {
