@@ -117,9 +117,13 @@ export default class TemplatePackageCatalogCommandSet extends BaseListViewComman
   }
 
   private _onListViewStateChanged = (): void => {
+    const wasOnList = this._openCmd?.visible
     this._updateVisibility()
-    // SharePoint may keep the command set when it navigates to the list within the page.
-    this._openFromLink(takeOpenCatalogRequest())
+    // SharePoint may keep the command set when it navigates to the list within the page. It also
+    // keeps the link's parameter, and puts it back in the address when the list is sorted or
+    // filtered: that is no new request, so only the arrival at the list opens the catalog.
+    const requested = takeOpenCatalogRequest()
+    if (!wasOnList) this._openFromLink(requested)
   }
 
   @override

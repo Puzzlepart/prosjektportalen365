@@ -9,7 +9,7 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 ### Forbedringer
 
 - Siden `Konfigurasjon` på porteføljeområdet har fått `Malpakkekatalog` som eget element. Lenken åpner katalogen direkte, uten at man må finne knappen på listen `Maloppsett`
-- Siden `Konfigurasjon` lenker nå til `Grupper på området` og `Termlagringsbehandling`, to av SharePoints egne sider som mange lette etter. `Grupper på området` erstatter `Porteføljeinnsyn`, som gikk til samme side
+- Siden `Konfigurasjon` lenker nå til `Grupper på området` og `Termlagringsbehandling`, to av SharePoints egne sider som mange lette etter. `Grupper på området` erstatter `Porteføljeinnsyn`, som gikk til samme side. Termlageret åpnes i en ny fane
 - Lenkene på siden `Konfigurasjon` er gruppert på nytt: `Standardinnhold`, `Hjelp og lenker`, `Porteføljedata` og `Innstillinger og drift` erstatter `Lister og bibliotek`, `Konfigurasjon`, `Prosjektdata` og `Avansert`. `Idékonfigurasjon` ligger nå under `Idémodul`, `Tidslinjekonfigurasjon` under `Kolonner og visninger`, og `Ressursallokering` og `Arkiveringslogg` har fått lenker
 
 ### Feilrettinger

@@ -147,6 +147,41 @@ describe('TemplatePackageCatalogCommandSet', () => {
     window.history.replaceState({}, '', '/')
   })
 
+  it("does not open it again when SharePoint puts the link's parameter back in the address", async () => {
+    const address = `${TEMPLATE_OPTIONS}/AllItems.aspx?openCatalog=1`
+    window.history.replaceState({}, '', address)
+    const { changed } = await act(() => catalogCommand())
+    act(() => {
+      fireEvent.click(screen.getByText(/Katalog fra/))
+    })
+    // Sorting or filtering the list: SharePoint writes the address from a state of its own.
+    window.history.replaceState({}, '', `${address}&sortField=LinkTitle`)
+    await act(() => changed())
+    expect(screen.queryByText(/Katalog fra/)).toBeNull()
+    expect(window.location.search).toBe('?sortField=LinkTitle')
+    window.history.replaceState({}, '', '/')
+  })
+
+  it.each(['reload', 'back_forward'])(
+    'does not open it when the page is loaded again with the parameter (%s)',
+    async (type) => {
+      const address = `${TEMPLATE_OPTIONS}/AllItems.aspx?sortField=LinkTitle&openCatalog=1`
+      window.history.replaceState({}, '', address)
+      const original = performance.getEntriesByType
+      // The browser keeps the address the page was loaded with, also when it is replaced later.
+      const name = window.location.href
+      performance.getEntriesByType = () => [{ type, name }] as any
+      try {
+        await act(() => catalogCommand())
+      } finally {
+        performance.getEntriesByType = original
+      }
+      expect(screen.queryByText(/Katalog fra/)).toBeNull()
+      expect(window.location.search).toBe('?sortField=LinkTitle')
+      window.history.replaceState({}, '', '/')
+    }
+  )
+
   it('opens nothing for such a link on another list, for a user who cannot manage the hub, or for another value', async () => {
     window.history.replaceState({}, '', '/sites/pp365/Lists/Prosjekter/AllItems.aspx?openCatalog=1')
     await act(async () => {
@@ -297,6 +332,33 @@ describe('TemplatePackageCatalogCommandSet, usage statistics', () => {
     // Another command set's command opens nothing, and counts nothing.
     await act(() => command.onExecute(execute('ANNEN')))
     expect(countedTelemetry().usage).toEqual({ [`${ALIAS} catalog.opened`]: 1 })
+  })
+
+  it('counts once that a link opened the catalog, also when the list view changes afterwards', async () => {
+    adapter.portalDataService = hubPortal(settingsMap('2'))
+    window.history.replaceState({}, '', `${TEMPLATE_OPTIONS}/AllItems.aspx?openCatalog=1`)
+    // The link opens the catalog as the command set starts, before the hub's level is read.
+    const { changed } = await act(() => catalogCommand(TEMPLATE_OPTIONS, true))
+    await settle()
+    expect(countedTelemetry().usage).toEqual({ [`${ALIAS} catalog.opened`]: 1 })
+    act(() => {
+      fireEvent.click(screen.getByText(/Katalog fra/))
+    })
+    window.history.replaceState({}, '', `${TEMPLATE_OPTIONS}/AllItems.aspx?openCatalog=1`)
+    await act(() => changed())
+    expect(screen.queryByText(/Katalog fra/)).toBeNull()
+    expect(countedTelemetry().usage).toEqual({ [`${ALIAS} catalog.opened`]: 1 })
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('counts nothing for such a link from a user who cannot manage the hub', async () => {
+    adapter.portalDataService = hubPortal(settingsMap('2'))
+    adapter.sp.web.currentUserHasPermissions.mockImplementation(() => Promise.resolve(false))
+    window.history.replaceState({}, '', `${TEMPLATE_OPTIONS}/AllItems.aspx?openCatalog=1`)
+    await act(() => catalogCommand(TEMPLATE_OPTIONS, true))
+    await settle()
+    expect(countedTelemetry().usage).toEqual({})
+    window.history.replaceState({}, '', '/')
   })
 
   it('counts a set-up that failed by its error code, and stays hidden', async () => {

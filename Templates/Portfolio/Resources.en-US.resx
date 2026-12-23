@@ -4445,7 +4445,7 @@
     <value>Project Status Header</value>
   </data>
   <data name="WebParts_QuickLinks_AccessAndRoles_SiteGroups_Description" xml:space="preserve">
-    <value>Manage the site groups, including who has insight into all projects in the portfolio</value>
+    <value>Manage the groups, and who has insight into all projects</value>
   </data>
   <data name="WebParts_QuickLinks_AccessAndRoles_SiteGroups_Title" xml:space="preserve">
     <value>Site Groups</value>
@@ -4454,7 +4454,7 @@
     <value>Access and Roles</value>
   </data>
   <data name="WebParts_QuickLinks_ColumnsViews_TermStore_Description" xml:space="preserve">
-    <value>Manage the term sets behind the project columns. Changes require permissions in the term store</value>
+    <value>The term sets behind the project columns. Requires permissions in the term store</value>
   </data>
   <data name="WebParts_QuickLinks_ColumnsViews_TermStore_Title" xml:space="preserve">
     <value>Term Store Management</value>

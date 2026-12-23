@@ -389,6 +389,7 @@
                 },
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 8,
+                &quot;shouldOpenInNewTab&quot;: true,
                 &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;Tag&quot;
                 },

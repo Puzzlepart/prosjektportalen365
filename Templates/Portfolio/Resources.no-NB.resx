@@ -4445,7 +4445,7 @@
     <value>Prosjektstatus</value>
   </data>
   <data name="WebParts_QuickLinks_AccessAndRoles_SiteGroups_Description" xml:space="preserve">
-    <value>Administrer gruppene på området, blant annet hvem som har innsyn i alle prosjekter i porteføljen</value>
+    <value>Administrer gruppene, og hvem som har innsyn i alle prosjekter</value>
   </data>
   <data name="WebParts_QuickLinks_AccessAndRoles_SiteGroups_Title" xml:space="preserve">
     <value>Grupper på området</value>
@@ -4454,7 +4454,7 @@
     <value>Tilganger og roller</value>
   </data>
   <data name="WebParts_QuickLinks_ColumnsViews_TermStore_Description" xml:space="preserve">
-    <value>Administrer termsettene bak prosjektkolonnene. Endringer krever rettigheter i termlageret</value>
+    <value>Termsettene bak prosjektkolonnene. Krever rettigheter i termlageret</value>
   </data>
   <data name="WebParts_QuickLinks_ColumnsViews_TermStore_Title" xml:space="preserve">
     <value>Termlagringsbehandling</value>
