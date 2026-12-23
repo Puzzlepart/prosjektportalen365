@@ -8,6 +8,10 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Forbedringer
 
+- Siden `Konfigurasjon` på porteføljeområdet har fått `Malpakkekatalog` som eget element. Lenken åpner katalogen direkte, uten at man må finne knappen på listen `Maloppsett`
+- Siden `Konfigurasjon` lenker nå til `Grupper på området` og `Termlagringsbehandling`, to av SharePoints egne sider som mange lette etter. `Grupper på området` erstatter `Porteføljeinnsyn`, som gikk til samme side. Termlageret åpnes i en ny fane
+- Lenkene på siden `Konfigurasjon` er gruppert på nytt: `Standardinnhold`, `Hjelp og lenker`, `Porteføljedata` og `Innstillinger og drift` erstatter `Lister og bibliotek`, `Konfigurasjon`, `Prosjektdata` og `Avansert`. `Idékonfigurasjon` ligger nå under `Idémodul`, `Tidslinjekonfigurasjon` under `Kolonner og visninger`, og `Ressursallokering` og `Arkiveringslogg` har fått lenker
+
 ### Feilrettinger
 
 - Rettet en feil i oppsettveiviseren hvor malvelgeren var åpen for endring når området var bestilt med en mal som er skjult i `Maloppsett`. Brukeren kunne tømme feltet og fikk ikke valgt malen igjen. Malen vises nå som eneste valg og er låst, og den kan velges når oppsettveiviseren kjøres på nytt på området. Skjulte maler vises fortsatt ikke på andre områder
