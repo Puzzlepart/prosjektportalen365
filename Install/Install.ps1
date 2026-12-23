@@ -742,24 +742,43 @@ if ($null -ne $CurrentUser -and $CurrentUser.LoginName) {
     $InstallEntry.InstallUser = $CurrentUser.LoginName
 }
 
+$InstallationEntriesList = $null
 try {
     $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_InstallationLog_Title") -ErrorAction Stop
-
-    ## Logging installation to SharePoint list
-    $InstallationEntry = Add-PnPListItem -List $InstallationEntriesList.Id -Values $InstallEntry -ErrorAction Continue
-
-    ## Attempting to attach the log file to installation entry
-    if ($null -ne $InstallationEntry) {
-        $File = Get-Item -Path $LogFilePath
-        if ($null -ne $File -and $File.Length -gt 0) {
-            Write-Host "[INFO] Attaching installation log file to installation entry"
-            $AttachmentOutput = Add-PnPListItemAttachment -List $InstallationEntriesList.Id -Identity $InstallationEntry.Id -Path $LogFilePath -ErrorAction Continue
-        }    
-    }
 }
 catch {
     Write-Host "[WARNING] Installation log list not found. Skipping logging installation entry." -ForegroundColor Yellow
     Write-ErrorDetails $_
+}
+
+if ($null -ne $InstallationEntriesList) {
+    $InstallationEntry = $null
+    try {
+        ## Logging installation to SharePoint list
+        $InstallationEntry = Add-PnPListItem -List $InstallationEntriesList.Id -Values $InstallEntry -ErrorAction Stop
+    }
+    catch {
+        Write-Host "[WARNING] Failed to log the installation entry." -ForegroundColor Yellow
+        Write-ErrorDetails $_
+    }
+
+    ## Attempting to attach the log file to installation entry
+    if ($null -ne $InstallationEntry) {
+        try {
+            $File = Get-Item -Path $LogFilePath -ErrorAction Stop
+            if ($null -ne $File -and $File.Length -gt 0) {
+                Write-Host "[INFO] Attaching installation log file to installation entry"
+                # The list goes by title: PnP.PowerShell 3.5.0 throws a NullReferenceException in
+                # this cmdlet when -List is an id or a list object (ListPipeBind escapes a name it
+                # does not have). The title works there and in the bundled 3.2.0.
+                $AttachmentOutput = Add-PnPListItemAttachment -List $InstallationEntriesList.Title -Identity $InstallationEntry.Id -Path $LogFilePath -ErrorAction Stop
+            }
+        }
+        catch {
+            Write-Host "[WARNING] The installation entry was logged, but the log file could not be attached to it. The log file is at $LogFilePath." -ForegroundColor Yellow
+            Write-ErrorDetails $_
+        }
+    }
 }
 
 Disconnect-PnPOnline

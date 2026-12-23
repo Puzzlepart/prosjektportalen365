@@ -1,6 +1,6 @@
 {
   "name": "pp365",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "description": "Prosjektportalen er et prosjektstyringsverktøy for Microsoft 365 basert på Prosjektveiviseren.",
   "scripts": {
     "sync-version": "node ./.tasks/automatic-versioning.js",
@@ -40,7 +40,7 @@
       "url": "https://github.com/Remi749"
     }
   ],
-  "author": "Prosjektportalen-teamet <kontakt@prosjektportalen.no>",
+  "author": "Prosjektportalen-teamet <support@prosjektportalen.no>",
   "license": "MIT",
   "devDependencies": {
     "fs-extra": "11.1.0",

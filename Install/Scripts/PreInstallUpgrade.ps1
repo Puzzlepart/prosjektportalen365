@@ -14,6 +14,23 @@ function ApplyUpgradeTemplate([string]$Version) {
     Write-Host "[SUCCESS] Successfully applied PnP template [$Version] to [$Url]" -ForegroundColor Green
 }
 
+<#
+Is the term set in the given term group of the tenant's term store? The term store is shared by
+every hub of the tenant, so the term set of an upgrade template is there once another hub has been
+upgraded, and applying the template again can stop with "Term ID ... is already present in
+termstore". A term set that cannot be read counts as missing, so a failed check never skips a
+template.
+#>
+function Test-TermSetInTermStore([guid]$TermSetId, [guid]$TermGroupId) {
+    try {
+        $TermSet = Get-PnPTermSet -Identity $TermSetId -TermGroup $TermGroupId -ErrorAction Stop
+        return ($null -ne $TermSet -and $TermSet.Id -eq $TermSetId)
+    }
+    catch {
+        return $false
+    }
+}
+
 $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_InstallationLog_Title") -ErrorAction Stop
 $LastInstall = Get-PnPListItem -List $InstallationEntriesList.Id -Query "<View><Query><OrderBy><FieldRef Name='Created' Ascending='False' /></OrderBy></Query></View>" | Select-Object -First 1 -Wait
 if ($null -ne $LastInstall) {
@@ -36,7 +53,17 @@ if ($null -ne $LastInstall) {
     }
 
     if ($PreviousVersion -lt [version]"1.8.2") {
-        ApplyUpgradeTemplate "1.8.1"
+        # Template 1.8.1 holds only the term set «FNs bærekraftsmål» in the group «Prosjektportalen»
+        # (Templates/Upgrade/1.8.1/1.8.1.xml). It is skipped when the term set is in the term store,
+        # as after the upgrade of another hub.
+        $SustDevGoalsTermSetId = "abdc8d0f-cf79-4d49-82e2-d94d9122ad65"
+        $ProjectPortalTermGroupId = "c56bb677-f782-4cf6-a6d6-17685ee9f19d"
+        if (-not $SkipTemplate.IsPresent -and (Test-TermSetInTermStore -TermSetId $SustDevGoalsTermSetId -TermGroupId $ProjectPortalTermGroupId)) {
+            Write-Host "[INFO] Skipping PnP upgrade template [1.8.1]: its term set is already in the term store"
+        }
+        else {
+            ApplyUpgradeTemplate "1.8.1"
+        }
     }
 
     if ($PreviousVersion -lt [version]"1.9.1") {
@@ -93,17 +120,8 @@ if ($null -ne $LastInstall) {
     }
 
     if ($PreviousVersion -lt [version]"1.13.0") {
-        Write-Host "[INFO] Removing deprecated Portfolio Insights page, lists and navigation"
-
-        # Remove Porteføljeinnsikt page
-        try {
-            Remove-PnPPage -Identity "Portefoljeinnsikt.aspx" -Force -ErrorAction SilentlyContinue
-            Remove-PnPPage -Identity "PortfolioInsights.aspx" -Force -ErrorAction SilentlyContinue
-            Write-Host "[SUCCESS] Removed Portfolio Insights page" -ForegroundColor Green
-        }
-        catch {
-            Write-Host "[WARNING] Failed to remove Portfolio Insights page: $($_.Exception.Message)" -ForegroundColor Yellow
-        }
+        # The page and its menu item: Remove-PortfolioInsightsPage in PostInstallUpgrade.ps1
+        Write-Host "[INFO] Removing deprecated Portfolio Insights lists"
 
         # Remove Grafkonfigurasjon list
         try {
@@ -130,19 +148,6 @@ if ($null -ne $LastInstall) {
         }
         catch {
             Write-Host "[WARNING] Failed to remove Custom Charts library: $($_.Exception.Message)" -ForegroundColor Yellow
-        }
-
-        # Remove navigation node
-        try {
-            $NavNodes = Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction SilentlyContinue
-            $InsightsNode = $NavNodes | Where-Object { $_.Url -like "*Portefoljeinnsikt*" -or $_.Url -like "*PortfolioInsights*" }
-            if ($null -ne $InsightsNode) {
-                Remove-PnPNavigationNode -Identity $InsightsNode.Id -Force -ErrorAction Stop
-                Write-Host "[SUCCESS] Removed Portfolio Insights navigation node" -ForegroundColor Green
-            }
-        }
-        catch {
-            Write-Host "[WARNING] Failed to remove Portfolio Insights navigation: $($_.Exception.Message)" -ForegroundColor Yellow
         }
 
         Write-Host "[INFO] Checking for RefinableString90-98 conflicts before upgrading to v1.13.0..."
@@ -303,8 +308,15 @@ if ($null -ne $LastInstall) {
                 # uendret. Raden får «(tidligere)»-tittel og peker på den omdøpte kilde-
                 # listen. Hovedmalen legger deretter til ny v6-rad med den opprinnelige
                 # radtittelen (KeyColumn=Title).
+                # Vakt: finnes «(tidligere)»-raden alt, er raden med den opprinnelige tittelen den
+                # nye v6-raden. Versjonen logges først når oppgraderingen er ferdig, så en ny kjøring
+                # etter et avbrudd kommer hit på nytt, og ville ellers gjort v6-raden til en kopi.
                 $Row = $ListContentRows | Where-Object { $_["Title"] -eq $Config.RowTitle } | Select-Object -First 1
-                if ($null -ne $Row) {
+                $LegacyRow = $ListContentRows | Where-Object { $_["Title"] -eq $Config.RowLegacyTitle } | Select-Object -First 1
+                if ($null -ne $Row -and $null -ne $LegacyRow) {
+                    Write-Host "[INFO] List content row [$($Config.RowLegacyTitle)] exists already (id $($LegacyRow.Id)) - leaving [$($Config.RowTitle)] (id $($Row.Id)) as it is"
+                }
+                elseif ($null -ne $Row) {
                     Set-PnPListItem -List $ListContentList.Id -Identity $Row.Id -Values @{
                         "Title"           = $Config.RowLegacyTitle;
                         "GtDescription"   = $Config.RowLegacyDesc;

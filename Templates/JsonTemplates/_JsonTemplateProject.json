@@ -641,7 +641,7 @@
                                         "syncPropertiesAfterPhaseChange": true,
                                         "showSubText": true,
                                         "subTextTruncateLength": 50,
-                                        "currentPhaseViewName": "{{WebParts_CurrentPhase_Title}}"
+                                        "currentPhaseViewName": "{{View_CurrentPhase_DisplayName}}"
                                     }
                                 },
                                 {

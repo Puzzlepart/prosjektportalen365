@@ -65,4 +65,6 @@ export interface IPlannerBucket {
   id: string
   name: string
   planId: string
+  /** The order hint the service calculated for the bucket, which the next bucket is placed after. */
+  orderHint?: string
 }

@@ -2,7 +2,7 @@ import { Locator } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { baseURL } from '../../playwright.config'
 import { scanAccessibility, SURFACES } from '../fixtures/a11y'
-import { WEB_PART, expect, test, webPart } from '../fixtures/pp365'
+import { WEB_PART, expect, test, webPart, webPartByAlias } from '../fixtures/pp365'
 
 /**
  * Read-only smoke of the portfolio hub: the pages load, the SPFx canvas renders, the web parts the
@@ -57,6 +57,31 @@ test.describe('portfolio hub', () => {
     await expect
       .poll(async () => page.locator(WEB_PART).count(), { timeout: 60_000 })
       .toBeGreaterThanOrEqual(2)
+  })
+
+  test("the project list's search box takes the width its toolbar leaves", async ({
+    page,
+    openPage,
+    resolvePage
+  }) => {
+    await openPage(await resolvePage(hub, PAGES.home))
+    const search = webPartByAlias(page, 'ProjectListWebPart').getByRole('searchbox').first()
+    await expect(search).toBeVisible({ timeout: 60_000 })
+    // It stayed at 227 px on every width until 1.15.1: `width: inherit` takes only `auto` from a
+    // flex item. The box and the toolbar share the row, the gap between them all that is left.
+    const { box, toolbar, row } = await search.evaluate((input) => {
+      const width = (element: Element | null | undefined) =>
+        element?.getBoundingClientRect().width ?? 0
+      const commands = input.closest('[class*="commands_"]')
+      return {
+        box: width(input.closest('.fui-SearchBox')),
+        toolbar: width(commands?.querySelector(':scope > .fui-FluentProvider')),
+        row: width(commands)
+      }
+    })
+    expect(box + toolbar, 'the search box fills the row beside the toolbar').toBeGreaterThan(
+      row - 20
+    )
   })
 
   test('portfolio overview renders its list', async ({ page, openPage, resolvePage }) => {

@@ -1,12 +1,14 @@
 .commands {
   display: flex;
   flex-direction: row;
-  max-width: 1024px;
   gap: 15px;
 
-  // The search box takes what the toolbar leaves it. The toolbar starts from its least width, its
-  // icons once the render mode selector has given way (Toolbar.module.scss), and grows to its full
-  // width first, so the search box gives way only after the selector shows only its icon.
+  // The search box takes all the width the toolbar leaves it, across the whole web part: the row
+  // has no cap of its own, and the box fills its cell (`width: inherit` took only `auto` from a
+  // flex item, and left the box at 227 px on every width until 1.15.1). The toolbar starts from its
+  // least width, its icons once the render mode selector has given way (Toolbar.module.scss), and
+  // grows to its full width first, so the search box gives way only after the selector shows only
+  // its icon.
   .search {
     flex: 1 1 180px;
     min-width: 0;
@@ -14,9 +16,9 @@
 
     .searchBox {
       box-shadow: var(--shadow2);
-      width: inherit;
+      width: 100%;
       min-width: 0;
-      max-width: inherit;
+      max-width: 100%;
     }
   }
 

@@ -32,6 +32,7 @@ import {
   getAllItems,
   getOrFetchProjectsCache,
   groupLatestReportBySeries,
+  isBenefitOverviewCategory,
   parseScopedSiteId,
   IGraphGroup,
   IProjectDataServiceParams,
@@ -943,7 +944,8 @@ export class SPDataAdapter
     if (!dataSrc) throw new Error(format(strings.DataSourceNotFound, dataSourceName))
     try {
       const dataSrcProperties = dataSrc.columns.map((col) => col.fieldName) || []
-      if (dataSrc.category.startsWith(resource.Lists_DataSources_Category_BenefitOverview)) {
+      // A page made before 1.14.0 names a data source that has the category's earlier name.
+      if (isBenefitOverviewCategory(dataSrc.category)) {
         items = await this.fetchBenefitItemsWithSource(dataSrc, [
           ...selectProperties,
           ...dataSrcProperties
