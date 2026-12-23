@@ -120,17 +120,8 @@ if ($null -ne $LastInstall) {
     }
 
     if ($PreviousVersion -lt [version]"1.13.0") {
-        Write-Host "[INFO] Removing deprecated Portfolio Insights page, lists and navigation"
-
-        # Remove Porteføljeinnsikt page
-        try {
-            Remove-PnPPage -Identity "Portefoljeinnsikt.aspx" -Force -ErrorAction SilentlyContinue
-            Remove-PnPPage -Identity "PortfolioInsights.aspx" -Force -ErrorAction SilentlyContinue
-            Write-Host "[SUCCESS] Removed Portfolio Insights page" -ForegroundColor Green
-        }
-        catch {
-            Write-Host "[WARNING] Failed to remove Portfolio Insights page: $($_.Exception.Message)" -ForegroundColor Yellow
-        }
+        # The page and its menu item: Remove-PortfolioInsightsPage in PostInstallUpgrade.ps1
+        Write-Host "[INFO] Removing deprecated Portfolio Insights lists"
 
         # Remove Grafkonfigurasjon list
         try {
@@ -157,19 +148,6 @@ if ($null -ne $LastInstall) {
         }
         catch {
             Write-Host "[WARNING] Failed to remove Custom Charts library: $($_.Exception.Message)" -ForegroundColor Yellow
-        }
-
-        # Remove navigation node
-        try {
-            $NavNodes = Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction SilentlyContinue
-            $InsightsNode = $NavNodes | Where-Object { $_.Url -like "*Portefoljeinnsikt*" -or $_.Url -like "*PortfolioInsights*" }
-            if ($null -ne $InsightsNode) {
-                Remove-PnPNavigationNode -Identity $InsightsNode.Id -Force -ErrorAction Stop
-                Write-Host "[SUCCESS] Removed Portfolio Insights navigation node" -ForegroundColor Green
-            }
-        }
-        catch {
-            Write-Host "[WARNING] Failed to remove Portfolio Insights navigation: $($_.Exception.Message)" -ForegroundColor Yellow
         }
 
         Write-Host "[INFO] Checking for RefinableString90-98 conflicts before upgrading to v1.13.0..."
