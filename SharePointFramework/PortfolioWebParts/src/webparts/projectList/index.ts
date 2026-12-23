@@ -21,37 +21,13 @@ import {
 } from 'components/ProjectList'
 import React from 'react'
 import { BasePortfolioWebPart } from '../basePortfolioWebPart'
-import { PortalDataService, ProjectColumn, getFluentIcons } from 'pp365-shared-library'
-
-/** Edit a vertical's JSON filter field, committing its value when focus leaves. */
-function renderJsonTextarea(
-  field: any,
-  value: string,
-  onUpdate: (fieldId: string, value: string) => void
-) {
-  return React.createElement(
-    'div',
-    { style: { padding: '0' } },
-    React.createElement('textarea', {
-      style: {
-        width: '100%',
-        minWidth: '160px',
-        height: '32px',
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        border: '1px solid #ccc',
-        borderRadius: '4px',
-        padding: '6px 8px',
-        boxSizing: 'border-box',
-        resize: 'vertical'
-      },
-      defaultValue: value ?? '',
-      onBlur: (event: React.FocusEvent<HTMLTextAreaElement>) => {
-        onUpdate(field.id, event.target.value)
-      }
-    })
-  )
-}
+import {
+  PortalDataService,
+  ProjectColumn,
+  getFluentIcons,
+  renderCollectionCodeField,
+  renderThemedPanelBody
+} from 'pp365-shared-library'
 
 /** Host the project browser and configure its selection tabs, metadata and quick links. */
 export default class ProjectListWebPart extends BasePortfolioWebPart<IProjectListProps> {
@@ -187,7 +163,8 @@ export default class ProjectListWebPart extends BasePortfolioWebPart<IProjectLis
                   key: 'verticalConfigsFieldId',
                   label: strings.VerticalConfigLabel,
                   panelProps: {
-                    type: 6
+                    type: 6,
+                    onRenderBody: renderThemedPanelBody
                   },
                   panelHeader: strings.VerticalConfigPanelHeader,
                   manageBtnLabel: strings.VerticalConfigManageBtnLabel,
@@ -215,21 +192,21 @@ export default class ProjectListWebPart extends BasePortfolioWebPart<IProjectLis
                       title: strings.VerticalConfigClientFilterTitle,
                       type: CustomCollectionFieldType.custom,
                       defaultValue: '',
-                      onCustomRender: renderJsonTextarea
+                      onCustomRender: renderCollectionCodeField
                     },
                     {
                       id: 'fieldFilter',
                       title: strings.VerticalConfigFieldFilterTitle,
                       type: CustomCollectionFieldType.custom,
                       defaultValue: '',
-                      onCustomRender: renderJsonTextarea
+                      onCustomRender: renderCollectionCodeField
                     },
                     {
                       id: 'visibilityRule',
                       title: strings.VerticalConfigVisibilityRuleTitle,
                       type: CustomCollectionFieldType.custom,
                       defaultValue: '',
-                      onCustomRender: renderJsonTextarea
+                      onCustomRender: renderCollectionCodeField
                     },
                     {
                       id: 'requiresAccess',

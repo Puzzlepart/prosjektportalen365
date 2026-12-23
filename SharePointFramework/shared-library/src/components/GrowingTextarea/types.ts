@@ -12,4 +12,9 @@ export interface IGrowingTextareaProps extends Omit<
    * (`NumLines`) for a SharePoint field. Defaults to 3.
    */
   lines?: number
+
+  /**
+   * Shows the text in characters of the same width, for code such as JSON or HTML.
+   */
+  monospace?: boolean
 }

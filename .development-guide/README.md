@@ -2009,7 +2009,8 @@ I kolonnene under betyr «skriver» at testen skriver til testtenanten og rydder
 | Del | Jest | Integrasjon |
 |---|---|---|
 | `CustomEditPanel` | 6 filer, 43, også ukenummerene Fluents kalender tegner for januar 2027 | Datoer i fem tidssoner, person og termer |
-| `GrowingTextarea` | 8: to linjer, kolonnens antall mens feltet er i bruk, og tilbake når fokuset går ut, men først når klikket er over. Høyden glir begge veier, og skifter direkte uten animasjoner. Høyden selv (vokser med teksten, dras i hjørnet) er CSS, sett i nettleseren | — |
+| `GrowingTextarea` | 9: to linjer, kolonnens antall mens feltet er i bruk, og tilbake når fokuset går ut, men først når klikket er over. Høyden glir begge veier, og skifter direkte uten animasjoner. Fast tegnbredde for kode. Høyden selv (vokser med teksten, dras i hjørnet) og bredden med lange ord er CSS, sett i nettleseren | — |
+| `CollectionCodeField` | 3: navn, det som skrives på raden, tom igjen når raden er lagt til, og ett tema for hele panelet. Sett i innstillingene for `Prosjektliste` og `Dynamisk liste` i nettleseren | — |
 | `PortalDataService` | 9, og 1 som holder modellen for innholdskolonnene (`SPProjectContentColumnItem`, lesingens `$select`) til feltene listemalen gir en ny installasjon | Kolonner, innholdskolonner, visninger, konfigurasjon, innstillinger, statusrapporter, programrelasjoner |
 | `ProjectDataService` | 11 | Egenskaper tur-retur, faser |
 | `SPDataAdapterBase` og `EntityPortalService` | 50 | Hubraden og synkroniseringen, og registreringen av et prosjekt uten rad, uten å doble en rad som finnes under gruppe-ID-en eller adressen |

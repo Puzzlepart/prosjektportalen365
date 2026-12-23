@@ -1,4 +1,7 @@
 .growingTextarea {
+  // A long word, such as a link or a line of JSON, breaks: `field-sizing` would otherwise make the
+  // field as wide as the word, past the edge of its form.
+  min-width: 0;
   height: fit-content;
 
   // As tall as its text (`field-sizing`, in every browser since June 2026; an older one keeps the
@@ -15,6 +18,12 @@
     &[style*='height'] {
       min-height: calc(2 * 1lh + 2 * var(--spacingVerticalSNudge));
       max-height: none;
+    }
+
+    &.monospace {
+      font-family: var(--fontFamilyMonospace);
+      font-size: var(--fontSizeBase200);
+      line-height: var(--lineHeightBase200);
     }
   }
 }

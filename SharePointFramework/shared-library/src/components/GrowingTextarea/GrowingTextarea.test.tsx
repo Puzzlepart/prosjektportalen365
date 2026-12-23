@@ -154,6 +154,21 @@ describe('GrowingTextarea', () => {
     expect(lines()).toBe('2')
   })
 
+  it('shows characters of the same width when asked, for code', () => {
+    const { rerender } = render(
+      <Field label='Beskrivelse'>
+        <GrowingTextarea />
+      </Field>
+    )
+    expect(field()).not.toHaveClass('monospace')
+    rerender(
+      <Field label='Beskrivelse'>
+        <GrowingTextarea monospace />
+      </Field>
+    )
+    expect(field()).toHaveClass('textarea', 'monospace')
+  })
+
   it("is Fluent's textarea otherwise: its label, its value, what is typed and its own focus handlers", async () => {
     const onChange = jest.fn()
     const onFocus = jest.fn()

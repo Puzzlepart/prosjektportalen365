@@ -1,4 +1,4 @@
-import { Textarea } from '@fluentui/react-components'
+import { mergeClasses, Textarea } from '@fluentui/react-components'
 import React, { FC } from 'react'
 import styles from './GrowingTextarea.module.scss'
 import { IGrowingTextareaProps } from './types'
@@ -11,6 +11,7 @@ import { useGrowingTextarea } from './useGrowingTextarea'
  */
 export const GrowingTextarea: FC<IGrowingTextareaProps> = ({
   lines,
+  monospace,
   onFocus,
   onBlur,
   ...props
@@ -22,7 +23,7 @@ export const GrowingTextarea: FC<IGrowingTextareaProps> = ({
       className={styles.growingTextarea}
       style={field.style}
       resize='vertical'
-      textarea={{ className: styles.textarea }}
+      textarea={{ className: mergeClasses(styles.textarea, monospace && styles.monospace) }}
       onPointerDown={field.onPointerDown}
       onFocus={field.onFocus}
       onBlur={field.onBlur}

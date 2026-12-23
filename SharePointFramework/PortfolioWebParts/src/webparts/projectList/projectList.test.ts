@@ -42,6 +42,7 @@ jest.mock('@pnp/spfx-property-controls/lib/PropertyFieldDropdownWithCallout', ()
   })
 })
 
+import { fireEvent, render, screen } from '@testing-library/react'
 import ProjectListWebPart from '.'
 
 /** The web part on the hub's front page, with the properties the page gave it, initialised. */
@@ -113,5 +114,21 @@ describe('ProjectListWebPart', () => {
     expect(shown(fields.primaryField)).toBe('Fase')
     expect(fields.secondaryField.selectedKey).toBe('GtProjectNumber')
     expect(shown(fields.secondaryField)).toBeUndefined()
+  })
+
+  it("edits a tab's filters as code, in the field every form uses for long texts", async () => {
+    const { verticalConfigs } = propertyPaneFields(await projectListWebPart({}))
+    const custom = verticalConfigs.fields.filter(({ onCustomRender }) => onCustomRender)
+    expect(custom.map(({ id }) => id)).toEqual(['clientFilter', 'fieldFilter', 'visibilityRule'])
+    const onUpdate = jest.fn()
+    render(
+      verticalConfigs.panelProps.onRenderBody({}, () =>
+        custom[0].onCustomRender(custom[0], '{}', onUpdate)
+      )
+    )
+    const field = screen.getByLabelText('Klientfilter (JSON)')
+    expect(field).toHaveValue('{}')
+    fireEvent.change(field, { target: { value: '{ "a": 1 }' } })
+    expect(onUpdate).toHaveBeenCalledWith('clientFilter', '{ "a": 1 }')
   })
 })

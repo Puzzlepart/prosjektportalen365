@@ -1,6 +1,7 @@
 export * from './Autocomplete'
 export * from './BasePanel'
 export * from './BaseWebPartComponent'
+export * from './CollectionCodeField'
 export * from './ColumnFormPanel'
 export * from './ColumnSearchPropertyField'
 export * from './ConditionalWrapper'

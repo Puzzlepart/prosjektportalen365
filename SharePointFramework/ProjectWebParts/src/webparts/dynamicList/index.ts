@@ -19,7 +19,12 @@ import { BaseProjectWebPart } from '../baseProjectWebPart'
 import * as strings from 'ProjectWebPartsStrings'
 import SPDataAdapter from '../../data'
 import { getWeb } from '../../components/DynamicList/utils'
-import { isVisibleListField, normalizeViewFieldNames } from 'pp365-shared-library'
+import {
+  isVisibleListField,
+  normalizeViewFieldNames,
+  renderCollectionCodeField,
+  renderThemedPanelBody
+} from 'pp365-shared-library'
 import '@pnp/sp/webs'
 import '@pnp/sp/lists'
 import '@pnp/sp/views'
@@ -569,7 +574,8 @@ export default class DynamicListWebPart extends BaseProjectWebPart<IDynamicListP
                   key: 'customActionsCollection',
                   label: 'Egendefinerte handlinger for kommandolinje',
                   panelProps: {
-                    type: 6
+                    type: 6,
+                    onRenderBody: renderThemedPanelBody
                   },
                   panelHeader: 'Konfigurer egendefinerte handlinger',
                   manageBtnLabel: 'Konfigurer handlinger',
@@ -622,21 +628,9 @@ export default class DynamicListWebPart extends BaseProjectWebPart<IDynamicListP
                       id: 'iframeContent',
                       title: 'iframe-innhold (for Dialog)',
                       type: CustomCollectionFieldType.custom,
-                      onCustomRender: (field, value, onUpdate) => {
-                        return React.createElement('textarea', {
-                          value: value || '',
-                          onChange: (e: any) => onUpdate(field.id, e.target.value),
-                          placeholder:
-                            '<iframe src="https://..." width="100%" height="500px"></iframe>',
-                          rows: 6,
-                          style: {
-                            width: '100%',
-                            fontFamily: 'monospace',
-                            fontSize: '12px',
-                            padding: '8px'
-                          }
-                        })
-                      }
+                      placeholder:
+                        '<iframe src="https://..." width="100%" height="500px"></iframe>',
+                      onCustomRender: renderCollectionCodeField
                     }
                   ]
                 })
