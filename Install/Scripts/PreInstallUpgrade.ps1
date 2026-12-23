@@ -330,8 +330,15 @@ if ($null -ne $LastInstall) {
                 # uendret. Raden får «(tidligere)»-tittel og peker på den omdøpte kilde-
                 # listen. Hovedmalen legger deretter til ny v6-rad med den opprinnelige
                 # radtittelen (KeyColumn=Title).
+                # Vakt: finnes «(tidligere)»-raden alt, er raden med den opprinnelige tittelen den
+                # nye v6-raden. Versjonen logges først når oppgraderingen er ferdig, så en ny kjøring
+                # etter et avbrudd kommer hit på nytt, og ville ellers gjort v6-raden til en kopi.
                 $Row = $ListContentRows | Where-Object { $_["Title"] -eq $Config.RowTitle } | Select-Object -First 1
-                if ($null -ne $Row) {
+                $LegacyRow = $ListContentRows | Where-Object { $_["Title"] -eq $Config.RowLegacyTitle } | Select-Object -First 1
+                if ($null -ne $Row -and $null -ne $LegacyRow) {
+                    Write-Host "[INFO] List content row [$($Config.RowLegacyTitle)] exists already (id $($LegacyRow.Id)) - leaving [$($Config.RowTitle)] (id $($Row.Id)) as it is"
+                }
+                elseif ($null -ne $Row) {
                     Set-PnPListItem -List $ListContentList.Id -Identity $Row.Id -Values @{
                         "Title"           = $Config.RowLegacyTitle;
                         "GtDescription"   = $Config.RowLegacyDesc;

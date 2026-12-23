@@ -43,6 +43,52 @@ function Update-BenefitOverviewNavigationNode {
     }
 }
 
+<#
+Extra rows for the content from before Prosjektveiviseren v6, «Fasesjekkpunkter (tidligere)» and
+«Planneroppgaver (tidligere)», in the list content list. Before 1.15.1, an upgrade from before 1.14.0
+that stopped after the main template and was run again renamed the new v6 row as well, and the
+template then added the v6 row once more, so the setup wizard offers the old content twice. The
+oldest row is kept: the project templates look the rows up by id. A later one goes to the recycle
+bin when it copies the same content as the oldest and no project template uses it.
+#>
+function Remove-DuplicateLegacyListContentRow {
+    $ContentFields = @("GtLccSourceList", "GtLccDestinationList", "GtLccFields", "GtPlannerName")
+    try {
+        $ListTitle = Get-Resource -Name "Lists_ListContent_Title"
+        $LegacyTitles = @(
+            (Get-Resource -Name "Lists_ListContent_PhaseCheckpointsLegacy_Title"),
+            (Get-Resource -Name "Lists_ListContent_PlannerTasksLegacy_Title")
+        )
+        $Duplicates = @(Get-PnPListItem -List $ListTitle -ErrorAction Stop |
+                Where-Object { $null -ne $_ -and $LegacyTitles -contains $_["Title"] } |
+                Group-Object -Property { $_["Title"] } |
+                Where-Object { $_.Count -gt 1 })
+        if ($Duplicates.Count -eq 0) { return }
+
+        # Read before a row is removed: without the templates nothing tells which rows are in use.
+        $UsedRowIds = @(Get-PnPListItem -List (Get-Resource -Name "Lists_TemplateOptions_Title") -ErrorAction Stop |
+                ForEach-Object { $_["ListContentConfigLookup"] } |
+                Where-Object { $null -ne $_ } |
+                ForEach-Object { $_.LookupId })
+        foreach ($Duplicate in $Duplicates) {
+            $Oldest, $Copies = $Duplicate.Group | Sort-Object -Property { $_.Id }
+            foreach ($Copy in $Copies) {
+                $Different = @($ContentFields | Where-Object { "$($Copy[$_])".Trim() -ne "$($Oldest[$_])".Trim() })
+                if ($Different.Count -gt 0 -or $UsedRowIds -contains $Copy.Id) {
+                    $Reason = if ($Different.Count -gt 0) { "it differs in $($Different -join ', ')" } else { "a project template uses it" }
+                    Write-Host "[WARNING] [$ListTitle] has more than one row [$($Duplicate.Name)]. Row $($Copy.Id) is left as it is: $Reason" -ForegroundColor Yellow
+                    continue
+                }
+                Remove-PnPListItem -List $ListTitle -Identity $Copy.Id -Recycle -Force -ErrorAction Stop | Out-Null
+                Write-Host "[SUCCESS] Recycled the extra row [$($Duplicate.Name)] (id $($Copy.Id)) in [$ListTitle] - row $($Oldest.Id) is kept" -ForegroundColor Green
+            }
+        }
+    }
+    catch {
+        Write-Host "[WARNING] Failed to look for extra rows in the list content list: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
 $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_InstallationLog_Title") -ErrorAction Stop
 $LastInstall = Get-PnPListItem -List $InstallationEntriesList.Id -Query "<View><Query><OrderBy><FieldRef Name='Created' Ascending='False' /></OrderBy></Query></View>" | Select-Object -First 1 -Wait
 if ($null -ne $LastInstall) {
@@ -484,3 +530,6 @@ if ($null -ne $LastInstall) {
 
 # By state, not by the previous version: a hub already on 1.14 or 1.15 has the old menu item too.
 Update-BenefitOverviewNavigationNode
+
+# By state here too: the extra rows came with an upgrade to 1.14 or 1.15.0 that was run twice.
+Remove-DuplicateLegacyListContentRow
