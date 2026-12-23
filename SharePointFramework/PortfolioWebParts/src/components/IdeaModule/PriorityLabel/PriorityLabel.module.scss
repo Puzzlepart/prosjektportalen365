@@ -1,0 +1,37 @@
+.priorityLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  vertical-align: middle;
+
+  .icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--colorNeutralForeground3);
+
+    // Each at least 3:1 on white, as an icon that carries meaning needs (WCAG 1.4.11).
+    &.must {
+      color: var(--colorStatusSuccessForeground3);
+    }
+
+    &.should {
+      color: var(--colorPaletteBlueBorderActive);
+    }
+
+    &.could {
+      color: var(--colorStatusWarningForeground3);
+    }
+
+    &.wont {
+      color: var(--colorStatusDangerForeground3);
+    }
+  }
+
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -11,6 +11,8 @@ import {
   getFluentIcon,
   ListItemView,
   NAVIGATION_FOCUS_ATTRIBUTE,
+  renderItemColumn,
+  Toolbar,
   UserMessage
 } from 'pp365-shared-library'
 import React, { FC } from 'react'
@@ -22,24 +24,29 @@ import {
   SCORE_FOCUS_TARGET,
   TITLE_FOCUS_TARGET
 } from '../focusTargets'
+import { IdeaMoreActions } from '../IdeaMoreActions'
+import { IdeaPager } from '../IdeaPager'
 import { IdeaPhaseBar } from '../IdeaPhaseBar'
 import { IdeaScoringSection } from '../IdeaScoringSection'
+import { IdeaStatus } from '../IdeaStatus'
 import { IdeaStepDialog } from '../IdeaStepDialog'
 import { ProjectDataForm } from '../ProjectDataForm'
 import styles from './IdeaPage.module.scss'
 import { useIdeaPage } from './useIdeaPage'
 
 /**
- * An idea's page: the phase bar, the title, the actions the user may take (the flow's next step
- * for a processor, D3 and D39; «Rediger» and «Slett», D19), the fields in the groups of the
- * content type «Idé» through the shared item view, and the status from the recommendation or the
- * decision. Once the idea is in processing, its registration and
- * recommendation fold away above the processing.
+ * An idea's page: «Tilbake» to where the idea was opened from, as in the dynamic list, and the ideas
+ * before and after it there (D109); the phase bar, the title, who reported the idea and when it was
+ * last changed (D108), the actions the user may take (the flow's next step for a processor, D3 and
+ * D39; «Rediger» and, in a menu, «Slett», D19 and D110), the status with its comment, and the fields
+ * in the groups of the content type «Idé» through the shared item view. Once the idea is in
+ * processing, its registration and recommendation fold away above the processing.
  * An idea the address names but the list does not have is said not to be found.
  */
 export const IdeaPage: FC = () => {
   const {
     idea,
+    backItems,
     columns,
     openItems,
     handleToggle,
@@ -48,20 +55,24 @@ export const IdeaPage: FC = () => {
     canRecommend,
     canDecide,
     canScore,
+    isRecommendingNext,
     isScoringNext,
+    isDecidingNext,
     openScoring,
     openStep,
     projectData,
     openEdit,
     deleteIdea,
     isInProcessing,
-    statusColumns,
-    statusStyle
+    reporterColumn,
+    lastChanged,
+    pagerKey
   } = useIdeaPage()
 
   if (!idea) {
     return (
       <div className={styles.ideaPage}>
+        <Toolbar items={backItems} />
         <UserMessage
           title={strings.Idea.NoIdeaFoundTitle}
           text={strings.Idea.NoIdeaFoundErrorMessage}
@@ -73,6 +84,11 @@ export const IdeaPage: FC = () => {
 
   return (
     <div className={styles.ideaPage}>
+      <div className={styles.navigation}>
+        <Toolbar items={backItems} />
+        {/* Each view's ideas have an order of their own. */}
+        <IdeaPager key={pagerKey} />
+      </div>
       <div className={styles.ideaHeader}>
         <IdeaPhaseBar />
         {/* Below the page's title, as a web part's heading is (WCAG 1.3.1). Focusable from code,
@@ -84,6 +100,22 @@ export const IdeaPage: FC = () => {
         >
           {idea.item.Title}
         </h2>
+        {(reporterColumn || lastChanged) && (
+          <dl className={styles.facts}>
+            {reporterColumn && (
+              <div className={styles.fact}>
+                <dt>{reporterColumn.name}</dt>
+                <dd>{renderItemColumn(idea.item, reporterColumn)}</dd>
+              </div>
+            )}
+            {lastChanged && (
+              <div className={styles.fact}>
+                <dt>{strings.Idea.LastChangedLabel}</dt>
+                <dd>{lastChanged}</dd>
+              </div>
+            )}
+          </dl>
+        )}
         {(canRecommend ||
           canScore ||
           canDecide ||
@@ -94,7 +126,7 @@ export const IdeaPage: FC = () => {
           <div className={styles.actions}>
             {canRecommend && (
               <Button
-                appearance='primary'
+                appearance={isRecommendingNext ? 'primary' : 'secondary'}
                 icon={getFluentIcon('ClipboardTask', { size: 20 })}
                 onClick={() => openStep('recommendation')}
                 {...{ [RECOMMEND_FOCUS_TARGET]: '' }}
@@ -114,7 +146,7 @@ export const IdeaPage: FC = () => {
             )}
             {canDecide && (
               <Button
-                appearance={isScoringNext ? 'secondary' : 'primary'}
+                appearance={isDecidingNext ? 'primary' : 'secondary'}
                 icon={getFluentIcon('CheckmarkCircle', { size: 20 })}
                 onClick={() => openStep('decision')}
                 {...{ [DECIDE_FOCUS_TARGET]: '' }}
@@ -154,14 +186,11 @@ export const IdeaPage: FC = () => {
                 {strings.Idea.EditIdeaText}
               </Button>
             )}
-            {canDelete && (
-              <Button icon={getFluentIcon('Delete', { size: 20 })} onClick={deleteIdea}>
-                {strings.Idea.DeleteIdeaText}
-              </Button>
-            )}
+            {canDelete && <IdeaMoreActions onDelete={deleteIdea} />}
           </div>
         )}
       </div>
+      <IdeaStatus />
       {isInProcessing ? (
         <>
           <Accordion openItems={openItems} onToggle={handleToggle} multiple collapsible>
@@ -195,12 +224,6 @@ export const IdeaPage: FC = () => {
           <ListItemView item={idea.item} columns={columns.registration} showTitle={false} />
         </div>
       )}
-      <div className={styles.statusSection} style={statusStyle}>
-        <h3 className={styles.statusTitle}>{strings.Idea.StatusTitle}</h3>
-        <div className={styles.fields}>
-          <ListItemView item={idea.item} columns={statusColumns} showTitle={false} />
-        </div>
-      </div>
       <IdeaStepDialog />
       {projectData.form && <ProjectDataForm {...projectData.form} />}
     </div>

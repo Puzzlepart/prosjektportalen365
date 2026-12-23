@@ -26,7 +26,16 @@ export function getPersonSearchProperty(column: IPersonSearchColumn): string | u
   if (!column.internalName || (column.fieldName ?? '').toUpperCase().includes('OWSUSER')) {
     return undefined
   }
-  return `${column.internalName}OWSUSER`
+  return toPersonSearchProperty(column.internalName)
+}
+
+/**
+ * The property of a row that holds a person field's people with their e-mail addresses.
+ *
+ * @param internalName The field's internal name
+ */
+export function toPersonSearchProperty(internalName: string): string {
+  return `${internalName}OWSUSER`
 }
 
 /**
@@ -37,6 +46,20 @@ export function getPersonSearchProperty(column: IPersonSearchColumn): string | u
  */
 export function getPersonSearchProperties(columns: IPersonSearchColumn[] = []): string[] {
   return columns.map(getPersonSearchProperty).filter((property): property is string => !!property)
+}
+
+/**
+ * People as search gives them (`OWSUSER`), which `parseSearchPeople` reads back: how the read of a
+ * SharePoint list keeps the e-mail addresses on its rows, beside the names, so the person cell
+ * finds them the same way in every list. A person without an address is left out.
+ *
+ * @param people The people
+ */
+export function formatSearchPeople(people: IPersonCardPerson[]): string {
+  return people
+    .filter(({ email }) => !!email)
+    .map(({ email, name }) => `${email} | ${name}`)
+    .join(';')
 }
 
 /**

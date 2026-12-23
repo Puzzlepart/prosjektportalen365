@@ -36,6 +36,70 @@ export function fluentWithDropdownStandIn() {
 }
 
 /**
+ * Fluent's components with the menu as plain elements that keep its contract: a click on the
+ * trigger opens it, an item runs its `onClick` and closes it, and both tell `onOpenChange`.
+ * Fluent's own is placed against its trigger, which takes half a minute under jsdom on a loaded
+ * machine.
+ */
+export function fluentWithMenuStandIn() {
+  const fluent = jest.requireActual('@fluentui/react-components')
+  const MenuContext = React.createContext({
+    open: false,
+    setOpen: (_open: boolean): void => undefined
+  })
+  /** Gives the trigger's props to the button, through a tooltip round it, as Fluent does. */
+  const withTriggerProps = (child: any, props: Record<string, any>): any =>
+    child?.type?.isFluentTriggerComponent
+      ? React.cloneElement(
+          child,
+          undefined,
+          withTriggerProps(React.Children.only(child.props.children), props)
+        )
+      : React.cloneElement(child, props)
+  return {
+    __esModule: true,
+    ...fluent,
+    Menu: ({ open: controlledOpen, onOpenChange, children }: any) => {
+      const [ownOpen, setOwnOpen] = React.useState(false)
+      const setOpen = (open: boolean) => {
+        setOwnOpen(open)
+        onOpenChange?.({}, { open })
+      }
+      return React.createElement(
+        MenuContext.Provider,
+        { value: { open: controlledOpen ?? ownOpen, setOpen } },
+        children
+      )
+    },
+    MenuTrigger: ({ children }: any) => {
+      const { open, setOpen } = React.useContext(MenuContext)
+      return withTriggerProps(React.Children.only(children), {
+        'aria-haspopup': 'menu',
+        'aria-expanded': open,
+        onClick: () => setOpen(!open)
+      })
+    },
+    MenuPopover: ({ children }: any) =>
+      React.useContext(MenuContext).open ? React.createElement('div', null, children) : null,
+    MenuList: ({ children }: any) => React.createElement('div', { role: 'menu' }, children),
+    MenuItem: ({ children, onClick }: any) => {
+      const { setOpen } = React.useContext(MenuContext)
+      return React.createElement(
+        'button',
+        {
+          role: 'menuitem',
+          onClick: (event: any) => {
+            onClick?.(event)
+            setOpen(false)
+          }
+        },
+        children
+      )
+    }
+  }
+}
+
+/**
  * The shared library's form, panel and item hook as the module's tests stand in for them; they are
  * tested in the library. The form names itself, lists its fields (a required one marked) and its
  * error, and saves `form.properties`; the panel shows its title, body and footer while open; the

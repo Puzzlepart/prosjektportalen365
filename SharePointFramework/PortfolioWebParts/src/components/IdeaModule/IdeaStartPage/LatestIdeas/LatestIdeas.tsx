@@ -1,10 +1,12 @@
-import { Link, Tag } from '@fluentui/react-components'
+import { Link } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
 import { IListColumn, ListGrid, renderItemColumn } from 'pp365-shared-library'
 import React, { FC } from 'react'
+import { PHASE_COLUMN_KEY } from '../../phaseColumn'
+import { PhaseTag } from '../../PhaseTag'
 import styles from './LatestIdeas.module.scss'
 import { ILatestIdeasProps } from './types'
-import { PHASE_COLUMN_KEY, useLatestIdeas } from './useLatestIdeas'
+import { useLatestIdeas } from './useLatestIdeas'
 
 /**
  * «Mine siste ideer» on the start page: the ideas of the user's own changed last, in the shared
@@ -12,16 +14,10 @@ import { PHASE_COLUMN_KEY, useLatestIdeas } from './useLatestIdeas'
  * the module has read, so it asks SharePoint for nothing more.
  */
 export const LatestIdeas: FC<ILatestIdeasProps> = ({ ideas }) => {
-  const { columns, phaseOf, ideaLink } = useLatestIdeas()
+  const { items, columns, ideaLink } = useLatestIdeas(ideas)
 
   const renderCell = (item: Record<string, any>, _index: number, column: IListColumn) => {
-    if (column.key === PHASE_COLUMN_KEY) {
-      return (
-        <Tag appearance='brand' size='small'>
-          {phaseOf(item)}
-        </Tag>
-      )
-    }
+    if (column.key === PHASE_COLUMN_KEY) return <PhaseTag name={item[PHASE_COLUMN_KEY]} />
     const content = renderItemColumn(item, column)
     return column.fieldName === 'Title' ? <Link {...ideaLink(item)}>{content}</Link> : content
   }
@@ -32,7 +28,7 @@ export const LatestIdeas: FC<ILatestIdeasProps> = ({ ideas }) => {
       <div className={styles.list}>
         <ListGrid
           title={strings.Idea.LatestIdeasHeading}
-          items={ideas}
+          items={items}
           columns={columns}
           getRowId={(item) => item.Id}
           selectionMode='none'

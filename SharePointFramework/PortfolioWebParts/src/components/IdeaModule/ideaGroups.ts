@@ -1,7 +1,7 @@
 import { IdeaConfigurationModel } from 'models'
 import * as strings from 'PortfolioWebPartsStrings'
 import { IListGroup } from 'pp365-shared-library'
-import { getIdeaPhase, getPhaseName, IDEA_PHASES } from './ideaFlow'
+import { getIdeaStage, getPhaseName, IDEA_STAGES } from './ideaFlow'
 
 /** What the overview groups its ideas by. */
 export type IdeaGroupBy = 'phase' | 'priority'
@@ -28,8 +28,8 @@ function priorityGroupOf(item: Record<string, any>): IGroupOf {
 }
 
 /**
- * The ideas the overview shows, grouped: by phase in the flow's order (D36), or by priority from
- * «Må ha» to «Ikke satt» (D11, D12). The rows keep their order within each group, so a sort by a
+ * The ideas the overview shows, grouped: by phase in the flow's order with the rejected last
+ * (D36, D98), or by priority from «Må ha» to «Ikke satt» (D11, D12). The rows keep their order within each group, so a sort by a
  * column sorts within the groups. Without a grouping, the rows as they are and no groups.
  *
  * @param items The ideas, sorted
@@ -45,11 +45,11 @@ export function groupIdeas(
   const groupOf =
     groupBy === 'phase'
       ? (item: Record<string, any>): IGroupOf => {
-          const phase = getIdeaPhase(item, process)
+          const stage = getIdeaStage(item, process)
           return {
-            key: `phase${phase}`,
-            name: getPhaseName(phase),
-            rank: String(IDEA_PHASES.indexOf(phase))
+            key: `phase${stage}`,
+            name: getPhaseName(stage),
+            rank: String(IDEA_STAGES.indexOf(stage))
           }
         }
       : priorityGroupOf

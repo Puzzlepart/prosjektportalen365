@@ -8,10 +8,12 @@ import {
   choiceVariant,
   getFormFieldNames,
   getIdeaPhase,
+  getIdeaStage,
   getPhaseName,
   getStepChoices,
   hasProjectData,
   IDEA_PHASES,
+  IDEA_STAGES,
   isFullyScored,
   pickColumns,
   PROCESSING_FORM_FIELDS,
@@ -61,19 +63,63 @@ describe('getIdeaPhase', () => {
   })
 })
 
+describe('getIdeaStage', () => {
+  const rejecting = {
+    registration: [
+      ...process.registration,
+      { key: 'reject', choice: 'Avvis', recommendation: 'Avslått' }
+    ],
+    processing: [
+      ...process.processing,
+      { key: 'reject', choice: 'Avvis', recommendation: 'Ikke godkjent' }
+    ]
+  }
+  const stageOf = (GtIdeaRecommendation?: string, GtIdeaDecision?: string, choices = rejecting) =>
+    getIdeaStage({ GtIdeaRecommendation, GtIdeaDecision }, choices)
+
+  it("is among the rejected when the recommendation or the decision rejects it, in the process's own words (D98)", () => {
+    expect(stageOf('Avslått')).toBe('rejected')
+    expect(stageOf('Anbefalt', 'Ikke godkjent')).toBe('rejected')
+    // The phase it reached is still there, for what a processor may do with it.
+    expect(getIdeaPhase({ GtIdeaRecommendation: 'Avslått' }, rejecting)).toBe(
+      IdeaPhase.Registration
+    )
+    expect(
+      getIdeaPhase({ GtIdeaRecommendation: 'Anbefalt', GtIdeaDecision: 'Ikke godkjent' }, rejecting)
+    ).toBe(IdeaPhase.Processing)
+  })
+
+  it('is its phase otherwise, also for an idea given a new recommendation or decision', () => {
+    expect(stageOf()).toBe(IdeaPhase.Registration)
+    expect(stageOf('Under vurdering')).toBe(IdeaPhase.Registration)
+    expect(stageOf('Anbefalt')).toBe(IdeaPhase.Processing)
+    expect(stageOf('Avslått', 'Godkjent')).toBe(IdeaPhase.ApprovedForConcept)
+    expect(stageOf('Anbefalt', resource.Choice_GtIdeaDecision_ApprovedSync)).toBe(
+      IdeaPhase.Provisioned
+    )
+  })
+
+  it('rejects nothing in a process without a choice that does', () => {
+    expect(stageOf(undefined, undefined, process)).toBe(IdeaPhase.Registration)
+    expect(stageOf('Avslått', undefined, process)).toBe(IdeaPhase.Registration)
+  })
+})
+
 describe('getPhaseName', () => {
-  it('names the phases as D36 does, in the order an idea goes through them', () => {
-    expect(IDEA_PHASES.map(getPhaseName)).toEqual([
+  it('names the phases as D36 does, in the order an idea goes through them, and the rejected last (D98)', () => {
+    expect(IDEA_STAGES.map(getPhaseName)).toEqual([
       strings.Idea.RegistrationPhaseTitle,
       strings.Idea.ProcessingPhaseTitle,
       strings.Idea.ApprovedPhaseTitle,
-      strings.Idea.ProvisionedPhaseTitle
+      strings.Idea.ProvisionedPhaseTitle,
+      strings.Idea.RejectedPhaseTitle
     ])
-    expect(IDEA_PHASES.map(getPhaseName)).toEqual([
+    expect(IDEA_STAGES.map(getPhaseName)).toEqual([
       'Registrert',
       'I behandling',
       'Godkjent',
-      'Prosjekt opprettet'
+      'Prosjekt opprettet',
+      'Avvist'
     ])
   })
 })

@@ -128,7 +128,12 @@ export default createReducer(getInitialState(), (builder) => {
       state.loadError = payload
     })
     .addCase(NAVIGATE, (state, { payload }) => {
-      state.location = payload
+      // Every part of a location is optional, which leaves the payload without a type here.
+      const target = payload as IIdeaModuleLocation
+      // Kept from one idea to the next, as the menu opens them.
+      if (!target.ideaId) state.openedFrom = undefined
+      else if (!state.location.ideaId) state.openedFrom = state.location
+      state.location = target
       // A step's dialog and the scoring drawer belong to the idea they were opened on.
       state.dialog = undefined
       state.scoring = undefined

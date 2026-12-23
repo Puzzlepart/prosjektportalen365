@@ -10,4 +10,13 @@
   .message {
     padding: 0 32px;
   }
+
+  // Behind an idea opened from it. It keeps its size, so its column widths and its scroll stay as
+  // the user left them; with `display: none` it would have none. Transparent as well as hidden, for
+  // a part of a Fluent control that is `visibility: visible` of its own.
+  &.behindIdea {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
 }

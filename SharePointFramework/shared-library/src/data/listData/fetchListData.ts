@@ -3,6 +3,10 @@ import '@pnp/sp/lists'
 import '@pnp/sp/fields'
 import '@pnp/sp/items'
 import '@pnp/sp/views'
+import {
+  formatSearchPeople,
+  toPersonSearchProperty
+} from '../../components/ItemColumn/UserColumn/personSearch'
 import { EditableSPField } from '../../models/EditableSPField'
 import { ProjectContentColumn } from '../../models/ProjectContentColumn'
 import { getTermStore } from '../../taxonomy/termStore'
@@ -28,11 +32,11 @@ async function fetchProjectContentColumns(
 }
 
 /** Merges matching hub column names, widths and render settings into SharePoint field columns. */
-function enrichColumnsWithConfiguration(
-  spColumns: IListColumn[],
+function enrichColumnsWithConfiguration<T extends IListColumn>(
+  spColumns: T[],
   projectContentColumns: ProjectContentColumn[],
   useProjectContentColumnNames: boolean = true
-): IListColumn[] {
+): T[] {
   return spColumns.map((spColumn) => {
     const configColumn = projectContentColumns.find(
       (c) => c.internalName === spColumn.fieldName || c.fieldName === spColumn.fieldName
@@ -234,7 +238,17 @@ async function fetchAllItemsChunked(
   return baseItems
 }
 
-/** Resolves taxonomy labels and formats field values for list display and delta updates. */
+/** Whether a value is a person as the read expands them (`userFieldSelects`). */
+function isExpandedPerson(value: any): value is { Title: string; EMail?: string } {
+  return !!value && typeof value === 'object' && 'EMail' in value
+}
+
+/**
+ * Resolves taxonomy labels and formats field values for list display and delta updates. A person
+ * field gives the names, several separated by semicolons as the person cell reads them, and beside
+ * it the e-mail addresses, as search gives them (`<InternalName>OWSUSER`): the cell shows the
+ * picture and opens the person's card by the address.
+ */
 export function transformListItem(
   item: any,
   columns: IListColumn[],
@@ -275,6 +289,16 @@ export function transformListItem(
         transformedItem[key] = termNames.join(';')
         return
       }
+    }
+
+    const people = (Array.isArray(value) ? value : [value]).filter(isExpandedPerson)
+    if (people.length > 0) {
+      transformedItem[key] = people.map((person) => person.Title).join(';')
+      const addresses = formatSearchPeople(
+        people.map((person) => ({ name: person.Title, email: person.EMail }))
+      )
+      if (addresses) transformedItem[toPersonSearchProperty(key)] = addresses
+      return
     }
 
     if (value && typeof value === 'object' && 'Title' in value) {
@@ -450,32 +474,36 @@ export async function fetchListData(
             .filter((fieldName) => !sourceVisibleFieldSet.has(fieldName))
         : []
 
-    let columns: IListColumn[] = fields.filter(isShown).map((field) => {
-      const dataType = mapSharePointTypeToDataType(field.TypeAsString, field.FieldTypeKind)
-      const isTaxonomyField =
-        field.TypeAsString === 'TaxonomyFieldType' ||
-        field.TypeAsString === 'TaxonomyFieldTypeMulti'
+    // `internalName` is what the person cell finds the row's e-mail addresses by.
+    let columns: (IListColumn & { internalName: string })[] = fields
+      .filter(isShown)
+      .map((field) => {
+        const dataType = mapSharePointTypeToDataType(field.TypeAsString, field.FieldTypeKind)
+        const isTaxonomyField =
+          field.TypeAsString === 'TaxonomyFieldType' ||
+          field.TypeAsString === 'TaxonomyFieldTypeMulti'
 
-      const termSetId = isTaxonomyField ? taxonomyFieldMap.get(field.InternalName) : undefined
+        const termSetId = isTaxonomyField ? taxonomyFieldMap.get(field.InternalName) : undefined
 
-      return {
-        key: field.InternalName,
-        name: field.Title,
-        fieldName: field.InternalName,
-        minWidth: undefined,
-        maxWidth: undefined,
-        isResizable: true,
-        isSorted: false,
-        isSortedDescending: false,
-        dataType: dataType,
-        data: {
-          type: dataType,
-          fieldType: field.TypeAsString,
-          fieldTypeKind: field.FieldTypeKind,
-          ...(isTaxonomyField && termSetId && { termSetId })
+        return {
+          key: field.InternalName,
+          name: field.Title,
+          fieldName: field.InternalName,
+          internalName: field.InternalName,
+          minWidth: undefined,
+          maxWidth: undefined,
+          isResizable: true,
+          isSorted: false,
+          isSortedDescending: false,
+          dataType: dataType,
+          data: {
+            type: dataType,
+            fieldType: field.TypeAsString,
+            fieldTypeKind: field.FieldTypeKind,
+            ...(isTaxonomyField && termSetId && { termSetId })
+          }
         }
-      }
-    })
+      })
 
     columns = enrichColumnsWithConfiguration(
       columns,

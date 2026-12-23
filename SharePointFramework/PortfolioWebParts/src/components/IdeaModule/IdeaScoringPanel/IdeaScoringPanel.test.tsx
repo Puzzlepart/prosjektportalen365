@@ -133,7 +133,11 @@ function contextWith({
     permissions: { canAdd: true, isProcessor },
     itemActions: { updateItem },
     notify,
-    idea: pageIdea && { item: pageIdea, phase: IdeaPhase.Processing }
+    idea: pageIdea && {
+      item: pageIdea,
+      phase: IdeaPhase.Processing,
+      stage: IdeaPhase.Processing
+    }
   } as unknown as IIdeaModuleContext
 }
 
@@ -334,5 +338,21 @@ describe('ScoreCell', () => {
       contextWith({ isProcessor: false })
     )
     expect(scored).toHaveTextContent('17')
+  })
+
+  it('draws a full score against the most the criteria give, for the eye only, and no bar before (D105)', () => {
+    const barIn = (item: Record<string, any>) => {
+      const { container, unmount } = renderIn(<ScoreCell item={item} />, contextWith())
+      const bar = container.querySelector('.fui-ProgressBar')
+      const width = container.querySelector<HTMLElement>('.fui-ProgressBar__bar')?.style.width
+      unmount()
+      return bar && [width, bar.getAttribute('aria-hidden')]
+    }
+    expect(barIn(WITH_SCORING)).toEqual(['68%', 'true'])
+    // An adjustment past either end.
+    expect(barIn({ ...WITH_SCORING, GtIdeaScore: 28 })).toEqual(['100%', 'true'])
+    expect(barIn({ ...WITH_SCORING, GtIdeaScore: -3 })).toEqual(['0%', 'true'])
+    expect(barIn(NOT_SCORED)).toBeNull()
+    expect(barIn({ Id: 4, Title: 'Delvis', [SCORING_CRITERIA[0]]: levelOf(0, 5) })).toBeNull()
   })
 })

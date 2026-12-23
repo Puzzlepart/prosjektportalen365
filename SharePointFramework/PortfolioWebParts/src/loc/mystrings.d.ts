@@ -82,6 +82,7 @@ declare interface IPortfolioWebPartsStrings {
     GroupByNone: string
     GroupByPhase: string
     GroupByPriority: string
+    GroupedByText: string
     NewIdeaTitle: string
     NewIdeaInProcessTitle: string
     EditIdeaTitle: string
@@ -120,6 +121,7 @@ declare interface IPortfolioWebPartsStrings {
     ScoringSectionTitle: string
     NotScoredText: string
     ScoredCountText: string
+    ScoreScaleText: string
     PriorityByListText: string
     AdjustmentInvalidText: string
     AdjustmentCommentRequiredText: string
@@ -127,7 +129,17 @@ declare interface IPortfolioWebPartsStrings {
     ScoringFailedText: string
     SettingsText: string
     SettingsTitle: string
+    BackText: string
+    BackToViewText: string
     BackToStartText: string
+    PagerLabel: string
+    PagerPositionText: string
+    PreviousIdeaText: string
+    NextIdeaText: string
+    IdeaOpenedAnnouncement: string
+    LastChangedLabel: string
+    LastChangedText: string
+    MoreActionsText: string
     NewProcessText: string
     ProcessSectionTitle: string
     ProcessNameLabel: string
@@ -176,7 +188,12 @@ declare interface IPortfolioWebPartsStrings {
     ProcessingPhaseTitle: string
     ApprovedPhaseTitle: string
     ProvisionedPhaseTitle: string
-    StatusTitle: string
+    RejectedPhaseTitle: string
+    PhaseDoneText: string
+    PhaseRemainingText: string
+    WaitingForRecommendationText: string
+    WaitingForScoringText: string
+    WaitingForDecisionText: string
     ConfigurationListFieldLabel: string
     ConfigurationListFieldDescription: string
     HiddenRegistrationFieldsLabel: string

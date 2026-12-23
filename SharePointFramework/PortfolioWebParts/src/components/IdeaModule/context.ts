@@ -72,6 +72,23 @@ export interface IIdeaModuleContext {
   idea?: IIdea
 
   /**
+   * Where «Tilbake» goes from the idea open, and what it says: where the idea was opened from, or
+   * its view's overview.
+   */
+  back?: { target: IIdeaModuleLocation; description: string }
+
+  /**
+   * The ids of the ideas the overview behind the idea open showed, in its order, as the idea was
+   * opened (D109): what «Forrige idé» and «Neste idé» go by.
+   */
+  overviewOrder?: number[]
+
+  /**
+   * Keeps the overview's order while an idea opened from it is open, or forgets it.
+   */
+  setOverviewOrder: (ids: number[] | undefined) => void
+
+  /**
    * What the user chose on this device.
    */
   choices: IIdeaModuleChoices

@@ -1,4 +1,7 @@
-/** Marks the start page's «Registrer ny idé», where the focus goes when the form closes. */
+/**
+ * Marks «Registrer ny idé» on the start page and in the overview's toolbar (D101), where the focus
+ * goes when the form or the receipt closes.
+ */
 export const REGISTER_FOCUS_TARGET = 'data-idea-register'
 
 /** Marks the dropdown of processes, which keeps the focus when a process is picked. */
@@ -44,12 +47,17 @@ export const CONTENT_MENU_FOCUS_TARGET = 'data-idea-content-menu'
 /**
  * Gives the focus to the element marked with an attribute, once the page has drawn it: a panel or
  * dialog that closes gives the focus back only after keyboard use (Fluent's restorer), and the
- * element that opened it may have been drawn anew (WCAG 2.4.3).
+ * element that opened it may have been drawn anew (WCAG 2.4.3). An element in the overview kept
+ * behind an idea (`inert`) is passed over: a row's score is marked as the idea page's button is.
  *
  * @param attribute The attribute that marks the element
  * @param value The attribute's value, when several elements are marked
  */
 export function focusMarked(attribute: string, value?: string | number) {
   const selector = value === undefined ? `[${attribute}]` : `[${attribute}="${value}"]`
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus())
+  requestAnimationFrame(() =>
+    Array.from(document.querySelectorAll<HTMLElement>(selector))
+      .find((element) => !element.closest('[inert]'))
+      ?.focus()
+  )
 }

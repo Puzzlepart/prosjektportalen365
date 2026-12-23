@@ -3,10 +3,11 @@ import {
   computePriority,
   computeScore,
   countScored,
+  getPriorityLevel,
   getScoringCriteria,
   levelNumber,
-  priorityColor,
-  readPriorityRule
+  readPriorityRule,
+  readScoring
 } from './ideaScoring'
 
 /** The criteria's levels as the templates word them, each starting with its number. */
@@ -94,6 +95,34 @@ describe('the score', () => {
   })
 })
 
+describe('readScoring', () => {
+  it('gives each criterion its level and number, and the adjustment with its sign and comment', () => {
+    const { criteria, adjustment } = readScoring({
+      GtIdeaRisk: level(5),
+      GtIdeaManualScore: 2,
+      GtIdeaManualComment: 'Haster'
+    })
+    expect(criteria.map(({ number }) => number)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      5
+    ])
+    expect(criteria[4].level).toBe(level(5))
+    expect(adjustment).toEqual({
+      label: resource.SiteFields_GtIdeaManualScore_DisplayName,
+      value: '+2',
+      comment: 'Haster'
+    })
+  })
+
+  it('has no adjustment when it is zero or not set', () => {
+    expect(readScoring({ GtIdeaManualScore: 0 }).adjustment).toBeUndefined()
+    expect(readScoring({}).adjustment).toBeUndefined()
+  })
+})
+
 describe('the priority', () => {
   it("reads the rule from the list's formula as SharePoint stores it, in the formula's order (D11)", () => {
     expect(readPriorityRule([PRIORITY_FIELD])).toEqual({
@@ -130,19 +159,11 @@ describe('the priority', () => {
     )
   })
 
-  it("colours a priority by its place in the formula's order, and «Ikke satt» and others neutrally", () => {
+  it("tells a priority's level by its place in the formula's order, not by its name, and «Ikke satt» and others as not set (D103)", () => {
     expect(
       [' Må ha', ' Bør ha', ' Kan ha', ' Skal ikke ha', ' Ikke satt', 'Annet', undefined].map(
-        priorityColor
+        getPriorityLevel
       )
-    ).toEqual([
-      'success',
-      'brand',
-      'warning',
-      'danger',
-      'informative',
-      'informative',
-      'informative'
-    ])
+    ).toEqual(['must', 'should', 'could', 'wont', 'notSet', 'notSet', 'notSet'])
   })
 })

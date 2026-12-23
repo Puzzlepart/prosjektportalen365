@@ -5,6 +5,7 @@ import {
   format,
   NAVIGATION_FOCUS_ATTRIBUTE,
   sortAlphabetically,
+  useColumnRenderComponentRegistry,
   useListItemActions,
   useNavigationFocus,
   useNotify
@@ -20,7 +21,7 @@ import React, {
 } from 'react'
 import { IIdeaModuleContext } from './context'
 import { CONTENT_MENU_FOCUS_TARGET } from './focusTargets'
-import { getIdeaPhase, getPhaseName, IDEA_PHASES } from './ideaFlow'
+import { getIdeaPhase, getIdeaStage, getPhaseName, IDEA_STAGES } from './ideaFlow'
 import {
   getLocationHash,
   getPickableProcesses,
@@ -31,7 +32,7 @@ import {
 import { IIdeaModuleChoices, readChoices, writeChoices } from './ideaModuleStorage'
 import { getAvailableViews, IIdeaViewEntry } from './ideaViews'
 import { NAVIGATE } from './reducer'
-import { IdeaPhase, IIdea, IIdeaModuleLocation, IIdeaModuleNotice, IIdeaModuleProps } from './types'
+import { IdeaStage, IIdea, IIdeaModuleLocation, IIdeaModuleNotice, IIdeaModuleProps } from './types'
 import { useIdeaModuleDataFetch } from './useIdeaModuleDataFetch'
 import { useIdeaModuleState } from './useIdeaModuleState'
 
@@ -81,9 +82,9 @@ function isNarrowScreen() {
  */
 export type IdeaModulePage = 'loading' | 'notice' | 'start' | 'view' | 'settings'
 
-/** A phase in the menu, with the open view's ideas in it. */
+/** A phase in the menu, or the rejected last in it (D98), with the open view's ideas there. */
 export interface IIdeaMenuGroup {
-  phase: IdeaPhase
+  stage: IdeaStage
   name: string
   ideas: Record<string, any>[]
 }
@@ -99,7 +100,11 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     readChoices(props.webAbsoluteUrl)
   )
 
+  const [overviewOrder, setOverviewOrder] = useState<number[]>()
+
   useIdeaModuleDataFetch(props, dispatch, state.reload)
+  // The cell types, before an idea opened by its address shows who reported it.
+  useColumnRenderComponentRegistry()
 
   const pickableProcesses = useMemo(
     () => getPickableProcesses(state.processes, state.processData),
@@ -141,14 +146,23 @@ export function useIdeaModule(props: IIdeaModuleProps) {
 
   // A view the user does not have (a queue in a link from a processor), or an idea without a
   // view, shows in «Alle ideer».
-  const { view: viewKey, ideaId } = state.location
-  const view =
-    views.find((entry) => entry.view.key === viewKey) ??
-    (viewKey || ideaId ? views.find((entry) => entry.view.key === 'all') : undefined)
+  const findView = (location: IIdeaModuleLocation) =>
+    views.find((entry) => entry.view.key === location.view) ??
+    (location.view || location.ideaId ? views.find((entry) => entry.view.key === 'all') : undefined)
+  const { ideaId } = state.location
+  const view = findView(state.location)
+
+  // An idea opened from its view's overview keeps the overview behind it, so the way back finds the
+  // search, the filters, the sort, the grouping, the widths and the scroll as they were.
+  const openedFrom = state.openedFrom?.processId === process?.id ? state.openedFrom : undefined
+  const openedFromView = openedFrom && findView(openedFrom)
+  const hasOverview = !!view && (!ideaId || openedFromView === view)
 
   const idea = useMemo<IIdea>(() => {
     const item = ideaId && list?.listItems.find((row) => row.Id === ideaId)
-    return item ? { item, phase: getIdeaPhase(item, process) } : undefined
+    return item
+      ? { item, phase: getIdeaPhase(item, process), stage: getIdeaStage(item, process) }
+      : undefined
   }, [ideaId, list, process])
 
   const hrefFor = useCallback(
@@ -251,6 +265,18 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     return null
   }, [state, process, pickableProcesses, props.isSiteAdmin])
 
+  // «Tilbake» on an idea's page: to the start page for an idea opened there, else to the overview.
+  const isFromStart = !!openedFrom && !openedFromView
+  const back =
+    view && ideaId
+      ? {
+          target: { processId: process.id, view: isFromStart ? undefined : view.view.key },
+          description: isFromStart
+            ? strings.Idea.BackToStartText
+            : format(strings.Idea.BackToViewText, view.view.title)
+        }
+      : undefined
+
   let page: IdeaModulePage = 'view'
   if (state.loading) page = 'loading'
   // A process's settings show even when its list cannot be read, to correct it (D43); a process not
@@ -275,14 +301,14 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     { onlyWhenLost: true, folderFocusSelector: NAVIGATION_FOLDER_FOCUS }
   )
 
-  /** The open view's ideas in the menu, by phase, each phase's ideas by title. */
+  /** The open view's ideas in the menu, by phase and the rejected last, each group's by title. */
   const menuGroups = useMemo<IIdeaMenuGroup[]>(() => {
     if (!view) return []
-    return IDEA_PHASES.map((phase) => ({
-      phase,
-      name: getPhaseName(phase),
+    return IDEA_STAGES.map((stage) => ({
+      stage,
+      name: getPhaseName(stage),
       ideas: view.ideas
-        .filter((item) => getIdeaPhase(item, process) === phase)
+        .filter((item) => getIdeaStage(item, process) === stage)
         .sort((a, b) => sortAlphabetically(a, b, true, 'Title'))
     })).filter((group) => group.ideas.length > 0)
   }, [view, process])
@@ -387,6 +413,9 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     views,
     view,
     idea,
+    back,
+    overviewOrder,
+    setOverviewOrder,
     choices,
     hrefFor,
     navigate,
@@ -398,6 +427,7 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     context,
     page,
     notice,
+    hasOverview,
     menuGroups,
     menuSelection,
     menuLink,

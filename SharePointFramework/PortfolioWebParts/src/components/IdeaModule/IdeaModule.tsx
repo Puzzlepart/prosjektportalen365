@@ -27,6 +27,7 @@ import resource from 'SharedResources'
 import React, { FC } from 'react'
 import { IdeaModuleContext } from './context'
 import { SETTINGS_FOCUS_TARGET } from './focusTargets'
+import { IDEA_STAGES } from './ideaFlow'
 import { IdeaForm } from './IdeaForm'
 import { IdeaScoringPanel } from './IdeaScoringPanel'
 import { IdeaSettings } from './IdeaSettings'
@@ -82,6 +83,7 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
     context,
     page,
     notice,
+    hasOverview,
     menuGroups,
     menuSelection,
     menuLink,
@@ -145,10 +147,10 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
           {page === 'view' && (
             <div className={styles.ideaModule}>
               <NavDrawer
-                // Each view opens with all its phases open.
+                // Each view opens with all its phases open, one that gets its first idea later too.
                 key={`${process.id}-${view.view.key}`}
                 selectedValue={menuSelection}
-                defaultOpenCategories={menuGroups.map((group) => `phase${group.phase}`)}
+                defaultOpenCategories={IDEA_STAGES.map((stage) => `phase${stage}`)}
                 open={isOpen}
                 type='inline'
                 size='small'
@@ -168,7 +170,7 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                     {view.view.title}
                   </NavItem>
                   {menuGroups.map((group) => (
-                    <NavCategory key={group.phase} value={`phase${group.phase}`}>
+                    <NavCategory key={group.stage} value={`phase${group.stage}`}>
                       <NavCategoryItem>{group.name}</NavCategoryItem>
                       <NavSubItemGroup>
                         {group.ideas.map((item) => (
@@ -196,8 +198,15 @@ export const IdeaModule: FC<IIdeaModuleProps> = (incomingProps) => {
                 {!isOpen && (
                   <div className={styles.hamburger}>{renderHamburger(contentButtonRef)}</div>
                 )}
-                {/* Each view starts without a search, filters or grouping of another view's. */}
-                {state.location.ideaId ? <IdeaPage /> : <IdeaOverview key={view.view.key} />}
+                {/* Each view starts without a search, filters or grouping of another view's, and
+                    keeps its own behind an idea opened from it. */}
+                {hasOverview && (
+                  <IdeaOverview
+                    key={`${process.id}-${view.view.key}`}
+                    isBehindIdea={!!state.location.ideaId}
+                  />
+                )}
+                {state.location.ideaId && <IdeaPage />}
               </div>
             </div>
           )}

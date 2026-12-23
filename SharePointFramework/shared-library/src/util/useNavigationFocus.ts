@@ -43,7 +43,8 @@ function linkTo(root: HTMLElement, key?: string): HTMLElement | undefined {
 export interface INavigationFocusOptions {
   /**
    * Moves the focus only when the change took it away: the element in the list that had it has
-   * left the page, and nothing else has it. A menu that stays as the view changes keeps the focus
+   * left the page or is kept behind what shows now (`inert`), and nothing else has it. An item
+   * closed whose link is no longer in the list then gives it to what `folderFocusSelector` finds. A menu that stays as the view changes keeps the focus
    * on the link the user chose, and a list that settles where it is as the page loads leaves the
    * focus alone (the idea module).
    */
@@ -57,14 +58,25 @@ export interface INavigationFocusOptions {
 }
 
 /**
- * Whether the focus is nowhere, though an element in the list had it, which has left the page.
+ * Whether an element is out of the user's reach: it has left the page, or the part it is in is kept
+ * behind what the list now shows (`inert`), where the browser takes the focus off it only as it
+ * draws the page again.
+ *
+ * @param element The element
+ */
+function isGone(element: Element): boolean {
+  return !element.isConnected || !!element.closest('[inert]')
+}
+
+/**
+ * Whether the focus is nowhere, though an element in the list had it, which is gone.
  *
  * @param lastFocused The element in the list that had the focus last
  */
 function isFocusLost(lastFocused: Element | undefined): boolean {
   const active = document.activeElement
-  const isNowhere = !active || active === document.body || !active.isConnected
-  return isNowhere && !!lastFocused && !lastFocused.isConnected
+  const isNowhere = !active || active === document.body || isGone(active)
+  return isNowhere && !!lastFocused && isGone(lastFocused)
 }
 
 /**
@@ -122,6 +134,10 @@ export function useNavigationFocus(
       target = wentDown
         ? root.querySelector<HTMLElement>(folderFocusSelector)
         : linkTo(root, before.folder.slice(folder ? folder.length + 1 : 0).split('/')[0])
+    }
+    // The item closed has no link to go back to: an idea its queue no longer holds.
+    if (!target && onlyWhenLost && !isItemOpen && before.isItemOpen) {
+      target = root.querySelector<HTMLElement>(folderFocusSelector)
     }
     target?.focus()
   }, [isItemOpen, folder])

@@ -9,6 +9,16 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: flex-start;
 
+  // «Tilbake» at the start and the ideas beside this one at the end, on a line of their own where
+  // both do not fit.
+  .navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   .ideaHeader {
     display: flex;
     flex-direction: column;
@@ -25,6 +35,34 @@
       // Focused from code only (after «Se idéen»): no ring for a heading the user cannot tab to.
       &:focus {
         outline: none;
+      }
+    }
+
+    // Who reported the idea and when it was last changed: each name before its value, in the size of
+    // the fields' names below.
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 24px;
+      margin: 0;
+      font-size: var(--fontSizeBase200);
+      line-height: var(--lineHeightBase200);
+
+      .fact {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+
+        dt {
+          font-weight: var(--fontWeightSemibold);
+        }
+
+        dd {
+          margin: 0;
+          min-width: 0;
+        }
       }
     }
 
@@ -46,29 +84,8 @@
   }
 
   // The shared item view's fields, in line with the idea's title: the view pads itself for the
-  // dynamic list, where it stands alone, and its provider paints a background of its own, which
-  // would cover the status section's colour.
-  .fields > :global(.fui-FluentProvider) {
-    background-color: transparent;
-
-    > div {
-      padding: 0;
-    }
-  }
-
-  .statusSection {
-    display: flex;
-    flex-direction: column;
-    padding: 16px 32px;
-    border-radius: var(--borderRadiusXLarge);
-    width: fit-content;
-
-    // An h3 under the idea's title, about the size of the h2 it was (21 px then, 20 px now).
-    .statusTitle {
-      font-size: var(--fontSizeBase500);
-      line-height: var(--lineHeightBase500);
-      font-weight: var(--fontWeightBold);
-      margin: var(--spacingVerticalL) 0;
-    }
+  // dynamic list, where it stands alone.
+  .fields > :global(.fui-FluentProvider) > div {
+    padding: 0;
   }
 }

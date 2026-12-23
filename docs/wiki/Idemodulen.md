@@ -44,8 +44,8 @@ innstillingene. Listen må være satt opp slik listen Ideer er:
    Fjern de andre tilgangene listen fikk med seg da arvingen stoppet. Nivået Behandle ideer lar
    en behandler redigere alle ideer, også andres, uten å kunne endre listen. Det er laget på huben
    av installasjonen.
-5. **Visningen.** Idémodulens oversikt viser kolonnene i listens standardvisning. Legg til
-   kolonnene dere vil se der.
+5. **Visningen.** Idémodulens oversikt viser kolonnene i listens standardvisning, med fase, score
+   og prioritering etter tittelen. Legg til kolonnene dere vil se der.
 6. Legg prosessen til i idémodulen med **Ny prosess** under Innstillinger, eller endre listen til
    en prosess der. **Kontroll av listen** sier fra om noe av dette mangler.
 

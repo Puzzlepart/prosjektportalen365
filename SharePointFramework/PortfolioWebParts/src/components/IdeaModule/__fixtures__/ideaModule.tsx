@@ -19,11 +19,13 @@ export const USER = { displayName: 'Kari Nordmann', email: 'kari@contoso.com' }
 export const CHOICES = {
   GtIdeaRegistrationChoices: JSON.stringify({
     approve: { choice: 'Godkjenn', recommendation: 'Anbefalt' },
-    consideration: { choice: 'Vurder', recommendation: 'Under vurdering' }
+    consideration: { choice: 'Vurder', recommendation: 'Under vurdering' },
+    reject: { choice: 'Avvis', recommendation: 'Avslått' }
   }),
   GtIdeaProcessingChoices: JSON.stringify({
     approve: { choice: 'Godkjenn', recommendation: 'Godkjent' },
-    consideration: { choice: 'Vurder', recommendation: 'Til vurdering' }
+    consideration: { choice: 'Vurder', recommendation: 'Til vurdering' },
+    reject: { choice: 'Avvis', recommendation: 'Ikke godkjent' }
   })
 }
 

@@ -1,7 +1,7 @@
 import { IdeaConfigurationModel } from 'models'
 import * as strings from 'PortfolioWebPartsStrings'
 import { FluentIconName } from 'pp365-shared-library'
-import { choiceValue, getIdeaPhase, isFullyScored } from './ideaFlow'
+import { choiceValue, getIdeaPhase, getIdeaStage, isFullyScored } from './ideaFlow'
 import { IdeaPhase, IdeaViewKey } from './types'
 
 /** What a view needs to know besides the idea: the process's choices and who the user is. */
@@ -75,7 +75,8 @@ export function isOwnIdea(item: Record<string, any>, userId?: number): boolean {
 /**
  * The views, in the start page's order: «Mine ideer» and «Alle ideer» for everyone, and the four
  * queues for processors. «Til anbefaling» and «Til beslutning» hold the ideas without a choice and
- * those under consideration, until they are approved or rejected (D20).
+ * those under consideration, until they are approved or rejected (D20). A rejected idea waits for
+ * nothing, so «Til vurdering» leaves it out too (D98).
  */
 export const IDEA_VIEWS: IIdeaView[] = [
   {
@@ -111,7 +112,7 @@ export const IDEA_VIEWS: IIdeaView[] = [
     iconName: 'DataBarVertical',
     forProcessors: true,
     includes: (item, { process }) =>
-      getIdeaPhase(item, process) === IdeaPhase.Processing && !isFullyScored(item)
+      getIdeaStage(item, process) === IdeaPhase.Processing && !isFullyScored(item)
   },
   {
     key: 'decide',

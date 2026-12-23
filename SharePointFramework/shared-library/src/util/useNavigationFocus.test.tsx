@@ -169,5 +169,51 @@ describe('useNavigationFocus', () => {
       rerender(<Module location={{ isItemOpen: false, folderPath: '' }} />)
       expect(screen.getByRole('link', { name: 'Alle ideer' })).toHaveFocus()
     })
+
+    /** A module that keeps its table behind the item opened from it, and may lose the item's row. */
+    const Kept: React.FC<{ location: IListLocation; hasRow?: boolean }> = ({
+      location,
+      hasRow = true
+    }) => {
+      const container = React.useRef<HTMLDivElement>(null)
+      useNavigationFocus(location, container, { onlyWhenLost: true })
+      return (
+        <div ref={container}>
+          <nav aria-label='Meny'>
+            <a href='#view=all' aria-current='page'>
+              Alle ideer
+            </a>
+          </nav>
+          <section key='table' {...(location.isItemOpen ? { inert: '' } : {})}>
+            {hasRow && (
+              <a href='#ideaId=4' {...{ [NAVIGATION_KEY_ATTRIBUTE]: '4' }}>
+                Idé fire i tabellen
+              </a>
+            )}
+          </section>
+          {location.isItemOpen && (
+            <h2 {...{ [NAVIGATION_FOCUS_ATTRIBUTE]: true }} tabIndex={-1}>
+              Idé fire
+            </h2>
+          )}
+        </div>
+      )
+    }
+
+    it('gives an idea its heading when the table is kept behind it, and the link the focus back', () => {
+      const { rerender } = render(<Kept location={{ isItemOpen: false }} />)
+      screen.getByRole('link', { name: 'Idé fire i tabellen' }).focus()
+      rerender(<Kept location={{ isItemOpen: true, itemKey: '4' }} />)
+      expect(screen.getByRole('heading', { name: 'Idé fire' })).toHaveFocus()
+      rerender(<Kept location={{ isItemOpen: false }} />)
+      expect(screen.getByRole('link', { name: 'Idé fire i tabellen' })).toHaveFocus()
+    })
+
+    it("gives the menu's current view the focus when the idea closed has left the table", () => {
+      const { rerender } = render(<Kept location={{ isItemOpen: true, itemKey: '4' }} />)
+      screen.getByRole('heading', { name: 'Idé fire' }).focus()
+      rerender(<Kept location={{ isItemOpen: false }} hasRow={false} />)
+      expect(screen.getByRole('link', { name: 'Alle ideer' })).toHaveFocus()
+    })
   })
 })

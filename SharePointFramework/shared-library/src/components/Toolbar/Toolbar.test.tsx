@@ -122,6 +122,13 @@ describe('Toolbar', () => {
     expect(screen.getByText('Skjult')).not.toBeVisible()
   })
 
+  it('puts the data attributes of an item on its button, for code that finds it', () => {
+    render(<Toolbar items={[new ListMenuItem('Ny').setAttributes({ 'data-new-item': '' })]} />)
+    expect(document.querySelector('[data-new-item]')).toBe(
+      screen.getByRole('button', { name: 'Ny' })
+    )
+  })
+
   it('renders no toolbar for items or far items it has none of, which would be read as an empty one and take a gap', () => {
     const { rerender } = render(<Toolbar items={[new ListMenuItem('Ny')]} />)
     expect(screen.getAllByRole('toolbar')).toHaveLength(1)

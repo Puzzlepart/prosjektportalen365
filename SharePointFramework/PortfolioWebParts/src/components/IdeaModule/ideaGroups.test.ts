@@ -2,7 +2,10 @@ import { groupIdeas } from './ideaGroups'
 
 /** A process's choices, in its own words. */
 const process = {
-  registration: [{ key: 'approve', choice: 'Godkjenn', recommendation: 'Anbefalt' }],
+  registration: [
+    { key: 'approve', choice: 'Godkjenn', recommendation: 'Anbefalt' },
+    { key: 'reject', choice: 'Avvis', recommendation: 'Avslått' }
+  ],
   processing: [{ key: 'approve', choice: 'Godkjenn', recommendation: 'Godkjent' }]
 }
 
@@ -46,6 +49,18 @@ describe('groupIdeas', () => {
       ['I behandling', 1, ['Alfa']],
       ['Godkjent', 1, ['Charlie']]
     ])
+  })
+
+  it('puts the rejected in a group of their own after the phases (D98)', () => {
+    const rejected = { Id: 6, Title: 'Foxtrot', GtIdeaRecommendation: 'Avslått' }
+    const { items, groups } = groupIdeas([rejected, ...IDEAS], 'phase', process)
+    expect(groups.map((group) => group.name)).toEqual([
+      'Registrert',
+      'I behandling',
+      'Godkjent',
+      'Avvist'
+    ])
+    expect(items[items.length - 1]).toBe(rejected)
   })
 
   it('groups by priority from «Må ha» to «Ikke satt», an idea without a priority with «Ikke satt» (D12)', () => {

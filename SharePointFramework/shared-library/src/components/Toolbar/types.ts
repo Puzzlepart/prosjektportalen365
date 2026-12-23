@@ -67,6 +67,11 @@ export class ListMenuItem {
 
   type?: 'divider' | 'header' | 'default'
 
+  /**
+   * Data attributes on the command's button, for code that finds it (`setAttributes`).
+   */
+  attributes?: Record<`data-${string}`, string>
+
   width?: string | number
 
   /**
@@ -138,6 +143,16 @@ export class ListMenuItem {
    */
   public setType(type: ListMenuItem['type']) {
     this.type = type
+    return this
+  }
+
+  /**
+   * Puts data attributes on a command's button, not on a menu's or a search box, for code that
+   * finds the button in the page: where the focus goes when a dialog that replaced the one the
+   * button opened closes, which Fluent gives back to no one.
+   */
+  public setAttributes(attributes: ListMenuItem['attributes']) {
+    this.attributes = attributes
     return this
   }
 

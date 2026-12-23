@@ -1,6 +1,6 @@
 import * as strings from 'PortfolioWebPartsStrings'
 import React, { FC } from 'react'
-import { PriorityBadge } from '../PriorityBadge'
+import { PriorityLabel } from '../PriorityLabel'
 import styles from './IdeaScoringSection.module.scss'
 import { useIdeaScoringSection } from './useIdeaScoringSection'
 
@@ -26,7 +26,7 @@ export const IdeaScoringSection: FC = () => {
             <div className={styles.summaryItem}>
               <dt>{section.priorityLabel}</dt>
               <dd>
-                <PriorityBadge label={section.priority} />
+                <PriorityLabel label={section.priority} />
               </dd>
             </div>
           </dl>

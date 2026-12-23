@@ -2,7 +2,7 @@ import { Button, Field, Input, Radio, RadioGroup } from '@fluentui/react-compone
 import * as strings from 'PortfolioWebPartsStrings'
 import { BasePanel, GrowingTextarea, UserMessage } from 'pp365-shared-library'
 import React, { FC } from 'react'
-import { PriorityBadge } from '../PriorityBadge'
+import { PriorityLabel } from '../PriorityLabel'
 import styles from './IdeaScoringPanel.module.scss'
 import { useIdeaScoringPanel, useScoringTarget } from './useIdeaScoringPanel'
 
@@ -37,7 +37,7 @@ const ScoringDrawer: FC<{ idea: Record<string, any> }> = ({ idea }) => {
             <dt>{panel.priorityLabel}</dt>
             <dd>
               {panel.priority ? (
-                <PriorityBadge label={panel.priority} />
+                <PriorityLabel label={panel.priority} />
               ) : (
                 strings.Idea.PriorityByListText
               )}

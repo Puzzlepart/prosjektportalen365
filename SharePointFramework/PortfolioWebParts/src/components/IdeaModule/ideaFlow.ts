@@ -2,7 +2,7 @@ import { IListColumn } from 'pp365-shared-library'
 import { IdeaConfigurationModel } from 'models'
 import * as strings from 'PortfolioWebPartsStrings'
 import resource from 'SharedResources'
-import { IdeaPhase, IdeaStep } from './types'
+import { IdeaPhase, IdeaStage, IdeaStep } from './types'
 
 /** The registration's fields, in the order of the content type «Idé». */
 export const REGISTRATION_FIELDS = [
@@ -135,6 +135,9 @@ export const IDEA_PHASES = [
   IdeaPhase.Provisioned
 ]
 
+/** Where an idea may be shown: the phases in their order, and the rejected last (D98). */
+export const IDEA_STAGES: IdeaStage[] = [...IDEA_PHASES, 'rejected']
+
 /** A process's choices of one of the two steps. */
 type Choices = IdeaConfigurationModel['registration']
 
@@ -177,12 +180,40 @@ export function getIdeaPhase(
 }
 
 /**
- * A phase's name, as the phase bar, the menu and the overview's groups show it.
+ * Where the module shows an idea (D98): among the rejected when the step that counts in its phase
+ * rejects it, the recommendation while it is registered and the decision while it is in
+ * processing, else in its phase. What the user may do follows the phase (`getIdeaPhase`), so a
+ * processor can still set the recommendation or the decision anew.
  *
- * @param phase The phase
+ * @param item The idea's row
+ * @param process The idea's process
  */
-export function getPhaseName(phase: IdeaPhase): string {
-  switch (phase) {
+export function getIdeaStage(
+  item: Record<string, any>,
+  process: Pick<IdeaConfigurationModel, 'registration' | 'processing'>
+): IdeaStage {
+  const phase = getIdeaPhase(item, process)
+  const isRejectedBy = (choices: Choices, value: unknown) =>
+    !!value && value === choiceValue(choices, 'reject')
+  if (phase === IdeaPhase.Registration) {
+    return isRejectedBy(process.registration, item.GtIdeaRecommendation) ? 'rejected' : phase
+  }
+  if (phase === IdeaPhase.Processing) {
+    return isRejectedBy(process.processing, item.GtIdeaDecision) ? 'rejected' : phase
+  }
+  return phase
+}
+
+/**
+ * The name of a phase, or of the rejected, as the phase bar, the menu, the overview's groups and
+ * the start page show it.
+ *
+ * @param stage The phase, or `rejected`
+ */
+export function getPhaseName(stage: IdeaStage): string {
+  switch (stage) {
+    case 'rejected':
+      return strings.Idea.RejectedPhaseTitle
     case IdeaPhase.Processing:
       return strings.Idea.ProcessingPhaseTitle
     case IdeaPhase.ApprovedForConcept:

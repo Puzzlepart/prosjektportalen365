@@ -21,6 +21,10 @@ jest.mock('../../taxonomy/termStore', () => ({
   })
 }))
 
+import {
+  getPersonSearchProperty,
+  parseSearchPeople
+} from '../../components/ItemColumn/UserColumn/personSearch'
 import { IListColumn } from '../../types'
 import { fetchListData, fetchSingleItem, transformListItem } from './fetchListData'
 import { IListReadSources } from './types'
@@ -222,6 +226,22 @@ describe('fetchListData', () => {
       siteIdFieldMissing: false
     })
     expect(data.fields.map((f) => f.internalName)).toEqual(FIELDS.map((f) => f.InternalName))
+  })
+
+  it("gives a person cell the addresses it finds the pictures and the cards by, whatever the column's name", async () => {
+    const people = { Id: 1, Title: 'Alfa', GtOwner: { Title: 'Ola', EMail: 'ola@contoso.no' } }
+    const { sources } = setup({
+      fields: FIELDS,
+      rows: [people],
+      configuration: [{ internalName: 'GtOwner', name: 'Ansvarlig', dataType: 'user' }]
+    })
+    const { listColumns, listItems } = await fetchListData({ listName: 'Risikoer' }, sources)
+    const owner = listColumns.find((column) => column.fieldName === 'GtOwner')
+    expect(owner.name).toBe('Ansvarlig')
+    const property = getPersonSearchProperty(owner as any)
+    expect(parseSearchPeople(listItems[0][property])).toEqual([
+      { name: 'Ola', email: 'ola@contoso.no' }
+    ])
   })
 
   it("names the columns as the list's fields do when asked, keeping the configured width", async () => {
@@ -440,12 +460,17 @@ describe('fetchSingleItem', () => {
 })
 
 describe('transformListItem', () => {
-  it('shows a person or a lookup by its title, and several values joined', () => {
+  it('shows a person or a lookup by its title, and several values joined, with the addresses of people beside the names', () => {
     const row = transformListItem(
       {
         Title: 'Alfa',
         Author: { Title: 'Kari', EMail: 'kari@contoso.no' },
-        GtMembers: [{ Title: 'Ola' }, { Title: 'Per' }],
+        Editor: { Title: 'Systemkonto', EMail: '' },
+        GtMembers: [
+          { Title: 'Ola', EMail: 'ola@contoso.no' },
+          { Title: 'Per', EMail: null }
+        ],
+        GtProject: { Title: 'Prosjekt A' },
         GtTags: ['Rød', 'Grønn']
       },
       [],
@@ -454,7 +479,11 @@ describe('transformListItem', () => {
     expect(row).toEqual({
       Title: 'Alfa',
       Author: 'Kari',
-      GtMembers: 'Ola, Per',
+      AuthorOWSUSER: 'kari@contoso.no | Kari',
+      Editor: 'Systemkonto',
+      GtMembers: 'Ola;Per',
+      GtMembersOWSUSER: 'ola@contoso.no | Ola',
+      GtProject: 'Prosjekt A',
       GtTags: 'Rød, Grønn'
     })
   })

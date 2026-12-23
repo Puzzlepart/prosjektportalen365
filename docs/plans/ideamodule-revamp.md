@@ -748,6 +748,79 @@ first page, D92 and D93 come from its second, and D94 is ours.
   user, the same day; it first stayed open): two lines, or what its text needs, the dragged height
   gone. Text shows whole, in use or not, up to twenty lines. The 39 editable columns of the hub's template that named no number get
   `NumLines="3"`; those with 6 or 10 of their own keep it.
+- **D97. Back to the overview as it was left** (2026-12-23, the user). An idea's page starts with
+  «Tilbake», the shared `Toolbar`'s button as in the dynamic list, described by where it goes. It goes
+  where the idea was opened from: the view's overview, or the start page for one of «Mine siste
+  ideer»; an idea opened by its address goes to its view's overview. The view's entry in the menu
+  does the same.
+  - The overview keeps its search, filters, sorting, grouping, closed groups, column widths and
+    scroll position. It stays drawn behind the idea, hidden and `inert`, rather than its state being
+    lifted out: the widths, the groups and the scroll live in the shared `ListGrid`.
+  - Kept from idea to idea in the menu too. The start page or another view starts afresh.
+- **D98. The rejected ideas in a section of their own, «Avvist»** (2026-12-23, the user). An idea
+  rejected by the step that counts where it is, the recommendation while it is registered and the
+  decision while it is in processing, shows as «Avvist»: last in the menu and in the grouping by
+  phase, as the tag in «Mine siste ideer», and last in the phase bar after the phases it reached. It
+  leaves the queue «Til vurdering» as it leaves the two others (D20). Read from the process's own
+  choices, as D36 reads the phases, so there is no new field. The phase itself still decides what a
+  processor may do: the recommendation or the decision can be set anew, but no button is primary.
+- **D99. The phase as a column, and what sorts the ideas first** (2026-12-23, the user). The overview
+  has the column «Fase» with the start page's tag, and the phase, the score and the priority stand
+  right after the title: with the menu open on a screen of 1680 px the priority was cut off, and now
+  the later columns are. A view of the list that has the score or the priority itself keeps its
+  place for it. The phase sorts and groups in the flow's order, «Avvist» last, and is searched and
+  exported as the other columns.
+- **D100. Filters worth choosing from** (2026-12-23, the user). No filter for the title or the score,
+  where nearly every idea has a value of its own; the phase's comes first, in the flow's order. The
+  priorities stand from «Må ha» to «Ikke satt», without the space character the formula sorts on,
+  which indented each of them differently.
+- **D101. «Registrer ny idé» in the overview's toolbar** (2026-12-23, the user), first in it and with
+  its text, for whoever may add ideas; also in a view without ideas, where it is all the toolbar
+  has. An idea registered from an overview that has it opens there with «Se idéen», so «Tilbake»
+  finds the overview as it was (D97); else among «Mine ideer», as from the start page.
+- **D102. A colour per phase** (2026-12-23, the user, from a list of suggestions for the overview;
+  D103 to D106 too). Registrert blue, I behandling yellow, Godkjent green, Prosjekt opprettet purple,
+  Avvist red: Fluent's own pairs of background and text, not the site's colour, which could give two
+  phases one. On the start page as well. The queues' counts keep the site's colour.
+- **D103. The priority as an icon and its name,** no longer a coloured badge, which would compete with
+  the phase beside it. Each has a shape of its own and keeps its colour, on the icon alone. The same
+  on the idea page and in the scoring drawer.
+- **D104. The recommendation and the decision as neutral tags** in the overview, wide enough from the
+  start for the templates' longest value.
+- **D105. A bar beside the score,** full at 25, the most the five criteria give. The score stays the
+  sum (D11), not the suggestion's average from 1 to 5. No bar until all five are set (D12).
+- **D106. The grouping button says what it groups by,** «Gruppert etter fase», by the column's name.
+  The choice «Prioritet» in its menu is now «Prioritering», as the column.
+
+  The second round of the same list, the idea page, is D108 to D111, and the third D112. Of the
+  third, a preview beside the list is not started: only if the idea page's previous and next do not
+  cover it, which the user decides. Left out: saved personal
+  views, tabs and history on the idea page, checks on the rows and a view selector in the toolbar.
+- **D107. People with their picture and card in lists read from a SharePoint list too** (2026-12-23,
+  the user). The overviews' people had both; the shared list read kept only their names, so the idea
+  module and the dynamic list showed initials. The read now keeps the addresses beside the names, in
+  the form search gives them, and the one person cell finds them the same way in every list. Several
+  people in a field are a picture each, and a filter keeps a row that holds one of its values.
+- **D108. The idea page says first where the idea stands** (2026-12-23, the user; D109 to D111 too).
+  The status with its comment moves from the bottom to right under the buttons: «Beslutning: Godkjent
+  for konseptutredning», in the colour and with the icon of an approval, a consideration or a
+  rejection. Before there is one it says what the idea waits for, as its queue does: «Venter på
+  anbefaling», «Venter på vurdering» or «Venter på beslutning». Under the title stand the reporter,
+  with picture and card, no longer among the fields, and when and by whom the idea was last changed.
+- **D109. The ideas before and after, on the idea page,** with «3 av 9» between, in the order of the
+  overview the idea was opened from: its search, filters, sort and groups. An idea opened by its
+  address, or one the search leaves out, has the view's own order. The order stands while the user
+  goes through it: an idea recommended or decided leaves its queue and keeps its place here, so the
+  next one is a click away. «Tilbake» still goes to the overview.
+- **D110. «Slett» behind three dots,** «Flere handlinger», for idébehandlere, who alone may delete.
+  The dialog asks first, as before.
+- **D111. The phase bar shows the way** the idea has gone: a check on each phase it has been through,
+  the current one marked, the rest in grey. A screen reader hears «gjennomført» and «gjenstår».
+- **D112. What a score is made of, on hovering or focusing it** in the overview (2026-12-23, the
+  user): the five criteria with their numbers and a bar each, «Ikke satt» for one not set, and the
+  adjustment, so a high score that is mostly an adjustment is seen as one. «1 til 5, der 5 er best»
+  stands below, since a 5 for the risk is a low risk. The levels' texts stay on the idea page. For
+  everyone who sees the score (D10); a processor still opens the scoring by clicking it.
 
 ### Proposed, not confirmed
 
@@ -897,8 +970,8 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
   again. This choice and the chosen process (D7) are kept in the browser's local storage, per
   hub and device; nothing about them is stored in SharePoint.
 - **Overview.** `ListGrid` from the shared library (D14) with search, filters, Excel export and
-  grouping by phase or priority. Columns from the list's default view (D27), plus Score and
-  Prioritet (see Scoring).
+  grouping by phase or priority. Columns from the list's default view (D27), with the phase, Score
+  and Prioritering after the title (D99, see Scoring), and «Registrer ny idé» in its toolbar (D101).
 - **Idea page.** A phase bar from D36, the idea's fields through the shared item view, the section
   «Vurdering», and the actions the user may take. «Rediger» shows to the reporter until the idea
   has a recommendation, and to processors throughout; nobody but processors and owners gets a
@@ -1273,7 +1346,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D96. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D112. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -3099,3 +3172,70 @@ overview, an idea's page, the project data form, the scoring drawer and the sett
     Nothing moves under `prefers-reduced-motion`. Seen on `IdemodulTestNy` frame by frame: 52 to 72
     and back in even steps, 471 to 52 after a dragged corner. From field to field one closes as the
     next opens, so what lies under both stays where it is.
+- D97, «Tilbake» and the kept overview (2026-12-23), after the user opened an idea from a filtered
+  overview and came back to an unfiltered one: the module drew either the idea or the overview, so
+  opening one threw the other away.
+  - With both drawn, the focus had to be told what is out of reach: `useNavigationFocus` and
+    `focusMarked` pass over what lies in an `inert` part, or a row behind the idea would take it.
+  - Seen on `IdemodulTestNy`: a search, the grouping by phase with one group closed, a sorted Score, a
+    column dragged from 176 to 262 px and 60 px scrolled sideways were the same after «Tilbake» and
+    after «Alle ideer» in the menu, by way of another idea; the focus was on the idea left. «Tilbake
+    til startsiden» from «Mine siste ideer», and a queue's own overview. The part behind adds
+    nothing to the page's scroll, and nothing goes past the edge at 320 px. Nothing was saved.
+  - Rejected ideas (the user asked): they had no phase of their own (D36) and stayed in the phase
+    they reached, and one rejected in the decision without a full scoring stood in «Til vurdering».
+    D98 is the answer.
+- D98 to D101, the overview (2026-12-23), built and tried together.
+  - `getIdeaStage` says where an idea is shown, `getIdeaPhase` still what may be done with it. The
+    column «Fase» is no field: `withPhase` puts the phase's name on the rows, so the search, the
+    filters, the grouping and the Excel export read it as a field's (`phaseColumn.ts`, shared with
+    «Mine siste ideer», as `PhaseTag` is).
+  - Shared: `ListMenuItem.setAttributes` puts data attributes on a toolbar button. The receipt
+    replaces the form, so Fluent has no button to give the focus back to; the module finds it by its
+    mark, as on the start page.
+  - Seen on `IdemodulTestNy` at 1680 px with the menu open: the table is 1584 px in a box of 1327,
+    and what lies outside is Idéeier and Beslutning. The column menu, the sort and the grouping by
+    phase, the filter panel, the form opened and closed with the focus back on the button, an empty
+    queue, and nothing past the edge at 1024 and 320 px.
+  - No test idea is rejected, so «Avvist» was seen by changing two ideas in the answer the page got,
+    in the browser alone: the menu, the column, the sort, the groups, the filter, the phase bar, and
+    the queues' counts without them. Nothing was saved.
+- D102 to D106, how the columns look (2026-12-23). `PriorityLabel` replaces `PriorityBadge`,
+  `StatusTag` is new and `PhaseTag` stands on it.
+  - Measured on `IdemodulTestNy`: the phases' text 4.8:1 or more on its tag, the priorities' icons
+    4.5:1 or more on white. The cells' texts stand within 3 px of each other in a row.
+  - The grouping button was first made to shrink (`makeShrinkable`). Beside the open menu on a page
+    of 640 px that squeezed the title to a letter a line: the shared header wraps such a toolbar only
+    under a page of 480 px, and the overview is narrower than the page. It wraps as the dynamic
+    list's instead: from 1280 to 320 px the title keeps its line and nothing goes past the edge.
+- D107, the people's pictures (2026-12-23), in `transformListItem`: `<InternalName>OWSUSER` beside a
+  person field's names, and `internalName` on the read's columns, which `UserColumn` looks it up by.
+  - Several people were joined by a comma, which the cell read as one person; they are joined by a
+    semicolon, as terms are. The filter offered each part of such a value and then matched only the
+    whole, so a choice kept no row that held several terms: `splitFilterValue` now serves both.
+  - Tried on `IdemodulTestNy` (overview, card, filter panel, idea page) and in the dynamic list on
+    `pp365-test`. No row there held several people: Jest alone covers those.
+  - The status report's sections read their rows as text and show a person as the name alone.
+- D108 to D111, the idea page (2026-12-23): `IdeaStatus`, `IdeaPager` and `IdeaMoreActions` are new.
+  - The overview hands its order to the module's context as an idea opens over it, before the page is
+    drawn. At either end the button stays, disabled and with the focus; a turn of the page is
+    announced («S5 Kantine, idé 4 av 9»), and the focus stays on the button.
+  - Fluent's filled `HourglassHalf` is the sand alone, a small triangle without the glass, so a
+    consideration has `PauseCircle`, new in the shared icon catalog.
+  - Tried on `IdemodulTestNy`: all nine ideas in the order of an overview grouped by priority, a link
+    into a queue, «Slett» opened and cancelled with the focus back on the three dots, 1024 and 320 px.
+    The status icons stand at 4.8:1 or more on their background, the texts at 14:1. Nothing was
+    saved. No test idea is rejected, so the red status is covered by Jest alone.
+- D112, the score's criteria (2026-12-23): `ScoreDetails` in a Fluent tooltip on `ScoreCell`.
+  - The pattern is the matrix element's: the tooltip is `inaccessible` and a hidden text describes
+    the score, since a description would keep a portal in the page for each row. It is placed
+    against a stand-in, as the person cell's, or Fluent hides it as escaped from the cell.
+  - For who does not process ideas the score is text and takes the focus, as an `img` named «Score:
+    23». `readScoring` gives the overview and the idea page's «Vurdering» the same numbers.
+  - Tried on `IdemodulTestNy` as a processor: the pointer, the arrow keys from score to score,
+    Escape, the drawer opened and closed with the focus back, and 320 px, where it lies below.
+    Nothing was saved. The text variant is covered by Jest alone. An open tooltip took jsdom 27 s,
+    so the tests read the content and the description, not the opening.
+  - The idea page's menu «Flere handlinger» (D110) took jsdom over 30 s to open in the full build,
+    past the tests' limit, though it passed alone: `fluentWithMenuStandIn` in the module's
+    `standIns.ts` stands in for Fluent's menu there. Opening it was tried in the browser.

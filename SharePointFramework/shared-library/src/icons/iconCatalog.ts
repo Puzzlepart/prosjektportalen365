@@ -147,6 +147,8 @@ import {
   NumberSymbolSquareRegular,
   OpenFilled,
   OpenRegular,
+  PauseCircleFilled,
+  PauseCircleRegular,
   PeopleAudienceFilled,
   PeopleAudienceRegular,
   PeopleCommunityFilled,
@@ -528,6 +530,10 @@ export const iconCatalog = {
   BotSparkle: {
     regular: BotSparkleRegular,
     filled: BotSparkleFilled
+  },
+  PauseCircle: {
+    regular: PauseCircleRegular,
+    filled: PauseCircleFilled
   },
   HourglassHalf: {
     regular: HourglassHalfRegular,

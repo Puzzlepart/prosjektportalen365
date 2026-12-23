@@ -42,6 +42,19 @@ describe('filterListItems', () => {
     expect(filterListItems(items, columns, '', { Status: [] })).toHaveLength(3)
   })
 
+  it('keeps a row that holds one of the values among several, terms, people or a lookup', () => {
+    const rows = [
+      { Title: 'Alfa', Members: 'Kari;Ola', Area: '1;#Nord;#2;#Sør' },
+      { Title: 'Bravo', Members: 'Ola', Area: '2;#Sør' },
+      { Title: 'Charlie', Members: 'Per', Area: '' }
+    ]
+    const filtered = (filters: Record<string, string[]>) =>
+      titles(filterListItems(rows, columns, '', filters))
+    expect(filtered({ Members: ['Ola'] })).toEqual(['Alfa', 'Bravo'])
+    expect(filtered({ Members: ['Kari', 'Per'] })).toEqual(['Alfa', 'Charlie'])
+    expect(filtered({ Area: ['1;#Nord'] })).toEqual(['Alfa'])
+  })
+
   it('combines the search and the filters', () => {
     expect(titles(filterListItems(items, columns, 'bane', { Status: ['Ferdig'] }))).toEqual([
       'Baneplan'

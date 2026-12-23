@@ -63,9 +63,15 @@ export interface IIdea {
   item: Record<string, any>
 
   /**
-   * Where the idea is in the flow, from its recommendation and decision (D36).
+   * Where the idea is in the flow, from its recommendation and decision (D36): what the user may do
+   * with it follows this.
    */
   phase: IdeaPhase
+
+  /**
+   * Where the module shows the idea: its phase, or «Avvist» (D98).
+   */
+  stage: IdeaStage
 }
 
 /** A message shown in place of a process's ideas, and the title and text it has. */
@@ -125,6 +131,12 @@ export interface IIdeaModuleState {
    * What is open: the process, the view and the idea.
    */
   location: IIdeaModuleLocation
+
+  /**
+   * Where the idea open was opened from, for «Tilbake»: a view's overview or the start page. None
+   * for an idea opened by its address.
+   */
+  openedFrom?: IIdeaModuleLocation
 
   /**
    * The idea form open: a new idea, or the idea with `ideaId`.
@@ -187,3 +199,9 @@ export enum IdeaPhase {
   ApprovedForConcept,
   Provisioned
 }
+
+/**
+ * Where the menu, the overview's groups, the start page and the phase bar place an idea: in its
+ * phase, or among the rejected (D98).
+ */
+export type IdeaStage = IdeaPhase | 'rejected'

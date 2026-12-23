@@ -1,8 +1,11 @@
 // jest.mock must come before the imports: Heft runs Jest on TypeScript's CommonJS output without
 // Babel, so mocks are not hoisted. The workbook is the shared service's, tested there; here the
-// service records what it is handed. The library's form, panel and item hook are stand-ins
-// (`__fixtures__/standIns.ts`), which this mock takes from a module that does not import the
-// library.
+// service records what it is handed. Fluent's menu and the library's form, panel and item hook are
+// stand-ins (`__fixtures__/standIns.ts`), which these mocks take from a module that does not import
+// the library.
+jest.mock('@fluentui/react-components', () =>
+  jest.requireActual('./__fixtures__/standIns').fluentWithMenuStandIn()
+)
 jest.mock('pp365-shared-library/lib/services/ExcelExportService', () => ({
   __esModule: true,
   default: { configure: jest.fn(), export: jest.fn() }
@@ -91,6 +94,29 @@ describe('IdeaModule, actions', () => {
     expect(window.location.hash).toBe('#view=mine&ideaId=9')
   })
 
+  it('registers an idea from the overview, gives the button the focus back, and opens the idea with the overview kept behind it (D101)', async () => {
+    window.location.hash = '#view=all'
+    renderModule()
+    await screen.findByRole('grid', { name: strings.Idea.ViewAllTitle })
+    const register = screen.getByText(strings.Idea.RegisterIdeaText).closest('button')
+    fireEvent.click(register)
+    fireEvent.click(screen.getByText('Avbryt'))
+    await waitFor(() => expect(register).toHaveFocus())
+
+    fireEvent.click(register)
+    itemActions.addItem.mockResolvedValueOnce(9)
+    form.properties = { Title: 'Ladestasjoner' }
+    fireEvent.click(screen.getByText(strings.Idea.RegisterText))
+    const receipt = await screen.findByRole('dialog', { name: strings.Idea.ReceiptTitle })
+    fireEvent.click(within(receipt).getByText(strings.Idea.ShowIdeaText))
+    await screen.findByText('Ladestasjoner', { selector: 'h2' })
+    expect(window.location.hash).toBe('#view=all&ideaId=9')
+    // «Tilbake» leads to the overview the idea was registered from.
+    expect(
+      screen.getByTitle(format(strings.Idea.BackToViewText, strings.Idea.ViewAllTitle))
+    ).toBeInTheDocument()
+  })
+
   it('opens the form again from the receipt, and says so in the form when a registration fails', async () => {
     renderModule()
     fireEvent.click(await screen.findByRole('button', { name: strings.Idea.RegisterIdeaText }))
@@ -113,7 +139,8 @@ describe('IdeaModule, actions', () => {
     window.location.hash = '#ideaId=1'
     const { dataAdapter } = renderModule()
     await screen.findByRole('heading', { level: 2, name: 'Sykkelparkering' })
-    expect(screen.queryByRole('button', { name: strings.Idea.DeleteIdeaText })).toBeNull()
+    // The menu holds «Slett» only, a processor's (D110).
+    expect(screen.queryByRole('button', { name: strings.Idea.MoreActionsText })).toBeNull()
     // The flow's steps are the processors'.
     expect(screen.queryByText(strings.Idea.SetRecommendationText)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: strings.Idea.EditIdeaText }))
@@ -138,7 +165,7 @@ describe('IdeaModule, actions', () => {
     renderModule()
     await screen.findByRole('heading', { level: 2, name: 'Solceller på taket' })
     expect(screen.queryByRole('button', { name: strings.Idea.EditIdeaText })).toBeNull()
-    expect(screen.queryByRole('button', { name: strings.Idea.DeleteIdeaText })).toBeNull()
+    expect(screen.queryByRole('button', { name: strings.Idea.MoreActionsText })).toBeNull()
     expect(screen.queryByText(strings.Idea.SetDecisionText)).toBeNull()
   })
 
@@ -155,7 +182,12 @@ describe('IdeaModule, actions', () => {
     )
     fireEvent.click(within(dialog).getByText('Avbryt'))
     itemActions.deleteItems.mockResolvedValueOnce([2])
-    fireEvent.click(screen.getByText(strings.Idea.DeleteIdeaText).closest('button'))
+    expect(screen.queryByText(strings.Idea.DeleteIdeaText)).toBeNull()
+    const more = screen.getByLabelText(strings.Idea.MoreActionsText)
+    fireEvent.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByText(strings.Idea.DeleteIdeaText))
+    expect(screen.queryByText(strings.Idea.DeleteIdeaText)).toBeNull()
     expect(itemActions.deleteItems).toHaveBeenCalledWith([expect.objectContaining({ Id: 2 })])
     const grid = await screen.findByLabelText(strings.Idea.ViewAllTitle, {
       selector: '[role=grid]'

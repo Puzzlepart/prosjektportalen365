@@ -121,8 +121,16 @@ export function useIdeaForm() {
     receipt: state.receipt && {
       text: format(strings.Idea.ReceiptText, receiptIdea?.Title ?? ''),
       showIdea: () => {
+        const { ideaId: newId } = state.receipt
+        // Registered from an overview that has it, the idea opens there, so «Tilbake» finds the
+        // overview as it was (D97, D101); else among the user's own.
+        const isInView = context.view?.ideas.some((item) => item.Id === newId)
         dispatch(CLOSE_RECEIPT())
-        context.navigate({ processId: process.id, view: 'mine', ideaId: state.receipt.ideaId })
+        context.navigate({
+          processId: process.id,
+          view: isInView ? context.view.view.key : 'mine',
+          ideaId: newId
+        })
         focusMarked(TITLE_FOCUS_TARGET)
       },
       registerAnother: () => dispatch(OPEN_FORM({}))

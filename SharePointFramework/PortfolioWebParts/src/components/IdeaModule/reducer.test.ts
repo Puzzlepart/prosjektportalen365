@@ -64,6 +64,18 @@ describe('the idea module reducer', () => {
     expect(state.location).toEqual({ processId: 3 })
   })
 
+  it('remembers where an idea was opened from, from one idea to the next, until it is closed (D97)', () => {
+    const overview = { processId: 3, view: 'all' as const }
+    const opened = reducer(
+      { ...getInitialState(), location: overview },
+      NAVIGATE({ ...overview, ideaId: 5 })
+    )
+    expect(opened.openedFrom).toEqual(overview)
+    const next = reducer(opened, NAVIGATE({ ...overview, ideaId: 6 }))
+    expect(next.openedFrom).toEqual(overview)
+    expect(reducer(next, NAVIGATE(overview)).openedFrom).toBeUndefined()
+  })
+
   /** The state with «Ideer» read: two ideas. */
   const withIdeas = () =>
     reducer(

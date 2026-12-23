@@ -122,31 +122,30 @@ describe('IdeaModule', () => {
     expect(screen.getByText(strings.Idea.NoIdeaFoundErrorMessage)).toBeInTheDocument()
   })
 
-  it('opens an idea under a heading below the page title, its phases a list marking the current, its fields by name and its status under its own heading (WCAG 1.3.1)', async () => {
+  it('opens an idea under a heading below the page title, its phases a list marking the current, its fields by name and what it waits for under its own heading (WCAG 1.3.1)', async () => {
     window.location.hash = '#ideaId=1'
     renderModule()
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Sykkelparkering' })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { level: 3, name: strings.Idea.StatusTitle })
+      screen.getByRole('heading', { level: 3, name: strings.Idea.WaitingForRecommendationText })
     ).toBeInTheDocument()
     const steps = within(screen.getByRole('list', { name: strings.Idea.PhasesLabel })).getAllByRole(
       'listitem'
     )
     expect(steps.map((step) => step.textContent)).toEqual([
       'Registrert',
-      'I behandling',
-      'Godkjent',
-      'Prosjekt opprettet'
+      'I behandling, gjenstår',
+      'Godkjent, gjenstår',
+      'Prosjekt opprettet, gjenstår'
     ])
     expect(steps[0]).toHaveAttribute('aria-current', 'step')
     expect(steps[1]).not.toHaveAttribute('aria-current')
-    // The registration's fields, without the title the heading shows, and the recommendation as
-    // the idea's status.
+    // The registration's fields, without the title the heading shows, and no recommendation yet.
     expect(screen.getByText('Bakgrunn')).toBeInTheDocument()
     expect(screen.getByText('Sykler står ute i regnet')).toBeInTheDocument()
-    expect(screen.getByText('Anbefaling')).toBeInTheDocument()
+    expect(screen.queryByText('Anbefaling')).toBeNull()
     expect(screen.queryByText('Beslutning')).toBeNull()
   })
 
@@ -160,13 +159,16 @@ describe('IdeaModule', () => {
       'listitem'
     )
     expect(steps[1]).toHaveAttribute('aria-current', 'step')
+    expect(steps[0]).toHaveTextContent('Registrert, gjennomført')
     expect(screen.getByRole('button', { name: strings.Idea.RegisteredIdeaTitle })).toHaveAttribute(
       'aria-expanded',
       'true'
     )
     expect(screen.getByText('Sparer strøm')).toBeInTheDocument()
     expect(screen.getByText('Kari Nordmann')).toBeInTheDocument()
-    expect(screen.getByText('Beslutning')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Beslutning: Til vurdering' })
+    ).toBeInTheDocument()
   })
 
   it('opens «Alle ideer» from now on once the user chooses it on the start page, and keeps «Start» in the menu (D15)', async () => {

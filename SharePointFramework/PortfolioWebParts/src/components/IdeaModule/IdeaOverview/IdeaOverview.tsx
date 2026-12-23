@@ -10,19 +10,25 @@ import {
 } from 'pp365-shared-library'
 import React, { FC } from 'react'
 import { usePinnedListHeader } from '../../List/usePinnedListHeader'
-import { PriorityBadge } from '../PriorityBadge'
+import { PHASE_COLUMN_KEY } from '../phaseColumn'
+import { PhaseTag } from '../PhaseTag'
+import { PriorityLabel } from '../PriorityLabel'
+import { StatusTag } from '../StatusTag'
 import styles from './IdeaOverview.module.scss'
 import { ScoreCell } from './ScoreCell'
-import { useIdeaOverview } from './useIdeaOverview'
+import { IIdeaOverviewProps } from './types'
+import { STATUS_FIELDS, useIdeaOverview } from './useIdeaOverview'
 
 /**
  * The open view's ideas in a table (the shared `ListGrid`, D14), in the columns of the list's
- * default view (D27) and the scoring's score and priority (R5), under the shared list header: the
- * view's name, the search box and the toolbar, which groups by phase or priority, exports to
- * Excel and opens the filters. A header opens the column menu every list has; the title opens the
- * idea. The header stays in place while the ideas scroll, as in the hub's lists. Without ideas, or none the search and the filters leave, the view says so.
+ * default view (D27) with the phase, the score and the priority after the title (R5, D99), under the
+ * shared list header: the view's name, the search box and the toolbar, which registers a new idea,
+ * groups by phase or priority, exports to Excel and opens the filters. A header opens the column menu every list has; the title opens the
+ * idea. The header stays in place while the ideas scroll, as in the hub's lists. Without ideas, or
+ * none the search and the filters leave, the view says so. An idea opened from it covers it, and
+ * it is as the user left it on the way back (D97).
  */
-export const IdeaOverview: FC = () => {
+export const IdeaOverview: FC<IIdeaOverviewProps> = ({ isBehindIdea }) => {
   const {
     title,
     toasterId,
@@ -30,6 +36,7 @@ export const IdeaOverview: FC = () => {
     menuItems,
     filterPanelProps,
     hasIdeas,
+    hideCommands,
     items,
     groups,
     groupedBy,
@@ -42,25 +49,33 @@ export const IdeaOverview: FC = () => {
     onClearSort,
     menu,
     onDismissMenu
-  } = useIdeaOverview()
+  } = useIdeaOverview(isBehindIdea)
   const { commandBarRef, pinnedHeaderStyle } = usePinnedListHeader()
 
   const renderCell = (item: Record<string, any>, _index: number, column: IListColumn) => {
+    if (column.key === PHASE_COLUMN_KEY) return <PhaseTag name={item[PHASE_COLUMN_KEY]} />
     if (column.fieldName === 'GtIdeaScore') return <ScoreCell item={item} />
-    if (column.fieldName === 'GtIdeaPriority') return <PriorityBadge label={item.GtIdeaPriority} />
+    if (column.fieldName === 'GtIdeaPriority') return <PriorityLabel label={item.GtIdeaPriority} />
+    if (STATUS_FIELDS.includes(column.fieldName))
+      return <StatusTag label={item[column.fieldName]} />
     const content = renderItemColumn(item, column)
     if (column.key !== linkColumnKey) return content
     return <Link {...ideaLink(item)}>{content}</Link>
   }
 
   return (
-    <div className={styles.overview} style={pinnedHeaderStyle}>
+    <div
+      className={`${styles.overview} ${isBehindIdea ? styles.behindIdea : ''}`}
+      style={{ ...pinnedHeaderStyle, visibility: isBehindIdea ? 'hidden' : undefined }}
+      // React 18 knows no `inert` and passes it on as it is.
+      {...(isBehindIdea ? { inert: '' } : {})}
+    >
       <ListHeader
         title={title}
         searchBox={searchBox}
         menuItems={menuItems}
         filterPanelProps={filterPanelProps}
-        hideCommands={!hasIdeas}
+        hideCommands={hideCommands}
         commandBarRef={commandBarRef}
         pinned
       />

@@ -1,6 +1,7 @@
 import { get } from '@microsoft/sp-lodash-subset'
 import _ from 'lodash'
 import { IListColumn } from '../../types'
+import { splitFilterValue } from '../../util/filterListItems'
 import { IFilterProps } from './Filter/types'
 
 /**
@@ -56,23 +57,7 @@ export function generateFilters(
   filterableColumns.forEach((column) => {
     const fieldName = column.fieldName || column.key
 
-    const allValues = _.flatten(
-      items.map((item) => {
-        const value = get(item, fieldName, '')
-        if (typeof value === 'string' && value.includes(';#')) {
-          // A lookup holds "id;#name" pairs (several for a multi-lookup); each pair is kept whole so
-          // the name can be read below.
-          const parts = value.split(';#')
-          const pairs: string[] = []
-          for (let i = 0; i + 1 < parts.length; i += 2) pairs.push(`${parts[i]};#${parts[i + 1]}`)
-          return pairs
-        }
-        if (typeof value === 'string' && value.includes(';')) {
-          return value.split(';')
-        }
-        return value
-      })
-    )
+    const allValues = _.flatten(items.map((item) => splitFilterValue(get(item, fieldName, ''))))
 
     const uniqueValues = _.uniq(allValues).filter((value) => {
       if (value === null || value === undefined || value === '') return false

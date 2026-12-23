@@ -75,8 +75,8 @@ describe('the views of the ideas', () => {
     expect(ideasIn('recommend')).toEqual(['new', 'considered'])
   })
 
-  it('give «Til vurdering» the ideas in processing not scored on all five criteria', () => {
-    expect(ideasIn('score')).toEqual(['recommended', 'decisionRejected'])
+  it('give «Til vurdering» the ideas in processing not scored on all five criteria, without the rejected (D98)', () => {
+    expect(ideasIn('score')).toEqual(['recommended'])
   })
 
   it('give «Til beslutning» the recommended ideas without a decision and those under consideration (D20)', () => {
