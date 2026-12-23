@@ -832,6 +832,12 @@
   <data name="ContentTypes_Idea_Configuration_Element_Name" xml:space="preserve">
     <value>Idea Configuration Element</value>
   </data>
+  <data name="ContentTypes_Idea_Description" xml:space="preserve">
+    <value>An idea in the idea module, from registration through recommendation and scoring to decision.</value>
+  </data>
+  <data name="ContentTypes_Idea_Name" xml:space="preserve">
+    <value>Idea</value>
+  </data>
   <data name="ContentTypes_IdeaColumn_Description" xml:space="preserve">
     <value>Content Type for idea column (Column configuration)</value>
   </data>
@@ -1490,7 +1496,7 @@
     <value>Configuration of the idea module, setup of multiple idea processing lists.</value>
   </data>
   <data name="Lists_Idea_Configuration_Field_GtDescription_Description" xml:space="preserve">
-    <value>Dialog descriptions for 1. Idea Registration, 2. Idea Processing, and 3. Project Data Creation, separated by semicolon</value>
+    <value>The texts on the start page and in the dialogs, as JSON. Easiest to change in the idea module's settings.</value>
   </data>
   <data name="Lists_Idea_Configuration_Field_GtDescription_DisplayName" xml:space="preserve">
     <value>Dialog Descriptions</value>
@@ -1502,7 +1508,7 @@
     <value>Associate project data with the idea to synchronize data to a project later. Once project data is created, it is important to fill in the desired metadata, then add the project URL, which ensures metadata is synchronized to the project during provisioning. The project URL can either be filled in manually after a project has received a URL or through an ordering solution.</value>
   </data>
   <data name="Lists_Idea_Configuration_GtDescription_Registration_Value" xml:space="preserve">
-    <value>If the idea is approved, a detailed idea page will be created and an item will be added to the Idea Processing list.</value>
+    <value>When the idea is recommended for approval, it moves on to processing, where it is scored and decided on.</value>
   </data>
   <data name="Lists_Idea_Configuration_GtIdeaProcessingChoices_Approve_Choice_Value" xml:space="preserve">
     <value>Approve</value>
@@ -1563,6 +1569,15 @@
   </data>
   <data name="Lists_IdeaRegistration_Url" xml:space="preserve">
     <value>Lists/IdeaRegistration</value>
+  </data>
+  <data name="Lists_Ideas_Description" xml:space="preserve">
+    <value>The ideas of the idea module. Register, recommend, score and decide them in the idea module.</value>
+  </data>
+  <data name="Lists_Ideas_Title" xml:space="preserve">
+    <value>Ideas</value>
+  </data>
+  <data name="Lists_Ideas_Url" xml:space="preserve">
+    <value>Lists/Ideas</value>
   </data>
   <data name="Lists_InstallationLog_Description" xml:space="preserve">
     <value>Installation and upgrade history.</value>
@@ -1946,7 +1961,7 @@
     <value>Lists/ProjectContentColumns</value>
   </data>
   <data name="Lists_ProjectData_Description" xml:space="preserve">
-    <value>Contains metadata related to ideas for synchronization to projects.</value>
+    <value>Contains data synchronized to projects.</value>
   </data>
   <data name="Lists_ProjectData_Title" xml:space="preserve">
     <value>Project Data</value>
@@ -2437,6 +2452,12 @@
   <data name="ProjectType_Project_Title" xml:space="preserve">
     <value>Project</value>
   </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Description" xml:space="preserve">
+    <value>Can add and edit every idea in an idea list, others’ too, but cannot change the list.</value>
+  </data>
+  <data name="Security_RoleDefinition_IdeaProcessors_Name" xml:space="preserve">
+    <value>Process ideas</value>
+  </data>
   <data name="Security_SiteGroup_AssistantUsers_Description" xml:space="preserve">
     <value>Users who have access to the Project Portal Assistant</value>
   </data>
@@ -2444,7 +2465,7 @@
     <value>Assistant users</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Description" xml:space="preserve">
-    <value>Idea processors are people who can approve and process ideas: &lt;a href="{site}/Lists/Idebehandling"&gt;Idea Processing&lt;/a&gt;.</value>
+    <value>Idea processors can process every idea in the &lt;a href="{site}/SitePages/IdeaModule.aspx"&gt;idea module&lt;/a&gt;, in the lists where the group has the permission level Process ideas.</value>
   </data>
   <data name="Security_SiteGroup_IdeaProcessors_Title" xml:space="preserve">
     <value>Idea processors</value>
@@ -2915,13 +2936,13 @@
     <value>Icon name</value>
   </data>
   <data name="SiteFields_GtIdeaAffectedParties_Description" xml:space="preserve">
-    <value>Affected parties for the idea</value>
+    <value>Who will notice the change? For example users, departments, partners or suppliers.</value>
   </data>
   <data name="SiteFields_GtIdeaAffectedParties_DisplayName" xml:space="preserve">
     <value>Affected parties</value>
   </data>
   <data name="SiteFields_GtIdeaBackground_Description" xml:space="preserve">
-    <value>Background for the idea</value>
+    <value>What is the situation today, and why does the idea come up now?</value>
   </data>
   <data name="SiteFields_GtIdeaBackground_DisplayName" xml:space="preserve">
     <value>Background</value>
@@ -2933,229 +2954,229 @@
     <value>Copy to processing</value>
   </data>
   <data name="SiteFields_GtIdeaCriticalSuccessFactors_Description" xml:space="preserve">
-    <value>Critical success factors for the idea</value>
+    <value>What must be in place for the idea to succeed? For example management support, skills or funding.</value>
   </data>
   <data name="SiteFields_GtIdeaCriticalSuccessFactors_DisplayName" xml:space="preserve">
     <value>Critical success factors</value>
   </data>
   <data name="SiteFields_GtIdeaDecision_Description" xml:space="preserve">
-    <value>Decision for the idea</value>
+    <value>Whether the idea is approved for a concept study, considered more or rejected. Set in the idea module.</value>
   </data>
   <data name="SiteFields_GtIdeaDecision_DisplayName" xml:space="preserve">
     <value>Decision</value>
   </data>
   <data name="SiteFields_GtIdeaDecisionComment_Description" xml:space="preserve">
-    <value>Comment to decision for the idea</value>
+    <value>The reason for the decision, and any conditions for going ahead.</value>
   </data>
   <data name="SiteFields_GtIdeaDecisionComment_DisplayName" xml:space="preserve">
     <value>Comment to decision</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicBenefit_Description" xml:space="preserve">
-    <value>The economic benefit of the idea</value>
+    <value>How much can the organization save or earn, and is it realistic to realize it? Gives 1 to 5 points.</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicBenefit_DisplayName" xml:space="preserve">
     <value>Economic benefit</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicNumber_Description" xml:space="preserve">
-    <value>Economic benefit for the idea (number)</value>
+    <value>The points for the choice in Economic benefit. Calculated by the list and part of the score.</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicNumber_DisplayName" xml:space="preserve">
     <value>Economic benefit (number)</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlan_Description" xml:space="preserve">
-    <value>Overall execution plan for the idea</value>
+    <value>What are the main steps, and roughly when can they be carried out?</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlan_DisplayName" xml:space="preserve">
     <value>Overall execution plan</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlanApproach_Description" xml:space="preserve">
-    <value>Approach for the idea (Execution plan)</value>
+    <value>How should the work be organized? For example as a pilot, in stages or as a single project.</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlanApproach_DisplayName" xml:space="preserve">
     <value>Execution plan: Approach</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionResourceNeeds_Description" xml:space="preserve">
-    <value>Resource needs for the idea (Execution plan)</value>
+    <value>Which roles are needed, how much time must they set aside, and what is the budget?</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionResourceNeeds_DisplayName" xml:space="preserve">
     <value>Execution plan: Resource needs</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionSuccessFactors_Description" xml:space="preserve">
-    <value>Success factors for the idea (Execution plan)</value>
+    <value>What must be settled before the work starts, and who is responsible for it?</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionSuccessFactors_DisplayName" xml:space="preserve">
     <value>Execution plan: Success factors</value>
   </data>
   <data name="SiteFields_GtIdeaExpectedGain_Description" xml:space="preserve">
-    <value>Expected benefits for the idea</value>
+    <value>Which benefits do you expect, how large are they, and when will they come? Use figures where you can.</value>
   </data>
   <data name="SiteFields_GtIdeaExpectedGain_DisplayName" xml:space="preserve">
     <value>Expected benefits</value>
   </data>
   <data name="SiteFields_GtIdeaIssue_Description" xml:space="preserve">
-    <value>Problem statement for the idea</value>
+    <value>Which problem or need should the idea solve, and what happens if nothing is done?</value>
   </data>
   <data name="SiteFields_GtIdeaIssue_DisplayName" xml:space="preserve">
     <value>Problem statement</value>
   </data>
   <data name="SiteFields_GtIdeaManualComment_Description" xml:space="preserve">
-    <value>Comment on the adjustment for the idea</value>
+    <value>Why the score is adjusted. Only needed when the adjustment is other than 0.</value>
   </data>
   <data name="SiteFields_GtIdeaManualComment_DisplayName" xml:space="preserve">
     <value>Comment on adjustment</value>
   </data>
   <data name="SiteFields_GtIdeaManualScore_Description" xml:space="preserve">
-    <value>Adjustment of the idea</value>
+    <value>Points added to the score, or taken from it with a minus sign. 0 means no adjustment.</value>
   </data>
   <data name="SiteFields_GtIdeaManualScore_DisplayName" xml:space="preserve">
     <value>Adjustment</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNeed_Description" xml:space="preserve">
-    <value>Operational need for the idea (Legal requirement)</value>
+    <value>How necessary is the idea for operations, or to meet laws and regulations? Gives 1 to 5 points.</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNeed_DisplayName" xml:space="preserve">
     <value>Operational need/Legal requirement</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNumber_Description" xml:space="preserve">
-    <value>Operational need/Legal requirement for the idea (number)</value>
+    <value>The points for the choice in Operational need/Legal requirement. Calculated by the list and part of the score.</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNumber_DisplayName" xml:space="preserve">
     <value>Operational need/Legal requirement (number)</value>
   </data>
   <data name="SiteFields_GtIdeaOtherComments_Description" xml:space="preserve">
-    <value>Other comments for the idea</value>
+    <value>Anything else that helps those who assess the idea, such as links, dependencies or deadlines.</value>
   </data>
   <data name="SiteFields_GtIdeaOtherComments_DisplayName" xml:space="preserve">
     <value>Other comments</value>
   </data>
   <data name="SiteFields_GtIdeaOwner_Description" xml:space="preserve">
-    <value>Owner of the idea</value>
+    <value>The person responsible for detailing the idea and following it through to a decision.</value>
   </data>
   <data name="SiteFields_GtIdeaOwner_DisplayName" xml:space="preserve">
     <value>Idea owner</value>
   </data>
   <data name="SiteFields_GtIdeaPossibleGains_Description" xml:space="preserve">
-    <value>Possible benefits for the idea</value>
+    <value>What could get better, such as time saved, lower costs or higher quality? A rough estimate is enough.</value>
   </data>
   <data name="SiteFields_GtIdeaPossibleGains_DisplayName" xml:space="preserve">
     <value>Possible benefits</value>
   </data>
   <data name="SiteFields_GtIdeaPriority_Description" xml:space="preserve">
-    <value>Priority for the idea</value>
+    <value>How the idea ranks, from the score. Set by the list once all five criteria are assessed.</value>
   </data>
   <data name="SiteFields_GtIdeaPriority_DisplayName" xml:space="preserve">
     <value>Priority</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingChoices_Description" xml:space="preserve">
-    <value>Recommendations are configured as JSON, multiple choices can be added, note that the key must remain the same for the default choices</value>
+    <value>The choices in Set decision, as JSON. Easiest to change in the idea module's settings. Do not change the keys approve, consideration and reject.</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingChoices_DisplayName" xml:space="preserve">
     <value>Recommendations for processing</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingList_Description" xml:space="preserve">
-    <value>Which idea processing list should the item be linked to?</value>
+    <value>Only for processes from before 1.16 that have not been moved: the title of the old processing list. Otherwise empty.</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingList_DisplayName" xml:space="preserve">
     <value>Idea processing</value>
   </data>
   <data name="SiteFields_GtIdeaProjectData_Description" xml:space="preserve">
-    <value>Which project data is the idea associated with?</value>
+    <value>The item in Project Data that the project is set up with. Linked when project data is created in the idea module.</value>
   </data>
   <data name="SiteFields_GtIdeaProjectData_DisplayName" xml:space="preserve">
     <value>Project data association</value>
   </data>
   <data name="SiteFields_GtIdeaQualityBenefit_Description" xml:space="preserve">
-    <value>The qualitative benefit of the idea</value>
+    <value>How much does the quality of services or work improve, and can it be documented? Gives 1 to 5 points.</value>
   </data>
   <data name="SiteFields_GtIdeaQualityBenefit_DisplayName" xml:space="preserve">
     <value>Qualitative benefit</value>
   </data>
   <data name="SiteFields_GtIdeaQualityNumber_Description" xml:space="preserve">
-    <value>Qualitative benefit for the idea (number)</value>
+    <value>The points for the choice in Qualitative benefit. Calculated by the list and part of the score.</value>
   </data>
   <data name="SiteFields_GtIdeaQualityNumber_DisplayName" xml:space="preserve">
     <value>Qualitative benefit (number)</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendation_Description" xml:space="preserve">
-    <value>Recommendation for the idea</value>
+    <value>Whether the idea should be detailed further, considered more or rejected. Set in the idea module.</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendation_DisplayName" xml:space="preserve">
     <value>Recommendation</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendationComment_Description" xml:space="preserve">
-    <value>Comment to recommendation for the idea</value>
+    <value>The reason for the recommendation, so that the reporter understands why.</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendationComment_DisplayName" xml:space="preserve">
     <value>Comment to recommendation</value>
   </data>
   <data name="SiteFields_GtIdeaReference_Description" xml:space="preserve">
-    <value>Reference for the idea</value>
+    <value>Links or references to supporting material, such as reports, case numbers or similar projects.</value>
   </data>
   <data name="SiteFields_GtIdeaReference_DisplayName" xml:space="preserve">
     <value>Reference</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationChoices_Description" xml:space="preserve">
-    <value>Recommendations are configured as JSON, multiple choices can be added, note that the key must remain the same for the default choices</value>
+    <value>The choices in Set recommendation, as JSON. Easiest to change in the idea module's settings. Do not change the keys approve, consideration and reject.</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationChoices_DisplayName" xml:space="preserve">
     <value>Recommendations for registration</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationList_Description" xml:space="preserve">
-    <value>Which idea registration list should the item be linked to? (Must include registrering)</value>
+    <value>The title of the list that holds the process's ideas, for example Ideas.</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationList_DisplayName" xml:space="preserve">
     <value>Idea registration</value>
   </data>
   <data name="SiteFields_GtIdeaReporter_Description" xml:space="preserve">
-    <value>Reporter of the idea</value>
+    <value>The person who submitted the idea and can answer questions about it.</value>
   </data>
   <data name="SiteFields_GtIdeaReporter_DisplayName" xml:space="preserve">
     <value>Reporter</value>
   </data>
   <data name="SiteFields_GtIdeaResourceRequirements_Description" xml:space="preserve">
-    <value>Resource requirements for the idea</value>
+    <value>What is needed in people, skills, equipment and money? A rough estimate is enough.</value>
   </data>
   <data name="SiteFields_GtIdeaResourceRequirements_DisplayName" xml:space="preserve">
     <value>Resource requirements</value>
   </data>
   <data name="SiteFields_GtIdeaRisk_Description" xml:space="preserve">
-    <value>Risk for the idea</value>
+    <value>How large is the risk of not succeeding? Low risk gives 5 points, critical risk gives 1.</value>
   </data>
   <data name="SiteFields_GtIdeaRisk_DisplayName" xml:space="preserve">
     <value>Risk</value>
   </data>
   <data name="SiteFields_GtIdeaRiskNumber_Description" xml:space="preserve">
-    <value>Risk for the idea (number)</value>
+    <value>The points for the choice in Risk: the lower the risk, the more points. Calculated by the list and part of the score.</value>
   </data>
   <data name="SiteFields_GtIdeaRiskNumber_DisplayName" xml:space="preserve">
     <value>Risk (number)</value>
   </data>
   <data name="SiteFields_GtIdeaScore_Description" xml:space="preserve">
-    <value>Score for the idea</value>
+    <value>The sum of the points for the five criteria and the adjustment. Calculated by the list.</value>
   </data>
   <data name="SiteFields_GtIdeaScore_DisplayName" xml:space="preserve">
     <value>Score</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionDescription_Description" xml:space="preserve">
-    <value>Overall solution description for the idea</value>
+    <value>What does the chosen solution consist of, and what is not included?</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionDescription_DisplayName" xml:space="preserve">
     <value>Solution description</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionProposals_Description" xml:space="preserve">
-    <value>Solution proposals for the idea</value>
+    <value>How can the problem be solved? Feel free to include several alternatives.</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionProposals_DisplayName" xml:space="preserve">
     <value>Solution proposals</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicNumber_Description" xml:space="preserve">
-    <value>Strategic value of the idea (number)</value>
+    <value>The points for the choice in Strategic value. Calculated by the list and part of the score.</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicNumber_DisplayName" xml:space="preserve">
     <value>Strategic value (number)</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicValue_Description" xml:space="preserve">
-    <value>The strategic value of the idea</value>
+    <value>How clearly does the idea contribute to the organization's strategy? Gives 1 to 5 points.</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicValue_DisplayName" xml:space="preserve">
     <value>Strategic value</value>
@@ -4464,6 +4485,12 @@
   </data>
   <data name="WebParts_QuickLinks_HelpAndLinks_Title" xml:space="preserve">
     <value>Help and Links</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Description" xml:space="preserve">
+    <value>Register, process and follow up ideas.</value>
+  </data>
+  <data name="WebParts_QuickLinks_IdeaModule_Page_Title" xml:space="preserve">
+    <value>The idea module</value>
   </data>
   <data name="WebParts_QuickLinks_IdeaModule_Title" xml:space="preserve">
     <value>Idea Module</value>

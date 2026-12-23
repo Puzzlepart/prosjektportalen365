@@ -67,5 +67,12 @@ export interface ICustomEditPanelProps extends IBasePanelProps {
 
   submit?: ICustomEditPanelSubmitProps
 
+  /**
+   * How many columns the fields lie in. With `2` they lie side by side, in their order from left to
+   * right, where each gets 240 px, and under each other on a narrow screen; the panel is then
+   * `large` unless `size` says otherwise. Defaults to one column.
+   */
+  columns?: 1 | 2
+
   debug?: boolean
 }

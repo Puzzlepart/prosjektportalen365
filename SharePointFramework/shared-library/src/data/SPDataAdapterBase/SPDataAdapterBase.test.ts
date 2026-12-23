@@ -249,3 +249,53 @@ describe('SPDataAdapterBase.clientPeoplePickerSearchUser', () => {
     ])
   })
 })
+
+/**
+ * Which of a content type's fields a project takes from the hub's project data, which the setup
+ * dialog compares the data with before the setup, and the setup maps them by.
+ */
+describe('SPDataAdapterBase.getMappedProjectFieldNames', () => {
+  const field = (
+    InternalName: string,
+    SchemaXml = '',
+    Group = 'Kolonner for Prosjektportalen'
+  ) => ({
+    InternalName,
+    SchemaXml,
+    Group,
+    TypeAsString: 'Text'
+  })
+
+  /** An adapter whose hub has one content type with `fields`; `asked` keeps the ids asked for. */
+  const adapterWith = (fields: any[]) => {
+    const asked: string[] = []
+    const adapter = new SPDataAdapterBase()
+    adapter.entityService = {
+      usingParams: ({ contentTypeId }: any) => {
+        asked.push(contentTypeId)
+        return { getEntityFields: () => Promise.resolve(fields) }
+      }
+    } as any
+    return { adapter, asked }
+  }
+
+  it("gives the portal's own and the custom group's fields, without those no form shows", async () => {
+    const { adapter, asked } = adapterWith([
+      field('GtProjectNumber'),
+      field('GtSiteId', '<Field ShowInEditForm="FALSE" />'),
+      field('GtGroupId', '<Field Hidden="TRUE" />'),
+      field('KundeReferanse', '', 'Egne kolonner'),
+      field('Modified', '', 'Kjernekolonner')
+    ])
+    const names = await adapter.getMappedProjectFieldNames('0x0100AA', 'Egne kolonner')
+    expect(names).toEqual(['Title', 'GtChildProjects', 'GtProjectNumber', 'KundeReferanse'])
+    expect(asked).toEqual(['0x0100AA'])
+  })
+
+  it('gives nothing, rather than no fields, when they cannot be read', async () => {
+    // The entity service gives an empty list for a content type it cannot read: taken as it is,
+    // every value of the project data would look lost.
+    expect(await adapterWith([]).adapter.getMappedProjectFieldNames('0x0100AA')).toBeUndefined()
+    expect(await new SPDataAdapterBase().getMappedProjectFieldNames('0x0100AA')).toBeUndefined()
+  })
+})

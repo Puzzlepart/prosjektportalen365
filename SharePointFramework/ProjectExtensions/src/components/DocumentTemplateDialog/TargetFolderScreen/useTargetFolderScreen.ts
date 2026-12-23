@@ -1,5 +1,5 @@
 import { SPDataAdapter } from 'data'
-import { SPFolder, createDataGridColumns } from 'pp365-shared-library'
+import { SPFolder } from 'pp365-shared-library'
 import strings from 'ProjectExtensionsStrings'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { TemplateSelectorContext } from '../../../extensions/templateSelector/context'
@@ -7,9 +7,20 @@ import { DocumentTemplateDialogContext } from '../context'
 import { IFolderNavigationItem } from '../FolderNavigation'
 import { BROWSE_FOLDER, OPEN_LIBRARY, SELECT_FOLDER, SHOW_LIBRARIES } from '../reducer'
 import { useFolderFocus } from '../useFolderFocus'
+import { usePickerList } from '../usePickerList'
 import columns from './columns'
 
-/** Loads target folders and keeps navigation and selection in the dialog's shared state. */
+/** A folder's text, its name, which the search and the sort read. */
+const folderText = (folder: SPFolder) => folder.name ?? ''
+
+/** The folders by name in Norwegian order. */
+const compareFor = () => (a: SPFolder, b: SPFolder) =>
+  folderText(a).localeCompare(folderText(b), 'nb')
+
+/**
+ * Loads target folders and keeps navigation and selection in the dialog's shared state, the list
+ * with a search box and the column menu.
+ */
 export function useTargetFolderScreen() {
   const context = useContext(TemplateSelectorContext)
   const { state, dispatch } = useContext(DocumentTemplateDialogContext)
@@ -34,16 +45,22 @@ export function useTargetFolderScreen() {
   )
 
   // Built once: the column keys are generated, and a new set on every render would reset the
-  // grid's column state.
-  const grid = useMemo(
-    () => createDataGridColumns<SPFolder>(columns({ onFolderClick })),
-    [onFolderClick]
-  )
+  // table's column state.
+  const listColumns = useMemo(() => columns({ onFolderClick }), [onFolderClick])
 
   const sortedFolders = useMemo(
     () => [...folders].sort((a, b) => (a.name > b.name ? 1 : -1)),
     [folders]
   )
+  // The list as every list has it (`usePickerList`): a search box and the column menu (sort,
+  // width); no filters, as a folder has nothing but its name.
+  const list = usePickerList({
+    items: sortedFolders,
+    columns: listColumns,
+    textOf: folderText,
+    compareFor,
+    searchPlaceholder: strings.TargetFolderSearchPlaceholder
+  })
   const containerRef = useRef<HTMLDivElement>(null)
   useFolderFocus(browse.folder ?? '', containerRef)
 
@@ -55,12 +72,13 @@ export function useTargetFolderScreen() {
   return {
     containerRef,
     browse,
-    folders: sortedFolders,
-    columns: grid.columns,
+    list,
     navigationItems,
     isEmptyFolder: folders.length === 0 && !browse.libraries,
     browseFolder: (folder: string) => dispatch(BROWSE_FOLDER({ folder })),
-    onSelectionChange: (ids: Array<string | number>) =>
-      dispatch(SELECT_FOLDER({ folder: ids[0] as string }))
+    // The table holds one folder, by the object it shows.
+    selectedItems: sortedFolders.filter((folder) => folder.url === browse.selectedFolder),
+    onSelectionChange: (selected: SPFolder[]) =>
+      dispatch(SELECT_FOLDER({ folder: selected[0]?.url }))
   }
 }

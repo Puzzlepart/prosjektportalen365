@@ -14,6 +14,7 @@ import createReducer, {
   SELECTION_CHANGED,
   SET_GROUP_BY,
   SET_SORT,
+  CLEAR_SORT,
   SET_VIEW_FORM_PANEL,
   START_EXCEL_EXPORT,
   STARTING_DATA_FETCH,
@@ -131,6 +132,24 @@ describe('PortfolioOverview reducer', () => {
     expect(grouped.groupBy).toEqual(phase)
     expect(reducer(grouped, SET_GROUP_BY(phase)).groupBy).toBeNull()
     expect(reducer(grouped, SET_GROUP_BY(title)).groupBy).toEqual(title)
+  })
+
+  it("takes the sort away, back to the search's order with no column marked, as the column menu does for the sort in force", () => {
+    const { reducer, state } = setup({ columns: [title, phase] })
+    const fetched = reducer(
+      state,
+      DATA_FETCHED({
+        items: [{ Title: 'Bravo' }, { Title: 'alfa' }, { Title: 'Charlie' }],
+        currentView: view({ columns: [{ ...title }, { ...phase }] }),
+        groupBy: undefined
+      } as any)
+    )
+    const sorted = reducer(fetched, SET_SORT({ column: title, isSortedDescending: false }))
+    expect(titles(sorted)).toEqual(['alfa', 'Bravo', 'Charlie'])
+    const cleared = reducer(sorted, CLEAR_SORT())
+    expect(titles(cleared)).toEqual(['Bravo', 'alfa', 'Charlie'])
+    expect(cleared.sortBy).toBeUndefined()
+    expect(cleared.columns.some((c: any) => c.isSorted)).toBe(false)
   })
 
   it('sorts text columns both ways and marks the sorted column', () => {
@@ -321,7 +340,8 @@ describe('PortfolioOverview reducer', () => {
     const exporting = reducer(state, START_EXCEL_EXPORT())
     expect(exporting.isExporting).toBe(true)
     expect(reducer(exporting, EXCEL_EXPORT_SUCCESS()).isExporting).toBe(false)
-    const failed = reducer(exporting, EXCEL_EXPORT_ERROR(new Error('Eksporten feilet')))
+    // The shared export has told the user and counted the error; the action carries nothing.
+    const failed = reducer(exporting, EXCEL_EXPORT_ERROR())
     expect(failed.isExporting).toBe(false)
     expect(failed.error).toBeUndefined()
   })

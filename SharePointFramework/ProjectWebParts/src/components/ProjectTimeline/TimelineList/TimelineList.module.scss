@@ -1,24 +1,9 @@
+// The shared header (`ListHeader`) keeps its own margins; the table under it takes the same 32px
+// at the sides, and scrolls sideways in its own box where its columns do not fit.
 .timelineList {
-  padding: 32px;
-
-  .commandBar {
-    height: 42px;
-    margin: 0px auto;
-    padding-bottom: 16px
-  }
+  padding-top: 16px;
 
   .scrollContainer {
-    overflow: auto;
-
-    :global(.fui-DataGridCell) {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    :global(.fui-DataGridHeaderCell) {
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
+    padding: 0 32px 32px;
   }
 }

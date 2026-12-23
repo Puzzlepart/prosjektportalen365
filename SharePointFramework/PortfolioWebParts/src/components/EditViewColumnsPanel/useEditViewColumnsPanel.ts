@@ -12,7 +12,7 @@ import _ from 'lodash'
 import { IListColumn, arrayMove, format } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { useEffect, useRef, useState } from 'react'
-import { isSameColumn } from './columnIdentity'
+import { isSameColumn } from 'pp365-shared-library'
 
 /** The attribute a move button carries its column's name in, to find it again after a move. */
 export const MOVE_COLUMN_ATTRIBUTE = 'data-move-column'

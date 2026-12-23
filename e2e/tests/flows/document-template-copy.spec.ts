@@ -59,7 +59,7 @@ test.describe('document template copy', () => {
       // A file, not a folder: a folder's name is a v8 Link without an href, which is a button that
       // enters the folder, so a file row is one without a button.
       const fileRow = dialog
-        .locator('.fui-DataGridBody [role="row"]')
+        .locator('.fui-TableBody [role="row"]')
         .filter({ hasNot: page.getByRole('button') })
         .first()
       await expect(fileRow).toBeVisible({ timeout: 30_000 })

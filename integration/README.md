@@ -88,6 +88,13 @@ with that reason when the two differ.
 - The browser suite's matrix smoke needs a project page with both matrix web parts, which no
   template holds: `npm run add-matrix-page -- <project url> [Usikkerhet.aspx] [channel]` adds and
   publishes it with the toolbox defaults, signed in as the harness is (`scripts/add-matrix-page.ts`).
+- The trial of the idea module's permission levels (V1 in `docs/plans/ideamodule-revamp.md`) has
+  two sides. The site's owner makes and removes the trial lists and levels in the browser, and a
+  test user without admin rights tries them there (`scripts/permission-levels-browser.js`, pasted
+  into the console of a page on the site's host). The test user's side also runs in Node,
+  `npm run try-permission-levels -- whoami|check <site url>`, with the e2e user's cookies only
+  (`scripts/try-permission-levels.ts`); on the test tenant the e2e user is the admin, an admin of
+  every site, so the trial ran in the browser.
 
 ## In CI
 

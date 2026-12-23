@@ -1,8 +1,9 @@
-import { Button, Input, Switch, Textarea } from '@fluentui/react-components'
+import { Button, Input, Switch } from '@fluentui/react-components'
 import {
   BasePanel,
   DateField,
   FieldContainer,
+  GrowingTextarea,
   PeoplePicker,
   UserMessage
 } from 'pp365-shared-library'
@@ -58,11 +59,9 @@ export const NewRiskActionPanel: FC<INewRiskActionPanelProps> = (props) => {
           <Input value={form.title} onChange={(_event, { value }) => setField('title', value)} />
         </FieldContainer>
         <FieldContainer label={strings.DescriptionLabel} iconName='TextAlignLeft'>
-          <Textarea
+          <GrowingTextarea
             value={form.description}
             onChange={(_event, { value }) => setField('description', value)}
-            rows={6}
-            resize='vertical'
           />
         </FieldContainer>
         <DateField

@@ -599,6 +599,19 @@ if ($null -ne $LastInstall) {
     }
 }
 
+# An idea process whose ideas are still in Idéregistrering and Idébehandling has no list commands
+# from 1.16, and the idea module shows its ideas only once they are moved. Every upgrade says so
+# until the administrator has moved them (D46 in docs/plans/ideamodule-revamp.md). Nothing changes.
+try {
+    $IdeaProcessRows = @(Get-PnPListItem -List (Get-Resource -Name "Lists_Idea_Configuration_Title") -PageSize 500 -ErrorAction Stop | ForEach-Object { ConvertTo-IdeaProcessRow -Item $_ })
+    foreach ($Line in (Format-UnmovedIdeaProcessWarning -Rows $IdeaProcessRows -Url $Url)) {
+        Write-Host $Line -ForegroundColor Yellow
+    }
+}
+catch {
+    Write-Host "[WARNING] Could not read whether the idea processes are moved to one list: $($_.Exception.Message)" -ForegroundColor Yellow
+}
+
 # By state, not by the previous version: a hub already on 1.14 or 1.15 has the old menu item too.
 Update-BenefitOverviewNavigationNode
 

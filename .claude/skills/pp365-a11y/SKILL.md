@@ -33,9 +33,8 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
 `detecting-accessibility-issues` skill (`microsoft/vscode-documentdb`, MIT), rewritten for PP365.
 
 1. **Icon-only buttons** get `aria-label` from the strings (`BasePanel`'s close button:
-   `strings.CloseText`; `DataGridList` names its selection checks with `DataGridSelectAllLabel`
-   and `DataGridSelectRowLabel`, the hub's grid with `ListSelectRowLabel` and
-   `ListSelectGroupLabel`). `title` alone shows only on hover and is the last name a browser
+   `strings.CloseText`; `ListGrid`, every list's table, names its selection checks with
+   `ListSelectAllLabel`, `ListSelectNamedRowLabel` (by the row) and `ListSelectGroupLabel`). `title` alone shows only on hover and is the last name a browser
    computes: do not rely on it. With a `Tooltip`, `relationship="label"`
    when the trigger has no text, `relationship="description"` when it has; never copy the tooltip
    into `aria-label` as well, or it is read twice.
@@ -81,8 +80,9 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
    (the `Toaster` has its own live region). Fluent's `MessageBar` (`UserMessage`) announces itself
    the same way. Both speak only under an `AriaLiveAnnouncer`, which only our root providers render.
    An action that changes content (an upload, a new document, a deletion) says that it did, and
-   why it did not, in a toast seen by all (the dynamic list's `useNotify`); a search tells its
-   count once typing stops, not per keystroke (`DynamicList/useAnnouncements.ts`).
+   why it did not, in a toast seen by all (the shared `useNotify(toasterId)`); a search or a
+   filter tells the count it leaves once typing stops, not per keystroke, and a refresh that it
+   is done (the shared `useResultsAnnouncement` and `useRefreshAnnouncement`).
 7. **Focus is kept and shown.** Fluent's `Dialog` and `OverlayDrawer` move focus in and back; an
    overlay of our own does both. Never `outline: none` or `outline: 0` without a `:focus-visible`
    style in its place (found: `EditViewColumnsPanel`, `PackageDetails`). A sticky header must not
@@ -91,10 +91,17 @@ Rules 1, 2, 5, 6, 8 and the tooltip handling are adapted from Microsoft's
    A view that replaces the element with focus (an item or folder opened from a list, a toolbar
    swapped for a spinner) drops focus to the page's start (2.4.3): give it to the new view's
    heading or the breadcrumb's current crumb, and on going back to the link left
-   (`DynamicList/useNavigationFocus.ts`, `DocumentTemplateDialog/useFolderFocus.ts`); keep a
-   toolbar mounted while its action runs. A `DataGridList` draws its rows a render after the
+   (the shared `useNavigationFocus`, with `ListItemView`'s heading and the links marked
+   `NAVIGATION_KEY_ATTRIBUTE`; `DocumentTemplateDialog/useFolderFocus.ts`); keep a
+   toolbar mounted while its action runs. A list draws its rows a render after the
    screen, and a list fetched from SharePoint later still: look for the link again for a while,
-   and leave the focus alone if the user has moved it meanwhile (`useFolderFocus`).
+   and leave the focus alone if the user has moved it meanwhile (`useFolderFocus`). A view with
+   a menu that stays beside it (the idea module) passes `useNavigationFocus` `onlyWhenLost`: the
+   focus moves only when the element that had it left the page, so a menu link keeps it and a
+   page load moves nothing. Fluent's `NavDrawer` is a `div` with `role="navigation"`, not a
+   `nav`: its current item is `[role="navigation"] [aria-current="page"]` (`folderFocusSelector`).
+   In a test, keep the views apart (a `key`, an element of their own): React reuses a link in the
+   same place for the next view's, and the focus stays on it.
 8. **Related controls form a group**: `role="group"` with `aria-labelledby` (a toolbar section, a
    pair of move buttons).
 9. **Colour** comes from Fluent's tokens, not hex: 4.5:1 for text, 3:1 for large text and for
@@ -303,6 +310,14 @@ checked by hand and with which reader and browser: axe finds only part of what W
   with the focus on its surface, not on an answer (`useFocusContentOnOpen`, below): Enter there
   answers nothing, where on «Slett» it deleted. Fluent gives the first control the focus as the
   dialog opens whatever `autoFocus` says (`useFocusFirstElement`): move it in the next frame.
+- Fluent gives the focus back as a dialog closes through tabster's restorer, to the last focused
+  restore target (a `DialogTrigger`'s child, the shared toolbar's buttons), and only after keyboard
+  use or once the dialog has left the page. Answered with the mouse, or by a screen reader's
+  click, the focus leaves the dialog while it fades out and stays on the page (the dynamic list's
+  «Slett», 8.12.2026). `useConfirmationDialog` keeps what had the focus as it opened and gives it
+  back in `surfaceMotion`'s `onMotionFinish` for the exit, unless that control has left the page
+  or the focus has moved on; `BasePanel` does the like after a click on its backdrop
+  (`useReturnFocusOnLightDismiss`). Test it with the mouse, not only with keys.
 - Fluent's `PopoverTrigger` makes its child a button (`useARIAButtonProps`) even with
   `disableButtonEnhancement`: on an `li` that takes the item's role, and the list has none (axe's
   `list`). Put a `<button>` in the `li` (`ProjectPhases/ProjectPhase`). Round a `div` of icons it
@@ -495,7 +510,7 @@ checked by hand and with which reader and browser: axe finds only part of what W
   `columnSizing.getTableHeaderCellProps` returns) is named «Resize column» and its value
   «… pixels», in English, and read once the keyboard mode puts the focus on it: pass the header
   cell's props through `nameColumnResizeHandle(props, name, width)` (shared-library), which
-  names the `aside` from `SharedLibraryStrings` (`ListGrid`, the dynamic list's `ListView`).
+  names the `aside` from `SharedLibraryStrings` (`ListGrid`, which the hub and the dynamic list render).
   `enableKeyboardMode(id)` returns a handler that calls `preventDefault` and
   `nativeEvent.stopPropagation` on its event: start it from a menu item with the item's own event
   (the hub's column menus; `renderMenuItem` passed `null` until 2026-11-12).
@@ -515,10 +530,10 @@ checked by hand and with which reader and browser: axe finds only part of what W
 - Where a picker for one holds its one value, it has no input, and the field's label and hint
   belong to nothing: name the list of the values after the field and describe it by the hint
   (`PeoplePicker`, «Nytteeier, valgte personer», from `useFieldContext_unstable`).
-- Tab into a Fluent `DataGrid` lands on the first focusable in it, the header's «Velg alle», and the
-  next Tab leaves it: the rows were reached only with the arrows. `DataGridList` marks where Tab
-  enters (`data-tabster` `focusable.isDefault` on the first cell of the first row not in
-  `lockedItems`). To press Tab and the arrows in Jest, give Tabster a layout first
+- Tab into a table lands on the first focusable in it, the header's «Velg alle», and the next Tab
+  leaves it: the rows were reached only with the arrows. `ListGrid` with `enterAtFirstRow` marks
+  where Tab enters (`data-tabster` `focusable.isDefault` on the check of the first row not in
+  `lockedItems`, which are disabled and passed over), as the pickers ask (D53). To press Tab and the arrows in Jest, give Tabster a layout first
   (`pp365-jest-config/lib/tabsterLayout`): jsdom's `offsetParent` is always null, and Tabster
   takes every element for hidden, so the focus fell to the page.
 - A dialog or popover with text before its first action opens with the focus on its surface, not on

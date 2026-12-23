@@ -1,10 +1,5 @@
 import { IProjectSetupDialogState } from 'components/ProjectSetupDialog'
-import {
-  ProjectTemplate,
-  ProjectExtension,
-  ContentConfig,
-  ItemFieldValues
-} from 'pp365-shared-library'
+import { ProjectTemplate, ProjectExtension, ContentConfig } from 'pp365-shared-library'
 
 /** Extension settings controlling project setup and reruns. */
 export interface IProjectSetupProperties {
@@ -61,8 +56,6 @@ export interface IProjectSetupData extends IProjectSetupDialogState {
   extensions?: ProjectExtension[]
 
   contentConfig?: ContentConfig[]
-
-  projectData?: ItemFieldValues
 
   /**
    * Whether the project already has a template applied

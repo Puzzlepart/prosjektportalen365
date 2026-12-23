@@ -58,7 +58,7 @@ export const EXCEL_EXPORT_SUCCESS = createAction('EXCEL_EXPORT_SUCCESS')
 /**
  * Clear the export-progress flag after failure.
  */
-export const EXCEL_EXPORT_ERROR = createAction<Error>('EXCEL_EXPORT_ERROR')
+export const EXCEL_EXPORT_ERROR = createAction('EXCEL_EXPORT_ERROR')
 
 /**
  * Switch between regular and compact row density.
@@ -98,6 +98,12 @@ export const SET_SORT = createAction<{
   isSortedDescending?: boolean
   customSort?: ProjectColumnCustomSort
 }>('SET_SORT')
+
+/**
+ * Take the sort away: the rows back in the order the search gave them, no column marked sorted.
+ * The column menu's sort in force, chosen again.
+ */
+export const CLEAR_SORT = createAction('CLEAR_SORT')
 
 /**
  * Store selected rows for export.

@@ -1,0 +1,14 @@
+.ideaPager {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacingHorizontalXS);
+
+  // Figures of one width: «9 av 12» to «10 av 12» does not move the buttons more than it must.
+  .position {
+    font-size: var(--fontSizeBase300);
+    line-height: var(--lineHeightBase300);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--colorNeutralForeground2);
+  }
+}

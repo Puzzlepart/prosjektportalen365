@@ -2,9 +2,9 @@ import * as strings from 'ProjectWebPartsStrings'
 import React, { FC } from 'react'
 import styles from './InitialView.module.scss'
 import { useInitialView } from './useInitialView'
-import { Field, Label, Textarea } from '@fluentui/react-components'
+import { Field, Label } from '@fluentui/react-components'
 import { StatusActions } from './StatusActions/StatusActions'
-import { format } from 'pp365-shared-library'
+import { format, GrowingTextarea } from 'pp365-shared-library'
 
 /** Collects a comment and status for the current open checkpoint. */
 export const InitialView: FC = () => {
@@ -30,8 +30,7 @@ export const InitialView: FC = () => {
       </ol>
       <Label weight='semibold'>{checklistItem.title}</Label>
       <Field label={strings.CommentLabel} hint={commentHint}>
-        <Textarea
-          rows={4}
+        <GrowingTextarea
           value={comment}
           placeholder={strings.ChecklistCommentPlaceholder}
           onChange={(_, data) => setComment(data.value)}

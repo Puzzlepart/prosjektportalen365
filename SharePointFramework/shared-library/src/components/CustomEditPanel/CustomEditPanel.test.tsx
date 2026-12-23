@@ -79,7 +79,7 @@ const field = (InternalName: string, TypeAsString: string, extra: Record<string,
 
 const FIELDS = [
   field('Title', 'Text', { Title: 'Tittel', Required: true }),
-  field('GtDescription', 'Note', { Title: 'Beskrivelse' }),
+  field('GtDescription', 'Note', { Title: 'Beskrivelse', NumberOfLines: 6 }),
   field('GtIsProgram', 'Boolean', { Title: 'Program' }),
   field('GtBudget', 'Currency', { Title: 'Budsjett' }).init([
     {
@@ -194,6 +194,37 @@ describe('CustomEditPanel', () => {
     expect(screen.queryByText('Hemmelig')).toBeNull()
     expect(screen.queryByText('Beregnet')).toBeNull()
     expect(input('Tittel')).toHaveValue('Frisbeegolfbane')
+  })
+
+  it('lays its fields in one column, and in two in a wider panel when asked to, in the same order', () => {
+    const body = () => document.querySelector('.customEditPanelBody')
+    const labels = () => Array.from(body().querySelectorAll('label')).map((l) => l.textContent)
+    const width = () =>
+      getComputedStyle(screen.getByRole('dialog')).getPropertyValue('--fui-Drawer--size')
+    renderPanel()
+    const inOneColumn = labels()
+    expect(body()).not.toHaveClass('twoColumns')
+    expect(width()).toBe('592px')
+    cleanup()
+    renderPanel({ columns: 2 })
+    expect(body()).toHaveClass('twoColumns')
+    expect(labels()).toEqual(inOneColumn)
+    expect(width()).toBe('940px')
+    cleanup()
+    renderPanel({ columns: 2, size: 'medium' })
+    expect(body()).toHaveClass('twoColumns')
+    expect(width()).toBe('592px')
+  })
+
+  it("opens text over several lines to the column's own number of lines once it is used", () => {
+    renderPanel()
+    const lines = () =>
+      input('Beskrivelse')
+        .closest<HTMLElement>('.growingTextarea')
+        .style.getPropertyValue('--least-lines')
+    expect(lines()).toBe('2')
+    fireEvent.focus(input('Beskrivelse'))
+    expect(lines()).toBe('6')
   })
 
   it('names the buttons that open the lists of choices from the strings, not «Open» (WCAG 3.1.2, 4.1.2)', () => {

@@ -1,0 +1,8 @@
+// A description list without the browser's margins: one property under the other.
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+}

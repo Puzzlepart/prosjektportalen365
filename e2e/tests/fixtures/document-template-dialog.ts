@@ -59,11 +59,11 @@ export async function openDocumentTemplateDialog(page: import('@playwright/test'
   })
   await command.click()
   const dialog = page.locator('[role="dialog"]').last()
-  await expect(dialog.locator('.fui-DataGrid').first()).toBeVisible({ timeout: 60_000 })
+  await expect(dialog.locator('[role="grid"]').first()).toBeVisible({ timeout: 60_000 })
   return dialog
 }
 
-/** Widths of every grid in the dialog against its scrolling container. */
+/** Widths of every grid in the dialog (the shared `ListGrid`) against its scrolling container. */
 export async function measureDialogGrids(dialog: import('@playwright/test').Locator) {
   return dialog.evaluate((root) => {
     const box = (el: Element | null) =>
@@ -74,15 +74,13 @@ export async function measureDialogGrids(dialog: import('@playwright/test').Loca
             overflowX: getComputedStyle(el).overflowX
           }
         : null
-    return Array.from(root.querySelectorAll('.fui-DataGrid')).map((grid) => ({
+    return Array.from(root.querySelectorAll('[role="grid"]')).map((grid) => ({
       grid: box(grid),
       container: box(grid.parentElement),
-      selectionCellWidth: grid.querySelector('.fui-DataGridSelectionCell')
-        ? Math.round(
-            grid.querySelector('.fui-DataGridSelectionCell')!.getBoundingClientRect().width
-          )
+      selectionCellWidth: grid.querySelector('.fui-TableSelectionCell')
+        ? Math.round(grid.querySelector('.fui-TableSelectionCell')!.getBoundingClientRect().width)
         : 0,
-      headerCells: Array.from(grid.querySelectorAll('.fui-DataGridHeaderCell')).map((cell) => ({
+      headerCells: Array.from(grid.querySelectorAll('.fui-TableHeaderCell')).map((cell) => ({
         text: (cell.textContent || '').trim().slice(0, 20),
         width: Math.round(cell.getBoundingClientRect().width)
       }))
@@ -92,7 +90,7 @@ export async function measureDialogGrids(dialog: import('@playwright/test').Loca
 
 /** Picks the first template and goes on to the target folder screen. */
 export async function openTargetFolderScreen(dialog: import('@playwright/test').Locator) {
-  await dialog.locator('.fui-DataGridBody .fui-DataGridSelectionCell').first().click()
+  await dialog.locator('.fui-TableBody .fui-TableSelectionCell').first().click()
   await dialog.getByRole('button', { name: /^velg$|^select$/i }).click()
   await expect(dialog.getByRole('button', { name: /kopier hit|copy here/i })).toBeVisible({
     timeout: 60_000
@@ -110,7 +108,7 @@ export async function measureBothScreens(
   await openTargetFolderScreen(dialog)
   await page.waitForTimeout(2000)
   const targetScreen =
-    (await dialog.locator('.fui-DataGrid').count()) > 0 ? await measureDialogGrids(dialog) : []
+    (await dialog.locator('[role="grid"]').count()) > 0 ? await measureDialogGrids(dialog) : []
   await page.keyboard.press('Escape')
   const metrics = { selectScreen, targetScreen }
   await testInfo.attach('metrics.json', {

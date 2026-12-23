@@ -1,6 +1,6 @@
-import { IDataGridColumn, ProjectListModel } from 'pp365-shared-library'
+import { IListColumn as ISharedListColumn, ProjectListModel } from 'pp365-shared-library'
 
 /**
- * A column of the project list's list view. The shared `IDataGridColumn`, for the project model.
+ * A column of the project list's list view: the shared table's column, for the project model.
  */
-export type IListColumn = IDataGridColumn<ProjectListModel>
+export type IListColumn = ISharedListColumn<ProjectListModel>

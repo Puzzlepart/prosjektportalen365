@@ -942,3 +942,524 @@ function Write-UsageStatisticsSummary {
     }
 }
 #endregion
+
+#region Moving ideas to one list (Move-IdeasToIdeaList.ps1, docs/plans/ideamodule-revamp.md)
+
+# The wiki page that tells an administrator how to move an idea process's ideas to one list, and
+# how to make an idea list by hand (D47).
+$IdeaModuleWikiUrl = "https://github.com/Puzzlepart/prosjektportalen365/wiki/Idemodulen"
+
+# Columns of the old lists that the move leaves behind: the link from a processing row to its
+# registration row, the old flow's link to the idea, and SharePoint's own.
+$IdeaMoveLeftOutColumns = @("GtRegistratedIdea", "GtIdeaUrl", "ContentType", "Attachments")
+
+<#
+.SYNOPSIS
+An Idékonfigurasjon row as the move reads it
+
+.PARAMETER Item
+The list item, or anything that gives its fields by name
+
+.OUTPUTS
+Id, Title, RegistrationList and ProcessingList, the texts trimmed
+#>
+function ConvertTo-IdeaProcessRow {
+    Param([Parameter(Mandatory = $true)][object]$Item)
+    return [PSCustomObject]@{
+        Id               = $Item.Id
+        Title            = "$($Item["Title"])".Trim()
+        RegistrationList = "$($Item["GtIdeaRegistrationList"])".Trim()
+        ProcessingList   = "$($Item["GtIdeaProcessingList"])".Trim()
+    }
+}
+
+<#
+.SYNOPSIS
+The idea processes whose ideas are still in two lists
+
+.DESCRIPTION
+Pure: a row with a processing list is a pair not moved yet (D24); a row with only its
+registration list is a process on one list.
+
+.PARAMETER Rows
+Idékonfigurasjon's rows (ConvertTo-IdeaProcessRow)
+#>
+function Get-UnmovedIdeaProcesses {
+    Param([AllowNull()][object[]]$Rows = @())
+    return , @(@($Rows) | Where-Object { $null -ne $_ -and -not [string]::IsNullOrWhiteSpace("$($_.ProcessingList)") })
+}
+
+<#
+.SYNOPSIS
+Which process the move moves, and where to
+
+.DESCRIPTION
+Pure. The process is the one -Process names, or the hub's only pair. The target is -TargetList, or
+the default list («Ideer»). A target that is one of the process's own lists, or another process's
+list, is refused: each process has a list of its own (D5).
+
+.PARAMETER Rows
+Idékonfigurasjon's rows (ConvertTo-IdeaProcessRow)
+
+.PARAMETER Process
+The process's title, or empty
+
+.PARAMETER TargetList
+The target list's title, or empty
+
+.PARAMETER DefaultTargetList
+The list a fresh installation has («Ideer», Ideas)
+
+.OUTPUTS
+Status (move, nothing or error), Pair, TargetList and Text, what to tell the administrator
+#>
+function Resolve-IdeaMoveTarget {
+    Param(
+        [AllowNull()][object[]]$Rows = @(),
+        [AllowNull()][AllowEmptyString()][string]$Process,
+        [AllowNull()][AllowEmptyString()][string]$TargetList,
+        [Parameter(Mandatory = $true)][string]$DefaultTargetList
+    )
+    $AllRows = @(@($Rows) | Where-Object { $null -ne $_ })
+    $Pairs = Get-UnmovedIdeaProcesses -Rows $AllRows
+    $Names = ($AllRows | ForEach-Object { "'$($_.Title)'" }) -join ", "
+    if (-not [string]::IsNullOrWhiteSpace($Process)) {
+        $Row = $AllRows | Where-Object { $_.Title -eq $Process.Trim() } | Select-Object -First 1
+        if ($null -eq $Row) {
+            return [PSCustomObject]@{ Status = "error"; Pair = $null; TargetList = $null; Text = "No idea process is called '$($Process.Trim())'. The processes are: $Names." }
+        }
+        if (-not ($Pairs | Where-Object { $_.Id -eq $Row.Id })) {
+            return [PSCustomObject]@{ Status = "nothing"; Pair = $null; TargetList = $null; Text = "The idea process '$($Row.Title)' is moved already: its ideas are in '$($Row.RegistrationList)'." }
+        }
+        $Pair = $Row
+    }
+    elseif ($Pairs.Count -eq 0) {
+        return [PSCustomObject]@{ Status = "nothing"; Pair = $null; TargetList = $null; Text = "No idea process has its ideas in two lists: there is nothing to move." }
+    }
+    elseif ($Pairs.Count -gt 1) {
+        $PairNames = ($Pairs | ForEach-Object { "'$($_.Title)'" }) -join ", "
+        return [PSCustomObject]@{ Status = "error"; Pair = $null; TargetList = $null; Text = "Several idea processes have their ideas in two lists: $PairNames. Name the one to move with -Process." }
+    }
+    else {
+        $Pair = $Pairs[0]
+    }
+    $Target = if ([string]::IsNullOrWhiteSpace($TargetList)) { $DefaultTargetList.Trim() } else { $TargetList.Trim() }
+    if ($Target -eq $Pair.RegistrationList -or $Target -eq $Pair.ProcessingList) {
+        return [PSCustomObject]@{ Status = "error"; Pair = $Pair; TargetList = $Target; Text = "'$Target' is one of the lists the ideas are moved from. Name another list with -TargetList." }
+    }
+    $Owner = $AllRows | Where-Object { $_.Id -ne $Pair.Id -and ($_.RegistrationList -eq $Target -or $_.ProcessingList -eq $Target) } | Select-Object -First 1
+    if ($null -ne $Owner) {
+        return [PSCustomObject]@{ Status = "error"; Pair = $Pair; TargetList = $Target; Text = "'$Target' is the list of the idea process '$($Owner.Title)'. Make a list of its own for '$($Pair.Title)' and name it with -TargetList (see $IdeaModuleWikiUrl)." }
+    }
+    return [PSCustomObject]@{ Status = "move"; Pair = $Pair; TargetList = $Target; Text = "The ideas of '$($Pair.Title)' move from '$($Pair.RegistrationList)' and '$($Pair.ProcessingList)' to '$Target'." }
+}
+
+<#
+.SYNOPSIS
+Whether the move copies a column of an old list
+
+.DESCRIPTION
+Pure: SharePoint's own columns (but the title), hidden, read-only and computed ones are left, and
+so are the old flow's links ($IdeaMoveLeftOutColumns). The score and the priority are calculated,
+so the target computes them again.
+
+.PARAMETER Field
+The column, with InternalName, TypeAsString, ReadOnlyField, Hidden and FromBaseType
+#>
+function Test-IdeaMoveColumn {
+    Param([AllowNull()][object]$Field)
+    if ($null -eq $Field) { return $false }
+    $Name = "$($Field.InternalName)"
+    if ([string]::IsNullOrWhiteSpace($Name) -or $IdeaMoveLeftOutColumns -contains $Name) { return $false }
+    if ($Field.Hidden -eq $true -or $Field.ReadOnlyField -eq $true) { return $false }
+    if (@("Calculated", "Computed", "Counter", "Attachments", "ContentTypeId", "File", "ModStat", "Guid") -contains "$($Field.TypeAsString)") { return $false }
+    if ($Field.FromBaseType -eq $true -and $Name -ne "Title") { return $false }
+    return $true
+}
+
+<#
+.SYNOPSIS
+The columns the move copies, and those the target lacks
+
+.DESCRIPTION
+Pure: a column of the old lists that the move copies (Test-IdeaMoveColumn) is copied when the target
+has a writable column with the same internal name, the customer's own included, and is reported
+otherwise.
+
+.PARAMETER SourceFields
+The columns of the registration list and the processing list
+
+.PARAMETER TargetFields
+The columns of the target list
+
+.OUTPUTS
+Copy and Missing, internal names in the order the source lists give them
+#>
+function Get-IdeaMoveColumns {
+    Param(
+        [AllowNull()][object[]]$SourceFields = @(),
+        [AllowNull()][object[]]$TargetFields = @()
+    )
+    $Writable = @{}
+    foreach ($Field in @($TargetFields | Where-Object { $null -ne $_ })) {
+        if ($Field.ReadOnlyField -eq $true -or @("Calculated", "Computed", "Counter") -contains "$($Field.TypeAsString)") { continue }
+        $Writable["$($Field.InternalName)"] = $true
+    }
+    $Copy = New-Object System.Collections.Generic.List[string]
+    $Missing = New-Object System.Collections.Generic.List[string]
+    foreach ($Field in @($SourceFields)) {
+        if (-not (Test-IdeaMoveColumn -Field $Field)) { continue }
+        $Name = "$($Field.InternalName)"
+        if ($Copy.Contains($Name) -or $Missing.Contains($Name)) { continue }
+        if ($Writable.ContainsKey($Name)) { $Copy.Add($Name) } else { $Missing.Add($Name) }
+    }
+    return [PSCustomObject]@{ Copy = $Copy.ToArray(); Missing = $Missing.ToArray() }
+}
+
+<#
+.SYNOPSIS
+A date as the move compares it, or the earliest date for none
+#>
+function ConvertTo-IdeaMoveDate {
+    Param([AllowNull()][object]$Value)
+    if ($null -eq $Value -or "$Value" -eq "") { return [datetime]::MinValue }
+    if ($Value -is [datetime]) { return $Value }
+    return [datetime]::Parse("$Value", [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal -bor [System.Globalization.DateTimeStyles]::AssumeUniversal)
+}
+
+<#
+.SYNOPSIS
+The ideas of a pair: each registration row with its processing row
+
+.DESCRIPTION
+Pure. A processing row belongs to the registration row its GtRegistratedIdea names. When several
+do, the newest (by modified, then id) moves with it, and the others stay in the archive. A
+processing row whose registration row is gone moves as an idea of its own.
+
+.PARAMETER Registrations
+The registration rows, each with Id and Modified
+
+.PARAMETER Processings
+The processing rows, each with Id, Modified and LinkId (GtRegistratedIdea's id, or nothing)
+
+.OUTPUTS
+Ideas (Registration and Processing, either one possibly nothing), registration rows first by id,
+and LeftInArchive (Row, the processing row, and KeptWith, the id of the one that moves)
+#>
+function Join-IdeaRows {
+    Param(
+        [AllowNull()][object[]]$Registrations = @(),
+        [AllowNull()][object[]]$Processings = @()
+    )
+    $ById = @{}
+    foreach ($Registration in @($Registrations | Where-Object { $null -ne $_ })) {
+        $ById[[int]$Registration.Id] = $Registration
+    }
+    $Linked = @{}
+    $Orphans = New-Object System.Collections.Generic.List[object]
+    foreach ($Processing in @($Processings | Where-Object { $null -ne $_ } | Sort-Object { [int]$_.Id })) {
+        $LinkId = if ("$($Processing.LinkId)" -match '^\d+$') { [int]"$($Processing.LinkId)" } else { $null }
+        if ($null -ne $LinkId -and $ById.ContainsKey($LinkId)) {
+            if (-not $Linked.ContainsKey($LinkId)) { $Linked[$LinkId] = New-Object System.Collections.Generic.List[object] }
+            $Linked[$LinkId].Add($Processing)
+        }
+        else {
+            $Orphans.Add($Processing)
+        }
+    }
+    $Ideas = New-Object System.Collections.Generic.List[object]
+    $Left = New-Object System.Collections.Generic.List[object]
+    foreach ($Registration in @($ById.Values | Sort-Object { [int]$_.Id })) {
+        $Processing = $null
+        $Id = [int]$Registration.Id
+        if ($Linked.ContainsKey($Id)) {
+            $Sorted = @($Linked[$Id] | Sort-Object -Property @{ Expression = { ConvertTo-IdeaMoveDate $_.Modified }; Descending = $true }, @{ Expression = { [int]$_.Id }; Descending = $true })
+            $Processing = $Sorted[0]
+            foreach ($Other in @($Sorted | Select-Object -Skip 1)) {
+                $Left.Add([PSCustomObject]@{ Row = $Other; KeptWith = $Processing.Id })
+            }
+        }
+        $Ideas.Add([PSCustomObject]@{ Registration = $Registration; Processing = $Processing })
+    }
+    foreach ($Processing in $Orphans) {
+        $Ideas.Add([PSCustomObject]@{ Registration = $null; Processing = $Processing })
+    }
+    return [PSCustomObject]@{ Ideas = $Ideas.ToArray(); LeftInArchive = $Left.ToArray() }
+}
+
+<#
+.SYNOPSIS
+A field's value from a list item's values, or nothing
+
+.PARAMETER Values
+The item's values: its FieldValues, a hashtable or an object with the fields as properties
+
+.PARAMETER Name
+The field's internal name
+#>
+function Get-IdeaFieldValue {
+    Param([AllowNull()][object]$Values, [Parameter(Mandatory = $true)][string]$Name)
+    if ($null -eq $Values) { return $null }
+    if ($Values -is [System.Collections.IDictionary]) {
+        # Through the interface: SharePoint's FieldValues is a generic Dictionary, whose one-argument
+        # Contains is not callable on the class itself.
+        if (([System.Collections.IDictionary]$Values).Contains($Name)) { return , $Values[$Name] }
+        return $null
+    }
+    $Property = $Values.PSObject.Properties[$Name]
+    if ($null -eq $Property) { return $null }
+    return , $Property.Value
+}
+
+<#
+.SYNOPSIS
+Whether a field has a value: not nothing, an empty text or an empty collection
+#>
+function Test-IdeaValueSet {
+    Param([AllowNull()][object]$Value)
+    if ($null -eq $Value) { return $false }
+    if ($Value -is [string]) { return -not [string]::IsNullOrWhiteSpace($Value) }
+    if ($Value -is [System.Collections.IEnumerable] -and -not ($Value -is [System.Collections.IDictionary])) {
+        return @($Value).Count -gt 0
+    }
+    return $true
+}
+
+<#
+.SYNOPSIS
+An idea's values, the processing row's winning where it has one
+
+.DESCRIPTION
+Pure (D45): on a column both rows have, the processing row's value wins when it is set, else the
+registration row's.
+
+.PARAMETER Registration
+The registration row's values, or nothing
+
+.PARAMETER Processing
+The processing row's values, or nothing
+
+.PARAMETER Columns
+The columns the move copies (Get-IdeaMoveColumns)
+
+.OUTPUTS
+An ordered dictionary of every column to its value as SharePoint gave it, which the move writes
+back as it is, and nothing where neither row has one
+#>
+function Merge-IdeaValues {
+    Param(
+        [AllowNull()][object]$Registration,
+        [AllowNull()][object]$Processing,
+        [AllowNull()][string[]]$Columns = @()
+    )
+    $Merged = [ordered]@{}
+    foreach ($Name in @($Columns)) {
+        $FromProcessing = Get-IdeaFieldValue -Values $Processing -Name $Name
+        if (Test-IdeaValueSet $FromProcessing) {
+            $Merged[$Name] = $FromProcessing
+        }
+        else {
+            $Merged[$Name] = Get-IdeaFieldValue -Values $Registration -Name $Name
+        }
+    }
+    return $Merged
+}
+
+<#
+.SYNOPSIS
+A person's id in the site, from a person value as SharePoint gives it, or empty
+
+.DESCRIPTION
+Pure: the id of the site's user, which stays for a person who has left the organization.
+#>
+function Get-IdeaPersonId {
+    Param([AllowNull()][object]$Value)
+    if ($null -eq $Value) { return "" }
+    if ($Value -is [int] -or $Value -is [long]) { return [int]$Value }
+    $Property = $Value.PSObject.Properties["LookupId"]
+    if ($null -ne $Property -and "$($Property.Value)" -match '^\d+$') { return [int]"$($Property.Value)" }
+    return ""
+}
+
+<#
+.SYNOPSIS
+An idea's created, created by, modified and modified by
+
+.DESCRIPTION
+Pure: created and created by are the registration row's, or the processing row's for an idea
+without one; modified and modified by are the newer row's. The values are SharePoint's own, so the
+move writes them back as they are.
+
+.PARAMETER Registration
+The registration row's values, or nothing
+
+.PARAMETER Processing
+The processing row's values, or nothing
+
+.OUTPUTS
+Created, Author, Modified and Editor as SharePoint gave them
+#>
+function Get-IdeaMoveSystemValues {
+    Param([AllowNull()][object]$Registration, [AllowNull()][object]$Processing)
+    $First = if ($null -ne $Registration) { $Registration } else { $Processing }
+    $Last = $First
+    if ($null -ne $Registration -and $null -ne $Processing) {
+        $RegistrationModified = ConvertTo-IdeaMoveDate (Get-IdeaFieldValue -Values $Registration -Name "Modified")
+        $ProcessingModified = ConvertTo-IdeaMoveDate (Get-IdeaFieldValue -Values $Processing -Name "Modified")
+        if ($ProcessingModified -gt $RegistrationModified) { $Last = $Processing }
+    }
+    return [PSCustomObject]@{
+        Created  = Get-IdeaFieldValue -Values $First -Name "Created"
+        Author   = Get-IdeaFieldValue -Values $First -Name "Author"
+        Modified = Get-IdeaFieldValue -Values $Last -Name "Modified"
+        Editor   = Get-IdeaFieldValue -Values $Last -Name "Editor"
+    }
+}
+
+<#
+.SYNOPSIS
+What makes a moved idea known: its created by, created time to the second and title
+
+.DESCRIPTION
+Pure (D44): the move keeps the three, so a row in the target with an idea's key is that idea moved,
+and a second run skips it.
+#>
+function Get-IdeaMoveKey {
+    Param(
+        [AllowNull()][AllowEmptyString()][string]$Title,
+        [AllowNull()][object]$Created,
+        [AllowNull()][object]$AuthorId
+    )
+    $When = if ($null -eq $Created -or "$Created" -eq "") { "" } else {
+        (ConvertTo-IdeaMoveDate $Created).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss", [cultureinfo]::InvariantCulture)
+    }
+    return "{0}|{1}|{2}" -f "$AuthorId".Trim(), $When, "$Title".Trim()
+}
+
+<#
+.SYNOPSIS
+An idea's place in the old lists: R and its registration row's id, or P and its processing row's
+#>
+function Get-IdeaSourceKey {
+    Param([AllowNull()][object]$RegistrationId, [AllowNull()][object]$ProcessingId)
+    if ("$RegistrationId" -match '^\d+$') { return "R$RegistrationId" }
+    if ("$ProcessingId" -match '^\d+$') { return "P$ProcessingId" }
+    return ""
+}
+
+<#
+.SYNOPSIS
+The rows an earlier run made in the target and could not finish
+
+.DESCRIPTION
+Pure (D44): the move makes a row with its title, then gives it its values, times and authors. A run
+that stops between the two logs the row as Unfinished, and a later run finishes it in place of a
+new one. The logs are read oldest first: what a later run did to an idea wins. A run with -WhatIf
+changes nothing, so its rows are not read.
+
+.PARAMETER LogRows
+The rows of earlier runs' logs
+
+.PARAMETER HubUrl
+The hub
+
+.PARAMETER Process
+The process's title
+
+.OUTPUTS
+A hashtable from the idea's key (Get-IdeaSourceKey) to the id of its unfinished row
+#>
+function Get-UnfinishedIdeaRows {
+    Param(
+        [AllowNull()][object[]]$LogRows = @(),
+        [Parameter(Mandatory = $true)][string]$HubUrl,
+        [Parameter(Mandatory = $true)][string]$Process
+    )
+    $Last = @{}
+    foreach ($Row in @($LogRows | Where-Object { $null -ne $_ })) {
+        if ("$($Row.HubUrl)".TrimEnd("/") -ne $HubUrl.TrimEnd("/") -or "$($Row.Process)".Trim() -ne $Process.Trim()) { continue }
+        if (@("Moved", "AlreadyMoved", "Unfinished") -notcontains "$($Row.Status)") { continue }
+        $Key = Get-IdeaSourceKey -RegistrationId $Row.RegistrationId -ProcessingId $Row.ProcessingId
+        if ($Key) { $Last[$Key] = $Row }
+    }
+    $Unfinished = @{}
+    foreach ($Key in $Last.Keys) {
+        $Row = $Last[$Key]
+        if ("$($Row.Status)" -eq "Unfinished" -and "$($Row.TargetId)" -match '^\d+$') {
+            $Unfinished[$Key] = [int]"$($Row.TargetId)"
+        }
+    }
+    return $Unfinished
+}
+
+<#
+.SYNOPSIS
+The upgrade's warning for each idea process whose ideas are still in two lists
+
+.DESCRIPTION
+Pure (D46): names each process and the command that moves it, and the wiki page. Nothing when every
+process is moved.
+
+.PARAMETER Rows
+Idékonfigurasjon's rows (ConvertTo-IdeaProcessRow)
+
+.PARAMETER Url
+The hub's URL, for the command
+#>
+function Format-UnmovedIdeaProcessWarning {
+    Param([AllowNull()][object[]]$Rows = @(), [Parameter(Mandatory = $true)][string]$Url)
+    $Lines = New-Object System.Collections.Generic.List[string]
+    foreach ($Pair in (Get-UnmovedIdeaProcesses -Rows $Rows)) {
+        $Quoted = "$($Pair.Title)" -replace "'", "''"
+        $Lines.Add("[WARNING] The ideas of the idea process '$($Pair.Title)' are still in '$($Pair.RegistrationList)' and '$($Pair.ProcessingList)', which have no list commands from 1.16. The idea module shows them once they are moved: .\Scripts\Move-IdeasToIdeaList.ps1 -Url $Url -Process '$Quoted' -WhatIf, then without -WhatIf.")
+    }
+    if ($Lines.Count -gt 0) {
+        $Lines.Add("[WARNING] How to move them: $IdeaModuleWikiUrl")
+    }
+    return , $Lines.ToArray()
+}
+#endregion
+
+#region The old idea flow's list commands (PreInstallUpgrade.ps1, D33 in docs/plans/ideamodule-revamp.md)
+
+# The titles the hub template gave the old idea flow's list command sets until 1.16: their
+# components' aliases, the same on every channel.
+$IdeaCommandSetTitles = @("IdeaRegistration", "IdeaProcessing", "IdeaProjectData")
+
+<#
+.SYNOPSIS
+The old idea flow's list commands among a web's custom actions
+
+.DESCRIPTION
+Pure (D33): 1.16 took the three command sets out of PortfolioExtensions, so their custom actions
+name components the package no longer has. Picks them by title at the command bar's location;
+the template package catalog's command set and other custom actions are left.
+
+.PARAMETER Actions
+The web's custom actions, as Get-PnPCustomAction gives them
+#>
+function Select-IdeaCommandSetActions {
+    Param([AllowNull()][object[]]$Actions = @())
+    return , @(@($Actions) | Where-Object {
+            $null -ne $_ -and
+            "$($_.Location)" -eq "ClientSideExtension.ListViewCommandSet.CommandBar" -and
+            $IdeaCommandSetTitles -contains "$($_.Title)"
+        })
+}
+
+<#
+.SYNOPSIS
+Removes the old idea flow's list commands from the connected web, and returns their titles
+
+.DESCRIPTION
+Run by every upgrade, -SkipTemplate included: by state, not version, so a hub upgraded already
+loses them on its next upgrade. Nothing on a web that has none.
+#>
+function Remove-IdeaCommandSetActions {
+    $Actions = Select-IdeaCommandSetActions -Actions @(Get-PnPCustomAction -Scope Web)
+    foreach ($Action in $Actions) {
+        Remove-PnPCustomAction -Identity $Action.Id -Scope Web -Force
+        "$($Action.Title)"
+    }
+}
+#endregion

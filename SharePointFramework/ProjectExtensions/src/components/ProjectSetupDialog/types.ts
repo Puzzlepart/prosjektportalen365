@@ -3,6 +3,7 @@ import {
   CloudProjectExtension,
   CloudTemplatePackage,
   ContentConfig,
+  ItemFieldValues,
   ProjectExtension,
   ProjectTemplate
 } from 'pp365-shared-library'
@@ -27,6 +28,11 @@ export type ProjectSetupDialogSectionComponent = FC<ITemplateSelectDialogSection
  * A tab of the setup's configuration: the extensions or the list content.
  */
 export type ProjectSetupConfigTab = 'extensions' | 'contentConfig'
+
+/**
+ * A tab of the setup: a configuration tab, or the project's data found on the hub.
+ */
+export type ProjectSetupTab = ProjectSetupConfigTab | 'projectData'
 
 /** Available setup data, validation and submission handling for the wizard. */
 export interface IProjectSetupDialogProps extends IBaseDialogProps {
@@ -56,4 +62,11 @@ export interface IProjectSetupDialogState {
   isResolvingCloudTemplate?: boolean
 
   cloudTemplateError?: string
+
+  /**
+   * The project's row in the hub's Prosjektdata, which the setup fills the project information
+   * from. Among the setup's data when the row was found as the setup started; in the dialog's
+   * state once the row has been edited in the dialog, so the setup uses the edited values.
+   */
+  projectData?: ItemFieldValues
 }

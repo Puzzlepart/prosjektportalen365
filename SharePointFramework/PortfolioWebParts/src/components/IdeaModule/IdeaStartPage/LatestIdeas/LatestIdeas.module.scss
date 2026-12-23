@@ -1,0 +1,26 @@
+.latestIdeas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+
+  .heading {
+    margin: 0;
+    font-size: var(--fontSizeBase500);
+    line-height: var(--lineHeightBase500);
+    font-weight: var(--fontWeightSemibold);
+  }
+
+  // The frame of the queues beside it, and the text as far in from it: a cell has 8 px of its own.
+  .list {
+    padding: 0 8px;
+    overflow: hidden;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusXLarge);
+
+    // The frame is the last row's edge.
+    :global(.fui-TableBody) > :global(.fui-TableRow):last-child {
+      border-bottom: none;
+    }
+  }
+}

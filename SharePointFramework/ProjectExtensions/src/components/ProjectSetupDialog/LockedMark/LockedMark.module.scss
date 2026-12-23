@@ -1,0 +1,9 @@
+// Beside the item's title: 10 % smaller than a small button's icon (20 px), in the brand colour
+// the buttons' filled icons take.
+.root {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+  font-size: 18px;
+  color: var(--colorBrandForeground1);
+}

@@ -5,6 +5,8 @@ import { BaseDialog } from '../@BaseDialog'
 import { ContentConfigSection } from './ContentConfigSection'
 import { ProjectSetupDialogContext } from './context'
 import { ExtensionsSection } from './ExtensionsSection'
+import { ProjectDataMessage } from './ProjectDataMessage'
+import { ProjectDataSection } from './ProjectDataSection'
 import styles from './ProjectSetupDialog.module.scss'
 import { TemplateSelector } from './TemplateSelector'
 import { IProjectSetupDialogProps } from './types'
@@ -13,7 +15,8 @@ import { getFluentIcon, UserMessage, format } from 'pp365-shared-library'
 import resource from 'SharedResources'
 
 /**
- * The project setup: the template, the extensions and the list content to set the project up with.
+ * The project setup: the template, the extensions and the list content to set the project up
+ * with, and the project's data on the hub when the setup found any.
  */
 export const ProjectSetupDialog: FC<IProjectSetupDialogProps> = (props) => {
   const {
@@ -24,6 +27,9 @@ export const ProjectSetupDialog: FC<IProjectSetupDialogProps> = (props) => {
     contentConfigCount,
     hasExtensions,
     hasContentConfig,
+    hasProjectData,
+    projectData,
+    unusedProjectData,
     activeTab,
     onTabSelect,
     tabIds,
@@ -51,7 +57,9 @@ export const ProjectSetupDialog: FC<IProjectSetupDialogProps> = (props) => {
   )
 
   return (
-    <ProjectSetupDialogContext.Provider value={{ props, state, dispatch }}>
+    <ProjectSetupDialogContext.Provider
+      value={{ props, state, dispatch, projectData, unusedProjectData }}
+    >
       <BaseDialog
         version={props.version}
         versionTooltip={
@@ -64,49 +72,25 @@ export const ProjectSetupDialog: FC<IProjectSetupDialogProps> = (props) => {
         onDismiss={props.onDismiss}
         footer={footer}
       >
-        <p className={styles.subText}>{strings.ProjectSetupDialogInfoText}</p>
-        {props.data.hasHubWriteAccess === false && (
-          <div className={styles.hubAccessMessage}>
-            <UserMessage
-              title={strings.NoHubWriteAccessTitle}
-              text={format(strings.NoHubWriteAccessMessage, resource.Lists_Projects_Title)}
-              intent='warning'
-            />
-          </div>
-        )}
-        <TemplateSelector />
+        <div className={styles.intro}>
+          <p className={styles.subText}>{strings.ProjectSetupDialogInfoText}</p>
+          {props.data.hasHubWriteAccess === false && (
+            <div className={styles.hubAccessMessage}>
+              <UserMessage
+                title={strings.NoHubWriteAccessTitle}
+                text={format(strings.NoHubWriteAccessMessage, resource.Lists_Projects_Title)}
+                intent='warning'
+              />
+            </div>
+          )}
+          <TemplateSelector />
+          {/* A hidden message bar still announces itself, so mount it only when applicable. */}
+          {hasProjectData && (
+            <ProjectDataMessage tabId={tabIds.projectData} unused={unusedProjectData} />
+          )}
+        </div>
         <div className={styles.configPane}>
           <TabList selectedValue={activeTab} onTabSelect={onTabSelect} className={styles.tabList}>
-            <Tooltip
-              content={
-                hasExtensions
-                  ? strings.ExtensionsSectionTooltip
-                  : strings.ExtensionsSectionDisabledTooltip
-              }
-              relationship='description'
-              positioning='above'
-            >
-              <Tab
-                value='extensions'
-                id={tabIds.extensions}
-                aria-label={tabLabel(strings.ExtensionsSectionHeaderText, extensionsCount)}
-                icon={getFluentIcon('PuzzlePiece')}
-              >
-                <span className={styles.tabLabel}>
-                  {strings.ExtensionsSectionHeaderText}
-                  {hasExtensions && extensionsCount > 0 && (
-                    <Badge
-                      appearance='filled'
-                      color='brand'
-                      size='small'
-                      className={styles.tabBadge}
-                    >
-                      {extensionsCount}
-                    </Badge>
-                  )}
-                </span>
-              </Tab>
-            </Tooltip>
             <Tooltip
               content={
                 hasContentConfig
@@ -137,35 +121,73 @@ export const ProjectSetupDialog: FC<IProjectSetupDialogProps> = (props) => {
                 </span>
               </Tab>
             </Tooltip>
+            <Tooltip
+              content={
+                hasExtensions
+                  ? strings.ExtensionsSectionTooltip
+                  : strings.ExtensionsSectionDisabledTooltip
+              }
+              relationship='description'
+              positioning='above'
+            >
+              <Tab
+                value='extensions'
+                id={tabIds.extensions}
+                aria-label={tabLabel(strings.ExtensionsSectionHeaderText, extensionsCount)}
+                icon={getFluentIcon('PuzzlePiece')}
+              >
+                <span className={styles.tabLabel}>
+                  {strings.ExtensionsSectionHeaderText}
+                  {hasExtensions && extensionsCount > 0 && (
+                    <Badge
+                      appearance='filled'
+                      color='brand'
+                      size='small'
+                      className={styles.tabBadge}
+                    >
+                      {extensionsCount}
+                    </Badge>
+                  )}
+                </span>
+              </Tab>
+            </Tooltip>
+            {hasProjectData && (
+              <Tooltip
+                content={strings.ProjectDataTabTooltip}
+                relationship='description'
+                positioning='above'
+              >
+                <Tab value='projectData' id={tabIds.projectData} icon={getFluentIcon('Database')}>
+                  {strings.ProjectDataTabText}
+                </Tab>
+              </Tooltip>
+            )}
           </TabList>
 
-          <div className={styles.tabContent} role='tabpanel' aria-labelledby={tabIds[activeTab]}>
+          <div
+            className={styles.tabContent}
+            role='tabpanel'
+            aria-labelledby={tabIds[activeTab]}
+            // The project data are read, not chosen from: without a control in them, the keyboard
+            // scrolls the panel itself (WCAG 2.1.1).
+            tabIndex={activeTab === 'projectData' ? 0 : undefined}
+          >
             {/* Keep empty sections keyboard-reachable so their explanation is not tooltip-only. */}
-            {activeTab === 'extensions' &&
-              (hasExtensions ? (
-                <ExtensionsSection />
-              ) : (
-                <UserMessage text={strings.ExtensionsSectionDisabledTooltip} />
-              ))}
             {activeTab === 'contentConfig' &&
               (hasContentConfig ? (
                 <ContentConfigSection />
               ) : (
                 <UserMessage text={strings.ContentConfigSectionDisabledTooltip} />
               ))}
+            {activeTab === 'extensions' &&
+              (hasExtensions ? (
+                <ExtensionsSection />
+              ) : (
+                <UserMessage text={strings.ExtensionsSectionDisabledTooltip} />
+              ))}
+            {activeTab === 'projectData' && <ProjectDataSection />}
           </div>
         </div>
-
-        {/* A hidden message bar still announces itself, so mount it only when applicable. */}
-        {props.data.projectData && (
-          <div className={styles.projectDataMessage}>
-            <UserMessage
-              title={strings.ProjectDataFoundTitle}
-              text={strings.ProjectDataFoundMessage}
-              intent='success'
-            />
-          </div>
-        )}
       </BaseDialog>
     </ProjectSetupDialogContext.Provider>
   )

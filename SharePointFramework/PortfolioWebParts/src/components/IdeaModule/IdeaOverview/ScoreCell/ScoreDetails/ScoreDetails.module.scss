@@ -1,0 +1,61 @@
+.scoreDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalS);
+  padding: var(--spacingVerticalXS) var(--spacingHorizontalXS);
+  font-size: var(--fontSizeBase200);
+  line-height: var(--lineHeightBase200);
+
+  .title {
+    font-size: var(--fontSizeBase300);
+    line-height: var(--lineHeightBase300);
+    font-weight: var(--fontWeightSemibold);
+  }
+
+  .criteria {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacingVerticalXS);
+    margin: 0;
+
+    .criterion {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacingHorizontalL);
+
+      dt {
+        min-width: 0;
+      }
+
+      dd {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: var(--spacingHorizontalS);
+        margin: 0;
+      }
+
+      .bar {
+        flex-shrink: 0;
+        width: 48px;
+      }
+
+      // The numbers end under each other, the adjustment's with its sign too.
+      .number {
+        min-width: 2ch;
+        font-weight: var(--fontWeightSemibold);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .notSet {
+        color: var(--colorNeutralForeground3);
+      }
+    }
+  }
+
+  .scale {
+    color: var(--colorNeutralForeground3);
+  }
+}

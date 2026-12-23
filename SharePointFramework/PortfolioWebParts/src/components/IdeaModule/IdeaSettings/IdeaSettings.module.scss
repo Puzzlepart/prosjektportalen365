@@ -1,0 +1,145 @@
+// The settings over the content area's whole width, in from the edges as the start page is.
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+
+    .title {
+      margin: 0;
+      font-size: var(--fontSizeBase600);
+      line-height: var(--lineHeightBase600);
+      font-weight: var(--fontWeightSemibold);
+    }
+
+    .headerActions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
+
+  .otherProcesses {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+
+    .otherProcessesLabel {
+      font-weight: var(--fontWeightSemibold);
+    }
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  // Two parts side by side where each gets 440 px, never three, and one on a narrow screen
+  // (WCAG 1.4.10).
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(440px, 50% - 8px)), 1fr));
+    gap: 16px;
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusXLarge);
+    background-color: var(--colorNeutralBackground1);
+
+    // The odd one out at the end fills its row.
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
+    .sectionTitle {
+      margin: 0;
+      font-size: var(--fontSizeBase400);
+      line-height: var(--lineHeightBase400);
+      font-weight: var(--fontWeightSemibold);
+    }
+
+    .sectionText {
+      margin: 0;
+      color: var(--colorNeutralForeground2);
+    }
+  }
+
+  // A choice a row, its text beside the value it writes where there is room.
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .choice {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: 8px 12px;
+      min-width: 0;
+      margin: 0;
+      padding: 8px 12px 12px;
+      border: 1px solid var(--colorNeutralStroke2);
+      border-radius: var(--borderRadiusMedium);
+
+      legend {
+        padding: 0 4px;
+        font-weight: var(--fontWeightSemibold);
+      }
+    }
+  }
+
+  .checks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .ok .checkIcon {
+      color: var(--colorPaletteGreenForeground1);
+    }
+
+    .problem .checkIcon {
+      color: var(--colorPaletteDarkOrangeForeground1);
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+}
+
+.newProcess {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  p {
+    margin: 0;
+  }
+}

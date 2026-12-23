@@ -1,10 +1,8 @@
 import { FluentProvider, IdPrefixProvider, useId } from '@fluentui/react-components'
-import { customLightTheme, withDefaults } from 'pp365-shared-library'
-import React, { CSSProperties, FC } from 'react'
+import { customLightTheme, ListGrid, ListHeader, withDefaults } from 'pp365-shared-library'
+import React, { FC } from 'react'
 import { ListContext } from './context'
 import styles from './List.module.scss'
-import { ListGrid } from './ListGrid'
-import { ListHeader } from './ListHeader'
 import { IListProps } from './types'
 import { useList } from './useList'
 
@@ -31,24 +29,30 @@ export const List: FC<IListProps<any>> = (incomingProps) => {
     renderHeaderAddon,
     getColumnMinWidth,
     commandBarRef,
-    stickyTop
+    pinnedHeaderStyle
   } = useList(props)
 
   return (
     <IdPrefixProvider value={fluentProviderId}>
       <FluentProvider theme={customLightTheme}>
         <ListContext.Provider value={{ props }}>
-          <div
-            className={styles.scrollContainer}
-            style={{ '--pp-list-sticky-top': `${stickyTop}px` } as CSSProperties}
-          >
-            <ListHeader {...props} commandBarRef={commandBarRef} />
+          <div className={styles.scrollContainer} style={pinnedHeaderStyle}>
+            <ListHeader
+              title={props.title}
+              searchBox={props.searchBox}
+              menuItems={props.menuItems}
+              filterPanelProps={props.filterPanelProps}
+              error={props.error}
+              commandBarRef={commandBarRef}
+              pinned
+            />
             {!props.error && (
               <ListGrid
                 title={props.title}
                 items={props.items}
                 columns={columns}
                 groups={props.groups}
+                groupedBy={props.groupedBy}
                 loading={props.enableShimmer}
                 compact={props.compact}
                 justified={props.isListLayoutModeJustified}

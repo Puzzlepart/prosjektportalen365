@@ -86,3 +86,81 @@ describe('useConfirmationDialog', () => {
     expect(await axeComponent(document.body)).toHaveNoViolations()
   })
 })
+
+type GetResponse = (props: IConfirmDialogProps) => Promise<ConfirmDialogResponseValue>
+
+/**
+ * Opens the dialog from a button that has the focus, as a click on it gives it, with a field
+ * beside it. `ask` asks with the hook's function, and may go on from the answer; `done` gives what
+ * it ends with.
+ */
+function openFromButton(ask: (getResponse: GetResponse) => Promise<unknown>) {
+  let asked: Promise<unknown>
+  const Host: React.FC = () => {
+    const [dialog, getResponse] = useConfirmationDialog()
+    return (
+      <>
+        <button onClick={() => (asked = ask(getResponse))}>Slett visningen</button>
+        <input aria-label='Navn' />
+        {dialog}
+      </>
+    )
+  }
+  render(<Host />)
+  const opener = screen.getByText('Slett visningen')
+  opener.focus()
+  fireEvent.click(opener)
+  return { opener, done: () => asked }
+}
+
+/**
+ * Fluent's dialog gives the focus back only after keyboard use: answered with the mouse, or by a
+ * screen reader's click, it left the focus on the page, and a screen reader started again at the
+ * top (the dynamic list's «Slett», 8.12.2026). The browser's own `confirm` gave it back.
+ */
+describe('useConfirmationDialog, as it closes (WCAG 2.4.3)', () => {
+  it('gives the focus back to the control it was opened from, answered with the mouse', async () => {
+    const { opener, done } = openFromButton((getResponse) => getResponse(DELETE))
+    const dialog = screen.getByRole('dialog')
+    await waitFor(() => expect(dialog).toHaveFocus())
+    fireEvent.click(within(dialog).getByText('Avbryt'))
+    await expect(done()).resolves.toBe(false)
+    await waitFor(() => expect(opener).toHaveFocus())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('gives the focus back after Escape', async () => {
+    const { opener, done } = openFromButton((getResponse) => getResponse(DELETE))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await expect(done()).resolves.toBeUndefined()
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it('leaves the focus where the caller put it after the answer', async () => {
+    const { done } = openFromButton((getResponse) =>
+      getResponse(DELETE).then(() => screen.getByRole('textbox', { name: 'Navn' }).focus())
+    )
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Slett'))
+    await done()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('textbox', { name: 'Navn' })).toHaveFocus()
+  })
+
+  it('gives it back to where the first dialog was opened from, when a second opens from its answer', async () => {
+    const { opener, done } = openFromButton((getResponse) =>
+      getResponse(DELETE).then(() =>
+        getResponse({
+          title: 'Er du helt sikker?',
+          responses: [
+            ['Ja', true, true],
+            ['Nei', false]
+          ]
+        })
+      )
+    )
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Slett'))
+    fireEvent.click(await screen.findByText('Nei'))
+    await expect(done()).resolves.toBe(false)
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+})

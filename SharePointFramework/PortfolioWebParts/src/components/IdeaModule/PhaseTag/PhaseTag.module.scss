@@ -1,0 +1,34 @@
+// The phases' colours are Fluent's own pairs of a background and the text made for it, each at
+// least 4.5:1, and not the site's own colour, which a green or yellow site would give two phases
+// alike. The class twice over outranks the tag's own, whatever order the styles load in.
+.phaseTag {
+  &.registration {
+    background-color: var(--colorPaletteBlueBackground2);
+    border-color: var(--colorPaletteBlueBackground2);
+    color: var(--colorPaletteBlueForeground2);
+  }
+
+  &.processing {
+    background-color: var(--colorPaletteMarigoldBackground2);
+    border-color: var(--colorPaletteMarigoldBackground2);
+    color: var(--colorPaletteMarigoldForeground2);
+  }
+
+  &.approved {
+    background-color: var(--colorPaletteGreenBackground2);
+    border-color: var(--colorPaletteGreenBackground2);
+    color: var(--colorPaletteGreenForeground2);
+  }
+
+  &.provisioned {
+    background-color: var(--colorPaletteLavenderBackground2);
+    border-color: var(--colorPaletteLavenderBackground2);
+    color: var(--colorPaletteLavenderForeground2);
+  }
+
+  &.rejected {
+    background-color: var(--colorPaletteRedBackground2);
+    border-color: var(--colorPaletteRedBackground2);
+    color: var(--colorPaletteRedForeground2);
+  }
+}

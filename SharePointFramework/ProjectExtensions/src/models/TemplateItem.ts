@@ -200,6 +200,11 @@ export class TemplateItem {
     return this.name.substring(this.name.lastIndexOf('.') + 1)
   }
 
+  /** When the file or folder was last changed, in milliseconds, to sort by («Endret»). */
+  public get modifiedTime(): number {
+    return Date.parse(this._item.File?.TimeLastModified || this._item.Folder?.TimeLastModified) || 0
+  }
+
   public get parentFolderUrl() {
     return this.serverRelativeUrl.replace(`/${this.name}`, '')
   }

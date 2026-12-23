@@ -1,6 +1,10 @@
 import { mergeClasses, SearchBox } from '@fluentui/react-components'
-import { ListGrid } from 'pp365-portfoliowebparts/lib/components/List/ListGrid'
-import { getSearchBoxDismissProps, UserMessage } from 'pp365-shared-library'
+import {
+  getSearchBoxDismissProps,
+  ListGrid,
+  ListGridColumnMenu,
+  UserMessage
+} from 'pp365-shared-library'
 import strings from 'ProgramWebPartsStrings'
 import React, { FC } from 'react'
 import { Commands } from '../Commands'
@@ -10,9 +14,9 @@ import { IProjectListProps } from './types'
 import { useProjectList } from './useProjectList'
 
 /**
- * The program's projects, or the projects that can be added to it, on the portfolio overview's
- * grid (`ListGrid`): a search box and the commands above, the rows sorted by a column, and a group
- * per hub when the projects come from more than one.
+ * The program's projects, or the projects that can be added to it, on the shared table
+ * (`ListGrid`) with the column menu every list has: a search box and the commands above, the rows
+ * sorted by a column, and a group per hub when the projects come from more than one.
  */
 export const ProjectList: FC<IProjectListProps> = (props) => {
   const {
@@ -23,7 +27,8 @@ export const ProjectList: FC<IProjectListProps> = (props) => {
     selectedRows,
     showList,
     onSelectionChange,
-    onColumnHeaderClick,
+    openMenu,
+    menuProps,
     onSearch,
     searchTerm
   } = useProjectList(props)
@@ -60,7 +65,9 @@ export const ProjectList: FC<IProjectListProps> = (props) => {
           selectionMode={selectionMode}
           selectedItems={selectedRows}
           onSelectionChange={onSelectionChange}
-          onColumnHeaderClick={onColumnHeaderClick}
+          onColumnHeaderClick={openMenu}
+          onColumnHeaderContextMenu={openMenu}
+          headerOpensMenu
           renderCell={(item, _index, column) => (
             <ProjectListCell item={item} column={column} renderLinks={props.renderLinks} />
           )}
@@ -71,6 +78,7 @@ export const ProjectList: FC<IProjectListProps> = (props) => {
           text={strings.ProgramAdministrationEmptyMessage}
         />
       )}
+      <ListGridColumnMenu {...menuProps} />
     </div>
   )
 }

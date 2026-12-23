@@ -432,9 +432,23 @@ export function webPart(page: Page, title: string | RegExp) {
 
 /**
  * Finds a mounted PP365 web part by its component alias, using the `data-sp-feature-tag`
- * SharePoint stamps on every web part container ("ProjectPhasesWebPart web part (Fasevelger)").
- * Independent of language and of whether the web part renders any text of its own.
+ * SharePoint stamps on a canvas page's web part containers ("ProjectPhasesWebPart web part
+ * (Fasevelger)"). Independent of language and of whether the web part renders any text of its
+ * own. A single web part app page has no such tag: use `channelWebPartSelector` there.
  */
 export function webPartByAlias(page: Page, alias: string) {
   return page.locator(`[data-sp-feature-tag*="${alias}"]`)
+}
+
+/**
+ * The CSS selector for the containers of a PP365 web part of the channel under test, by its
+ * alias in `channels/<channel>.json`: its id, which canvas pages and single web part app pages
+ * alike carry (the idea module's page is an app page, where `webPartByAlias` finds nothing).
+ */
+export function channelWebPartSelector(alias: string): string {
+  const entry = [...CHANNEL_COMPONENTS].find(
+    ([, component]) => component.channel === CHANNEL && component.name === alias
+  )
+  if (!entry) throw new Error(`channels/${CHANNEL}.json has no component ${alias}`)
+  return `[data-sp-web-part-id="${entry[0]}" i]`
 }

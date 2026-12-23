@@ -1,5 +1,6 @@
 .root {
-  width: 240px;
+  // The width the list gives every card (`cardLayout.ts`), as a project's card has.
+  width: var(--pp-project-card-width, 240px);
 
   .card {
     // As tall as a project's card beside it, with the button at its foot.

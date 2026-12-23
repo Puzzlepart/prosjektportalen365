@@ -1,0 +1,7 @@
+.collectionCodeField {
+  display: grid;
+  // The table shares its width by what the cells hold: without this a long line of code would take
+  // it from the other columns.
+  contain: inline-size;
+  min-width: 160px;
+}

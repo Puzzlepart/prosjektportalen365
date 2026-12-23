@@ -1,3 +1,5 @@
+// A view: the menu beside the content. An idea's page scrolls in the content area; the overview fills
+// it and scrolls in a box of its own, so its header stays in place.
 .ideaModule {
   margin: 0;
   position: absolute;
@@ -6,121 +8,26 @@
   width: 100%;
   overflow: hidden;
 
-  .overview {
-    flex: 1;
-    gap: 16px;
-    display: grid;
-    align-items: flex-start;
-    height: auto;
-    overflow-y: auto;
-    width: 100%;
-
-    .ideaList {
-      position: relative;
-      display: flex;
-      width: 100%;
-      height: 100%;
-    }
-  }
-
-  // One column no wider than the content area: its implicit `auto` column grew to the widest
-  // content's least width, the fields' 450 px columns, and at 320 px the phase bar, the title and
-  // the text ran 514 px wide in a 305 px area that scrolled sideways (WCAG 1.4.10).
-  .content,
-  .error {
+  .content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
-    padding: 32px;
-    gap: 16px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: flex-start;
-    height: auto;
+    height: 100%;
     overflow-y: auto;
-    width: 100%;
-
-    .ideaHeader {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-
-      .phasebar {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-
-      .ideaTitle {
-        font-size: 2rem;
-        font-weight: bold;
-        line-height: normal;
-        min-height: 32px;
-        margin: 0;
-        overflow-wrap: anywhere;
-      }
-    }
-
-    .accordion {
-      width: fit-content;
-      padding: 0 8px;
-
-      &:hover {
-        background-color: var(--colorNeutralBackground1Hover);
-        border-radius: var(--borderRadiusLarge);
-      }
-    }
-
-    .idea {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(450px, 100%), 1fr));
-      grid-gap: 16px;
-      margin: 0 0 16px;
-
-      .ideaField {
-        margin: 0;
-      }
-    }
-
-    .statusSection {
-      display: flex;
-      flex-direction: column;
-      padding: 16px 32px;
-      border-radius: var(--borderRadiusXLarge);
-      width: fit-content;
-
-      // An h3 under the idea's title, about the size of the h2 it was (21 px then, 20 px now).
-      .statusTitle {
-        font-size: var(--fontSizeBase500);
-        line-height: var(--lineHeightBase500);
-        font-weight: var(--fontWeightBold);
-        margin: var(--spacingVerticalL) 0;
-      }
-
-      .ideaTitle {
-        font-size: 1rem;
-        font-weight: bold;
-        margin: 0;
-      }
-
-      .status {
-        display: flex;
-        justify-content: flex-start;
-        flex-wrap: wrap;
-        flex-direction: row;
-        gap: 32px;
-        margin: 0 0 16px;
-
-        .field {
-          max-width: 620px;
-        }
-      }
-    }
   }
 
   .nav {
     min-height: -webkit-fill-available;
-    width: 340px;
+    // The width Fluent gives a navigation drawer with no size of its own.
+    width: 260px;
     max-width: 100%;
+
+    // Open on a narrow screen (`NARROW_SCREEN_QUERY`), it covers the content rather than squeeze it.
+    @media (max-width: 480px) {
+      width: 100%;
+    }
 
     .navBody {
       padding-bottom: 20px;
@@ -137,9 +44,31 @@
   padding: 32px;
 }
 
+// Why a process shows no ideas, and the way on, in from the edges as the idea page is.
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 32px;
+
+  // The message over the whole width, the way on as wide as it is.
+  > :first-child {
+    align-self: stretch;
+  }
+
+  .noticeText {
+    margin: 4px 0;
+  }
+
+  .legacyLists {
+    margin: 4px 0;
+    padding-left: 20px;
+  }
+}
+
+// The menu's button over the content while the menu is closed, on a line of its own, so it covers
+// neither the overview's title nor the phase bar.
 .hamburger {
-  position: absolute;
-  z-index: 2;
-  top: 5px;
-  left: 12px;
+  padding: 4px 12px 0;
 }

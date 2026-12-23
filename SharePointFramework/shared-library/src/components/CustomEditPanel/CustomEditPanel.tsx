@@ -29,6 +29,7 @@ export const CustomEditPanel: FC<ICustomEditPanelProps> = (incomingProps) => {
     <CustomEditPanelContext.Provider value={context}>
       <BasePanel
         {...props}
+        size={props.size ?? (props.columns === 2 ? 'large' : undefined)}
         className={styles.customEditPanel}
         footer={<CustomEditPanelFooter isSaveDisabled={context.isSaveDisabled()} />}
       >

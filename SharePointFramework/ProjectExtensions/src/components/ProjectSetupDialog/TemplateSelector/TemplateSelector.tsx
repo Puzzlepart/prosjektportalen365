@@ -29,7 +29,6 @@ export const TemplateSelector: ProjectSetupDialogSectionComponent = () => {
     query,
     selectedTemplate,
     isSingleTemplate,
-    validationMessage,
     showPlannerWarning,
     isCloudTemplate,
     isResolvingCloudTemplate,
@@ -148,7 +147,6 @@ export const TemplateSelector: ProjectSetupDialogSectionComponent = () => {
         <Spinner size='tiny' label={strings.CloudTemplateResolvingMessage} />
       )}
       {cloudTemplateError && <UserMessage text={cloudTemplateError} intent='error' />}
-      {validationMessage && <UserMessage text={validationMessage} intent='info' />}
     </div>
   )
 }

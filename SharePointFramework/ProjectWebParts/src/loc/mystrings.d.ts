@@ -206,7 +206,6 @@ declare interface IProjectWebPartsStrings {
   ProjectDeliveriesGroupName: string
   ProjectInformationDataFetchErrorText: string
   ProjectInformationNoHubAccessMessage: string
-  PropertyValueRenderError: string
   ProjectInformationStatusReportHeaderText: string
   ProjectInformationStatusReportHeaderDescription: string
   ProjectStatusNoHubAccessErrorText: string
@@ -380,9 +379,6 @@ declare interface IProjectWebPartsStrings {
   ArchiveStatusTotalCount: string
   DynamicList: {
     DefaultTitle: string
-    SelectAll: string
-    SelectRow: string
-    SelectNamedRow: string
     NoListSelected: string
     NoListSelectedMessage: string
     RefetchingData: string
@@ -390,8 +386,6 @@ declare interface IProjectWebPartsStrings {
     SiteIdFieldsMissingMessage: string
     NoItemsToShow: string
     NoColumnsToShow: string
-    ConfirmDelete: string
-    ConfirmDeleteMultiple: string
     ConfigurationError: string
     HookUrlNotConfigured: string
     NoItemsSelected: string
@@ -413,11 +407,8 @@ declare interface IProjectWebPartsStrings {
     EditItem: string
     EditSelectedItem: string
     SearchIn: string
-    Search: string
     ExportSelected: string
     ExportSelectedMultiple: string
-    ExportErrorTitle: string
-    ExportErrorMessage: string
     ExportToExcel: string
     FolderView: string
     FlatView: string
@@ -431,9 +422,6 @@ declare interface IProjectWebPartsStrings {
     NewWordDocument: string
     NewExcelWorkbook: string
     NewPowerPointPresentation: string
-    NoItemFound: string
-    NoItemsMessage: string
-    Untitled: string
     Documents: string
     NoDocumentsInFolder: string
     NoDocuments: string
@@ -460,21 +448,13 @@ declare interface IProjectWebPartsStrings {
     Close: string
     NoItemsFound: string
     ListTable: string
-    SortAscending: string
-    SortDescending: string
-    ResizeColumn: string
     FolderNavigation: string
     HiddenFromView: string
-    RefreshDone: string
-    ItemsShown: string
     FileUploaded: string
     FilesUploaded: string
     UploadFailed: string
     DocumentCreated: string
     DocumentCreateFailed: string
-    ItemDeleted: string
-    ItemsDeleted: string
-    DeleteFailed: string
     DefaultListName: string
   }
 }

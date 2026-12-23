@@ -1,5 +1,5 @@
 import { AriaLiveAnnouncer } from '@fluentui/react-components'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { format, Toolbar } from 'pp365-shared-library'
 import { TelemetryProvider } from 'pp365-shared-library/lib/telemetry'
 import {
@@ -15,13 +15,26 @@ import { useToolbarItems } from './useToolbarItems'
 
 /**
  * What the dynamic list's toolbar tells: a new document, an upload and a deletion are confirmed,
- * or their failure shown, in a toast (WCAG 4.1.3); the export button is named by what it does;
- * and a custom action's spinner is named while it runs. SharePoint is a stand-in web whose calls
- * succeed or fail as each test sets them. Each failure that is shown is also counted once for
- * usage statistics, for the dynamic list web part, by the error's code.
+ * or their failure shown, in a toast (WCAG 4.1.3); a deletion is asked about in the library's
+ * dialog first; the export button is named by what it does; and a custom action's spinner is named
+ * while it runs. SharePoint is a stand-in web whose calls succeed or fail as each test sets them.
+ * Each failure that is shown is also counted once for usage statistics, for the dynamic list web
+ * part, by the error's code.
  */
 const TOASTER = 'dynamic-list-toaster'
 const LIBRARY = '/sites/alfa/Delte dokumenter'
+
+/**
+ * Finds a toast by its title. For half a second the toaster's own live region holds a toast's
+ * whole text, so a toast with only a title has that text twice.
+ */
+const TOAST_TITLE = { selector: '.fui-ToastTitle' }
+
+/**
+ * The texts of the shared library, which asks before a deletion and tells its outcome. Its string
+ * module has no typings in this solution.
+ */
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
 
 const hook: {
   toolbar?: ReturnType<typeof useToolbarItems>
@@ -36,6 +49,7 @@ const Harness = () => {
     <>
       <Toolbar items={hook.toolbar.menuItems} farItems={hook.toolbar.farMenuItems} />
       {hook.toolbar.customActionDialog}
+      {hook.toolbar.confirmDialog}
       {hook.toolbar.toaster}
     </>
   )
@@ -91,7 +105,6 @@ const httpError = (message: string, status: number) => Object.assign(new Error(m
 describe('useToolbarItems', () => {
   beforeEach(() => {
     startTestTelemetry()
-    jest.spyOn(window, 'confirm').mockReturnValue(true)
   })
   afterEach(async () => {
     jest.restoreAllMocks()
@@ -108,7 +121,7 @@ describe('useToolbarItems', () => {
     await act(() => word().onClick(undefined))
     const fileName = addUsingPath.mock.calls[0][0]
     expect(
-      await screen.findByText(format(strings.DynamicList.DocumentCreated, fileName))
+      await screen.findByText(format(strings.DynamicList.DocumentCreated, fileName), TOAST_TITLE)
     ).toBeInTheDocument()
     expect(countedTelemetry().errors).toEqual({})
     addUsingPath.mockRejectedValueOnce(httpError('Ingen tilgang', 403))
@@ -118,31 +131,55 @@ describe('useToolbarItems', () => {
     expect(countedTelemetry().errors).toEqual({ 'DynamicListWebPart permission_denied 403': 1 })
   })
 
-  it('tells how many items were deleted, and when deleting failed (WCAG 4.1.3)', async () => {
-    const { remove } = renderToolbar(
+  it('asks in the library’s dialog, then tells how many items were deleted, and when deleting failed (WCAG 4.1.3)', async () => {
+    // Until 1.16 the list asked with the browser's own `confirm`, a native dialog in a Fluent page.
+    const confirm = jest.spyOn(window, 'confirm')
+    const { remove, setState } = renderToolbar(
       { selectedItems: [0, 1], data: { listItems: [{ Id: 1 }, { Id: 2 }], listColumns: [] } },
       { showDeleteButton: true }
     )
-    const deleteItem = () => item(hook.toolbar.farMenuItems, strings.DynamicList.Delete)
-    await act(async () => deleteItem().onClick(undefined))
-    expect(await screen.findByText(format(strings.DynamicList.ItemsDeleted, 2))).toBeInTheDocument()
+    /** Deletes the selected items, answering «Slett» in the dialog. */
+    async function deleteSelected() {
+      act(() => item(hook.toolbar.farMenuItems, strings.DynamicList.Delete).onClick(undefined))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog).toHaveAccessibleDescription(
+        format(libraryStrings.ListDeleteConfirmTextMultiple, 2)
+      )
+      // Hidden or not: Fluent's modalizer can keep a new dialog `aria-hidden` while the one before
+      // it is taken down, on a loaded machine for longer than a query waits (CI runs 49568482665
+      // and 51155334250). That the dialog can be reached is the library's own test.
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: libraryStrings.ListDeleteButton, hidden: true })
+      )
+    }
+    await deleteSelected()
+    expect(
+      await screen.findByText(format(libraryStrings.ListItemsDeleted, 2), TOAST_TITLE)
+    ).toBeInTheDocument()
+    expect(setState).toHaveBeenCalledWith({
+      selectedItems: [],
+      data: { listItems: [], listColumns: [] }
+    })
     expect(countedTelemetry().errors).toEqual({})
+    // Out of the page, not only out of reach.
+    await waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
     remove.mockRejectedValueOnce(httpError('Elementet er låst', 409))
-    await act(async () => deleteItem().onClick(undefined))
-    expect(await screen.findByText(strings.DynamicList.DeleteFailed)).toBeInTheDocument()
+    await deleteSelected()
+    expect(await screen.findByText(libraryStrings.ListDeleteFailed)).toBeInTheDocument()
     expect(screen.getByText('Elementet er låst')).toBeInTheDocument()
     expect(countedTelemetry().errors).toEqual({ 'DynamicListWebPart unknown 409': 1 })
+    expect(confirm).not.toHaveBeenCalled()
   })
 
   it('tells which files were uploaded, and when the upload failed (WCAG 4.1.3)', async () => {
     const { addUsingPath } = renderToolbar({ isDocumentLibrary: true })
     await act(() => hook.upload([new File(['x'], 'Plan.docx')]))
     expect(
-      await screen.findByText(format(strings.DynamicList.FileUploaded, 'Plan.docx'))
+      await screen.findByText(format(strings.DynamicList.FileUploaded, 'Plan.docx'), TOAST_TITLE)
     ).toBeInTheDocument()
     await act(() => hook.upload([new File(['x'], 'A.docx'), new File(['y'], 'B.docx')]))
     expect(
-      await screen.findByText(format(strings.DynamicList.FilesUploaded, 2))
+      await screen.findByText(format(strings.DynamicList.FilesUploaded, 2), TOAST_TITLE)
     ).toBeInTheDocument()
     expect(countedTelemetry().errors).toEqual({})
     addUsingPath.mockRejectedValueOnce(httpError('Filen er for stor', 503))
@@ -210,6 +247,21 @@ describe('useToolbarItems', () => {
     add.mockRejectedValueOnce(refused)
     await expect(panel.submit.onSubmit({ properties: { Title: 'Ny' } })).rejects.toBe(refused)
     expect(countedTelemetry().errors).toEqual({ 'DynamicListWebPart permission_denied 403': 1 })
+  })
+
+  it('stamps a new item on a list shared by projects with the project it belongs to', async () => {
+    // The stand-in web cannot read the new item back, so the panel closes with a full refetch.
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { add, setState } = renderToolbar(
+      { isDocumentLibrary: false },
+      { useSiteIdFiltering: true, siteId: 'site-alfa', webTitle: 'Alfa' }
+    )
+    act(() => item(hook.toolbar.menuItems, strings.DynamicList.NewItem).onClick(undefined))
+    const { panel } = setState.mock.calls[setState.mock.calls.length - 1][0]
+    await act(() => panel.submit.onSubmit({ properties: { Title: 'Ny', GtSiteId: 'annen' } }))
+    expect(add).toHaveBeenCalledWith({ Title: 'Ny', GtSiteId: 'site-alfa', GtSiteTitle: 'Alfa' })
+    expect(setState).toHaveBeenLastCalledWith(expect.objectContaining({ panel: null }))
+    consoleError.mockRestore()
   })
 
   it.each([

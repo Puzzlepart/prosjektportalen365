@@ -7,6 +7,7 @@ import createReducer, {
   ON_EXTENSIONS_CHANGED,
   ON_LIST_CONTENT_CONFIG_CHANGED,
   ON_TEMPLATE_CHANGED,
+  PROJECT_DATA_SAVED,
   initialState
 } from './reducer'
 import {
@@ -152,5 +153,16 @@ describe('ProjectSetupDialog reducer', () => {
     state = reducer(state, ON_CLOUD_TEMPLATE_ERROR('Kunne ikke laste ned'))
     expect(state.isResolvingCloudTemplate).toBe(false)
     expect(state.cloudTemplateError).toBe('Kunne ikke laste ned')
+  })
+
+  it('holds no project data until they are saved in the dialog, so the setup keeps those it read', () => {
+    const reducer = createReducer(setupData())
+    let state = reducer(initialState, INIT())
+    // The setup lays the dialog's state over its data: a key set here replaces the row it read.
+    expect('projectData' in state).toBe(false)
+    const saved: any = { id: 2 }
+    state = reducer(state, PROJECT_DATA_SAVED(saved))
+    expect(state.projectData).toBe(saved)
+    expect(state.selectedTemplate.text).toBe('Standardmal')
   })
 })

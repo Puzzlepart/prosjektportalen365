@@ -11,13 +11,41 @@ import {
   bundleIcon
 } from '@fluentui/react-icons'
 import strings from 'PortfolioWebPartsStrings'
-import { format } from 'pp365-shared-library'
+import { PersonCard, format } from 'pp365-shared-library'
 import React, { FC, useContext } from 'react'
 import { ProjectMenu } from '../../ProjectMenu'
 import { ProjectCardContext } from '../context'
 import styles from './ProjectCardFooter.module.scss'
-import { useProjectCardFooter } from './useProjectCardFooter'
+import { IProjectCardPerson, useProjectCardFooter } from './useProjectCardFooter'
 const PanelRight = bundleIcon(PanelRightContractFilled, PanelRightContractRegular)
+
+/**
+ * A person on the card. With an e-mail address the picture is a button that opens the person's
+ * card (`PersonCard`), named by the role and the name in its tooltip. Without one, the picture is
+ * named the same, and the keyboard reaches it so that the tooltip shows (WCAG 2.1.1).
+ */
+const CardPerson: FC<{ person: IProjectCardPerson }> = ({ person }) =>
+  person.email ? (
+    <PersonCard
+      person={{ name: person.name, email: person.email }}
+      tooltip={format(strings.NameValueLabel, person.role, person.name)}
+      className={styles.avatar}
+    >
+      <Avatar {...person.avatar} aria-label={undefined} aria-hidden />
+    </PersonCard>
+  ) : (
+    <Tooltip
+      content={
+        <>
+          <strong>{person.role}</strong>: {person.name}
+        </>
+      }
+      relationship='inaccessible'
+      withArrow
+    >
+      <Avatar className={styles.avatar} tabIndex={0} {...person.avatar} />
+    </Tooltip>
+  )
 
 /** Show project personas, template identity, quick links and information actions. */
 export const ProjectCardFooter: FC = () => {
@@ -50,32 +78,10 @@ export const ProjectCardFooter: FC = () => {
     >
       <div className={styles.persona}>
         <div hidden={!context.shouldDisplay('PrimaryUserField')}>
-          {/* The picture is named by the role and the name, which the tooltip shows the pointer, and
-              the keyboard too: what shows only in a tooltip takes the focus (WCAG 2.1.1). */}
-          <Tooltip
-            content={
-              <>
-                <strong>{primaryUser.role}</strong>: {primaryUser.name}
-              </>
-            }
-            relationship='inaccessible'
-            withArrow
-          >
-            <Avatar className={styles.avatar} tabIndex={0} {...primaryUser.avatar} />
-          </Tooltip>
+          <CardPerson person={primaryUser} />
         </div>
         <div hidden={!context.shouldDisplay('SecondaryUserField')}>
-          <Tooltip
-            content={
-              <>
-                <strong>{secondaryUser.role}</strong>: {secondaryUser.name}
-              </>
-            }
-            relationship='inaccessible'
-            withArrow
-          >
-            <Avatar className={styles.avatar} tabIndex={0} {...secondaryUser.avatar} />
-          </Tooltip>
+          <CardPerson person={secondaryUser} />
         </div>
       </div>
       <div className={styles.buttons}>

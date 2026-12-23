@@ -1,6 +1,11 @@
 import { SearchBox } from '@fluentui/react-components'
 import strings from 'ProjectExtensionsStrings'
-import { DataGridList, getFluentIcon, getSearchBoxDismissProps } from 'pp365-shared-library'
+import {
+  ListGrid,
+  ListGridColumnMenu,
+  getFluentIcon,
+  getSearchBoxDismissProps
+} from 'pp365-shared-library'
 import React from 'react'
 import { ProjectSetupDialogSectionComponent } from '../types'
 import styles from './ContentConfigSection.module.scss'
@@ -11,14 +16,13 @@ import { useContentConfigSection } from './useContentConfigSection'
  */
 export const ContentConfigSection: ProjectSetupDialogSectionComponent = () => {
   const {
-    items,
-    columns,
-    selectedRowIds,
+    list,
+    selectedItems,
     onSelectionChange,
     searchTerm,
     onSearch,
     selectedCountText,
-    lockedKeys,
+    lockedItems,
     hasAddedItems
   } = useContentConfigSection()
 
@@ -44,17 +48,25 @@ export const ContentConfigSection: ProjectSetupDialogSectionComponent = () => {
         </span>
       </div>
       {hasAddedItems && <p className={styles.addedInfo}>{strings.ContentConfigAddedInfoText}</p>}
-      <DataGridList
-        items={items}
-        columns={columns}
+      <ListGrid
+        items={list.items}
+        columns={list.columns}
+        groups={list.groups}
+        groupedBy={list.groupedBy}
+        onColumnHeaderClick={list.openMenu}
+        onColumnHeaderContextMenu={list.openMenu}
+        headerOpensMenu
         getRowId={(item) => String(item.key)}
         getRowName={(item) => item.text}
-        selectionMode='multiselect'
-        selectedItems={selectedRowIds}
+        selectedItems={selectedItems}
         onSelectionChange={onSelectionChange}
-        lockedItems={lockedKeys}
-        sortable
+        lockedItems={lockedItems}
+        enterAtFirstRow
+        justified
+        wrapMultiline
+        embedded
       />
+      <ListGridColumnMenu {...list.menuProps} />
     </div>
   )
 }

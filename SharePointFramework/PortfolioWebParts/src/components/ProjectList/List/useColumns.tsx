@@ -1,12 +1,19 @@
-import { Avatar, AvatarProps, Link, TableCellLayout } from '@fluentui/react-components'
-import { GlobeLocationFilled, TagMultipleFilled } from '@fluentui/react-icons'
+import { Avatar, AvatarProps } from '@fluentui/react-components'
+import {
+  ChevronCircleRightFilled,
+  ClockFilled,
+  GlobeLocationFilled,
+  TagMultipleFilled
+} from '@fluentui/react-icons'
 import * as strings from 'PortfolioWebPartsStrings'
-import { OverflowTagMenu, ProjectListModel, ProjectLogo } from 'pp365-shared-library'
+import { OverflowTagMenu, PersonCard, ProjectListPerson, ProjectLogo } from 'pp365-shared-library'
 import React, { useContext } from 'react'
 import _ from 'underscore'
 import { getFieldOptionKey } from '../getFieldOptionKey'
+import { CompleteSetupButton } from './CompleteSetupButton'
+import { getFieldTags } from './getFieldTags'
+import { ProjectTitle } from './ProjectTitle'
 import { ProjectMenu } from '../ProjectMenu'
-import styles from './List.module.scss'
 import { ListContext } from './context'
 import { IListColumn } from './types'
 
@@ -15,32 +22,17 @@ import { IListColumn } from './types'
  * without the `role` the data adapter gives the person (the field's internal name), which was
  * spread onto the picture as its ARIA role (axe's critical `aria-roles`).
  */
-function person(user: AvatarProps | undefined): AvatarProps {
-  const { role: _field, ...avatar } = user ?? {}
+function person(user: ProjectListPerson | undefined): AvatarProps {
+  const { role: _field, email: _email, ...avatar } = user ?? {}
   return { ...avatar, 'aria-hidden': true }
 }
 
-/** Build sortable project columns and hide metadata disabled by the caller. */
+/**
+ * Build the project columns for the shared table and hide metadata disabled by the caller. The
+ * logo and menu columns have no name and keep their width; the others sort (`useList`).
+ */
 export const useColumns = (): IListColumn[] => {
   const context = useContext(ListContext)
-
-  const getField = (item: any, field: string) => {
-    if (!field || !item?.data) return []
-    const fieldValue = item.data[field]
-    let values: string[] = []
-    if (typeof fieldValue === 'string') {
-      values = fieldValue.split(';')
-    } else {
-      values = []
-    }
-
-    if (!values.length || (values.length === 1 && values[0] === '')) {
-      const textValue = item.data[`${field}Text`]
-      values = textValue ? textValue.split(';') : []
-    }
-
-    return values.length ? values : []
-  }
 
   const columnKeys = _.map(context.projectColumns, (col) => ({ key: col.internalName }))
 
@@ -65,184 +57,162 @@ export const useColumns = (): IListColumn[] => {
 
   const shouldDisplay = context.shouldDisplay ?? (() => true)
 
+  // A column's text, for the title the cell shows on hover; the cells' own layout is the table's.
   const allColumns: IListColumn[] = [
     {
-      columnId: 'logo',
-      defaultWidth: 48,
+      key: 'logo',
+      name: '',
       minWidth: 48,
-      compare: () => null,
-      renderHeaderCell: () => null,
-      renderCell: (item) => {
+      maxWidth: 48,
+      isResizable: false,
+      onRender: (item) => (
         // The logo beside the title's link: hidden, or the project is read twice.
+        <div aria-hidden>
+          <ProjectLogo
+            title={item.title}
+            url={item.url}
+            renderMode='list'
+            size={context.size !== 'medium' ? '32px' : '48px'}
+            fallbackImageUrl={item.templateImageUrl}
+          />
+        </div>
+      )
+    },
+    {
+      key: 'title',
+      fieldName: 'title',
+      name: strings.TitleLabel,
+      minWidth: 100,
+      maxWidth: 280,
+      data: { type: 'Text', isGroupable: false },
+      // As the portfolio overview's title cell: the link, and the button for the information.
+      onRender: (item) => (
+        <ProjectTitle project={item} onShowProjectInformation={context.onShowProjectInformation} />
+      )
+    },
+    {
+      key: 'phase',
+      fieldName: 'phase',
+      name: strings.PhaseLabel,
+      minWidth: 100,
+      // Room for the tag «Venter på oppsett» (128 px) once the list is fitted to its web part.
+      maxWidth: 160,
+      data: { type: 'Text', isGroupable: true },
+      // A tag, as the portfolio overview's phase (`TagsColumn`). A site that awaits the project
+      // setup has no phase yet, and says so where the phase is, with the clock of its card.
+      onRender: (item) => {
+        if (item.isAwaitingSetup) {
+          return <OverflowTagMenu tags={[strings.AwaitingSetupLabel]} icon={ClockFilled} />
+        }
         return (
-          <div aria-hidden>
-            <ProjectLogo
-              title={item.title}
-              url={item.url}
-              renderMode='list'
-              size={context.size !== 'medium' ? '32px' : '48px'}
-              fallbackImageUrl={item.templateImageUrl}
-            />
-          </div>
+          <OverflowTagMenu
+            tags={item.phase ? [item.phase] : []}
+            icon={ChevronCircleRightFilled}
+            hidden={!item.phase}
+          />
         )
       }
     },
     {
-      columnId: 'title',
-      defaultWidth: 280,
-      compare: (a, b) => {
-        return (a.title ?? '').localeCompare(b.title ?? '')
-      },
-      renderHeaderCell: () => {
-        return strings.TitleLabel
-      },
-      renderCell: (item) => {
+      key: 'primaryField',
+      fieldName: 'primaryField',
+      name: primaryField,
+      minWidth: 100,
+      maxWidth: 180,
+      data: { type: 'Text', isGroupable: true },
+      onRender: (item) => {
+        const tags = getFieldTags(item, context.primaryField)
+        // Unnamed: the column's header names the tags, and a cell is read by the name of a list in
+        // it, «Prosjekttype» instead of «Anlegg» (prosjektportalen365-testing#137).
         return (
-          <TableCellLayout truncate title={item.title}>
-            {item.hasUserAccess ? (
-              <Link href={item.url} target='_blank' title={item.title}>
-                {item.title}
-              </Link>
-            ) : (
-              <>{item.title}</>
-            )}
-          </TableCellLayout>
+          <OverflowTagMenu
+            tags={tags}
+            icon={GlobeLocationFilled}
+            hidden={!tags.length}
+            isTagPreview={true}
+          />
         )
       }
     },
     {
-      columnId: 'phase',
-      defaultWidth: 100,
-      compare: (a, b) => {
-        return (a.phase || '').localeCompare(b.phase || '')
-      },
-      renderHeaderCell: () => {
-        return strings.PhaseLabel
-      },
-      renderCell: (item) => {
+      key: 'secondaryField',
+      fieldName: 'secondaryField',
+      name: secondaryField,
+      minWidth: 100,
+      maxWidth: 180,
+      data: { type: 'Text', isGroupable: true },
+      onRender: (item) => {
+        const tags = getFieldTags(item, context.secondaryField)
         return (
-          <TableCellLayout
-            truncate
-            title={item.isAwaitingSetup ? strings.AwaitingSetupLabel : item.phase}
-          >
-            {item.isAwaitingSetup ? strings.AwaitingSetupLabel : item.phase || ''}
-          </TableCellLayout>
+          <OverflowTagMenu
+            tags={tags}
+            icon={TagMultipleFilled}
+            hidden={!tags.length}
+            isTagPreview={true}
+          />
         )
       }
     },
     {
-      columnId: 'primaryField',
-      defaultWidth: 180,
-      compare: () => {
-        return -1
-      },
-      renderHeaderCell: () => {
-        return primaryField
-      },
-      renderCell: (item) => {
-        const tags = getField(item, context.primaryField)
-        return (
-          <TableCellLayout truncate content={{ className: styles.tagCell }}>
-            {/* Unnamed: the column's header names the tags, and a cell is read by the name of a
-                list in it, «Prosjekttype» instead of «Anlegg» (prosjektportalen365-testing#137). */}
-            <OverflowTagMenu
-              tags={tags}
-              icon={GlobeLocationFilled}
-              hidden={!tags.length}
-              isTagPreview={true}
-            />
-          </TableCellLayout>
-        )
-      }
-    },
-    {
-      columnId: 'secondaryField',
-      defaultWidth: 180,
-      compare: () => {
-        return -1
-      },
-      renderHeaderCell: () => {
-        return secondaryField
-      },
-      renderCell: (item) => {
-        const tags = getField(item, context.secondaryField)
-        return (
-          <TableCellLayout truncate content={{ className: styles.tagCell }}>
-            <OverflowTagMenu
-              tags={tags}
-              icon={TagMultipleFilled}
-              hidden={!tags.length}
-              isTagPreview={true}
-            />
-          </TableCellLayout>
-        )
-      }
-    },
-    {
-      columnId: 'primaryUserRole',
-      defaultWidth: 180,
-      compare: (a, b) => {
-        return (a.primaryUser?.name ?? '').localeCompare(b.primaryUser?.name ?? '')
-      },
-      renderHeaderCell: () => {
-        return primaryUserRole
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout
-            truncate
-            title={`${primaryUserRole}: ${item.primaryUser?.name ?? strings.NotSet}`}
+      key: 'primaryUserRole',
+      fieldName: 'primaryUserRole',
+      name: primaryUserRole,
+      minWidth: 100,
+      maxWidth: 180,
+      data: { type: 'User', isGroupable: true },
+      onRender: (item) => (
+        <span title={`${primaryUserRole}: ${item.primaryUser?.name ?? strings.NotSet}`}>
+          <PersonCard
+            person={{ name: item.primaryUser?.name ?? '', email: item.primaryUser?.email }}
           >
             <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.primaryUser)} />{' '}
             {item.primaryUser?.name}
-          </TableCellLayout>
-        )
-      }
+          </PersonCard>
+        </span>
+      )
     },
     {
-      columnId: 'secondaryUserRole',
-      defaultWidth: 180,
-      compare: (a, b) => {
-        return (a.secondaryUser?.name ?? '').localeCompare(b.secondaryUser?.name ?? '')
-      },
-      renderHeaderCell: () => {
-        return secondaryUserRole
-      },
-      renderCell: (item) => {
-        return (
-          <TableCellLayout
-            truncate
-            title={`${secondaryUserRole}: ${item.secondaryUser?.name ?? strings.NotSet}`}
+      key: 'secondaryUserRole',
+      fieldName: 'secondaryUserRole',
+      name: secondaryUserRole,
+      minWidth: 100,
+      maxWidth: 180,
+      data: { type: 'User', isGroupable: true },
+      onRender: (item) => (
+        <span title={`${secondaryUserRole}: ${item.secondaryUser?.name ?? strings.NotSet}`}>
+          <PersonCard
+            person={{ name: item.secondaryUser?.name ?? '', email: item.secondaryUser?.email }}
           >
             <Avatar size={context.size !== 'medium' ? 24 : 32} {...person(item.secondaryUser)} />{' '}
             {item.secondaryUser?.name}
-          </TableCellLayout>
-        )
-      }
+          </PersonCard>
+        </span>
+      )
     },
     {
-      columnId: 'actions',
-      defaultWidth: 40,
+      key: 'actions',
+      name: '',
       minWidth: 40,
-      compare: () => {
-        return -1
-      },
-      renderHeaderCell: () => {
-        return null
-      },
-      renderCell: (item) => {
-        // The quick links lead to pages the setup has not made yet.
-        if (item.isAwaitingSetup) return null
-        return (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+      maxWidth: 40,
+      isResizable: false,
+      // The quick links lead to pages the setup has not made yet: a site that awaits the setup
+      // has the card's «Fullfør oppsett» in their place.
+      onRender: (item) => (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+          {item.isAwaitingSetup ? (
+            <CompleteSetupButton
+              project={item}
+              size={context.size !== 'medium' ? 'small' : 'medium'}
+            />
+          ) : (
             <ProjectMenu
               project={item}
               context={context}
               size={context.size !== 'medium' ? 'small' : 'medium'}
             />
-          </div>
-        )
-      }
+          )}
+        </div>
+      )
     }
   ]
 
@@ -254,26 +224,8 @@ export const useColumns = (): IListColumn[] => {
     secondaryUserRole: 'SecondaryUserField'
   }
 
-  return allColumns
-    .filter((col) => {
-      const metadataKey = metadataKeyByColumnId[col.columnId as string]
-      return metadataKey ? shouldDisplay(metadataKey) : true
-    })
-    .map((col) =>
-      // A column whose `compare` takes no items is one the list does not sort by: the grid reads
-      // that from the function's length, and gives its header no sort button. Such a column is
-      // passed on as it is. Wrapped like the others, the logo's and the menu's headers became sort
-      // buttons with no name, and the two fields' became buttons that sorted by nothing.
-      col.compare.length === 0
-        ? col
-        : {
-            ...col,
-            // The grid sorts the rows itself: a site that awaits the setup sorts ahead of the
-            // projects by any column, so it is first in the ascending order the list opens with.
-            compare: (a: ProjectListModel, b: ProjectListModel) => {
-              if (!!a.isAwaitingSetup !== !!b.isAwaitingSetup) return a.isAwaitingSetup ? -1 : 1
-              return col.compare(a, b)
-            }
-          }
-    )
+  return allColumns.filter((col) => {
+    const metadataKey = metadataKeyByColumnId[col.key]
+    return metadataKey ? shouldDisplay(metadataKey) : true
+  })
 }

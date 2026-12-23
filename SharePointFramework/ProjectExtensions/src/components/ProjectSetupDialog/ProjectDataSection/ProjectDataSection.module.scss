@@ -1,0 +1,24 @@
+// The project's data on the hub in read mode: the project information's list of names and
+// values, in as many columns as the dialog has room for.
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px 8px;
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .properties {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: 16px 24px;
+
+    // A long name is cut with an ellipsis, not allowed to widen its column.
+    > div {
+      min-width: 0;
+    }
+  }
+}

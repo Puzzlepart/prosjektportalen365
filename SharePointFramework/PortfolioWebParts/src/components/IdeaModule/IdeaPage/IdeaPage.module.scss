@@ -1,0 +1,91 @@
+// One column no wider than the content area: its implicit `auto` column grew to the widest
+// content's least width, the fields' 450 px columns, and at 320 px the phase bar, the title and
+// the text ran 514 px wide in a 305 px area that scrolled sideways (WCAG 1.4.10).
+.ideaPage {
+  min-width: 0;
+  padding: 32px;
+  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: flex-start;
+
+  // «Tilbake» at the start and the ideas beside this one at the end, on a line of their own where
+  // both do not fit.
+  .navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ideaHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    .ideaTitle {
+      font-size: 2rem;
+      font-weight: bold;
+      line-height: normal;
+      min-height: 32px;
+      margin: 0;
+      overflow-wrap: anywhere;
+
+      // Focused from code only (after «Se idéen»): no ring for a heading the user cannot tab to.
+      &:focus {
+        outline: none;
+      }
+    }
+
+    // Who reported the idea and when it was last changed: each name before its value, in the size of
+    // the fields' names below.
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 24px;
+      margin: 0;
+      font-size: var(--fontSizeBase200);
+      line-height: var(--lineHeightBase200);
+
+      .fact {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+
+        dt {
+          font-weight: var(--fontWeightSemibold);
+        }
+
+        dd {
+          margin: 0;
+          min-width: 0;
+        }
+      }
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
+
+  .accordion {
+    width: fit-content;
+    padding: 0 8px;
+
+    &:hover {
+      background-color: var(--colorNeutralBackground1Hover);
+      border-radius: var(--borderRadiusLarge);
+    }
+  }
+
+  // The shared item view's fields, in line with the idea's title: the view pads itself for the
+  // dynamic list, where it stands alone.
+  .fields > :global(.fui-FluentProvider) > div {
+    padding: 0;
+  }
+}

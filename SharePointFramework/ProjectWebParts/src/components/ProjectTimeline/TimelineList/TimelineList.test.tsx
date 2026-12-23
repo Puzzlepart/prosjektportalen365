@@ -3,17 +3,26 @@
 jest.mock('./useToolbarItems', () => ({
   useToolbarItems: () => ({ menuItems: [], farMenuItems: [] })
 }))
+// An open Fluent menu is positioned against its target, slow under jsdom: the column menu is its
+// own items as buttons (the harness's stand-in).
+jest.mock('pp365-shared-library', () =>
+  jest.requireActual('pp365-jest-config/lib/columnMenuStandIn').withColumnMenuStandIn()
+)
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axeComponent } from 'pp365-jest-config/lib/axe'
+import { format } from 'pp365-shared-library'
 import * as React from 'react'
 import { ProjectTimelineContext } from '../context'
 import { TimelineList } from './TimelineList'
 
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
 /**
- * The timeline's list view: the timeline items under the columns the list defines, with typed
- * cells, sorting and selection. Asserted through roles and text, so it holds whichever grid renders
- * the rows.
+ * The timeline's list view on the shared list shell (D52): the timeline items under the columns
+ * the list defines, with typed cells, sorting and selection, and a search box over what the cells
+ * show while the web part shows the list's commands. Asserted through roles and text.
  */
 
 const listColumns = [
@@ -52,13 +61,13 @@ const listItems = [
   { Title: 'Milepæl A', GtStartDate: '2026-01-05T00:00:00Z', GtBudget: '100', GtOwner: null }
 ]
 
-function renderList() {
+function renderList(props: Record<string, any> = { showTimelineListCommands: false }) {
   const setState = jest.fn()
   render(
     <ProjectTimelineContext.Provider
       value={
         {
-          props: { showTimelineListCommands: false },
+          props,
           state: { data: { listItems, listColumns }, selectedItems: [] },
           setState
         } as any
@@ -113,13 +122,41 @@ describe('TimelineList', () => {
     }
   })
 
-  it('sorts by another column when its header is clicked', async () => {
+  it("sorts by another column from the menu its header opens on a click, as the portfolio overview's", async () => {
     const user = setupUser()
     renderList()
-    await user.click(screen.getByText('Budsjett'))
+    const header = screen.getByRole('button', { name: 'Budsjett' })
+    expect(header).toHaveAttribute('aria-haspopup', 'menu')
+    await user.click(header)
+    await user.click(
+      screen.getByRole('menuitem', { name: libraryStrings.ListSortSmallestFirstLabel })
+    )
     expect(rowTitles()).toEqual(['Milepæl A', 'Milepæl B'])
-    await user.click(screen.getByText('Budsjett'))
+    expect(screen.queryByRole('menu')).toBeNull()
+    await user.click(header)
+    await user.click(
+      screen.getByRole('menuitem', { name: libraryStrings.ListSortLargestFirstLabel })
+    )
     expect(rowTitles()).toEqual(['Milepæl B', 'Milepæl A'])
+  })
+
+  it('groups by a column whose values repeat, «Ikke satt» last, and not by a date or a number', async () => {
+    const user = setupUser()
+    renderList()
+    const groupBy = (name: string) => format(libraryStrings.ListGroupByColumnLabel, name)
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByRole('menuitem', { name: groupBy('Start') })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+    await user.click(screen.getByRole('button', { name: 'Eier' }))
+    await user.click(screen.getByRole('menuitem', { name: groupBy('Eier') }))
+    expect(
+      screen
+        .getAllByRole('row')
+        .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
+        .filter((text) => /^Eier:/.test(text))
+    ).toEqual(['Eier: Kari Nordmann(1)', `Eier: ${libraryStrings.ListGroupNotSetLabel}(1)`])
   })
 
   it('reports the rows the user selects', async () => {
@@ -134,5 +171,27 @@ describe('TimelineList', () => {
       })
     )
     expect(setState.mock.calls[setState.mock.calls.length - 1][0].selectedItems).toHaveLength(1)
+  })
+  it("finds the rows by what their cells show, a person's name or a date as it reads", async () => {
+    const user = setupUser()
+    renderList({ showTimelineListCommands: true })
+    const search = screen.getByRole('searchbox')
+    await user.type(search, 'Kari')
+    expect(rowTitles()).toEqual(['Milepæl B'])
+    await user.clear(search)
+    await user.type(search, '05.01.2026')
+    expect(rowTitles()).toEqual(['Milepæl A'])
+  })
+
+  it('breaks no rule axe can check, with its search box and commands', async () => {
+    renderList({ showTimelineListCommands: true })
+    expect(await axeComponent(document.body)).toHaveNoViolations()
+  })
+
+  it("leaves out the search box and the commands while the web part hides the list's commands", () => {
+    renderList()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    // The list's own title stays, over the table it names.
+    expect(screen.getByRole('grid', { name: 'Tidslinjeinnhold' })).toBeInTheDocument()
   })
 })

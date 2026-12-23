@@ -3,8 +3,8 @@ import { expect, Locator, Page } from '@playwright/test'
 /**
  * The lists' look, measured in the browser: the typography every list shares, and whether a
  * list's column headers stay in view as it scrolls. Fluent's own class names find the parts of
- * every kind of list there is: the hub's grid (`ListGrid`), `DataGridList` and the dynamic list's
- * table all render Fluent's `Table` parts.
+ * every list there is: since 1.16 each is the shared `ListGrid`, which renders Fluent's `Table`
+ * parts.
  */
 
 /** Fluent's `colorNeutralForeground3`, the lighter grey of the values. */

@@ -18,6 +18,12 @@ Jest worker on React 17 the moment it opens (it works in the browser). Above a t
 replaces the picker's parts with plain elements that keep its contract; see the file for what it
 keeps.
 
+`lib/columnMenuStandIn.js` is for tests that sort or group a list from a column's header. The
+shared library's column menu is Fluent's own `Menu`, slow under jsdom once open: above a test's
+imports, `jest.mock('pp365-shared-library', () => jest.requireActual('pp365-jest-config/lib/columnMenuStandIn').withColumnMenuStandIn())`
+renders the open menu's commands as `menuitem` buttons from the menu's own `getColumnMenuItems`,
+each running and closing as the menu does.
+
 `lib/axe.js` runs axe-core over a rendered component through jest-axe, with the WCAG 2.1 A and
 AA and WCAG 2.2 AA rules (#1788): `import { axeComponent } from 'pp365-jest-config/lib/axe'`,
 then `expect(await axeComponent(container)).toHaveNoViolations()`. Colour contrast is off, since

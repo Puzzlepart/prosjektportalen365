@@ -6,16 +6,66 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 
 ### Ny funksjonalitet
 
+- **Ny idémodul.** Hele idéflyten skjer nå i `Idémodul`: å melde inn en idé, sette anbefaling, vurdere ideen på de fem kriteriene, sette beslutning og opprette prosjektdata. Modulen åpner på en startside med egne ideer, alle ideer og køene som venter på behandling, har en oversikt med søk, filtre, gruppering og eksport til Excel, og en idéside som viser fasen ideen er i, statusen med kommentaren, og forrige og neste idé. Områdeadministratorer endrer tekstene og valgene i hver idéprosess i modulens innstillinger, som også kontrollerer at idélisten er satt opp riktig. Se releasenotes for 1.16.0 for detaljer
+- Én idéliste per idéprosess: nye installasjoner får listen `Ideer` med innholdstypen `Idé` i stedet for `Idéregistrering` og `Idébehandling`. Listen har egne rettigheter: alle med tilgang til huben kan melde inn ideer og redigere sine egne, og gruppen `Idebehandlere` får det nye tillatelsesnivået `Behandle ideer`, som kan behandle alle ideene
+- Nytt skript `Move-IdeasToIdeaList.ps1` i installasjonspakken flytter ideene i en idéprosess fra `Idéregistrering` og `Idébehandling` til én idéliste, med forfattere og datoer. Det sletter ingenting, kan prøves med `-WhatIf` først, og fortsetter der en avbrutt kjøring stoppet. Se [Idémodulen](https://github.com/Puzzlepart/prosjektportalen365/wiki/Idemodulen)
+- Personene i `Porteføljeoversikt`, `Aggregert oversikt`, `Prosjektliste`, `Prosjektkort`, `Dynamisk liste` og `Idémodul` kan klikkes for et kort med bilde, stilling, avdeling, e-post, telefon, kontor og leder, og knapper for e-post, chat i Teams og samtale. Kortet åpnes med et klikk, Enter eller mellomrom. Opplysningene hentes fra brukerprofilen i SharePoint først når kortet åpnes, så listen lastes like raskt som før, og det trengs ingen nye tilganger. Personene vises med profilbilde i listen, i en liten størrelse som nettleseren henter etter listen og bare for radene som vises
+
 ### Forbedringer
 
+- `Dynamisk liste` har samme tabell og topptekst som hubens lister: tabellen er ett tabulatorstopp med piltaster mellom cellene, kolonneoverskriftene blir stående når radene rulles, Shift-klikk velger flere rader, og tall og datoer sorteres etter verdi. Ny, rediger og slett spør i Prosjektportalens egen dialog i stedet for nettleserens
+- Listen under prosjektets tidslinje har fått samme topptekst og tabell som `Dynamisk liste`: søk og filtre på det cellene viser, sortering etter kolonnens type og en kolonnemeny som sorterer begge veier og endrer bredden fra tastaturet. `Slett` spør nå før den sletter, og sier fra hvordan det gikk
+- Tabellene i `Hent dokumentmal`, oppsettveiviseren, statusrapportens seksjoner, listevisningen i `Prosjektliste` og dialogen med målinger bruker nå den samme tabellen som hubens lister. Piltastene går mellom avkrysningene, lenkene og kolonneoverskriftene, som i de andre listene, og avkrysningen for en rad malen krever, er deaktivert, så piltastene går forbi den
+- Flisene i `Prosjektliste` fordeler seg over hele webdelens bredde, høyst fire på en rad, og kortene blir bredere der det er plass. Søkefeltet og verktøylinjen over dem er de samme som i hubens lister
+- Tittelen i listevisningen i `Prosjektliste` har knappen «Åpne prosjektinformasjonspanel» ved siden av seg, som i `Porteføljeoversikt`, og kuttes med «…» før knappen i en smal kolonne
+- Fasen i listevisningen i `Prosjektliste` vises som en tag, som i `Porteføljeoversikt`. Et område som venter på oppsett har klokke-taggen fra kortet
+- Sorteringsknappen for flisene i `Prosjektliste` står til venstre for visningsvelgeren, så visningsvelgeren ikke flytter seg når du bytter mellom fliser og liste
+- Et område som venter på oppsett har knappen «Fullfør oppsett» i listevisningen i `Prosjektliste`, der et prosjekt har hurtigmenyen
+- Oppsettveiviseren er 50 % bredere, så beskrivelsene får mer plass, og fanene «Prosjekttillegg» og «Standardinnhold» har kolonnemenyen fra de andre listene (sortering og kolonnebredde). «Standardinnhold» har fått kolonnen «Innholdstype» (Listeinnhold, Planneroppgaver eller Tidslinjeelementer), som listen kan grupperes etter. Begge fanene viser i kolonnen «Angitt i mal» om malen har satt innholdet eller tillegget i Maloppsett. Låsen ved det malen krever, er fylt og i merkefargen. I et lavt eller smalt vindu kan alt i veiviseren rulles fram, også ved 400 % zoom. Meldingen om hva malen inneholder konfigurasjon for, er fjernet: fanene viser hvor mange som er valgt, og «Angitt i mal» hva malen har satt. «Standardinnhold» er nå den første fanen, og den som er åpen når veiviseren starter
+- Oppsettveiviseren viser prosjektdata som er funnet for prosjektet, i en egen fane «Prosjektdata», slik `Prosjektinformasjon` viser egenskapene til et prosjekt. Meldingen «Prosjektdata funnet» står nå over fanene og peker på fanen. Fanen og skjemaet viser feltene i elementets innholdstype. Den som har tilgang til å redigere prosjektdataene, kan gjøre det fra fanen, og endringene blir med inn i prosjektinformasjonen når området settes opp. Veiviseren sier fra når den valgte malen har en innholdstype uten noen av feltene som er fylt ut, og hvilke verdier som da ikke blir med, og når prosjektdataene ikke blir brukt fordi det ikke legges på en mal
+- Listene i «Hent dokumentmal» er som de andre listene: søk øverst, kolonnemeny på klikk med sortering og (for malene) gruppering, og firkantede avmerkingsbokser også der bare én mappe kan velges. Malene har fått kolonnen «Type» (Word-dokument, Excel-arbeidsbok, Mappe og så videre) og filtre på type og fase
+- I kolonnemenyen i alle lister tar et nytt klikk på sorteringen som gjelder (for eksempel «A til Å») bort sorteringen, og listen går tilbake til rekkefølgen den åpnet med
+- Tabellene i seksjonene i `Prosjektstatus` har fått kolonnemenyen fra de andre listene: sortering, gruppering og kolonnebredde. Tall og datoer sorteres etter verdi
+- Feltene for ideer og idéprosesser har fått nye beskrivelser, som forklarer hva som skal fylles ut, i stedet for å gjenta tittelen. Kriteriene i vurderingen sier hvor mange poeng de gir, og de beregnede feltene hvordan verdien blir til
+- Listen i `Administrasjon av underområder` og i dialogen «Legg til underområder» har fått kolonnemenyen fra de andre listene: sortering begge veier og kolonnebredde
+- Et klikk på en kolonneoverskrift i `Dynamisk liste` og i tidslinjelisten i `Prosjekttidslinje` åpner kolonnemenyen, som i `Porteføljeoversikt`, og begge listene kan grupperes etter en kolonne fra menyen. En kolonne i `Dynamisk liste` kan grupperes når «Kan grupperes» er satt i Prosjektinnholdskolonner, ellers når felttypen har verdier som går igjen (tekst, valg, oppslag, person og term)
+- Listevisningen i `Prosjektliste` har fått kolonnemenyen fra `Porteføljeoversikt`: et klikk på en kolonneoverskrift sorterer begge veier, grupperer etter fase, personene eller de to feltene, og endrer bredden fra tastaturet
+- Kolonnemenyen er den samme i alle lister. Sorteringen heter etter kolonnens type, som i SharePoints egne lister («A til Å», «Minste til største», «Eldste til nyeste»), og menyen viser med en hake hvilken sortering og gruppering som gjelder. `Porteføljeoversikt` har fått «Vis eller skjul kolonner» i kolonnemenyen, som `Aggregert oversikt` har
+- «Legg til kolonne» og «Vis eller skjul kolonner» ligger i den nye knappen «Handlinger» i verktøylinjen i `Porteføljeoversikt` og `Aggregert oversikt`, mellom visningsvelgeren og filteret, i stedet for i kolonnen «Legg til kolonne» til slutt i listen. Knappen vises for dem som kan endre kolonnene i visningen. Under «Kolonneinnstillinger» i kolonnemenyen står de to i samme rekkefølge
+- Kolonnen listen er gruppert etter, er merket i kolonneoverskriften: navnet står i en tag med grupperingsikonet foran, og skjermlesere får vite at listen er gruppert etter kolonnen
+- En tom celle er tom i alle lister. `Dynamisk liste` viste «-» der en verdi manglet; visningen av ett element viser fortsatt «-» for et felt uten verdi
+- Tekstfelt med flere linjer er like i alle skjemaer, paneler og dialoger. De viser to linjer, åpner seg til kolonnens eget antall linjer («Antall linjer for redigering» i listeinnstillingene) mens de er i bruk, vokser med teksten, og kan dras høyere eller lavere i hjørnet. Når du går ut av feltet, går det tilbake til to linjer, eller så høyt som teksten trenger. Høyden glir mykt begge veier, unntatt for den som har slått av animasjoner. Kolonnene i malen som ikke hadde et antall, har fått tre linjer (SharePoints standard er seks). Feltene for JSON i `Prosjektliste` og for iframe-innhold i `Dynamisk liste`, i innstillingene for webdelene, er de samme
 - Siden `Konfigurasjon` på porteføljeområdet har fått `Malpakkekatalog` som eget element. Lenken åpner katalogen direkte, uten at man må finne knappen på listen `Maloppsett`
 - Siden `Konfigurasjon` lenker nå til `Grupper på området` og `Termlagringsbehandling`, to av SharePoints egne sider som mange lette etter. `Grupper på området` erstatter `Porteføljeinnsyn`, som gikk til samme side. Termlageret åpnes i en ny fane
 - Lenkene på siden `Konfigurasjon` er gruppert på nytt: `Standardinnhold`, `Hjelp og lenker`, `Porteføljedata` og `Innstillinger og drift` erstatter `Lister og bibliotek`, `Konfigurasjon`, `Prosjektdata` og `Avansert`. `Idékonfigurasjon` ligger nå under `Idémodul`, `Tidslinjekonfigurasjon` under `Kolonner og visninger`, og `Ressursallokering` og `Arkiveringslogg` har fått lenker
 
+### Fjernet
+
+- Listekommandoene «Sett anbefaling», «Gå til behandling» og «Opprett prosjektdata» i `Idéregistrering` og `Idébehandling`. Idémodulen gjør jobben deres, og oppgraderingen fjerner kommandoene fra huben
+
 ### Feilrettinger
 
+- Rettet en feil hvor tekst i hubens lister ble sortert med «Å» foran «Æ» og «Ø». Listene, og kortene i `Prosjektliste`, følger nå norsk alfabet
+- Rettet en feil hvor listevisningen i `Prosjektliste` hadde fast bredde og gikk forbi kanten av en smalere webdel. Den følger nå webdelens bredde, og ruller sidelengs der kolonnene ikke får plass
+- Rettet en feil hvor «Legg til kolonne» i kolonnemenyen i `Porteføljeoversikt` kunne velges i en programvisning, der kolonnen «Legg til kolonne» stenger den, og hvor «Vis eller skjul kolonner» i kolonnemenyen i `Aggregert oversikt` var åpen også for den som ikke kan endre kolonnene
+- Rettet en feil hvor verktøylinjen over listene hadde en tom verktøylinje ved siden av, som skjermlesere leste opp
+- Rettet en feil hvor tooltipen til hurtigmenyen i listevisningen i `Prosjektliste` ikke ble vist
+- Rettet en feil hvor en verktøylinje med bare knapper til høyre fikk dobbelt mellomrom før knappene og et tomt felt etter dem (filterknappen i «Hent dokumentmal»)
+- Rettet en feil hvor «+N» for stikkordene som ikke fikk plass, forsvant når kolonnen ble smal. Den vises nå uansett bredde, i alle lister og på prosjektkortene
+- Rettet en feil i `Dynamisk liste` hvor linjeskiftene i lange tekster forsvant når ett element ble vist alene
+- Rettet en feil i `Dynamisk liste` hvor flere personer i samme felt ble vist som én person, og hvor et filter på én verdi ikke fant radene som hadde flere verdier i feltet
+- Rettet en feil hvor ikonene i kolonnemenyen ikke sto på linje: sorteringen og grupperingen sto lenger inn enn «Endre kolonnebredde» og «Kolonneinnstillinger»
+- Rettet en feil hvor «Endre kolonnebredde» manglet i kolonnemenyen i `Aggregert oversikt`, også i program, så bredden bare kunne endres med musen
+- Rettet en feil hvor piltastene ikke flyttet mellom valgene i undermenyene i kolonnemenyen («Kolonneinnstillinger», «Egendefinert sortering»), og hvor en skjermleser ikke fikk vite at undermenyen var en meny
 - Rettet en feil i oppsettveiviseren hvor malvelgeren var åpen for endring når området var bestilt med en mal som er skjult i `Maloppsett`. Brukeren kunne tømme feltet og fikk ikke valgt malen igjen. Malen vises nå som eneste valg og er låst, og den kan velges når oppsettveiviseren kjøres på nytt på området. Skjulte maler vises fortsatt ikke på andre områder
 - Rettet en feil i `Fasevelger` hvor visningen «Gjeldende fase» i dokumentbiblioteket ikke ble filtrert på den nye fasen etter et fasebytte. Det gjaldt norske og engelske prosjekter og programmer satt opp med 1.12.0 til 1.15.1. Etter oppgraderingen blir visningen riktig ved neste fasebytte
+
+### Merk
+
+- Oppgraderingen flytter ingen ideer. På oppgraderte huber blir `Idéregistrering` og `Idébehandling` stående med ideene sine, uten listekommandoene, og idémodulen viser idéprosessen som ikke flyttet til ideene er flyttet. Kjør `Move-IdeasToIdeaList.ps1` rett etter oppgraderingen. Oppgraderingen skriver ut kommandoen for hver idéprosess som ikke er flyttet
+- En idé som ikke er vurdert på alle de fem kriteriene, har prioriteringen «Ikke satt», også i de gamle listene. Delvis vurderte ideer får derfor ny prioritering ved oppgradering
+- Siden `Konfigurasjon` lenker til `Ideer` og `Idékonfigurasjon` under `Idémodul`, ikke lenger til de gamle listene. `Prosjektdata` ligger under `Porteføljedata`
+- `Idékonfigurasjon` overskrives ikke lenger ved oppgradering: tekstene og valgene administratorene har satt, blir stående
 
 ---
 

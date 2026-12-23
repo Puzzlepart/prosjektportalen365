@@ -1,36 +1,23 @@
 import { IProgramHub } from 'data/types'
-import { sortItems } from 'pp365-portfoliowebparts/lib/components/List/sortItems'
-import { IListGroup } from 'pp365-portfoliowebparts/lib/components/List/types'
+import { IListGroup } from 'pp365-shared-library'
 
 /**
  * Groups with fewer projects than this start expanded.
  */
 export const AUTO_EXPAND_BELOW = 10
 
-/**
- * The type of data in each sortable column, for `sortItems`; a column not named here sorts as text.
- */
-const DATA_TYPES: Record<string, string> = { Created: 'date' }
-
-/**
- * The column the rows are sorted by, and in which direction.
- */
-export interface IProjectListSort {
-  fieldName: string
-  ascending: boolean
-}
-
-/** Search, sorting, hub labels and initial group-expansion settings for project rows. */
+/** Hub labels and initial group-expansion settings for project rows. */
 export interface IProjectRowsOptions {
   /**
-   * Shows only the projects whose title contains it, ignoring case.
+   * Whether the projects come from more than one hub, before the search: the groups stay while a
+   * search finds projects in one hub only.
    */
-  searchTerm?: string
+  isGrouped: boolean
 
   /**
-   * The column to sort by.
+   * A search is active, which opens every group.
    */
-  sort: IProjectListSort
+  isSearching?: boolean
 
   /**
    * The program's hubs, which name the groups.
@@ -62,22 +49,30 @@ function hubName(project: Record<string, any>, programHubs: IProgramHub[] = []) 
 }
 
 /**
- * Filters and sorts project rows, grouping by hub when the unfiltered list spans multiple hubs.
- * Groups expand during search, when requested, or below `AUTO_EXPAND_BELOW`.
+ * The projects whose title contains the search term, ignoring case.
+ */
+export function findProjects(projects: Record<string, any>[], searchTerm = '') {
+  const term = searchTerm.toLowerCase()
+  return projects.filter((project) => (project.Title ?? '').toLowerCase().includes(term))
+}
+
+/**
+ * Whether the projects come from more than one hub, which gives the list a group per hub.
+ */
+export function hasSeveralHubs(projects: Record<string, any>[]) {
+  return new Set(projects.map((project) => project.HubSiteId).filter(Boolean)).size > 1
+}
+
+/**
+ * Gathers sorted project rows per hub, the hubs by name, when the list spans several. The rows
+ * keep their order within each. Groups expand during search, when requested, or below
+ * `AUTO_EXPAND_BELOW`.
  */
 export function createProjectRows(
-  projects: Record<string, any>[],
-  { searchTerm = '', sort, programHubs, defaultGroupsExpanded }: IProjectRowsOptions
+  sorted: Record<string, any>[],
+  { isGrouped, isSearching, programHubs, defaultGroupsExpanded }: IProjectRowsOptions
 ): IProjectRows {
-  const term = searchTerm.toLowerCase()
-  const found = projects.filter((project) => (project.Title ?? '').toLowerCase().includes(term))
-  const sorted = sortItems(
-    found,
-    { fieldName: sort.fieldName, dataType: DATA_TYPES[sort.fieldName] },
-    sort.ascending
-  )
-  const hubCount = new Set(projects.map((project) => project.HubSiteId).filter(Boolean)).size
-  if (hubCount < 2) return { rows: sorted }
+  if (!isGrouped) return { rows: sorted }
 
   const byHub = new Map<string, Record<string, any>[]>()
   sorted.forEach((project) => {
@@ -95,7 +90,7 @@ export function createProjectRows(
       name,
       startIndex,
       count: rows.length,
-      isCollapsed: !defaultGroupsExpanded && !term && rows.length >= AUTO_EXPAND_BELOW
+      isCollapsed: !defaultGroupsExpanded && !isSearching && rows.length >= AUTO_EXPAND_BELOW
     }
     startIndex += rows.length
     return group

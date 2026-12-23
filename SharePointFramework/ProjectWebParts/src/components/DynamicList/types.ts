@@ -1,10 +1,9 @@
 import {
-  EditableSPField,
   IBaseWebPartComponentProps,
   IBaseWebPartComponentState,
   ICustomEditPanelProps,
   IFilterProps,
-  IListColumn
+  IListData
 } from 'pp365-shared-library'
 
 /** Chooses between the list and detailed item views. */
@@ -304,33 +303,8 @@ export interface IDynamicListState extends Omit<
   }
 }
 
-/** List items and metadata needed by the table, filters and edit panel. */
-export interface IDynamicListData {
-  listItems: Record<string, any>[]
-
-  listColumns: IListColumn[]
-
-  /**
-   * Columns that should be hidden by default because they are not present
-   * in the configured/source SharePoint view (configured view or default view fallback).
-   */
-  autoHiddenViewColumns?: string[]
-
-  fields?: EditableSPField[]
-
-  listTitle?: string
-
-  listId?: string
-
-  views?: Array<{ id: string; title: string; isDefault?: boolean }>
-
-  /**
-   * List base template (101 = Document Library)
-   */
-  baseTemplate?: number
-
-  /**
-   * Warning message if Site ID filtering is enabled but GtSiteId field is missing
-   */
-  siteIdFieldMissing?: boolean
-}
+/**
+ * List items and metadata needed by the table, filters and edit panel: what the shared list read
+ * (`fetchListData`) gives.
+ */
+export type IDynamicListData = IListData

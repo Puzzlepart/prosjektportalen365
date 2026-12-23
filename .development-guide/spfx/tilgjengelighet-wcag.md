@@ -8,7 +8,7 @@ Denne oversikten viser hvordan Prosjektportalen 365 versjon 1.15.0 står mot hve
 - Ikke SharePoints eget grensesnitt, som sidetopp, navigasjon, listevisninger, kommandolinje og egenskapsruten. Det står som «SharePoint» i tabellen.
 - Ikke innhold redaktørene lager, som nyheter, sidetekst, hjelpeinnhold og dokumentmaler.
 - Ikke det indre av PnP-kontrollene, som taksonomivelgeren.
-- Ikke idé-utvidelsene (idéregistrering, idébehandling og prosjektdata for idé). De skal fases ut.
+- Ikke idé-utvidelsene (idéregistrering, idébehandling og prosjektdata for idé). De er tatt ut i 1.16.0, der idémodulen gjør jobben deres.
 
 ### Grunnlag og status
 

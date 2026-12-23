@@ -1,6 +1,5 @@
-import { OptionProps } from '@fluentui/react-components'
 import strings from 'PortfolioWebPartsStrings'
-import { ProjectColumn } from 'pp365-shared-library'
+import { IColumnFormVisibilityOption, ProjectColumn } from 'pp365-shared-library'
 
 /** Column-editor visibility and optional existing column to edit. */
 export interface IColumnFormPanel {
@@ -13,7 +12,7 @@ export interface IColumnFormPanel {
 }
 
 /** Pages on which a project column can be displayed. */
-export const visibilityOptions: OptionProps[] = [
+export const visibilityOptions: IColumnFormVisibilityOption[] = [
   {
     value: 'ProjectStatus',
     text: strings.ShowFieldProjectStatusLabel

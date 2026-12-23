@@ -2,13 +2,13 @@ import strings from 'PortfolioWebPartsStrings'
 import sortArray from 'array-sort'
 import {
   getObjectValue as get,
+  IListGroup,
   ProjectColumn,
+  sortItems,
   tryParseCurrency,
   tryParseInt
 } from 'pp365-shared-library'
 import _ from 'underscore'
-import { IListGroup } from '../../List'
-import { sortItems } from '../../List/sortItems'
 import { IPortfolioOverviewContext } from '../context'
 import { IPortfolioOverviewState } from '../types'
 import { applyActiveFilters } from './applyActiveFilters'

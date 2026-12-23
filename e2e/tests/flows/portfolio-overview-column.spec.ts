@@ -6,6 +6,7 @@ import {
   clearPersistedColumns
 } from '../fixtures/portfolio-overview-column'
 import { baseURL } from '../../playwright.config'
+import { ADD_COLUMN, columnActions } from '../fixtures/edit-view-columns'
 import { expect, test, webPart } from '../fixtures/pp365'
 import { restGet } from '../fixtures/rest'
 
@@ -18,8 +19,8 @@ import { restGet } from '../fixtures/rest'
  * It asserts what the admin sees. What the save stores, the column's item and its place in the
  * view's columns and order, is pinned against the tenant by `integration/tests/hub.test.ts`.
  *
- * Needs the test user to be a site admin of the hub, since "Legg til kolonne" is only offered to
- * admins; skips with a message otherwise.
+ * Needs the test user to be a site admin of the hub, since «Handlinger», with «Legg til kolonne», is
+ * only offered to those who may change the columns; skips with a message otherwise.
  */
 const hub = baseURL.replace(/\/+$/, '')
 
@@ -44,24 +45,19 @@ test.describe('portfolio overview, adding a column', () => {
     await deleteTestColumns(page)
 
     const overview = webPart(page, /porteføljeoversikt|portfolio overview/i).first()
-    // "Legg til kolonne" is the list's last column header; clicking it opens a menu with the
-    // command of the same name. Only site admins get the header.
-    const addColumnHeader = overview
-      .getByRole('columnheader', { name: /legg til kolonne|add column/i })
-      .first()
+    // «Legg til kolonne» is in the toolbar's «Handlinger», which only those who may change the
+    // view's columns get.
+    const actions = columnActions(overview)
     await expect(overview.getByRole('columnheader').first()).toBeVisible({ timeout: 60_000 })
     test.skip(
-      !(await addColumnHeader.isVisible().catch(() => false)),
-      'the test user is not a site admin, so "Legg til kolonne" is not offered'
+      !(await actions.isVisible().catch(() => false)),
+      'the test user may not change the columns, so «Handlinger» is not offered'
     )
     const before = await columnHeaders(page)
 
     try {
-      await addColumnHeader.click()
-      await page
-        .getByRole('menuitem', { name: /legg til kolonne|add column/i })
-        .first()
-        .click()
+      await actions.click()
+      await page.getByRole('menuitem', { name: ADD_COLUMN }).first().click()
       const panel = page
         .getByRole('dialog')
         .filter({ hasText: /ny kolonne|new column/i })

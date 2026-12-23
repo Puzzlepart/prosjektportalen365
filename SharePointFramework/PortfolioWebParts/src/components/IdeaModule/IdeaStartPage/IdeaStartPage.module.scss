@@ -1,0 +1,162 @@
+// The start page over the content area's whole width, in from the edges as the settings are.
+.startPage {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .headingRow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    .heading {
+      margin: 0;
+      font-size: var(--fontSizeBase600);
+      line-height: var(--lineHeightBase600);
+      font-weight: var(--fontWeightSemibold);
+
+      // Focused from code only: no ring for a heading the user cannot tab to, as the idea page's
+      // title.
+      &:focus {
+        outline: none;
+      }
+    }
+
+    .headerActions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+    }
+
+    .intro {
+      margin: 0;
+      font-size: var(--fontSizeBase400);
+      line-height: var(--lineHeightBase400);
+      color: var(--colorNeutralForeground2);
+    }
+  }
+
+  .register,
+  .openInOverview {
+    align-self: flex-start;
+  }
+
+  // The icon fills under the pointer: Fluent's primary button leaves it, unlike its subtle one.
+  .register:hover {
+    :global(.fui-Icon-filled) {
+      display: inline;
+    }
+
+    :global(.fui-Icon-regular) {
+      display: none;
+    }
+  }
+
+  // The two cards side by side, under each other on a narrow screen (WCAG 1.4.10).
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+      display: flex;
+      min-width: 0;
+    }
+
+    .card {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--colorNeutralStroke2);
+      border-radius: var(--borderRadiusXLarge);
+      background-color: var(--colorNeutralBackground1);
+      color: var(--colorNeutralForeground1);
+      text-decoration: none;
+      overflow-wrap: anywhere;
+
+      &:hover {
+        background-color: var(--colorNeutralBackground1Hover);
+
+        // The icon fills, as Fluent's own buttons do; a link of ours has to say so.
+        .cardIcon {
+          :global(.fui-Icon-filled) {
+            display: inline;
+          }
+
+          :global(.fui-Icon-regular) {
+            display: none;
+          }
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--colorStrokeFocus2);
+        outline-offset: 2px;
+      }
+
+      .cardHeader {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .cardIcon {
+        display: flex;
+        flex-shrink: 0;
+        color: var(--colorBrandForeground1);
+      }
+
+      .cardTitle {
+        flex: 1;
+        min-width: 0;
+        font-size: var(--fontSizeBase400);
+        line-height: var(--lineHeightBase400);
+        font-weight: var(--fontWeightSemibold);
+      }
+
+      .cardArrow {
+        display: flex;
+        flex-shrink: 0;
+        color: var(--colorNeutralForeground3);
+      }
+
+      .cardCount {
+        font-size: var(--fontSizeHero800);
+        line-height: var(--lineHeightHero800);
+        font-weight: var(--fontWeightSemibold);
+        color: var(--colorBrandForeground1);
+      }
+
+      .cardDescription {
+        font-size: var(--fontSizeBase300);
+        line-height: var(--lineHeightBase300);
+        color: var(--colorNeutralForeground2);
+      }
+    }
+  }
+
+  // The queues and the latest ideas side by side where each gets 500 px, in line with the cards, else
+  // under each other; one alone has the whole width.
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(500px, 100%), 1fr));
+    align-items: start;
+    gap: 24px 16px;
+  }
+}

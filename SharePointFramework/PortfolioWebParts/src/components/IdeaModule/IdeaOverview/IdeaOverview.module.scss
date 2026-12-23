@@ -1,0 +1,22 @@
+// The overview fills what the menu's button leaves of the content area and scrolls in it, both ways,
+// with the list header directly inside: the header sticks to this box as the hub's lists' does, and
+// the column headers under it.
+.overview {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+
+  .message {
+    padding: 0 32px;
+  }
+
+  // Behind an idea opened from it. It keeps its size, so its column widths and its scroll stay as
+  // the user left them; with `display: none` it would have none. Transparent as well as hidden, for
+  // a part of a Fluent control that is `visibility: visible` of its own.
+  &.behindIdea {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+}

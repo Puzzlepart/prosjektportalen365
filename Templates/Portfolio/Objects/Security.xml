@@ -39,4 +39,39 @@
             OnlyAllowMembersViewMembership="true">
         </pnp:SiteGroup>
     </pnp:SiteGroups>
+    <pnp:Permissions>
+        <pnp:RoleDefinitions>
+            <!-- The idea processors' level (D18): Contribute's permissions and CancelCheckout, which is
+                 «Override list behaviours» and lets the level edit everyone's rows in a list set to
+                 edit own only. Not ManageLists: it cannot change the list, and so cannot switch that
+                 setting off. Tried on the test tenant (V1, 2026-12-08). The idea list gives it to
+                 the group Idebehandlere (Lists/Security/IdeaSecurity.xml); a list made by hand can
+                 use it too. -->
+            <pnp:RoleDefinition Name="{resource:Security_RoleDefinition_IdeaProcessors_Name}" Description="{resource:Security_RoleDefinition_IdeaProcessors_Description}">
+                <pnp:Permissions>
+                    <pnp:Permission>ViewListItems</pnp:Permission>
+                    <pnp:Permission>AddListItems</pnp:Permission>
+                    <pnp:Permission>EditListItems</pnp:Permission>
+                    <pnp:Permission>DeleteListItems</pnp:Permission>
+                    <pnp:Permission>OpenItems</pnp:Permission>
+                    <pnp:Permission>ViewVersions</pnp:Permission>
+                    <pnp:Permission>DeleteVersions</pnp:Permission>
+                    <pnp:Permission>CancelCheckout</pnp:Permission>
+                    <pnp:Permission>ManagePersonalViews</pnp:Permission>
+                    <pnp:Permission>ViewFormPages</pnp:Permission>
+                    <pnp:Permission>Open</pnp:Permission>
+                    <pnp:Permission>ViewPages</pnp:Permission>
+                    <pnp:Permission>CreateSSCSite</pnp:Permission>
+                    <pnp:Permission>BrowseDirectories</pnp:Permission>
+                    <pnp:Permission>BrowseUserInfo</pnp:Permission>
+                    <pnp:Permission>AddDelPrivateWebParts</pnp:Permission>
+                    <pnp:Permission>UpdatePersonalWebParts</pnp:Permission>
+                    <pnp:Permission>UseClientIntegration</pnp:Permission>
+                    <pnp:Permission>UseRemoteAPIs</pnp:Permission>
+                    <pnp:Permission>CreateAlerts</pnp:Permission>
+                    <pnp:Permission>EditMyUserInfo</pnp:Permission>
+                </pnp:Permissions>
+            </pnp:RoleDefinition>
+        </pnp:RoleDefinitions>
+    </pnp:Permissions>
 </pnp:Security>

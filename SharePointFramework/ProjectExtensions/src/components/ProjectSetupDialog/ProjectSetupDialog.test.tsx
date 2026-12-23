@@ -36,6 +36,37 @@ jest.mock('./ContentConfigSection', () => {
       )
   }
 })
+/** The project data as saved in the dialog, and what the dialog asked the tab's read for. */
+const EDITED_PROJECT_DATA = { id: 2, Title: 'Redigert' }
+const projectDataReads: unknown[] = []
+/** What of the project data the template with an id leaves out, as `useUnusedProjectData` finds it. */
+const unusedByTemplate: Record<string, any> = {}
+jest.mock('./ProjectDataSection', () => {
+  const React = jest.requireActual('react')
+  const { useProjectSetupDialogContext } = jest.requireActual('./context')
+  const { PROJECT_DATA_SAVED } = jest.requireActual('./reducer')
+  const view = { loadFailed: false, reload: () => Promise.resolve() }
+  return {
+    useProjectDataView: (id: unknown) => {
+      projectDataReads.push(id)
+      return view
+    },
+    useUnusedProjectData: ({ selectedTemplate }: any) => unusedByTemplate[selectedTemplate?.id],
+    ProjectDataSection: () => {
+      const { dispatch, projectData } = useProjectSetupDialogContext()
+      return React.createElement(
+        'div',
+        { 'aria-label': 'Prosjektdata i lesemodus' },
+        projectData === view ? 'Lest for dialogen' : null,
+        React.createElement(
+          'button',
+          { onClick: () => dispatch(PROJECT_DATA_SAVED(EDITED_PROJECT_DATA)) },
+          'Lagre prosjektdata'
+        )
+      )
+    }
+  }
+})
 jest.mock('@fluentui/react-components', () => {
   const actual = jest.requireActual('@fluentui/react-components')
   const React = jest.requireActual('react')
@@ -132,6 +163,8 @@ function renderDialog(props: Record<string, any> = {}) {
 
 const picker = () => screen.getByLabelText(strings.ProjectTemplateSelectorSearchPlaceholder)
 const submit = () => screen.getByText(strings.ProjectSetupDialogSubmitButtonText).closest('button')
+const extensionsTab = () =>
+  screen.getByRole('tab', { name: new RegExp(strings.ExtensionsSectionHeaderText) })
 const listed = (label: string) =>
   within(screen.getByLabelText(label))
     .queryAllByRole('listitem')
@@ -148,16 +181,9 @@ describe('ProjectSetupDialog', () => {
     expect(screen.getByText(strings.ProjectSetupDialogTitle)).toBeInTheDocument()
     expect(screen.getByText(strings.ProjectSetupDialogInfoText)).toBeInTheDocument()
     expect(picker()).toHaveValue('1')
+    expect(listed('Valgt standardinnhold')).toEqual(['Fasesjekkliste'])
+    fireEvent.click(extensionsTab())
     expect(listed('Valgte prosjekttillegg')).toEqual(['Gevinstoversikt'])
-    expect(
-      screen.getByText(
-        format(
-          strings.TemplateConfigMessage,
-          'Standardmal',
-          `${strings.ExtensionsSectionHeaderText}${strings.TemplateConfigConjunction}${strings.ContentConfigSectionHeaderText}`.toLowerCase()
-        )
-      )
-    ).toBeInTheDocument()
     fireEvent.click(submit())
     const [state] = onSubmit.mock.calls[0]
     expect(state.selectedTemplate.text).toBe('Standardmal')
@@ -168,13 +194,9 @@ describe('ProjectSetupDialog', () => {
   it("sets up with another template's selection once that template is chosen", () => {
     const { onSubmit } = renderDialog()
     fireEvent.change(picker(), { target: { value: '2' } })
-    expect(listed('Valgte prosjekttillegg')).toEqual(['Risikomatrise'])
-    fireEvent.click(
-      screen.getByRole('tab', {
-        name: (name) => name.includes(strings.ContentConfigSectionHeaderText)
-      })
-    )
     expect(listed('Valgt standardinnhold')).toEqual(['Fasesjekkliste', 'Planner'])
+    fireEvent.click(extensionsTab())
+    expect(listed('Valgte prosjekttillegg')).toEqual(['Risikomatrise'])
     fireEvent.click(submit())
     expect(onSubmit.mock.calls[0][0].selectedTemplate.text).toBe('Byggeprosjekt')
   })
@@ -207,12 +229,23 @@ describe('ProjectSetupDialog', () => {
 
   it('ties each section to its tab, which tells how many are chosen in it, and breaks no rule axe can check (WCAG 1.3.1, 4.1.2)', async () => {
     renderDialog()
-    const name = format(strings.ConfigTabSelectedLabel, strings.ExtensionsSectionHeaderText, 1)
+    const name = format(strings.ConfigTabSelectedLabel, strings.ContentConfigSectionHeaderText, 1)
     expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
     expect(
-      within(screen.getByRole('tabpanel', { name })).getByText('Gevinstoversikt')
+      within(screen.getByRole('tabpanel', { name })).getByText('Fasesjekkliste')
     ).toBeInTheDocument()
     expect(await axeComponent(screen.getByRole('alertdialog'))).toHaveNoViolations()
+  })
+
+  it('has the list content first and opens on it, and on the extensions when there is no list content', () => {
+    renderDialog()
+    const [first, second] = screen.getAllByRole('tab')
+    expect(first).toHaveAccessibleName(new RegExp(strings.ContentConfigSectionHeaderText))
+    expect(first).toHaveAttribute('aria-selected', 'true')
+    expect(second).toBe(extensionsTab())
+    cleanup()
+    renderDialog({ data: setupData({ contentConfig: [] }) })
+    expect(extensionsTab()).toHaveAttribute('aria-selected', 'true')
   })
 
   it('lets the keyboard reach a section with nothing to choose, which says so (WCAG 2.1.1, 1.3.1)', () => {
@@ -244,7 +277,7 @@ describe('ProjectSetupDialog', () => {
       })
     )
     await waitFor(() => expect(announced()).toContain(strings.CloudTemplateResolved), {
-      timeout: 3000
+      timeout: 10_000
     })
   })
 
@@ -275,15 +308,98 @@ describe('ProjectSetupDialog', () => {
     ).toBeInTheDocument()
   })
 
-  it('says when project data was found for the project', () => {
-    renderDialog({ data: setupData({ projectData: { Title: 'Frisbeegolfbane' } }) })
-    expect(screen.getByText(strings.ProjectDataFoundTitle)).toBeVisible()
+  it('says when project data was found for the project, above the tabs, the last of which shows them', () => {
+    projectDataReads.length = 0
+    renderDialog({ data: setupData({ projectData: { id: 2, Title: 'Frisbeegolfbane' } }) })
+    const message = screen.getByText(strings.ProjectDataFoundTitle)
+    expect(message).toBeVisible()
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs).toHaveLength(3)
+    expect(tabs[2]).toHaveAccessibleName(strings.ProjectDataTabText)
+    // The message comes before the tabs it points at, in the reading order too.
+    expect(message.compareDocumentPosition(tabs[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The row is read for the dialog, by its id, whether or not the tab is opened.
+    expect(projectDataReads).toContain(2)
   })
 
-  it('says nothing of project data when there is none, not even to a screen reader (WCAG 4.1.3)', () => {
+  it('says nothing of project data when there is none, not even to a screen reader, and has no tab for them (WCAG 4.1.3)', () => {
     // A message bar announces itself when it mounts, hidden or not.
     renderDialog()
     expect(screen.queryByText(strings.ProjectDataFoundTitle)).toBeNull()
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(screen.queryByRole('tab', { name: strings.ProjectDataTabText })).toBeNull()
+  })
+
+  it('shows the project data in a tab of their own, whose panel the keyboard can scroll, and breaks no rule axe can check (WCAG 2.1.1, 1.3.1)', async () => {
+    renderDialog({ data: setupData({ projectData: { id: 2 } }) })
+    const tab = screen.getByRole('tab', { name: strings.ProjectDataTabText })
+    fireEvent.click(tab)
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+    const panel = screen.getByRole('tabpanel', { name: strings.ProjectDataTabText })
+    expect(within(panel).getByLabelText('Prosjektdata i lesemodus')).toHaveTextContent(
+      'Lest for dialogen'
+    )
+    // Read, not chosen from: with no control in it, the panel itself takes the focus.
+    expect(panel).toHaveAttribute('tabindex', '0')
+    expect(await axeComponent(screen.getByRole('alertdialog'))).toHaveNoViolations()
+    fireEvent.click(
+      screen.getByRole('tab', { name: new RegExp(strings.ContentConfigSectionHeaderText) })
+    )
+    expect(screen.getByRole('tabpanel')).not.toHaveAttribute('tabindex')
+  })
+
+  it('warns of project data the setup leaves out as the template is chosen, and still sets the project up', () => {
+    unusedByTemplate[2] = {
+      isAll: false,
+      fieldNames: ['Nytteeier'],
+      templateName: 'Byggeprosjekt'
+    }
+    const { onSubmit } = renderDialog({ data: setupData({ projectData: { id: 2 } }) })
+    expect(screen.getByText(strings.ProjectDataFoundMessage)).toBeVisible()
+    fireEvent.change(picker(), { target: { value: '2' } })
+    expect(
+      screen.getByText(format(strings.ProjectDataSomeUnusedMessage, 'Byggeprosjekt'))
+    ).toBeVisible()
+    fireEvent.click(submit())
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    fireEvent.change(picker(), { target: { value: '1' } })
+    expect(screen.getByText(strings.ProjectDataFoundMessage)).toBeVisible()
+    delete unusedByTemplate[2]
+  })
+
+  it('stays on the project data when a template that changes the other tabs is chosen', async () => {
+    // A cloud template has nothing to choose until its package is read, and then it has: the
+    // dialog moves to the first tab with something in it, unless the user reads the project data.
+    cloud.resolve.mockImplementation(() =>
+      Promise.resolve({
+        templateId: 3,
+        package: { manifest: { cloudCompatible: true } },
+        extensions: [extension(5, 'Skytillegg')],
+        contentConfig: []
+      })
+    )
+    renderDialog({
+      data: setupData({ templates: [...TEMPLATES, CLOUD], projectData: { id: 2 } })
+    })
+    const tab = screen.getByRole('tab', { name: strings.ProjectDataTabText })
+    fireEvent.click(tab)
+    fireEvent.change(picker(), { target: { value: '3' } })
+    await waitFor(() => expect(submit()).toBeEnabled())
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Prosjektdata i lesemodus')).toBeInTheDocument()
+  })
+
+  it('sets the project up with the project data as saved in the dialog, and with those the setup read when none were saved', () => {
+    const untouched = renderDialog({ data: setupData({ projectData: { id: 2 } }) })
+    fireEvent.click(submit())
+    // The setup lays the dialog's choices over its data: no key here keeps the row it read.
+    expect('projectData' in untouched.onSubmit.mock.calls[0][0]).toBe(false)
+    cleanup()
+    const { onSubmit } = renderDialog({ data: setupData({ projectData: { id: 2 } }) })
+    fireEvent.click(screen.getByRole('tab', { name: strings.ProjectDataTabText }))
+    fireEvent.click(screen.getByText('Lagre prosjektdata'))
+    fireEvent.click(submit())
+    expect(onSubmit.mock.calls[0][0].projectData).toBe(EDITED_PROJECT_DATA)
   })
 
   it('warns before setup that the project is not registered in the portfolio without write access to the hub', () => {

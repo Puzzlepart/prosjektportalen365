@@ -1,22 +1,15 @@
-import { Textarea } from '@fluentui/react-components'
 import strings from 'SharedLibraryStrings'
 import React from 'react'
 import { FieldContainer } from '../../../FieldContainer'
+import { GrowingTextarea } from '../../../GrowingTextarea'
 import { useCustomEditPanelContext } from '../../context'
 import { FieldElementComponent } from './types'
 
 /**
- * Edits multiline text using the field's configured line count.
+ * Edits text over several lines, in a field that opens to the column's own number of lines.
  */
 export const Note: FieldElementComponent = ({ field }) => {
   const context = useCustomEditPanelContext()
-
-  const calculateHeight = () => {
-    const lineHeight = 24
-    const lines = field.numberOfLines || 3
-    return `${lineHeight * lines}px`
-  }
-
   return (
     <FieldContainer
       iconName='TextAlignLeft'
@@ -24,13 +17,11 @@ export const Note: FieldElementComponent = ({ field }) => {
       description={field.description}
       required={field.required}
     >
-      <Textarea
+      <GrowingTextarea
+        lines={field.numberOfLines}
         defaultValue={context.model.get<string>(field)}
         onChange={(_, data) => context.model.set(field, data.value)}
         placeholder={strings.Placeholder.TextField}
-        resize='vertical'
-        style={{ height: 'fit-content' }}
-        textarea={{ style: { height: calculateHeight() } }}
       />
     </FieldContainer>
   )

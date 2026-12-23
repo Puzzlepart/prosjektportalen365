@@ -26,6 +26,10 @@ import * as React from 'react'
 import { PortfolioAggregationContext } from '../context'
 import { ColumnFormPanel } from './ColumnFormPanel'
 
+// The column panel's texts are the shared library's; the solution has no typings for its
+// string module.
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
 /**
  * «Rediger kolonne» in the aggregated overview, with the form's own hook: the form gets the column
  * it edits after its first render. Before 1.15.0 shipped, the data type dropdown kept that first
@@ -71,7 +75,9 @@ describe('ColumnFormPanel (aggregated overview), editing a column', () => {
   it("shows the column's own data type", async () => {
     renderForm(jest.fn())
     expect(
-      await screen.findByRole('combobox', { name: new RegExp(strings.ColumnRenderLabel) })
+      await screen.findByRole('combobox', {
+        name: new RegExp(libraryStrings.ColumnFormRenderLabel)
+      })
     ).toHaveTextContent(ColumnRenderComponentRegistry.getOption('date').text)
   })
 
@@ -79,7 +85,7 @@ describe('ColumnFormPanel (aggregated overview), editing a column', () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 })
     const updateProjectContentColumn = jest.fn().mockResolvedValue({})
     renderForm(updateProjectContentColumn)
-    await screen.findByRole('combobox', { name: new RegExp(strings.ColumnRenderLabel) })
+    await screen.findByRole('combobox', { name: new RegExp(libraryStrings.ColumnFormRenderLabel) })
     await user.click(screen.getByRole('button', { name: strings.SaveButtonLabel }))
     await waitFor(() =>
       expect(updateProjectContentColumn).toHaveBeenCalledWith(

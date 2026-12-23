@@ -100,7 +100,7 @@ describe('PortfolioAggregation', () => {
         .getAllByRole('columnheader')
         .map((h) => h.textContent?.trim())
         .filter(Boolean)
-    ).toEqual(['Tittel', 'Leveransestatus', strings.ToggleColumnFormPanelLabel])
+    ).toEqual(['Tittel', 'Leveransestatus'])
     expect(screen.getByText('Leveranseoversikt', { selector: 'span' })).toBeInTheDocument()
     expect(
       screen.getByPlaceholderText(format(strings.SearchBoxPlaceholderText, 'alle leveranser'))

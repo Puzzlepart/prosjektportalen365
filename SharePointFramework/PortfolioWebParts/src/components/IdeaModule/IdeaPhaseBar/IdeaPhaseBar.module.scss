@@ -13,6 +13,7 @@
     align-items: center;
 
     .phase {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -20,13 +21,38 @@
       border-bottom: 3px solid transparent;
       font-size: var(--fontSizeBase300);
       line-height: var(--lineHeightBase300);
+
       // 6.2:1 on white, where the disabled tabs' grey was 1.9:1.
-      color: var(--colorNeutralForeground3);
+      &.remaining {
+        color: var(--colorNeutralForeground3);
+      }
+
+      &.done {
+        color: var(--colorNeutralForeground1);
+
+        > svg {
+          color: var(--colorCompoundBrandForeground1);
+        }
+      }
 
       &.current {
         color: var(--colorNeutralForeground1);
         font-weight: var(--fontWeightSemibold);
         border-bottom-color: var(--colorCompoundBrandStroke);
+
+        > svg {
+          color: var(--colorCompoundBrandForeground1);
+        }
+      }
+
+      // For screen readers only: the icon says it to the eye.
+      .stateText {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
     }
 

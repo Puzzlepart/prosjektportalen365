@@ -845,6 +845,20 @@
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 4,
                 &quot;fabricReactIcon&quot;: {
+                    &quot;iconName&quot;: &quot;productlist&quot;
+                },
+                &quot;altText&quot;: &quot;&quot;,
+                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
+            },
+            {
+                &quot;sourceItem&quot;: {
+                    &quot;itemType&quot;: 4,
+                    &quot;fileExtension&quot;: &quot;&quot;,
+                    &quot;progId&quot;: &quot;&quot;
+                },
+                &quot;thumbnailType&quot;: 2,
+                &quot;id&quot;: 5,
+                &quot;fabricReactIcon&quot;: {
                     &quot;iconName&quot;: &quot;People&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
@@ -884,11 +898,13 @@
             &quot;items[0].description&quot;: &quot;{resource:Lists_Projects_Description}&quot;,
             &quot;items[1].description&quot;: &quot;{resource:Lists_ProjectStatus_Description}&quot;,
             &quot;items[2].description&quot;: &quot;{resource:Lists_TimelineContent_Description}&quot;,
-            &quot;items[3].description&quot;: &quot;{resource:WebParts_QuickLinks_PortfolioData_ResourceAllocation_Description}&quot;,
+            &quot;items[3].description&quot;: &quot;{resource:Lists_ProjectData_Description}&quot;,
+            &quot;items[4].description&quot;: &quot;{resource:WebParts_QuickLinks_PortfolioData_ResourceAllocation_Description}&quot;,
             &quot;items[0].title&quot;: &quot;{resource:Lists_Projects_Title}&quot;,
             &quot;items[1].title&quot;: &quot;{resource:Lists_ProjectStatus_Title}&quot;,
             &quot;items[2].title&quot;: &quot;{resource:Lists_TimelineContent_Title}&quot;,
-            &quot;items[3].title&quot;: &quot;{resource:Lists_ResourceAllocation_Title}&quot;
+            &quot;items[3].title&quot;: &quot;{resource:Lists_ProjectData_Title}&quot;,
+            &quot;items[4].title&quot;: &quot;{resource:Lists_ResourceAllocation_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
@@ -896,7 +912,8 @@
             &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Projects_Url}&quot;,
             &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectStatus_Url}&quot;,
             &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_TimelineContent_Url}&quot;,
-            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ResourceAllocation_Url}&quot;
+            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectData_Url}&quot;,
+            &quot;items[4].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ResourceAllocation_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;
@@ -922,7 +939,7 @@
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 1,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;Settings&quot;
+                    &quot;iconName&quot;: &quot;lightbulb&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -936,7 +953,7 @@
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 2,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;lightbulb&quot;
+                    &quot;iconName&quot;: &quot;bulletedlist&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -950,21 +967,7 @@
                 &quot;thumbnailType&quot;: 2,
                 &quot;id&quot;: 3,
                 &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;diamonduser&quot;
-                },
-                &quot;altText&quot;: &quot;&quot;,
-                &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
-            },
-            {
-                &quot;sourceItem&quot;: {
-                    &quot;itemType&quot;: 4,
-                    &quot;fileExtension&quot;: &quot;&quot;,
-                    &quot;progId&quot;: &quot;&quot;
-                },
-                &quot;thumbnailType&quot;: 2,
-                &quot;id&quot;: 4,
-                &quot;fabricReactIcon&quot;: {
-                    &quot;iconName&quot;: &quot;productlist&quot;
+                    &quot;iconName&quot;: &quot;settings&quot;
                 },
                 &quot;altText&quot;: &quot;&quot;,
                 &quot;rawPreviewImageMinCanvasWidth&quot;: 32767
@@ -1000,22 +1003,19 @@
         &quot;htmlStrings&quot;: {},
         &quot;searchablePlainTexts&quot;: {
             &quot;title&quot;: &quot;{resource:WebParts_QuickLinks_IdeaModule_Title}&quot;,
-            &quot;items[0].description&quot;: &quot;{resource:Lists_Idea_Configuration_Description}&quot;,
-            &quot;items[1].description&quot;: &quot;{resource:Lists_IdeaRegistration_Description}&quot;,
-            &quot;items[2].description&quot;: &quot;{resource:Lists_IdeaProcessing_Description}&quot;,
-            &quot;items[3].description&quot;: &quot;{resource:Lists_ProjectData_Description}&quot;,
-            &quot;items[0].title&quot;: &quot;{resource:Lists_Idea_Configuration_Title}&quot;,
-            &quot;items[1].title&quot;: &quot;{resource:Lists_IdeaRegistration_Title}&quot;,
-            &quot;items[2].title&quot;: &quot;{resource:Lists_IdeaProcessing_Title}&quot;,
-            &quot;items[3].title&quot;: &quot;{resource:Lists_ProjectData_Title}&quot;
+            &quot;items[0].description&quot;: &quot;{resource:WebParts_QuickLinks_IdeaModule_Page_Description}&quot;,
+            &quot;items[1].description&quot;: &quot;{resource:Lists_Ideas_Description}&quot;,
+            &quot;items[2].description&quot;: &quot;{resource:Lists_Idea_Configuration_Description}&quot;,
+            &quot;items[0].title&quot;: &quot;{resource:WebParts_QuickLinks_IdeaModule_Page_Title}&quot;,
+            &quot;items[1].title&quot;: &quot;{resource:Lists_Ideas_Title}&quot;,
+            &quot;items[2].title&quot;: &quot;{resource:Lists_Idea_Configuration_Title}&quot;
         },
         &quot;imageSources&quot;: {},
         &quot;links&quot;: {
             &quot;baseUrl&quot;: &quot;{site}&quot;,
-            &quot;items[0].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Idea_Configuration_Url}&quot;,
-            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_IdeaRegistration_Url}&quot;,
-            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_IdeaProcessing_Url}&quot;,
-            &quot;items[3].sourceItem.url&quot;: &quot;{site}/{resource:Lists_ProjectData_Url}&quot;
+            &quot;items[0].sourceItem.url&quot;: &quot;{site}/SitePages/{resource:ClientSidePages_IdeaModule_PageName}&quot;,
+            &quot;items[1].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Ideas_Url}&quot;,
+            &quot;items[2].sourceItem.url&quot;: &quot;{site}/{resource:Lists_Idea_Configuration_Url}&quot;
         },
         &quot;componentDependencies&quot;: {
             &quot;layoutComponentId&quot;: &quot;706e33c8-af37-4e7b-9d22-6e5694d92a6f&quot;

@@ -5,8 +5,8 @@ Playwright tests that run against the test tenant after the test channel has bee
 (`tests/smoke`) open the hub, a project and a program, wait for the SPFx canvas, check that the
 expected web parts mount, and fail on browser errors that mean a bundle is broken. They only read,
 apart from `document-template-dialog.spec.ts`, which creates a folder when the project's library has
-none and deletes it again. The flows (`tests/flows`) follow user journeys; four of them write to
-the tenant and clean up after themselves. Which test covers which component:
+none and deletes it again. The flows (`tests/flows`) follow user journeys; those that write to the
+tenant, the idea flow among them, clean up after themselves. Which test covers which component:
 `.development-guide/spfx/testoversikt.md`.
 
 Before the tests, two setup steps run: `tests/auth.setup.ts` signs in, and
@@ -81,6 +81,16 @@ command bars with axe. To check the project timeline, serve `ProjectWebParts` an
 `npx playwright test tests/local/project-command-bar.spec.ts`.
 The same layout assertions run against deployed pages in `tests/flows/list-layout.spec.ts`,
 including the program overviews and the project and program timelines.
+
+`tests/local/idea-module.spec.ts` runs the idea flow of `tests/flows/idea-module.spec.ts` with the
+local `PortfolioWebParts` bundle, twice: in the hub's own idea process and in one the flow adds,
+as on the shared test hub. It writes to the hub, so point `E2E_BASE_URL` at a hub with the
+templates of 1.16 that is safe to write to, serve the bundle with the channel of its idea module's
+page and name that channel in `E2E_CHANNEL` (`main` on a hub installed from the main channel's
+package: the flow finds the module by the channel's id, since its page is a single web part app
+page with no feature tag), and run it on a stored session without signing in again
+(`--project=chromium --no-deps`).
+A dev server on another port than 4321 takes `DEBUG_MANIFESTS` with its manifests' address.
 
 The dev build must carry the component ids of the channel the page uses (the test tenant's hub
 and program pages are on the test channel), or the page never asks the dev server for a bundle:

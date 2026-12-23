@@ -1,6 +1,6 @@
 import { Skeleton, SkeletonItem } from '@fluentui/react-components'
 import { ProjectListModel } from 'pp365-shared-library'
-import React, { FC } from 'react'
+import React, { CSSProperties, FC } from 'react'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import { FixedSizeList, ListChildComponentProps } from 'react-window'
 import { AwaitingSetupCard } from './AwaitingSetupCard'
@@ -8,8 +8,13 @@ import { List, ListContext } from './List'
 import { ProjectCard, ProjectCardContext } from './ProjectCard'
 import styles from './ProjectList.module.scss'
 import { IProjectListContext } from './context'
+import { CARD_GAP, CARD_WIDTH_VARIABLE, getCardLayout, getScrollbarWidth } from './cardLayout'
 
 const SKELETON_CARD_COUNT = 12
+
+/** A row of cards' height, and the most the list of cards shows before it scrolls. */
+const ROW_HEIGHT = 290
+const MAX_LIST_HEIGHT = 880
 
 /** What a row of cards gets: the projects shown, how many fit a row, and how a card's context is made. */
 interface IProjectRowData {
@@ -64,6 +69,7 @@ const ProjectRow: FC<ListChildComponentProps<IProjectRowData>> = ({ index, style
 export function useProjectListRenderer({
   props,
   state,
+  setState,
   createCardContext,
   shouldDisplay
 }: IProjectListContext) {
@@ -76,21 +82,27 @@ export function useProjectListRenderer({
         return (
           <AutoSizer disableHeight style={{ width: '100%' }}>
             {({ width }) => {
-              const cardWidth = 242
-              const itemsPerRow = Math.max(1, Math.floor(width / cardWidth))
               const isLoading = !state.isDataLoaded
               const displayCount = isLoading ? SKELETON_CARD_COUNT : projects.length
+              // Where the rows are more than the list shows, it scrolls, and its scroll bar takes
+              // its width from the rows: the cards are laid out in what is left.
+              let { itemsPerRow, cardWidth } = getCardLayout(width)
+              if (Math.ceil(displayCount / itemsPerRow) * ROW_HEIGHT > MAX_LIST_HEIGHT) {
+                ;({ itemsPerRow, cardWidth } = getCardLayout(width, getScrollbarWidth()))
+              }
               const itemCount = Math.ceil(displayCount / itemsPerRow)
               const listHeight = Math.ceil(itemCount * 300)
 
               return (
                 <FixedSizeList<IProjectRowData>
                   className={styles.projectsSection}
-                  style={{ gap: 12 }}
-                  height={listHeight < 880 ? listHeight : 880}
+                  style={
+                    { gap: CARD_GAP, [CARD_WIDTH_VARIABLE]: `${cardWidth}px` } as CSSProperties
+                  }
+                  height={listHeight < MAX_LIST_HEIGHT ? listHeight : MAX_LIST_HEIGHT}
                   itemCount={itemCount}
                   overscanCount={2}
-                  itemSize={290}
+                  itemSize={ROW_HEIGHT}
                   width={width}
                   itemData={{ projects, itemsPerRow, isLoading, createCardContext }}
                 >
@@ -122,7 +134,9 @@ export function useProjectListRenderer({
               ...props,
               projects,
               size,
-              shouldDisplay
+              shouldDisplay,
+              // The panel the cards open, for the title's button.
+              onShowProjectInformation: (project) => setState({ showProjectInfo: project })
             }}
           >
             <List />

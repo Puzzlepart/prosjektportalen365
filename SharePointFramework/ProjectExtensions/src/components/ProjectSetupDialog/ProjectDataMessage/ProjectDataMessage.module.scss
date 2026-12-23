@@ -1,0 +1,42 @@
+// The message that project data was found, with a pointer on its lower edge at the tab that
+// shows them.
+.root {
+  position: relative;
+  margin: 0 0 10px 0;
+
+  // The text goes on after the title, on its line, where the shared message starts a new one.
+  :global(.fui-MessageBarBody) p {
+    display: inline;
+  }
+
+  // The arrow of a Fluent popover: a square on its corner (16 px wide, 8 px below the edge), in
+  // the message's own background and border.
+  .pointer {
+    position: absolute;
+    bottom: -5.65px;
+    width: 11.3px;
+    height: 11.3px;
+    margin-left: -5.65px;
+    box-sizing: border-box;
+    transform: rotate(45deg);
+    background-color: var(--colorNeutralBackground3);
+    border-right: 1px solid var(--colorNeutralStroke1);
+    border-bottom: 1px solid var(--colorNeutralStroke1);
+    pointer-events: none;
+
+    @media (forced-colors: active) {
+      background-color: Canvas;
+      border-color: CanvasText;
+    }
+  }
+
+  &.warning .pointer {
+    background-color: var(--colorStatusWarningBackground1);
+    border-color: var(--colorStatusWarningBorder1);
+
+    @media (forced-colors: active) {
+      background-color: Canvas;
+      border-color: CanvasText;
+    }
+  }
+}

@@ -47,7 +47,8 @@ export function useFocusContentProps(): Omit<IFocusContentProps, 'ref'> {
  * reading backwards (VoiceOver, Puzzlepart/prosjektportalen365-testing#132). The focus moves to the
  * surface in the frame after, which a screen reader reads with its title and description, and Tab
  * goes on to the first action. Escape and the focus given back as the dialog closes are Fluent's,
- * as before.
+ * as before; Fluent gives it back only after keyboard use, so `useConfirmationDialog` gives it
+ * back itself.
  *
  * @param open Whether the dialog is open
  * @returns The `ref`, `tabIndex` and class for the `DialogSurface`

@@ -132,6 +132,17 @@ declare interface IProjectExtensionsStrings {
   ProjectAlreadySetupStack: string
   ProjectDataFoundTitle: string
   ProjectDataFoundMessage: string
+  ProjectDataSomeUnusedMessage: string
+  ProjectDataNoTemplateMessage: string
+  ProjectDataUnusedFieldsText: string
+  ProjectDataTabText: string
+  ProjectDataTabTooltip: string
+  ProjectDataEditButtonText: string
+  ProjectDataSaveProgressText: string
+  ProjectDataSavedText: string
+  ProjectDataSaveFailedText: string
+  ProjectDataLoadFailedText: string
+  ProjectDataEmptyText: string
   NoHubWriteAccessTitle: string
   NoHubWriteAccessMessage: string
   HubWriteSkippedLogText: string
@@ -163,7 +174,6 @@ declare interface IProjectExtensionsStrings {
   SummaryTitle: string
   SummaryMessage: string
   SyncLocalProjectPropertiesListText: string
-  TemplateConfigMessage: string
   CloudTemplateBadgeText: string
   CloudTemplateBannerText: string
   CloudTemplateResolvingMessage: string
@@ -171,7 +181,6 @@ declare interface IProjectExtensionsStrings {
   CloudContentConfigKeyColumnMissing: string
   CloudTemplateResolveErrorMessage: string
   CloudTemplateNotCompatibleWarning: string
-  TemplateConfigConjunction: string
   DataGridSelectAllLabel: string
   PlannerMemberWarningMessage: string
   ProjectSetupDialogInfoText: string
@@ -227,6 +236,20 @@ declare interface IProjectExtensionsStrings {
   ProgressLogLevelWarning: string
   ProgressLogLevelError: string
   FolderNavigationLabel: string
+  TypeLabel: string
+  ContentTypeLabel: string
+  SetInTemplateLabel: string
+  YesLabel: string
+  NoLabel: string
+  FileTypeFolderLabel: string
+  FileTypeWordLabel: string
+  FileTypeExcelLabel: string
+  FileTypePowerPointLabel: string
+  FileTypePdfLabel: string
+  FileTypeOtherLabel: string
+  DocumentTemplateSearchPlaceholder: string
+  TargetFolderSearchPlaceholder: string
+  ShowHideFiltersLabel: string
   CopyProgressAnnouncement: string
   RiskActionTasksLabel: string
   RiskActionTaskCompletedLabel: string

@@ -39,24 +39,12 @@
                                         "Footer": {
                                             "$ref": "#/definitions/guid"
                                         },
-                                        "IdeaProcessing": {
-                                            "$ref": "#/definitions/guid"
-                                        },
-                                        "IdeaProjectData": {
-                                            "$ref": "#/definitions/guid"
-                                        },
-                                        "IdeaRegistration": {
-                                            "$ref": "#/definitions/guid"
-                                        },
                                         "TemplatePackageCatalog": {
                                             "$ref": "#/definitions/guid"
                                         }
                                     },
                                     "required": [
                                         "Footer",
-                                        "IdeaProcessing",
-                                        "IdeaProjectData",
-                                        "IdeaRegistration",
                                         "TemplatePackageCatalog"
                                     ]
                                 }

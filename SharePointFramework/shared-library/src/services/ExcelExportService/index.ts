@@ -41,9 +41,9 @@ function parseLookupValue(value: string): string {
     .join('; ')
 }
 
-/** The names in a person value, as `UserColumn` shows them: `email | Name` is `Name`. */
+/** The names in a person value, as `UserColumn` shows them: `email | Name;Name` is `Name; Name`. */
 function parsePersonValue(value: any): any {
-  if (typeof value !== 'string' || !value.includes(' | ')) return value
+  if (typeof value !== 'string') return value
   return value
     .split(';')
     .map((person) => person.split(' | ')[1]?.trim() || person.trim())

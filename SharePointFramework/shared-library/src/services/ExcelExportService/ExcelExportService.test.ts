@@ -268,7 +268,9 @@ describe('ExcelExportService', () => {
           GtOwner: 'ola@kommune.no | Ola Nordmann;kari@kommune.no | Kari Nordmann',
           GtLookup: '1;#Bydel Nord;#2;#Bydel Sør'
         },
-        { GtOwner: 'Ola Nordmann', GtLookup: '-1;#Konsept|3f2504e0-4f89-11d3-9a0c-0305e82c3301' }
+        { GtOwner: 'Ola Nordmann', GtLookup: '-1;#Konsept|3f2504e0-4f89-11d3-9a0c-0305e82c3301' },
+        // The read of a SharePoint list gives the names alone.
+        { GtOwner: 'Ola Nordmann;Kari Nordmann' }
       ],
       [
         { key: 'GtArea', fieldName: 'GtArea', name: 'Område' },
@@ -280,7 +282,8 @@ describe('ExcelExportService', () => {
       ['Område', 'Eier', 'Oppslag'],
       ['Prosjekt A | Bydel Nord', 'Ola Nordmann', 'Gjennomføring'],
       ['Plan;#Bydel Nord', 'Ola Nordmann; Kari Nordmann', 'Bydel Nord; Bydel Sør'],
-      [null, 'Ola Nordmann', 'Konsept']
+      [null, 'Ola Nordmann', 'Konsept'],
+      [null, 'Ola Nordmann; Kari Nordmann', null]
     ])
   })
 

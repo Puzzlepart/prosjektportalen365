@@ -1,13 +1,24 @@
 import { TemplateItem } from 'models'
-import { createDataGridColumns } from 'pp365-shared-library'
+import strings from 'ProjectExtensionsStrings'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { TemplateSelectorContext } from '../../../extensions/templateSelector/context'
 import { DocumentTemplateDialogContext } from '../context'
 import { SELECTION_CHANGED } from '../reducer'
 import { useFolderFocus } from '../useFolderFocus'
+import { usePickerList } from '../usePickerList'
 import columns from './columns'
+import { templateCompareFor, templateText } from './templateText'
 
-/** Manages template-folder navigation, sorted rows and the dialog's template selection. */
+/** Whether a template is a folder, kept before the files however the list is sorted. */
+const isFolder = (item: TemplateItem) => item.isFolder
+
+/** The fields the filter panel offers: the type and the phase. */
+const FILTER_FIELDS = ['fileType', 'phase']
+
+/**
+ * Manages template-folder navigation, the dialog's template selection, and the list as every list
+ * has it (`usePickerList`): a search box, filters on the type and the phase, and the column menu.
+ */
 export function useSelectScreen() {
   const context = useContext(TemplateSelectorContext)
   const { state, dispatch } = useContext(DocumentTemplateDialogContext)
@@ -23,14 +34,21 @@ export function useSelectScreen() {
   )
 
   // Built once: the column keys are generated, and a new set on every render would reset the
-  // grid's column state. The folder setter is a state setter, which is stable.
-  const grid = useMemo(
-    () =>
-      createDataGridColumns<TemplateItem>(
-        columns({ setFolder: ({ serverRelativeUrl }) => setFolder(serverRelativeUrl) })
-      ),
+  // table's column state. The folder setter is a state setter, which is stable.
+  const listColumns = useMemo(
+    () => columns({ setFolder: ({ serverRelativeUrl }) => setFolder(serverRelativeUrl) }),
     []
   )
+
+  const list = usePickerList({
+    items: templates,
+    columns: listColumns,
+    textOf: templateText,
+    compareFor: templateCompareFor,
+    isFolder,
+    searchPlaceholder: strings.DocumentTemplateSearchPlaceholder,
+    filterFields: FILTER_FIELDS
+  })
 
   useFolderFocus(folder, containerRef)
 
@@ -48,11 +66,12 @@ export function useSelectScreen() {
     templateLibrary: context.templateLibrary,
     folder,
     setFolder,
-    templates,
-    columns: grid.columns,
-    selectedIds: state.selected.map((item) => item.id),
-    onSelectionChange: (ids: Array<string | number>) =>
-      dispatch(SELECTION_CHANGED({ selected: templates.filter((t) => ids.includes(t.id)) })),
+    list,
+    // The table selects by the objects it shows.
+    selectedItems: templates.filter((template) =>
+      state.selected.some((item) => item.id === template.id)
+    ),
+    onSelectionChange: (selected: TemplateItem[]) => dispatch(SELECTION_CHANGED({ selected })),
     onRowDoubleClick: (item: TemplateItem) => {
       if (item.isFolder) setFolder(item.serverRelativeUrl)
     }

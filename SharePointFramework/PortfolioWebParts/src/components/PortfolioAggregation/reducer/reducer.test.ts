@@ -15,6 +15,7 @@ import {
   SET_DATA_SOURCE,
   SET_GROUP_BY,
   SET_SORT,
+  CLEAR_SORT,
   SET_VIEW_FORM_PANEL,
   SET_VIEW_GROUP_BY,
   START_FETCH,
@@ -410,9 +411,12 @@ describe('PortfolioAggregation reducer', () => {
     const { phase } = categoryColumns()
     const { reducer, state } = setup()
     const target = document.createElement('div')
-    const open = reducer(state, TOGGLE_COLUMN_CONTEXT_MENU({ column: phase, target }))
+    const resizeColumn = jest.fn()
+    const open = reducer(state, TOGGLE_COLUMN_CONTEXT_MENU({ column: phase, target, resizeColumn }))
     expect(open.columnContextMenu.column).toBe(phase)
     expect(open.columnContextMenu.target).toBe(target)
+    // «Endre kolonnebredde», the keyboard's way to a column's width (WCAG 2.1.1).
+    expect(open.columnContextMenu.resizeColumn).toBe(resizeColumn)
     expect(reducer(open, TOGGLE_COLUMN_CONTEXT_MENU(null)).columnContextMenu).toBeNull()
   })
 
@@ -706,6 +710,34 @@ describe('PortfolioAggregation reducer', () => {
       // "A til Å" in the column menu sends `isSortedDescending: false`, "Å til A" sends `true`.
       keepsOrder(false, ['A', 'B', 'C'])
       keepsOrder(true, ['C', 'B', 'A'])
+    })
+
+    it("takes the sort away, back to the project name's order with no column marked, within the groups when grouped", () => {
+      const { title, phase } = categoryColumns()
+      const { reducer, state } = setup(
+        {},
+        {
+          items: [
+            { Title: 'A', SiteTitle: 'Charlie', GtProjectPhase: 'Konsept' },
+            { Title: 'B', SiteTitle: 'Alfa', GtProjectPhase: 'Konsept' },
+            { Title: 'C', SiteTitle: 'Bravo', GtProjectPhase: 'Avslutte' }
+          ],
+          columns: [title, phase]
+        }
+      )
+      const sorted = reducer(state, SET_SORT({ column: title, isSortedDescending: true }))
+      expect(field(sorted, 'Title')).toEqual(['C', 'B', 'A'])
+      const cleared = reducer(sorted, CLEAR_SORT())
+      expect(field(cleared, 'SiteTitle')).toEqual(['Alfa', 'Bravo', 'Charlie'])
+      expect(cleared.sortBy).toBeNull()
+      expect(cleared.columns.some((c) => c.isSorted)).toBe(false)
+      const grouped = reducer(
+        reducer(state, SET_GROUP_BY({ column: phase })),
+        SET_SORT({ column: title, isSortedDescending: true })
+      )
+      const clearedInGroups = reducer(grouped, CLEAR_SORT())
+      expect(field(clearedInGroups, 'GtProjectPhase')).toEqual(['Avslutte', 'Konsept', 'Konsept'])
+      expect(field(clearedInGroups, 'SiteTitle')).toEqual(['Bravo', 'Alfa', 'Charlie'])
     })
 
     it('sorts text rows both ways, ignoring case, and marks the sorted column', () => {

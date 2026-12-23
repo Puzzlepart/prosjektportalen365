@@ -1,0 +1,49 @@
+.score,
+.scoreButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  // On the line of the cells beside it, which have a tag or an icon.
+  vertical-align: middle;
+
+  .bar {
+    flex-shrink: 0;
+    width: 48px;
+
+    // The numbers end under each other, whether they have one digit or two.
+    + .number {
+      min-width: 2ch;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+  }
+}
+
+.scoreButton {
+  min-width: 0;
+  padding: 0;
+  font-weight: var(--fontWeightRegular);
+  text-decoration: underline;
+}
+
+// The text takes the keyboard's focus, for the tooltip with the criteria.
+.score:focus-visible {
+  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+  border-radius: var(--borderRadiusMedium);
+}
+
+// Wide enough for a criterion's name on one line; Fluent's tooltips stop at 240 pixels.
+.tooltip:global(.fui-Tooltip__content) {
+  max-width: 320px;
+}
+
+// Read by screen readers, not shown.
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

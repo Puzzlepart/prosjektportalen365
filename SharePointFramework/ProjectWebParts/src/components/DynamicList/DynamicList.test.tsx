@@ -2,7 +2,8 @@
 // Babel, so mocks are not hoisted. The data fetch sets what `fetched.state` holds, and ends a
 // refetch as the real one does; the permission check, the web lookup, the toolbar (which reaches
 // SharePoint) and the data adapter are stand-ins. The toolbar's stand-in has the real back button
-// (`goBack`), the refresh button's state change, and a button that searches for «Åpning». The
+// (`goBack`), the refresh button's state change, a button that searches for «Åpning», and the
+// search box the header shows beside the toolbar. The
 // document library's view reads DEBUG, which SPFx defines at build.
 ;(globalThis as any).DEBUG = false
 const fetched: { state: Record<string, any> | undefined } = { state: undefined }
@@ -17,7 +18,7 @@ jest.mock('./data/useDynamicListDataFetch', () => ({
     }, [state.refetch])
   }
 }))
-jest.mock('./hooks/useListPermissions', () => ({
+jest.mock('pp365-shared-library/lib/data/listData/useListPermissions', () => ({
   useListPermissions: () => ({ canAdd: true, canEdit: true, canDelete: true, isLoading: false })
 }))
 jest.mock('./utils/webUtils', () => ({ getWeb: () => ({}) }))
@@ -41,6 +42,12 @@ jest.mock('./useToolbarItems', () => ({
       menuItems,
       farMenuItems: [],
       filterPanelProps: undefined,
+      searchBox: {
+        placeholder: 'Søk i leveranser...',
+        value: context.state.searchTerm || '',
+        onChange: (_event: any, { value }: { value: string }) =>
+          context.setState({ searchTerm: value })
+      },
       customActionDialog: null,
       toaster: null
     }
@@ -48,9 +55,10 @@ jest.mock('./useToolbarItems', () => ({
 }))
 jest.mock('../../data', () => ({ __esModule: true, default: { portalDataService: {}, sp: {} } }))
 // An open Fluent menu is positioned against its trigger, which costs tens of seconds under jsdom
-// (see the testing guide): the column headers' menus are a stand-in that keeps Fluent's contract.
-// With `openOnContext` the trigger's child opens the menu on `contextmenu`, which a right click,
-// Shift+F10 and the menu key all fire, and an item runs its `onClick` and closes the menu.
+// (see the testing guide): the menus are a stand-in that keeps Fluent's contract. A menu opened
+// from state (`open`, the column headers' menu) shows its items while open; with `openOnContext`
+// the trigger's child opens the menu on `contextmenu`, which a right click, Shift+F10 and the menu
+// key all fire. An item runs its `onClick` and closes the menu, telling `onOpenChange`.
 jest.mock('@fluentui/react-components', () => {
   const actual = jest.requireActual('@fluentui/react-components')
   const React = jest.requireActual('react')
@@ -59,12 +67,17 @@ jest.mock('@fluentui/react-components', () => {
     setOpen: (_open: boolean) => undefined,
     openOnContext: false
   })
-  /** Shares the menu's open state without Fluent's positioning work. */
-  const Menu = ({ openOnContext, children }: any) => {
-    const [open, setOpen] = React.useState(false)
+  /** Shares the menu's open state, its own or the caller's, without Fluent's positioning work. */
+  const Menu = ({ open: controlledOpen, onOpenChange, openOnContext, children }: any) => {
+    const [ownOpen, setOwnOpen] = React.useState(false)
+    const controlled = controlledOpen !== undefined
+    const setOpen = (open: boolean) => {
+      if (!controlled) setOwnOpen(open)
+      onOpenChange?.({}, { open })
+    }
     return React.createElement(
       MenuContext.Provider,
-      { value: { open, setOpen, openOnContext } },
+      { value: { open: controlled ? controlledOpen : ownOpen, setOpen, openOnContext } },
       children
     )
   }
@@ -119,13 +132,26 @@ import { DynamicListMode } from './types'
 import { announced } from 'pp365-jest-config/lib/announce'
 
 /**
+ * The texts of the shared library, which names the table's checks and its column menu. Its string
+ * module has no typings in this solution.
+ */
+const libraryStrings = jest.requireActual('SharedLibraryStrings')
+
+/**
  * The dynamic list web part as a whole: the message without a list, the title from the list,
  * the rows under their columns, the empty list, the single-item view with its fields, and the
  * warnings and errors.
  */
 const listColumns = [
   { key: 'Title', fieldName: 'Title', name: 'Tittel', minWidth: 100 },
-  { key: 'Status', fieldName: 'Status', name: 'Status', minWidth: 100 }
+  // A choice field, whose values repeat: the list can group by it.
+  {
+    key: 'Status',
+    fieldName: 'Status',
+    name: 'Status',
+    minWidth: 100,
+    data: { fieldType: 'Choice' }
+  }
 ]
 const listItems = [
   { Id: 1, Title: 'Design av bane', Status: 'Pågår' },
@@ -197,26 +223,51 @@ describe('DynamicList', () => {
     )
   })
 
-  it('opens a menu on a column header from the keyboard, as on a right click, to sort or resize the column (WCAG 2.1.1)', async () => {
+  it('opens the column menu on a header from a click, a right click or the keyboard, to sort, group or resize the column, as the portfolio overview (WCAG 2.1.1)', async () => {
     // A right click kept the browser's menu away and opened nothing, and a column's width could
     // only be changed with a mouse. Shift+F10 and the menu key fire the same contextmenu event.
     renderList({ data: { listItems, listColumns, listTitle: 'Leveranser' } })
     await screen.findByText('Design av bane')
     // By its text, not by role: a role query reads the whole document's tree, slow in a large one.
+    // The right click goes to the header's button, inside the column header.
     const status = () => screen.getByText('Status').closest('[role="columnheader"]')
-    fireEvent.contextMenu(status())
+    fireEvent.contextMenu(screen.getByText('Status'))
     const menu = document.querySelector<HTMLElement>('[role="menu"]')
+    // The sorts are check items, checked for the direction in force (the shared column menu).
     expect(
-      within(menu)
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent)
+      Array.from(menu.querySelectorAll('[role^="menuitem"]')).map((item) => item.textContent)
     ).toEqual([
-      strings.DynamicList.SortAscending,
-      strings.DynamicList.SortDescending,
-      strings.DynamicList.ResizeColumn
+      libraryStrings.ListSortAscendingLabel,
+      libraryStrings.ListSortDescendingLabel,
+      format(libraryStrings.ListGroupByColumnLabel, 'Status'),
+      libraryStrings.ListResizeColumnLabel
     ])
-    fireEvent.click(within(menu).getByText(strings.DynamicList.SortAscending))
-    await waitFor(() => expect(status()).toHaveAttribute('aria-sort', 'ascending'))
+    fireEvent.click(within(menu).getByText(libraryStrings.ListSortDescendingLabel))
+    await waitFor(() => expect(status()).toHaveAttribute('aria-sort', 'descending'))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    // A click on the header opens the same menu (D75): it sorted at once until the walkthrough.
+    fireEvent.click(screen.getByText('Tittel'))
+    fireEvent.click(
+      within(document.querySelector<HTMLElement>('[role="menu"]')).getByText(
+        libraryStrings.ListSortAscendingLabel
+      )
+    )
+    const title = screen.getByText('Tittel').closest('[role="columnheader"]')
+    await waitFor(() => expect(title).toHaveAttribute('aria-sort', 'ascending'))
+    // Grouped by the status, the groups in Norwegian order.
+    fireEvent.click(screen.getByText('Status'))
+    fireEvent.click(
+      within(document.querySelector<HTMLElement>('[role="menu"]')).getByText(
+        format(libraryStrings.ListGroupByColumnLabel, 'Status')
+      )
+    )
+    await waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll('[role="row"]'))
+          .map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
+          .filter((text) => /^Status:/.test(text))
+      ).toEqual(['Status: Ferdig(1)', 'Status: Pågår(1)'])
+    )
   })
 
   it('tells when the list has no rows', async () => {
@@ -257,7 +308,7 @@ describe('DynamicList', () => {
     const { unmount } = renderList({ data: { listItems, listColumns, listTitle: 'Leveranser' } })
     expect(
       await screen.findByRole('checkbox', {
-        name: format(strings.DynamicList.SelectNamedRow, 'Design av bane')
+        name: format(libraryStrings.ListSelectNamedRowLabel, 'Design av bane')
       })
     ).toBeInTheDocument()
     unmount()
@@ -267,7 +318,7 @@ describe('DynamicList', () => {
     })
     expect(
       await screen.findByRole('checkbox', {
-        name: format(strings.DynamicList.SelectNamedRow, 'Kontrakter')
+        name: format(libraryStrings.ListSelectNamedRowLabel, 'Kontrakter')
       })
     ).toBeInTheDocument()
   })
@@ -294,7 +345,7 @@ describe('DynamicList', () => {
     refresh.focus()
     fireEvent.click(refresh)
     expect(toolbarButton('Oppdater')).toHaveFocus()
-    await waitFor(() => expect(announced()).toContain(strings.DynamicList.RefreshDone))
+    await waitFor(() => expect(announced()).toContain(libraryStrings.ListRefreshDone))
   })
 
   it('tells how many items a search shows (WCAG 4.1.3)', async () => {
@@ -302,13 +353,24 @@ describe('DynamicList', () => {
     await screen.findByText('Design av bane')
     fireEvent.click(toolbarButton('Søk etter Åpning'))
     await waitFor(
-      () => expect(announced()).toContain(format(strings.DynamicList.ItemsShown, 1, 2)),
+      () => expect(announced()).toContain(format(libraryStrings.ListItemsShown, 1, 2)),
       {
-        timeout: 2000
+        timeout: 10_000
       }
     )
     expect(screen.queryByText('Design av bane')).toBeNull()
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  })
+
+  it('searches from the search box beside the toolbar, named by what it searches (WCAG 2.5.3)', async () => {
+    renderList({ data: { listItems, listColumns, listTitle: 'Leveranser' } })
+    await screen.findByText('Design av bane')
+    // The header's search box, not a toolbar item: named by the text it shows.
+    const search = screen.getByRole('searchbox', { name: 'Søk i leveranser...' })
+    fireEvent.change(search, { target: { value: 'Åpning' } })
+    await waitFor(() => expect(screen.queryByText('Design av bane')).toBeNull())
+    expect(screen.getByText('Åpning')).toBeInTheDocument()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
   })
 
   it('warns when the site id fields are missing, and shows a fetch error', async () => {

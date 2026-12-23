@@ -32,7 +32,7 @@ test('portfolio overview: "Vis eller skjul kolonner" is headed by its title, its
   const overview = webPart(page, /porteføljeoversikt|portfolio overview/i).first()
   test.skip(
     !(await openShowHideColumns(overview)),
-    'the test user is not a site admin, so "Legg til kolonne" is not offered'
+    'the test user may not change the columns, so «Handlinger» is not offered'
   )
   const layout = await scrolledHeaderLayout(page)
   expect(layout.heading.text, 'the title is the heading').toMatch(

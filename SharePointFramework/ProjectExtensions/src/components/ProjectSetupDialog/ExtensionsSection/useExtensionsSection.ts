@@ -1,12 +1,21 @@
-import { TableRowId } from '@fluentui/react-components'
+import { IListColumn, ProjectExtension } from 'pp365-shared-library'
 import { useState } from 'react'
 import { useProjectSetupDialogContext } from '../context'
 import { ON_EXTENSIONS_CHANGED } from '../reducer'
 import { getSelectedCountText } from '../selectedCountText'
 import { useSearchAnnouncement } from '../useSearchAnnouncement'
+import { useSectionList } from '../useSectionList'
+import { IN_TEMPLATE_FIELD, inTemplateText } from '../templateColumn'
 import { useColumns } from './useColumns'
 
-/** Filters and ranks available extensions while retaining mandatory selections. */
+/** An extension's text in a column. */
+const extensionText = (item: ProjectExtension, column: IListColumn) =>
+  String((item as Record<string, any>)?.[column.fieldName] ?? '')
+
+/**
+ * Filters and ranks available extensions while retaining mandatory selections. The list keeps the
+ * ranked order until its column menu sorts it (`useSectionList`).
+ */
 export function useExtensionsSection() {
   const context = useProjectSetupDialogContext()
   const [searchTerm, setSearchTerm] = useState('')
@@ -40,18 +49,25 @@ export function useExtensionsSection() {
       )
     : sortedItems
 
-  const selectedRowIds = new Set<TableRowId>(
-    context.state.selectedExtensions.map((e) => String(e.key))
+  // What the selected template sets in its Maloppsett row; a cloud template's own extensions all.
+  const templateKeys = new Set(
+    allItems
+      .filter((item) => !!cloud || !!context.state.selectedTemplate?.extensions?.includes(item.id))
+      .map((item) => String(item.key))
+  )
+  const columns = useColumns(mandatoryKeys, templateKeys)
+  const list = useSectionList(items, columns, (item, column) =>
+    column.fieldName === IN_TEMPLATE_FIELD
+      ? inTemplateText(templateKeys.has(String(item.key)))
+      : extensionText(item, column)
   )
 
-  const onSelectionChange = (selectedIds: (string | number)[]) => {
-    const newSelection = new Set(selectedIds.map(String))
+  const onSelectionChange = (selected: ProjectExtension[]) => {
+    const newSelection = new Set(selected.map((item) => String(item.key)))
     mandatoryKeys.forEach((key) => newSelection.add(key))
     const selectedItems = allItems.filter((item) => newSelection.has(String(item.key)))
     context.dispatch(ON_EXTENSIONS_CHANGED(selectedItems))
   }
-
-  const columns = useColumns(mandatoryKeys)
 
   // Hidden selections are applied but never listed, so they are not counted.
   const visibleSelectedCount = context.state.selectedExtensions.filter(
@@ -62,14 +78,14 @@ export function useExtensionsSection() {
   useSearchAnnouncement(searchTerm, items.length, allItems.length)
 
   return {
-    items,
-    columns,
-    selectedRowIds,
+    list,
+    // The table selects and locks by the items it shows.
+    selectedItems: list.items.filter((item) => selectedKeys.has(String(item.key))),
     onSelectionChange,
     searchTerm,
     onSearch: setSearchTerm,
     selectedCountText,
     // What the template requires stays selected; Tab into the list starts after it.
-    lockedKeys: mandatoryKeys
+    lockedItems: list.items.filter((item) => mandatoryKeys.has(String(item.key)))
   }
 }

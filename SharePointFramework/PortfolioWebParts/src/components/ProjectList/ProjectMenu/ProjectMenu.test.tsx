@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import strings from 'PortfolioWebPartsStrings'
 import * as React from 'react'
 import { ProjectMenu } from './ProjectMenu'
+import { useProjectMenu } from './useProjectMenu'
 
 /**
  * The project's quick launch menu on its card and in the list: a link for each page, which the
@@ -42,4 +43,17 @@ describe('ProjectMenu', () => {
     fireEvent.keyDown(status, { key: 'Escape' })
     await waitFor(() => expect(status).not.toBeInTheDocument())
   }, 120_000)
+
+  it("places its tooltip against a stand-in for the button, which the list view's cell does not clip", () => {
+    // Placed against the button, in a cell that clips its content, Fluent hid the tooltip.
+    const { result } = renderHook(() => useProjectMenu())
+    expect(result.current.tooltip.positioning.target).toBeUndefined()
+    const button = document.createElement('button')
+    button.getBoundingClientRect = () => ({ left: 10, top: 20, width: 32, height: 32 }) as DOMRect
+    act(() => result.current.setButton(button))
+    expect(result.current.tooltip.positioning.target.getBoundingClientRect()).toMatchObject({
+      left: 10,
+      top: 20
+    })
+  })
 })

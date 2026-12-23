@@ -1,0 +1,162 @@
+.container {
+  padding: 0 32px 32px 32px;
+
+  // A table inside a section, dialog or panel (`embedded`): no list page's margins, and where its
+  // columns do not fit it scrolls sideways in its own box, as the v8 list and Fluent's DataGrid did,
+  // rather than drawing past what holds it.
+  &.embedded {
+    padding: 0;
+    overflow-x: auto;
+  }
+
+  .table {
+    // Grouped or not, the rows are at least as wide as their cells; the list's scroll container
+    // scrolls them sideways when they do not fit.
+    min-width: fit-content;
+
+    .header {
+      // Pinned under the list's command bar while the rows scroll; `List` measures the bar.
+      position: sticky;
+      top: var(--pp-list-sticky-top, 0px);
+      z-index: 2;
+      background-color: var(--colorNeutralBackground1);
+
+      .headerCell {
+        font-weight: var(--fontWeightSemibold);
+      }
+
+      .headerButton {
+        // Fluent's header button keeps the width of its content (overflow visible, no min-width),
+        // so a long name wrapped onto more lines; it now stays within the column, the name on
+        // one line ending in an ellipsis, and the icon and the sort arrow keep their size.
+        min-width: 0;
+        overflow: hidden;
+        // Fluent's reset styles give the button `resize: horizontal`, which a browser ignores
+        // while overflow is visible; with overflow hidden it draws its own grip in the corner.
+        // Columns are resized with the handle at the header's edge.
+        resize: none;
+
+        > * {
+          flex-shrink: 0;
+        }
+
+        .headerName {
+          flex-shrink: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        // The tag that holds the name of the column the list is grouped by: it gives way as the
+        // name does, the name ending in an ellipsis and the icon keeping its size.
+        .headerGroupedTag {
+          flex-shrink: 1;
+          min-width: 0;
+          max-width: 100%;
+
+          // The name as the other headers have it, their size and weight, not the tag's own.
+          .headerName {
+            font-size: var(--fontSizeBase300);
+            font-weight: var(--fontWeightSemibold);
+            line-height: var(--lineHeightBase300);
+          }
+        }
+      }
+
+      .headerIcon {
+        display: inline-flex;
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+
+      // A header with something under the column's name (`renderHeaderAddon`, the status report
+      // column's section legend): the button on top, at least 24px high, and the addon under it.
+      // Nested under `.header` to outrank Fluent's row, and its button's full height and 32px.
+      .headerCellStacked {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+
+        .headerButton {
+          flex: 0 0 auto;
+          height: auto;
+          min-height: 24px;
+        }
+
+        .headerAddon {
+          flex: 0 0 auto;
+        }
+      }
+    }
+
+    .row {
+      // The hub can hold thousands of rows and v9 has no virtualized table; the browser skips the
+      // layout and painting of the rows outside the view.
+      content-visibility: auto;
+      contain-intrinsic-size: auto 44px;
+
+      // The values at 12px in the lighter grey, and links at the size of the text around them, as
+      // 1.14's v8 list showed them, in every list (the hub's, the dynamic list's, the dialogs'):
+      // the table would take the provider's 14px, and Fluent's `Link` sets 14px of its own.
+      :global(.fui-TableCell) {
+        font-size: var(--fontSizeBase200);
+        color: var(--colorNeutralForeground3);
+      }
+
+      :global(.fui-Link) {
+        font-size: inherit;
+      }
+
+      // A cell's content is as wide as its column. Fluent sizes it by what it shows
+      // (`flex: 0 1 auto`), so the tags' `Overflow`, which measures the box the tags are in, never
+      // saw a column grow: tags it had put behind `+n` stayed there when the column was widened.
+      .cellContent {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      // A note that wraps (`wrapMultiline`) keeps some room above and below its lines.
+      .cellWraps {
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+    }
+
+    .expanderCell {
+      flex: 0 0 32px;
+      min-width: 32px;
+      max-width: 32px;
+      padding: 0;
+    }
+
+    .selectionPlaceholder {
+      flex: 0 0 44px;
+      min-width: 44px;
+    }
+
+    .placeholder {
+      width: 80%;
+    }
+
+    .groupRow {
+      background-color: var(--colorNeutralBackground2);
+
+      .groupCell {
+        flex: 1 1 auto;
+        padding: 0;
+      }
+
+      .groupButton {
+        justify-content: flex-start;
+        font-weight: var(--fontWeightSemibold);
+      }
+
+      .groupCount {
+        margin-left: 4px;
+        font-weight: var(--fontWeightRegular);
+        color: var(--colorNeutralForeground3);
+      }
+    }
+  }
+}

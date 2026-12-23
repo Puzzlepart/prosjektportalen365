@@ -3,6 +3,18 @@
   justify-content: space-between;
   gap: 15px;
 
+  // The filter panel's drawer opens over the page: its provider stays out of the row's flow, or it
+  // takes a gap after the buttons.
+  .filterPanel {
+    position: absolute;
+  }
+
+  // The far items keep to the row's end where there are no items before them (the status page's
+  // commands for a reader): the empty items' toolbar held them there until 2026-12-18.
+  .farToolbar {
+    margin-left: auto;
+  }
+
   // As the toolbar narrows, a shrinkable selector (ListMenuItem.makeShrinkable) gives way first,
   // down to its icon, and then the search box; nothing else shrinks or wraps. Only a toolbar that
   // holds one of them shrinks, and within it only they do.

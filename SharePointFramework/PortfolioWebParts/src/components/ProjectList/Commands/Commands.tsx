@@ -1,35 +1,13 @@
-import { SearchBox } from '@fluentui/react-components'
-import _ from 'lodash'
-import { getSearchBoxDismissProps, Toolbar } from 'pp365-shared-library'
-import React, { FC, useContext } from 'react'
-import { ProjectListContext } from '../context'
-import styles from './Commands.module.scss'
+import { ListHeader } from 'pp365-shared-library'
+import React, { FC } from 'react'
 import { useCommands } from './useCommands'
 
-/** Project search, presentation selection and card-sorting controls. */
+/**
+ * The search box and the toolbar over the projects (presentation and card sort), on the lists'
+ * shared command bar, flush with the tabs and the projects as `embedded`. Until 1.16 the project
+ * list had a copy of its own, whose search box stayed 227 pixels wide on every width.
+ */
 export const Commands: FC = () => {
-  const context = useContext(ProjectListContext)
-  const { toolbarItems, searchBoxPlaceholder } = useCommands()
-  return (
-    <div className={styles.commands}>
-      <div className={styles.search} hidden={!context.props.showSearchBox}>
-        <SearchBox
-          dismiss={getSearchBoxDismissProps()}
-          className={styles.searchBox}
-          disabled={!context.state.isDataLoaded || _.isEmpty(context.state.projects)}
-          value={context.state.searchTerm}
-          placeholder={searchBoxPlaceholder}
-          aria-label={searchBoxPlaceholder}
-          title={searchBoxPlaceholder}
-          size='large'
-          onChange={(_, { value }) => context.setState({ searchTerm: value })}
-          contentAfter={{
-            onClick: () => context.setState({ searchTerm: '' })
-          }}
-          appearance='filled-lighter'
-        />
-      </div>
-      <Toolbar items={toolbarItems} />
-    </div>
-  )
+  const { toolbarItems, searchBox } = useCommands()
+  return <ListHeader embedded searchBox={searchBox} menuItems={toolbarItems} />
 }

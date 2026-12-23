@@ -49,7 +49,8 @@ import {
   SPProjectItem,
   TimelineConfigurationModel,
   TimelineContentModel,
-  format
+  format,
+  getPersonSearchProperties
 } from 'pp365-shared-library'
 import { Logger, LogLevel } from '@pnp/logging'
 import _ from 'underscore'
@@ -400,6 +401,8 @@ export class SPDataAdapter
     let [projects, sites, statusReports] = await Promise.all([
       fetchAllResults(searchQuery, [
         ...configuration.columns.map((f) => f.fieldName),
+        // A person's card fetches the profile by the e-mail address, which the names do not hold.
+        ...getPersonSearchProperties(configuration.columns),
         siteIdProperty
       ]),
       fetchAllResults(`DepartmentId:{${siteId}} contentclass:STS_Site`, [
@@ -943,7 +946,11 @@ export class SPDataAdapter
     const dataSrc = await this.dataSourceService.getByName(dataSourceName)
     if (!dataSrc) throw new Error(format(strings.DataSourceNotFound, dataSourceName))
     try {
-      const dataSrcProperties = dataSrc.columns.map((col) => col.fieldName) || []
+      const dataSrcProperties = [
+        ...(dataSrc.columns.map((col) => col.fieldName) || []),
+        // A person's card fetches the profile by the e-mail address, which the names do not hold.
+        ...getPersonSearchProperties(dataSrc.columns)
+      ]
       // A page made before 1.14.0 names a data source that has the category's earlier name.
       if (isBenefitOverviewCategory(dataSrc.category)) {
         items = await this.fetchBenefitItemsWithSource(dataSrc, [

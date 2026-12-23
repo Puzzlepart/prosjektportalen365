@@ -2,8 +2,13 @@ import { ApplicationCustomizerContext } from '@microsoft/sp-application-base'
 import { ListViewCommandSetContext } from '@microsoft/sp-listview-extensibility'
 import * as strings from 'ProjectExtensionsStrings'
 import { TemplateItem } from 'models/TemplateItem'
-import { SPFolder, TEMPLATE_PACKAGE_STORE_FOLDER } from 'pp365-shared-library'
-import { DefaultCaching, SPDataAdapterBase } from 'pp365-shared-library/lib/data'
+import { ItemFieldValues, SPFolder, TEMPLATE_PACKAGE_STORE_FOLDER } from 'pp365-shared-library'
+import {
+  DefaultCaching,
+  IProjectDataProperties,
+  readProjectDataProperties,
+  SPDataAdapterBase
+} from 'pp365-shared-library/lib/data'
 import { IProjectDataServiceParams, ProjectDataService } from 'pp365-shared-library/lib/services'
 import validFilename from 'valid-filename'
 import { ISPDataAdapterConfiguration } from './ISPDataAdapterConfiguration'
@@ -25,6 +30,38 @@ class SPDataAdapter extends SPDataAdapterBase<ISPDataAdapterConfiguration> {
       entityService: this.entityService,
       propertiesListName: resource.Lists_ProjectProperties_Title
     } as IProjectDataServiceParams)
+  }
+
+  /**
+   * The project's row in the hub's Prosjektdata as the setup's «Prosjektdata» tab shows and edits
+   * it: the fields with their values, and whether the user may edit the row.
+   *
+   * @param id The row's id
+   */
+  public getProjectDataProperties(id: number): Promise<IProjectDataProperties> {
+    return readProjectDataProperties(id, {
+      web: this.portalDataService.web,
+      portalDataService: this.portalDataService,
+      locale: this.spfxContext.pageContext.cultureInfo.currentUICultureName.toLowerCase()
+    })
+  }
+
+  /**
+   * Saves changed fields to the project's row in the hub's Prosjektdata, and gives the row as the
+   * setup reads it, to fill the project information from.
+   *
+   * @param id The row's id
+   * @param properties The changed fields, as the shared form gives them
+   */
+  public async updateProjectData(
+    id: number,
+    properties: Record<string, any>
+  ): Promise<ItemFieldValues> {
+    await this.portalDataService.web.lists
+      .getByTitle(resource.Lists_ProjectData_Title)
+      .items.getById(id)
+      .update(properties)
+    return this.portalDataService.getProjectData()
   }
 
   /**

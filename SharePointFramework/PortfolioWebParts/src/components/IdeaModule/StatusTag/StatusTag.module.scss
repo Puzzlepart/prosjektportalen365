@@ -1,0 +1,13 @@
+.statusTag {
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+
+  // A value wider than its cell ends in «…»; the whole text is the tag's title.
+  :global(.fui-Tag__primaryText) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

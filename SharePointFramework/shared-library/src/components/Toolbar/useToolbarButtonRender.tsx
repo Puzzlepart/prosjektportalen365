@@ -26,6 +26,7 @@ export function useToolbarButtonRender() {
       <div hidden={item.hidden}>
         <ToolbarButton
           {...restoreFocusTarget}
+          {...item.attributes}
           icon={createIcon(item)}
           title={item.description ?? item.text}
           aria-label={item.ariaLabel ?? (item.text ? undefined : item.description)}

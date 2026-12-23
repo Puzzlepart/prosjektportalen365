@@ -2,4 +2,17 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  // Side by side where each field gets 240 px, never three, and under each other on a narrow screen
+  // (WCAG 1.4.10). In rows, so the keyboard goes as the eye does, left to right.
+  &.twoColumns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(240px, 50% - 12px)), 1fr));
+    align-items: start;
+    gap: 16px 24px;
+
+    > div {
+      min-width: 0;
+    }
+  }
 }

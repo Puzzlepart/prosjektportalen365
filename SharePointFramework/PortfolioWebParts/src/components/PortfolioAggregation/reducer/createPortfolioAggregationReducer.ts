@@ -26,6 +26,7 @@ import {
   SET_DATA_SOURCE,
   SET_GROUP_BY,
   SET_SORT,
+  CLEAR_SORT,
   SET_VIEW_FORM_PANEL,
   SET_VIEW_GROUP_BY,
   START_FETCH,
@@ -38,10 +39,9 @@ import {
 import { persistSelectedColumnsInWebPartProperties } from './persistSelectedColumnsInWebPartProperties'
 import resource from 'SharedResources'
 import { ProjectContentColumn } from 'pp365-shared-library/lib/models/ProjectContentColumn'
-import { format } from 'pp365-shared-library'
+import { format, sortItems } from 'pp365-shared-library'
 import { parseDisplayValue } from '../createGroups'
-import { sortItems } from '../../List/sortItems'
-import { isSameColumn } from '../../EditViewColumnsPanel/columnIdentity'
+import { isSameColumn } from 'pp365-shared-library'
 
 /**
  * Sorts the rows by the sort column as the list sorts (`sortItems`), or by project name when there
@@ -221,12 +221,8 @@ export const createPortfolioAggregationReducer = (
         persistSelectedColumnsInWebPartProperties(props, current(state).columns)
       })
       .addCase(TOGGLE_COLUMN_CONTEXT_MENU, (state, { payload }) => {
-        state.columnContextMenu = payload
-          ? {
-              column: payload.column,
-              target: payload.target as any
-            }
-          : null
+        // Whole, with the column's resize command. The menu's anchor is a DOM element, not a draft.
+        state.columnContextMenu = payload as any
       })
       .addCase(SET_GROUP_BY, (state, { payload }) => {
         const { column } = payload
@@ -251,6 +247,18 @@ export const createPortfolioAggregationReducer = (
         state.columns = [...state.columns].map((col) => {
           col.isSorted = col.key === payload.column.key
           col.isSortedDescending = col.isSorted ? isSortedDescending : false
+          return col
+        })
+      })
+      .addCase(CLEAR_SORT, (state) => {
+        state.sortBy = null
+        state.items = sortBySortColumn(state, [...state.items])
+        if (state.groupBy) {
+          state.items = sortArray([...state.items], [state.groupBy.fieldName])
+        }
+        state.columns = [...state.columns].map((col) => {
+          col.isSorted = false
+          col.isSortedDescending = false
           return col
         })
       })

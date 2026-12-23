@@ -125,6 +125,8 @@ import {
   LightbulbCircleRegular,
   LightbulbFilled,
   LightbulbRegular,
+  LightbulbSparkleFilled,
+  LightbulbSparkleRegular,
   LinkFilled,
   LinkMultipleFilled,
   LinkMultipleRegular,
@@ -145,6 +147,8 @@ import {
   NumberSymbolSquareRegular,
   OpenFilled,
   OpenRegular,
+  PauseCircleFilled,
+  PauseCircleRegular,
   PeopleAudienceFilled,
   PeopleAudienceRegular,
   PeopleCommunityFilled,
@@ -515,6 +519,10 @@ export const iconCatalog = {
     regular: LightbulbCircleRegular,
     filled: LightbulbCircleFilled
   },
+  LightbulbSparkle: {
+    regular: LightbulbSparkleRegular,
+    filled: LightbulbSparkleFilled
+  },
   Bot: {
     regular: BotRegular,
     filled: BotFilled
@@ -522,6 +530,10 @@ export const iconCatalog = {
   BotSparkle: {
     regular: BotSparkleRegular,
     filled: BotSparkleFilled
+  },
+  PauseCircle: {
+    regular: PauseCircleRegular,
+    filled: PauseCircleFilled
   },
   HourglassHalf: {
     regular: HourglassHalfRegular,

@@ -1,29 +1,10 @@
-import { useState } from 'react'
-import { IIdeaModuleProps, IIdeaModuleState } from './types'
+import { useReducer } from 'react'
+import reducer, { getInitialState } from './reducer'
 
 /**
- * Initialize idea-module state and expose partial state updates.
+ * The idea module's state and its dispatch (`reducer.ts`).
  */
-export function useIdeaModuleState(props: IIdeaModuleProps) {
-  const defaultSort = { fieldName: props.sortBy, isSortedDescending: true }
-
-  const [state, $setState] = useState<IIdeaModuleState>({
-    loading: true,
-    configuration: null,
-    ideas: null,
-    error: null,
-    searchTerm: '',
-    renderMode: props.defaultRenderMode ?? 'tiles',
-    sort: defaultSort,
-    isRefetching: false
-  })
-
-  /**
-   * Set state like `setState` in class components where
-   * the new state is merged with the current state.
-   */
-  const setState = (newState: Partial<IIdeaModuleState>) =>
-    $setState((currentState) => ({ ...currentState, ...newState }))
-
-  return { state, setState } as const
+export function useIdeaModuleState() {
+  const [state, dispatch] = useReducer(reducer, getInitialState())
+  return { state, dispatch } as const
 }

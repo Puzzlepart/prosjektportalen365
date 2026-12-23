@@ -3,19 +3,26 @@
 // ones, so a column that stops rendering its text fails here.
 const mockOnSelectionChange = jest.fn()
 const mockOnSearch = jest.fn()
+// The table selects and locks by the items it shows, so they are the same objects throughout.
+const mockItems = [
+  { key: 'a', text: 'Alfa', subText: 'Beskrivelse av Alfa' },
+  { key: 'b', text: 'Bravo', subText: 'Beskrivelse av Bravo' }
+]
 jest.mock('./useExtensionsSection', () => ({
   useExtensionsSection: () => ({
-    items: [
-      { key: 'a', text: 'Alfa', subText: 'Beskrivelse av Alfa' },
-      { key: 'b', text: 'Bravo', subText: 'Beskrivelse av Bravo' }
-    ],
-    columns: jest.requireActual('./useColumns').useColumns(new Set(['a'])),
-    selectedRowIds: new Set(['a']),
+    // The list as `useSectionList` hands it: the rows, the real columns and a closed menu.
+    list: {
+      items: mockItems,
+      columns: jest.requireActual('./useColumns').useColumns(new Set(['a'])),
+      openMenu: jest.fn(),
+      menuProps: { onSort: jest.fn(), onDismiss: jest.fn() }
+    },
+    selectedItems: [mockItems[0]],
     onSelectionChange: mockOnSelectionChange,
     searchTerm: '',
     onSearch: mockOnSearch,
     selectedCountText: '1 valgt element',
-    lockedKeys: new Set(['a'])
+    lockedItems: [mockItems[0]]
   })
 }))
 
@@ -28,21 +35,28 @@ import * as React from 'react'
 import { ExtensionsSection } from './ExtensionsSection'
 
 describe('ExtensionsSection', () => {
-  it('lists the items with their descriptions', () => {
+  it('lists the items with their descriptions, and whether the template sets them after the description', () => {
     render(<ExtensionsSection />)
     expect(screen.getByText('Alfa')).toBeInTheDocument()
+    // «Angitt i mal» after the description (D80), and «Nei» where the template sets none.
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers.indexOf(strings.SetInTemplateLabel)).toBe(
+      headers.indexOf(strings.DescriptionLabel) + 1
+    )
+    expect(screen.getAllByText(strings.NoLabel).length).toBeGreaterThan(0)
     expect(screen.getByText('Beskrivelse av Bravo')).toBeInTheDocument()
   })
 
-  it('shows the picked item as checked and reports a new pick by id', async () => {
+  it('shows the picked item as checked, the one the template requires as unchangeable, and reports a new pick', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 })
     render(<ExtensionsSection />)
     // The first checkbox selects all; the rest are one per row, in row order.
     const checkboxes = screen.getAllByRole('checkbox')
     expect(checkboxes[1]).toBeChecked()
+    expect(checkboxes[1]).toBeDisabled()
     expect(checkboxes[2]).not.toBeChecked()
     await user.click(checkboxes[2])
-    expect(mockOnSelectionChange).toHaveBeenLastCalledWith(['a', 'b'])
+    expect(mockOnSelectionChange).toHaveBeenLastCalledWith(mockItems)
   })
 
   it('names its search box, and the lock on an item that cannot be left out (WCAG 1.1.1, 4.1.2)', () => {
@@ -72,14 +86,14 @@ describe('ExtensionsSection', () => {
       render(<ExtensionsSection />)
       screen.getByRole('searchbox').focus()
       await user.tab()
-      expect(document.activeElement).toHaveAttribute('role', 'gridcell')
-      expect(document.activeElement).toHaveTextContent('Bravo')
+      expect(screen.getByRole('checkbox', { name: 'Velg Bravo' })).toHaveFocus()
       await user.keyboard(' ')
-      expect(mockOnSelectionChange).toHaveBeenLastCalledWith(['a', 'b'])
+      expect(mockOnSelectionChange).toHaveBeenLastCalledWith(mockItems)
+      // Alfa's check cannot be changed, so the arrows pass over it, to «Velg alle rader».
       await user.keyboard('{ArrowUp}')
-      expect(document.activeElement).toHaveTextContent('Alfa')
+      expect(screen.getByRole('checkbox', { name: 'Velg alle rader' })).toHaveFocus()
       await user.keyboard('{ArrowDown}')
-      expect(document.activeElement).toHaveTextContent('Bravo')
+      expect(screen.getByRole('checkbox', { name: 'Velg Bravo' })).toHaveFocus()
     } finally {
       restore()
     }

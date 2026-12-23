@@ -1,9 +1,10 @@
-import { Button, Checkbox, Input, Switch, Textarea } from '@fluentui/react-components'
+import { Button, Checkbox, Input, Switch } from '@fluentui/react-components'
 import _ from 'lodash'
 import React, { FC, ReactNode, useEffect, useState } from 'react'
 import * as strings from 'SharedLibraryStrings'
 import { getFluentIcon } from '../../../../icons'
 import { FieldContainer } from '../../../FieldContainer'
+import { GrowingTextarea } from '../../../GrowingTextarea'
 import { IColumnDataTypePropertyField, INumberPropertyField, ITextPropertyField } from '../types'
 import styles from './DataTypeFields.module.scss'
 import { IDataTypeFieldsProps } from './types'
@@ -32,7 +33,7 @@ function useTextValue(stored: string, onChange: (value: string) => void) {
 const TextPropertyInput: FC<{ field: ITextPropertyField }> = ({ field }) => {
   const text = useTextValue(field.value ?? '', field.onChange)
   return field.multiline ? (
-    <Textarea
+    <GrowingTextarea
       value={text.value}
       placeholder={field.placeholder}
       disabled={field.disabled}

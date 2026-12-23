@@ -1,4 +1,5 @@
 import { baseURL } from '../../playwright.config'
+import { ADD_COLUMN, columnActions } from '../fixtures/edit-view-columns'
 import { expect, test, webPart } from '../fixtures/pp365'
 import { localBundleUse, localBundles, openWithLocalBundle } from '../fixtures/local-bundle'
 import {
@@ -30,24 +31,20 @@ test('local: a new column keeps its place at the end after a reload', async ({
   await openWithLocalBundle(page, pagePath)
   await deleteTestColumns(page)
   const overview = webPart(page, /porteføljeoversikt|portfolio overview/i).first()
-  const addColumnHeader = overview
-    .getByRole('columnheader', { name: /legg til kolonne|add column/i })
-    .first()
+  // «Legg til kolonne» is in the toolbar's «Handlinger», for those who may change the columns.
+  const actions = columnActions(overview)
   const before = await columnHeaders(page)
   expect(
     (await localBundles(page)).length,
     'the local bundle should be the one loaded'
   ).toBeGreaterThan(0)
   test.skip(
-    !(await addColumnHeader.isVisible().catch(() => false)),
-    'the test user is not a site admin'
+    !(await actions.isVisible().catch(() => false)),
+    'the test user may not change the columns, so «Handlinger» is not offered'
   )
   try {
-    await addColumnHeader.click()
-    await page
-      .getByRole('menuitem', { name: /legg til kolonne|add column/i })
-      .first()
-      .click()
+    await actions.click()
+    await page.getByRole('menuitem', { name: ADD_COLUMN }).first().click()
     const panel = page
       .getByRole('dialog')
       .filter({ hasText: /ny kolonne|new column/i })

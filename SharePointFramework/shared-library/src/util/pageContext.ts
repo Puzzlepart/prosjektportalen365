@@ -30,11 +30,16 @@ export interface ISiteTimeZone {
   StandardDate?: ISystemTime
 }
 
-/** What the library reads from the page: the cultures and the site's time zone. */
+/** What the library reads from the page: the cultures, the site's time zone and its address. */
 export interface IPageContextInfo {
   currentUICultureName?: string
   currentCultureName?: string
   webTimeZoneData?: ISiteTimeZone
+
+  /**
+   * The site's address, which the library's own requests go to (the person card's profile).
+   */
+  webAbsoluteUrl?: string
 }
 
 let remembered: IPageContextInfo | undefined
@@ -52,8 +57,8 @@ export function setPageContextInfo(info?: IPageContextInfo): void {
 }
 
 /**
- * Remembers the cultures and the site's time zone from an SPFx context: the culture info, and the
- * legacy page context's `webTimeZoneData`, which SPFx carries for every page.
+ * Remembers the cultures, the site's time zone and its address from an SPFx context: the culture
+ * info, the legacy page context's `webTimeZoneData`, which SPFx carries for every page, and the web.
  *
  * @param spfxContext An SPFx context (web part, extension), or anything shaped like one
  */
@@ -61,6 +66,7 @@ export function rememberPageContext(spfxContext: {
   pageContext?: {
     cultureInfo?: { currentUICultureName?: string; currentCultureName?: string }
     legacyPageContext?: { webTimeZoneData?: ISiteTimeZone }
+    web?: { absoluteUrl?: string }
   }
 }): void {
   const pageContext = spfxContext?.pageContext
@@ -68,7 +74,8 @@ export function rememberPageContext(spfxContext: {
   setPageContextInfo({
     currentUICultureName: pageContext.cultureInfo?.currentUICultureName,
     currentCultureName: pageContext.cultureInfo?.currentCultureName,
-    webTimeZoneData: pageContext.legacyPageContext?.webTimeZoneData
+    webTimeZoneData: pageContext.legacyPageContext?.webTimeZoneData,
+    webAbsoluteUrl: pageContext.web?.absoluteUrl
   })
 }
 
