@@ -11,10 +11,11 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 ### Feilrettinger
 
 - Rettet en feil i oppsettveiviseren hvor malvelgeren var åpen for endring når området var bestilt med en mal som er skjult i `Maloppsett`. Brukeren kunne tømme feltet og fikk ikke valgt malen igjen. Malen vises nå som eneste valg og er låst. Skjulte maler vises fortsatt ikke på andre områder
+- Rettet en feil i `Fasevelger` hvor visningen «Gjeldende fase» i dokumentbiblioteket ikke ble filtrert på den nye fasen etter et fasebytte. Det gjaldt norske og engelske prosjekter og programmer satt opp med 1.12.0 til 1.15.1. Etter oppgraderingen blir visningen riktig ved neste fasebytte
 
 ---
 
-## 1.15.1 - 22.12.2026
+## 1.15.1 - 23.12.2026
 
 ### Ny funksjonalitet
 
@@ -47,6 +48,10 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor hubens menypunkt «Gevinstoversikt» fortsatt pekte på den gamle siden `Gevinstoversikt.aspx` etter oppgradering til 1.14.0 eller nyere. Oppgraderingen gir nå menypunktet tittelen «Nytteoversikt» og lar det peke på `Nytteoversikt.aspx`, også på huber som allerede er oppgradert. Et menypunkt med egen tittel eller adresse røres ikke, og den gamle siden blir liggende [#1827](https://github.com/Puzzlepart/prosjektportalen365/pull/1827)
 - Rettet en feil i `UpgradeAllSitesToLatest.ps1 -GevinstTilNytte` hvor menypunktene «Gevinstoversikt», «Gevinstanalyse og gevinstrealiseringsplan» og «Gevinstoppfølging» (og de engelske titlene) aldri fikk nye titler. Steget kalte `Set-PnPNavigationNode`, som ikke finnes i PnP.PowerShell 3.2.0 som følger med pakken, og skrev bare «Failed to retitle navigation nodes». Titlene settes nå direkte på menypunktet, også på undernivåene der analyse- og oppfølgingspunktene ligger. Listene «Gevinstanalyse og gevinstrealiseringsplan» og «Gevinstoppfølging» og feltene deres fikk heller ikke nye titler på prosjektområder opprettet før 1.14: steget lette etter listene på den nye URL-en, og finner dem nå også på den gamle. Menypunktet «Gevinstarbeid» blir «Nyttearbeid». Har du kjørt `-GevinstTilNytte` med en tidligere pakke, kjør `UpgradeAllSitesToLatest.ps1` på nytt med samme bryter: `Install.ps1` kjører ikke dette steget [#1824](https://github.com/Puzzlepart/prosjektportalen365/pull/1824)
 - Rettet en feil i `UpgradeAllSitesToLatest.ps1 -GevinstTilNytte` hvor flere tekster på prosjektområder opprettet før 1.14 ble stående med gevinst: oppslagsfeltene «Gevinst» og «Gevinst-ID» i `Måleindikatorer` (steget lette etter dem i feil liste), «Gevinstansvarlig» i `Prosjektegenskaper`, hjelpetekstene på feltene, visningen «Etter gevinsttype», innholdstypene «Gevinst» og «Gevinstoppfølging» og menypunktet «Gevinster» på programmer og overordnede prosjekter. Som før endres bare tekster som er standardverdien fra en tidligere versjon, på norsk og engelsk. Gevinstsidene (sidetittelen og webdelens tittel og visninger) endres ikke [#1824](https://github.com/Puzzlepart/prosjektportalen365/pull/1824)
+- Rettet en feil hvor `Install.ps1` avbrøt installasjonen eller oppgraderingen når SharePoint avviste ett enkelt dokument i `Malbibliotek` med «Filen … er endret av …». Innholdsmalen legges nå på opptil tre ganger, slik porteføljemalen allerede gjør
+- Rettet en feil hvor en oppgradering fra før 1.14.0 som stoppet underveis og ble kjørt på nytt, ga doble rader i `Listeinnhold`: «Fasesjekkpunkter (tidligere)» og «Planneroppgaver (tidligere)» sto to ganger i oppsettveiviseren. En ny kjøring lar nå radene fra den forrige stå, og oppgraderingen legger overflødige kopier i papirkurven. Kopier som en prosjektmal bruker, eller som er endret, blir stående med en advarsel
+- Rettet en feil hvor siden og menypunktet `Porteføljeinnsikt` ble stående på norske installasjoner fra før 1.13.0, og menypunktet åpnet en tom side. Oppgraderingen til 1.13.0 skulle fjerne dem, men lette etter siden på feil navn. De fjernes nå ved neste oppgradering, også på installasjoner som alt er på 1.13 eller nyere, og siden legges i papirkurven. En side som har fått annet innhold, blir stående med en advarsel
+- Rettet en feil hvor fem kolonner i `Prosjektinnholdskolonner` beholdt titler med gevinst etter oppgradering til 1.14 eller nyere, blant annet «Forutsetninger for gevinstoppnåelse» i `Nytteoversikt` og «Mulige gevinster» fra idémodulen. Bare titler som er standardverdien fra en tidligere versjon endres
 
 ### Merk
 

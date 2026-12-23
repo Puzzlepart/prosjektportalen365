@@ -120,17 +120,8 @@ if ($null -ne $LastInstall) {
     }
 
     if ($PreviousVersion -lt [version]"1.13.0") {
-        Write-Host "[INFO] Removing deprecated Portfolio Insights page, lists and navigation"
-
-        # Remove Porteføljeinnsikt page
-        try {
-            Remove-PnPPage -Identity "Portefoljeinnsikt.aspx" -Force -ErrorAction SilentlyContinue
-            Remove-PnPPage -Identity "PortfolioInsights.aspx" -Force -ErrorAction SilentlyContinue
-            Write-Host "[SUCCESS] Removed Portfolio Insights page" -ForegroundColor Green
-        }
-        catch {
-            Write-Host "[WARNING] Failed to remove Portfolio Insights page: $($_.Exception.Message)" -ForegroundColor Yellow
-        }
+        # The page and its menu item: Remove-PortfolioInsightsPage in PostInstallUpgrade.ps1
+        Write-Host "[INFO] Removing deprecated Portfolio Insights lists"
 
         # Remove Grafkonfigurasjon list
         try {
@@ -157,19 +148,6 @@ if ($null -ne $LastInstall) {
         }
         catch {
             Write-Host "[WARNING] Failed to remove Custom Charts library: $($_.Exception.Message)" -ForegroundColor Yellow
-        }
-
-        # Remove navigation node
-        try {
-            $NavNodes = Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction SilentlyContinue
-            $InsightsNode = $NavNodes | Where-Object { $_.Url -like "*Portefoljeinnsikt*" -or $_.Url -like "*PortfolioInsights*" }
-            if ($null -ne $InsightsNode) {
-                Remove-PnPNavigationNode -Identity $InsightsNode.Id -Force -ErrorAction Stop
-                Write-Host "[SUCCESS] Removed Portfolio Insights navigation node" -ForegroundColor Green
-            }
-        }
-        catch {
-            Write-Host "[WARNING] Failed to remove Portfolio Insights navigation: $($_.Exception.Message)" -ForegroundColor Yellow
         }
 
         Write-Host "[INFO] Checking for RefinableString90-98 conflicts before upgrading to v1.13.0..."
@@ -330,8 +308,15 @@ if ($null -ne $LastInstall) {
                 # uendret. Raden får «(tidligere)»-tittel og peker på den omdøpte kilde-
                 # listen. Hovedmalen legger deretter til ny v6-rad med den opprinnelige
                 # radtittelen (KeyColumn=Title).
+                # Vakt: finnes «(tidligere)»-raden alt, er raden med den opprinnelige tittelen den
+                # nye v6-raden. Versjonen logges først når oppgraderingen er ferdig, så en ny kjøring
+                # etter et avbrudd kommer hit på nytt, og ville ellers gjort v6-raden til en kopi.
                 $Row = $ListContentRows | Where-Object { $_["Title"] -eq $Config.RowTitle } | Select-Object -First 1
-                if ($null -ne $Row) {
+                $LegacyRow = $ListContentRows | Where-Object { $_["Title"] -eq $Config.RowLegacyTitle } | Select-Object -First 1
+                if ($null -ne $Row -and $null -ne $LegacyRow) {
+                    Write-Host "[INFO] List content row [$($Config.RowLegacyTitle)] exists already (id $($LegacyRow.Id)) - leaving [$($Config.RowTitle)] (id $($Row.Id)) as it is"
+                }
+                elseif ($null -ne $Row) {
                     Set-PnPListItem -List $ListContentList.Id -Identity $Row.Id -Values @{
                         "Title"           = $Config.RowLegacyTitle;
                         "GtDescription"   = $Config.RowLegacyDesc;
