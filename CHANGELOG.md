@@ -35,6 +35,9 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Kolonnen listen er gruppert etter, er merket i kolonneoverskriften: navnet står i en tag med grupperingsikonet foran, og skjermlesere får vite at listen er gruppert etter kolonnen
 - En tom celle er tom i alle lister. `Dynamisk liste` viste «-» der en verdi manglet; visningen av ett element viser fortsatt «-» for et felt uten verdi
 - Tekstfelt med flere linjer er like i alle skjemaer, paneler og dialoger. De viser to linjer, åpner seg til kolonnens eget antall linjer («Antall linjer for redigering» i listeinnstillingene) mens de er i bruk, vokser med teksten, og kan dras høyere eller lavere i hjørnet. Når du går ut av feltet, går det tilbake til to linjer, eller så høyt som teksten trenger. Høyden glir mykt begge veier, unntatt for den som har slått av animasjoner. Kolonnene i malen som ikke hadde et antall, har fått tre linjer (SharePoints standard er seks). Feltene for JSON i `Prosjektliste` og for iframe-innhold i `Dynamisk liste`, i innstillingene for webdelene, er de samme
+- Siden `Konfigurasjon` på porteføljeområdet har fått `Malpakkekatalog` som eget element. Lenken åpner katalogen direkte, uten at man må finne knappen på listen `Maloppsett`
+- Siden `Konfigurasjon` lenker nå til `Grupper på området` og `Termlagringsbehandling`, to av SharePoints egne sider som mange lette etter. `Grupper på området` erstatter `Porteføljeinnsyn`, som gikk til samme side. Termlageret åpnes i en ny fane
+- Lenkene på siden `Konfigurasjon` er gruppert på nytt: `Standardinnhold`, `Hjelp og lenker`, `Porteføljedata` og `Innstillinger og drift` erstatter `Lister og bibliotek`, `Konfigurasjon`, `Prosjektdata` og `Avansert`. `Idékonfigurasjon` ligger nå under `Idémodul`, `Tidslinjekonfigurasjon` under `Kolonner og visninger`, og `Ressursallokering` og `Arkiveringslogg` har fått lenker
 
 ### Fjernet
 
@@ -54,17 +57,19 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor ikonene i kolonnemenyen ikke sto på linje: sorteringen og grupperingen sto lenger inn enn «Endre kolonnebredde» og «Kolonneinnstillinger»
 - Rettet en feil hvor «Endre kolonnebredde» manglet i kolonnemenyen i `Aggregert oversikt`, også i program, så bredden bare kunne endres med musen
 - Rettet en feil hvor piltastene ikke flyttet mellom valgene i undermenyene i kolonnemenyen («Kolonneinnstillinger», «Egendefinert sortering»), og hvor en skjermleser ikke fikk vite at undermenyen var en meny
+- Rettet en feil i oppsettveiviseren hvor malvelgeren var åpen for endring når området var bestilt med en mal som er skjult i `Maloppsett`. Brukeren kunne tømme feltet og fikk ikke valgt malen igjen. Malen vises nå som eneste valg og er låst, og den kan velges når oppsettveiviseren kjøres på nytt på området. Skjulte maler vises fortsatt ikke på andre områder
+- Rettet en feil i `Fasevelger` hvor visningen «Gjeldende fase» i dokumentbiblioteket ikke ble filtrert på den nye fasen etter et fasebytte. Det gjaldt norske og engelske prosjekter og programmer satt opp med 1.12.0 til 1.15.1. Etter oppgraderingen blir visningen riktig ved neste fasebytte
 
 ### Merk
 
 - Oppgraderingen flytter ingen ideer. På oppgraderte huber blir `Idéregistrering` og `Idébehandling` stående med ideene sine, uten listekommandoene, og idémodulen viser idéprosessen som ikke flyttet til ideene er flyttet. Kjør `Move-IdeasToIdeaList.ps1` rett etter oppgraderingen. Oppgraderingen skriver ut kommandoen for hver idéprosess som ikke er flyttet
 - En idé som ikke er vurdert på alle de fem kriteriene, har prioriteringen «Ikke satt», også i de gamle listene. Delvis vurderte ideer får derfor ny prioritering ved oppgradering
-- Siden `Konfigurasjon` lenker til `Ideer` og `Idékonfigurasjon` under `Idémodul`, ikke lenger til de gamle listene
+- Siden `Konfigurasjon` lenker til `Ideer` og `Idékonfigurasjon` under `Idémodul`, ikke lenger til de gamle listene. `Prosjektdata` ligger under `Porteføljedata`
 - `Idékonfigurasjon` overskrives ikke lenger ved oppgradering: tekstene og valgene administratorene har satt, blir stående
 
 ---
 
-## 1.15.1 - 22.12.2026
+## 1.15.1 - 23.12.2026
 
 ### Ny funksjonalitet
 
@@ -97,6 +102,10 @@ Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer deta
 - Rettet en feil hvor hubens menypunkt «Gevinstoversikt» fortsatt pekte på den gamle siden `Gevinstoversikt.aspx` etter oppgradering til 1.14.0 eller nyere. Oppgraderingen gir nå menypunktet tittelen «Nytteoversikt» og lar det peke på `Nytteoversikt.aspx`, også på huber som allerede er oppgradert. Et menypunkt med egen tittel eller adresse røres ikke, og den gamle siden blir liggende [#1827](https://github.com/Puzzlepart/prosjektportalen365/pull/1827)
 - Rettet en feil i `UpgradeAllSitesToLatest.ps1 -GevinstTilNytte` hvor menypunktene «Gevinstoversikt», «Gevinstanalyse og gevinstrealiseringsplan» og «Gevinstoppfølging» (og de engelske titlene) aldri fikk nye titler. Steget kalte `Set-PnPNavigationNode`, som ikke finnes i PnP.PowerShell 3.2.0 som følger med pakken, og skrev bare «Failed to retitle navigation nodes». Titlene settes nå direkte på menypunktet, også på undernivåene der analyse- og oppfølgingspunktene ligger. Listene «Gevinstanalyse og gevinstrealiseringsplan» og «Gevinstoppfølging» og feltene deres fikk heller ikke nye titler på prosjektområder opprettet før 1.14: steget lette etter listene på den nye URL-en, og finner dem nå også på den gamle. Menypunktet «Gevinstarbeid» blir «Nyttearbeid». Har du kjørt `-GevinstTilNytte` med en tidligere pakke, kjør `UpgradeAllSitesToLatest.ps1` på nytt med samme bryter: `Install.ps1` kjører ikke dette steget [#1824](https://github.com/Puzzlepart/prosjektportalen365/pull/1824)
 - Rettet en feil i `UpgradeAllSitesToLatest.ps1 -GevinstTilNytte` hvor flere tekster på prosjektområder opprettet før 1.14 ble stående med gevinst: oppslagsfeltene «Gevinst» og «Gevinst-ID» i `Måleindikatorer` (steget lette etter dem i feil liste), «Gevinstansvarlig» i `Prosjektegenskaper`, hjelpetekstene på feltene, visningen «Etter gevinsttype», innholdstypene «Gevinst» og «Gevinstoppfølging» og menypunktet «Gevinster» på programmer og overordnede prosjekter. Som før endres bare tekster som er standardverdien fra en tidligere versjon, på norsk og engelsk. Gevinstsidene (sidetittelen og webdelens tittel og visninger) endres ikke [#1824](https://github.com/Puzzlepart/prosjektportalen365/pull/1824)
+- Rettet en feil hvor `Install.ps1` avbrøt installasjonen eller oppgraderingen når SharePoint avviste ett enkelt dokument i `Malbibliotek` med «Filen … er endret av …». Innholdsmalen legges nå på opptil tre ganger, slik porteføljemalen allerede gjør
+- Rettet en feil hvor en oppgradering fra før 1.14.0 som stoppet underveis og ble kjørt på nytt, ga doble rader i `Listeinnhold`: «Fasesjekkpunkter (tidligere)» og «Planneroppgaver (tidligere)» sto to ganger i oppsettveiviseren. En ny kjøring lar nå radene fra den forrige stå, og oppgraderingen legger overflødige kopier i papirkurven. Kopier som en prosjektmal bruker, eller som er endret, blir stående med en advarsel
+- Rettet en feil hvor siden og menypunktet `Porteføljeinnsikt` ble stående på norske installasjoner fra før 1.13.0, og menypunktet åpnet en tom side. Oppgraderingen til 1.13.0 skulle fjerne dem, men lette etter siden på feil navn. De fjernes nå ved neste oppgradering, også på installasjoner som alt er på 1.13 eller nyere, og siden legges i papirkurven. En side som har fått annet innhold, blir stående med en advarsel
+- Rettet en feil hvor fem kolonner i `Prosjektinnholdskolonner` beholdt titler med gevinst etter oppgradering til 1.14 eller nyere, blant annet «Forutsetninger for gevinstoppnåelse» i `Nytteoversikt` og «Mulige gevinster» fra idémodulen. Bare titler som er standardverdien fra en tidligere versjon endres
 
 ### Merk
 

@@ -43,6 +43,123 @@ function Update-BenefitOverviewNavigationNode {
     }
 }
 
+<#
+Extra rows for the content from before Prosjektveiviseren v6, «Fasesjekkpunkter (tidligere)» and
+«Planneroppgaver (tidligere)», in the list content list. Before 1.15.1, an upgrade from before 1.14.0
+that stopped after the main template and was run again renamed the new v6 row as well, and the
+template then added the v6 row once more, so the setup wizard offers the old content twice. The
+oldest row is kept: the project templates look the rows up by id. A later one goes to the recycle
+bin when it copies the same content as the oldest and no project template uses it.
+#>
+function Remove-DuplicateLegacyListContentRow {
+    $ContentFields = @("GtLccSourceList", "GtLccDestinationList", "GtLccFields", "GtPlannerName")
+    try {
+        $ListTitle = Get-Resource -Name "Lists_ListContent_Title"
+        $LegacyTitles = @(
+            (Get-Resource -Name "Lists_ListContent_PhaseCheckpointsLegacy_Title"),
+            (Get-Resource -Name "Lists_ListContent_PlannerTasksLegacy_Title")
+        )
+        $Duplicates = @(Get-PnPListItem -List $ListTitle -ErrorAction Stop |
+                Where-Object { $null -ne $_ -and $LegacyTitles -contains $_["Title"] } |
+                Group-Object -Property { $_["Title"] } |
+                Where-Object { $_.Count -gt 1 })
+        if ($Duplicates.Count -eq 0) { return }
+
+        # Read before a row is removed: without the templates nothing tells which rows are in use.
+        $UsedRowIds = @(Get-PnPListItem -List (Get-Resource -Name "Lists_TemplateOptions_Title") -ErrorAction Stop |
+                ForEach-Object { $_["ListContentConfigLookup"] } |
+                Where-Object { $null -ne $_ } |
+                ForEach-Object { $_.LookupId })
+        foreach ($Duplicate in $Duplicates) {
+            $Oldest, $Copies = $Duplicate.Group | Sort-Object -Property { $_.Id }
+            foreach ($Copy in $Copies) {
+                $Different = @($ContentFields | Where-Object { "$($Copy[$_])".Trim() -ne "$($Oldest[$_])".Trim() })
+                if ($Different.Count -gt 0 -or $UsedRowIds -contains $Copy.Id) {
+                    $Reason = if ($Different.Count -gt 0) { "it differs in $($Different -join ', ')" } else { "a project template uses it" }
+                    Write-Host "[WARNING] [$ListTitle] has more than one row [$($Duplicate.Name)]. Row $($Copy.Id) is left as it is: $Reason" -ForegroundColor Yellow
+                    continue
+                }
+                Remove-PnPListItem -List $ListTitle -Identity $Copy.Id -Recycle -Force -ErrorAction Stop | Out-Null
+                Write-Host "[SUCCESS] Recycled the extra row [$($Duplicate.Name)] (id $($Copy.Id)) in [$ListTitle] - row $($Oldest.Id) is kept" -ForegroundColor Green
+            }
+        }
+    }
+    catch {
+        Write-Host "[WARNING] Failed to look for extra rows in the list content list: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
+<#
+The portfolio insights page and its menu item. The web part went out in 1.13.0, and the upgrade was
+to remove both, but it looked for «Portefoljeinnsikt.aspx» while the Norwegian page is named
+«Porteføljeinnsikt.aspx»: until 1.15.1 Norwegian hubs kept a menu item that opens an empty page. The
+page goes to the recycle bin when it holds that web part and nothing else. A page with other content
+is left alone, and its menu item too.
+#>
+function Remove-PortfolioInsightsPage {
+    $PageNames = @("Porteføljeinnsikt.aspx", "Portefoljeinnsikt.aspx", "PortfolioInsights.aspx")
+    # The web part's id in the channels main, test, i18n and kurs
+    $WebPartIds = @("875ca87a-e331-4ffb-bc69-0272fdf80e41", "fb8e6170-c2bf-4026-9953-dc1b72701946", "fb8e6170-c2bf-4026-9953-dc1b72701947", "130ac6d9-5d48-441f-a615-43ca6c2575d8")
+    try {
+        $KeptPages = @()
+        $Pages = @(Get-PnPFolder -Url SitePages -Includes Files -ErrorAction Stop | Select-Object -ExpandProperty Files | ForEach-Object { $_.Name } | Where-Object { $PageNames -contains $_ })
+        foreach ($Page in $Pages) {
+            $Components = @(Get-PnPPageComponent -Page $Page -ErrorAction Stop | Where-Object { $null -ne $_ })
+            $OtherContent = @($Components | Where-Object { $WebPartIds -notcontains "$($_.WebPartId)" })
+            if ($Components.Count -eq 0 -or $OtherContent.Count -gt 0) {
+                $KeptPages += $Page
+                Write-Host "[WARNING] The page [$Page] is left as it is, with its menu item: it was changed after the installation. Its portfolio insights web part was taken out in 1.13.0 and shows nothing." -ForegroundColor Yellow
+                continue
+            }
+            Remove-PnPPage -Identity $Page -Recycle -Force -ErrorAction Stop | Out-Null
+            Write-Host "[SUCCESS] Recycled the page [$Page]: its web part was taken out in 1.13.0" -ForegroundColor Green
+        }
+
+        # SharePoint takes a page's menu item with the page. This takes one that is left, by the page's
+        # name and not by whether this run removed it: the page may have been deleted by hand before.
+        foreach ($Node in @(Get-PnPNavigationNode -Location TopNavigationBar -ErrorAction Stop | Where-Object { $null -ne $_ })) {
+            $Target = [uri]::UnescapeDataString("$($Node.Url)")
+            $NodePage = $PageNames | Where-Object { $Target -match "(^|/)SitePages/$([regex]::Escape($_))$" } | Select-Object -First 1
+            if ($null -eq $NodePage -or $KeptPages -contains $NodePage) { continue }
+            Remove-PnPNavigationNode -Identity $Node.Id -Force -ErrorAction Stop | Out-Null
+            Write-Host "[SUCCESS] Removed the menu item [$($Node.Title)] that pointed at [$NodePage]" -ForegroundColor Green
+        }
+    }
+    catch {
+        Write-Host "[WARNING] Failed to remove the portfolio insights page or its menu item: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
+<#
+Titles of project content columns with the benefit terms from before Prosjektveiviseren v6. The
+upgrade to 1.14.0 retitles four of them and missed these five, and the template leaves existing rows
+as they are. Only a title that is exactly the earlier default is changed.
+#>
+function Update-BenefitContentColumnTitle {
+    $OldTitles = @{
+        "GtPrereqProfitAchievement" = @("Forutsetninger for gevinstoppnåelse")
+        "GtIdeaPossibleGains"       = @("Mulige gevinster", "Possible gains")
+        "GtIdeaExpectedGain"        = @("Forventede gevinster", "Expected gains")
+        "GtIdeaEconomicNumber"      = @("Økonomisk gevinst (tall)")
+        "GtIdeaQualityNumber"       = @("Kvalitativ gevinst (tall)")
+    }
+    try {
+        $ListTitle = Get-Resource -Name "Lists_ProjectContentColumns_Title"
+        foreach ($Row in @(Get-PnPListItem -List $ListTitle -ErrorAction Stop | Where-Object { $null -ne $_ })) {
+            $InternalName = "$($Row["GtInternalName"])"
+            $Title = $Row["Title"]
+            if ($OldTitles[$InternalName] -cnotcontains $Title) { continue }
+            $NewTitle = Get-Resource -Name "SiteFields_$($InternalName)_DisplayName"
+            if ([string]::IsNullOrEmpty($NewTitle) -or $NewTitle -ceq $Title) { continue }
+            Set-PnPListItem -List $ListTitle -Identity $Row.Id -Values @{ "Title" = $NewTitle } -UpdateType SystemUpdate -ErrorAction Stop | Out-Null
+            Write-Host "[SUCCESS] Retitled [$Title] to [$NewTitle] in [$ListTitle] (id $($Row.Id))" -ForegroundColor Green
+        }
+    }
+    catch {
+        Write-Host "[WARNING] Failed to update the titles of the benefit columns: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
 $InstallationEntriesList = Get-PnPList -Identity (Get-Resource -Name "Lists_InstallationLog_Title") -ErrorAction Stop
 $LastInstall = Get-PnPListItem -List $InstallationEntriesList.Id -Query "<View><Query><OrderBy><FieldRef Name='Created' Ascending='False' /></OrderBy></Query></View>" | Select-Object -First 1 -Wait
 if ($null -ne $LastInstall) {
@@ -497,3 +614,10 @@ catch {
 
 # By state, not by the previous version: a hub already on 1.14 or 1.15 has the old menu item too.
 Update-BenefitOverviewNavigationNode
+
+# By state here too: the extra rows came with an upgrade to 1.14 or 1.15.0 that was run twice.
+Remove-DuplicateLegacyListContentRow
+
+# By state: every upgrade since 1.13.0 and 1.14.0 has left these behind.
+Remove-PortfolioInsightsPage
+Update-BenefitContentColumnTitle

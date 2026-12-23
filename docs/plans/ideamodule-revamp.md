@@ -358,6 +358,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   Prosjektdata goes under the heading «Prosjektdata», after Tidslinjeinnhold: it is no longer the
   idea module's alone. An upgraded hub gets the same page, since the template overwrites it; its
   old lists are reached through the module's message for a process not moved, and Site contents.
+  Since 2026-12-23, when 1.16 regrouped the page (#1820), the heading Prosjektdata stands under is
+  «Porteføljedata». «Idémodul» keeps the three links above, not the two old lists.
 - **D30. Who has access to «Ideer»:** owners Full Control, members and visitors «Bidra», and
   Idébehandlere the processors' level, given explicitly with the inheritance broken and nothing
   copied, as the hub's other lists with permissions of their own (`Lists/Security/*.xml`). Anyone
@@ -3248,3 +3250,9 @@ overview, an idea's page, the project data form, the scoring drawer and the sett
   - A word without a space, such as a link, made the field as wide as the word, past the edge of its
     form, in every form. `min-width: 0` lets it break inside the field.
   - Both panels were tried in the browser on the test hub.
+- releases/1.16 merged in a third time (2026-12-23), with three commits of its own: the page
+  Konfigurasjon regrouped (#1820), a hidden template on a site locked to it (#1830) and the documents
+  view after a phase change. The changelog and the template skill keep both sides' lines. The page is
+  the release branch's, with D29's links under «Idémodul» and Prosjektdata after Tidslinjeinnhold.
+  Verified: `rush rebuild` of every project green (3 243 Jest tests, every floor kept), `test:tasks`
+  259 of 259, `validate-loc` with nothing missing. The merged page is not yet tried on a hub.

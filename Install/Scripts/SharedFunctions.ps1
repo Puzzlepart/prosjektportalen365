@@ -250,7 +250,7 @@ function Write-ErrorDetails {
 
 <#
 .SYNOPSIS
-Apply a PnP content template with graceful handling of missing-term errors.
+Apply a PnP content template, with graceful handling of missing-term errors and a retry of others.
 
 .DESCRIPTION
 Content templates (Portfolio_content*.pnp) reference taxonomy terms by GUID
@@ -259,7 +259,13 @@ have been deleted or renamed in the target tenant's term store, the server
 returns a "GetTerm" / "Object reference not set" error that would otherwise
 take down the entire install. This helper catches those errors, emits a clear
 warning explaining the likely cause, and returns $false so the caller can
-continue with the rest of the installation. Non-term errors are re-thrown.
+continue with the rest of the installation.
+
+Any other error is retried, as the Portfolio template is in Install.ps1, and re-thrown
+when the last attempt fails. SharePoint can refuse a file's properties right after the
+upload because the file "has been modified" in the meantime, and one such refusal used
+to stop the whole installation. Applying the template again is safe: its files are
+overwritten, and its rows are skipped where they exist.
 
 .PARAMETER TemplatePath
 Full path to the .pnp template file.
@@ -273,6 +279,9 @@ Optional handlers to pass through to Invoke-PnPSiteTemplate.
 .PARAMETER ExcludeHandlers
 Optional exclude handlers to pass through to Invoke-PnPSiteTemplate.
 
+.PARAMETER MaxAttempts
+How many times the template is applied before an error that is not about a term is re-thrown.
+
 .OUTPUTS
 $true on success, $false on a non-critical taxonomy/term failure.
 #>
@@ -283,7 +292,8 @@ function Invoke-SiteTemplateSafely {
         [Parameter(Mandatory = $true)]
         [string]$ActionDescription,
         [string[]]$Handlers,
-        [string[]]$ExcludeHandlers
+        [string[]]$ExcludeHandlers,
+        [int]$MaxAttempts = 3
     )
 
     $invokeParams = @{
@@ -295,26 +305,34 @@ function Invoke-SiteTemplateSafely {
     if ($ExcludeHandlers) { $invokeParams["ExcludeHandlers"] = $ExcludeHandlers }
 
     StartAction $ActionDescription
-    try {
-        Invoke-PnPSiteTemplate @invokeParams
-        EndAction
-        return $true
-    }
-    catch {
-        $msg = $_.Exception.Message
-        $isMissingTerm = ($msg -match "GetTerm") -or ($msg -match "Object reference not set") -or ($msg -match "Term .* (not found|does not exist)")
-        # Flush the NoNewline from StartAction so the warning starts on its own line
-        Write-Host ""
-        if ($isMissingTerm) {
-            Write-Host "[WARNING] Failed to apply content template '$([System.IO.Path]::GetFileName($TemplatePath))' because one or more taxonomy terms referenced by the template could not be resolved on the server." -ForegroundColor Yellow
-            Write-Host "          Most likely cause: project phase terms (e.g. Idé, Konsept, Planlegge, Avslutte) have been deleted or renamed in the 'Prosjektportalen' term group." -ForegroundColor Yellow
-            Write-Host "          The installation will continue. To fully restore the bundled content, restore the missing terms in the term store and re-run the install with -Upgrade." -ForegroundColor Yellow
-            Write-Host "          Server message: $msg" -ForegroundColor DarkYellow
-            Write-ErrorDetails $_
-            return $false
+    for ($Attempt = 1; $Attempt -le $MaxAttempts; $Attempt++) {
+        try {
+            Invoke-PnPSiteTemplate @invokeParams
+            EndAction
+            return $true
         }
-        # Not term-related: re-throw so the caller's outer Catch can decide whether to fail the install.
-        throw
+        catch {
+            $msg = $_.Exception.Message
+            $isMissingTerm = ($msg -match "GetTerm") -or ($msg -match "Object reference not set") -or ($msg -match "Term .* (not found|does not exist)")
+            # Flush the NoNewline from StartAction so the warning starts on its own line
+            Write-Host ""
+            if ($isMissingTerm) {
+                Write-Host "[WARNING] Failed to apply content template '$([System.IO.Path]::GetFileName($TemplatePath))' because one or more taxonomy terms referenced by the template could not be resolved on the server." -ForegroundColor Yellow
+                Write-Host "          Most likely cause: project phase terms (e.g. Idé, Konsept, Planlegge, Avslutte) have been deleted or renamed in the 'Prosjektportalen' term group." -ForegroundColor Yellow
+                Write-Host "          The installation will continue. To fully restore the bundled content, restore the missing terms in the term store and re-run the install with -Upgrade." -ForegroundColor Yellow
+                Write-Host "          Server message: $msg" -ForegroundColor DarkYellow
+                Write-ErrorDetails $_
+                return $false
+            }
+            # Not term-related: try again, and let the caller's outer Catch decide after the last attempt.
+            if ($Attempt -eq $MaxAttempts) {
+                Write-Host "[ERROR] Failed to apply content template '$([System.IO.Path]::GetFileName($TemplatePath))' after $MaxAttempts attempt(s)" -ForegroundColor Red
+                throw
+            }
+            Write-Host "`t[WARNING] Failed to apply content template '$([System.IO.Path]::GetFileName($TemplatePath))': $msg $($MaxAttempts - $Attempt) attempt(s) remaining..." -ForegroundColor Yellow
+            Write-ErrorDetails $_
+            Start-Sleep -Seconds 5
+        }
     }
 }
 

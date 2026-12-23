@@ -585,6 +585,17 @@ describe('ProjectSetup', () => {
     ])
   })
 
+  it("offers the site's own template beside the others when the setup is run again, hidden or not", async () => {
+    hub.templates[1].hidden = true
+    await projectSetup({
+      web: { AllProperties: { pp_x005f_template: 'Byggeprosjekt' } },
+      properties: { forceTemplate: '__SELECT_TEMPLATE__', skipAlreadySetupCheck: true }
+    })
+    const { templates } = dialogs.setup.data
+    expect(templates).toHaveLength(TEMPLATES.length)
+    expect(templates.find(({ text }) => text === 'Byggeprosjekt').hidden).toBe(false)
+  })
+
   it('tells whether the project already has a template', async () => {
     await projectSetup({ web: { GtProjectTemplate: 'Standardmal' } })
     expect(dialogs.setup.data.hasExistingTemplate).toBe(true)
