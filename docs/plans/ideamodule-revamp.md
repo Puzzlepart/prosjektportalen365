@@ -746,8 +746,10 @@ first page, D92 and D93 come from its second, and D94 is ours.
   where no column says, the dialogs' and settings' fields among them), grows with its text, and
   takes the height the user drags its corner to. When the focus leaves it is as it was before (the
   user, the same day; it first stayed open): two lines, or what its text needs, the dragged height
-  gone. Text shows whole, in use or not, up to twenty lines. The 39 editable columns of the hub's template that named no number get
-  `NumLines="3"`; those with 6 or 10 of their own keep it.
+  gone. Text shows whole, in use or not, up to twenty lines. The 39 editable columns of the hub's
+  template that named no number get `NumLines="3"`; those with 6 or 10 of their own keep it. The four
+  code fields in the property panes are the same field (the user, the same day); SharePoint's own
+  text fields there stay as they are.
 - **D97. Back to the overview as it was left** (2026-12-23, the user). An idea's page starts with
   «Tilbake», the shared `Toolbar`'s button as in the dynamic list, described by where it goes. It goes
   where the idea was opened from: the view's overview, or the start page for one of «Mine siste
@@ -3239,3 +3241,10 @@ overview, an idea's page, the project data form, the scoring drawer and the sett
   - The idea page's menu «Flere handlinger» (D110) took jsdom over 30 s to open in the full build,
     past the tests' limit, though it passed alone: `fluentWithMenuStandIn` in the module's
     `standIns.ts` stands in for Fluent's menu there. Opening it was tried in the browser.
+- D96, the code fields and long words (2026-12-23, made in a session of its own and taken in here):
+  - `CollectionCodeField` in shared-library is `GrowingTextarea` in a cell of PnP's
+    `PropertyFieldCollectionData`, for the three JSON fields of the project list's tabs and the
+    iframe content of the dynamic list's actions. `renderThemedPanelBody` gives PnP's panel the theme.
+  - A word without a space, such as a link, made the field as wide as the word, past the edge of its
+    form, in every form. `min-width: 0` lets it break inside the field.
+  - Both panels were tried in the browser on the test hub.
