@@ -1,6 +1,9 @@
 /** Marks the start page's «Registrer ny idé», where the focus goes when the form closes. */
 export const REGISTER_FOCUS_TARGET = 'data-idea-register'
 
+/** Marks the dropdown of processes, which keeps the focus when a process is picked. */
+export const PROCESS_FOCUS_TARGET = 'data-idea-process'
+
 /** Marks the idea page's «Rediger», where the focus goes when the form closes. */
 export const EDIT_FOCUS_TARGET = 'data-idea-edit'
 
@@ -33,7 +36,7 @@ export const SETTINGS_FOCUS_TARGET = 'data-idea-settings'
 
 /**
  * Marks the menu's button beside the content, shown while the menu is closed: where a view opened
- * from a start page card takes the focus then, as it takes it on the menu's current view while the
+ * from the start page takes the focus then, as it takes it on the menu's current view while the
  * menu is open (`useNavigationFocus`).
  */
 export const CONTENT_MENU_FOCUS_TARGET = 'data-idea-content-menu'

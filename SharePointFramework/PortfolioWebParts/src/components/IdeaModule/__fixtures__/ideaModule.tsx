@@ -72,6 +72,7 @@ export const COLUMNS = [
   ['GtIdeaBackground', 'Bakgrunn'],
   ['GtIdeaReporter', 'Innmelder'],
   ['Created', 'Opprettet'],
+  ['Modified', 'Endret'],
   ['GtIdeaRecommendation', 'Anbefaling'],
   ['GtIdeaRecommendationComment', 'Kommentar til anbefaling'],
   ['GtIdeaOwner', 'Idéeier'],
@@ -126,7 +127,8 @@ export const LIST = {
       Title: 'Sykkelparkering',
       GtIdeaBackground: 'Sykler står ute i regnet',
       AuthorId: 7,
-      Created: '2026-12-01'
+      Created: '2026-12-01',
+      Modified: '2026-12-04'
     },
     {
       Id: 2,

@@ -275,7 +275,7 @@ export async function takeAnIdeaThroughTheFlow(page: Page, process: IIdeaProcess
   const module = ideaModule(page)
   const title = `${IDEA_PREFIX} ${new Date().toISOString()}`
 
-  // Register: the start page's card opens the form, and the receipt opens the idea.
+  // Register: the start page's button opens the form, and the receipt opens the idea.
   const register = module.getByRole('button', { name: /^registrer ny idé|^register a new idea/i })
   await expect(register).toBeVisible({ timeout: 60_000 })
   await scanAccessibility(page, {
@@ -283,7 +283,8 @@ export async function takeAnIdeaThroughTheFlow(page: Page, process: IIdeaProcess
     include: [channelWebPartSelector('IdeaModuleWebPart')]
   })
   await register.click()
-  const form = page.getByRole('dialog', { name: /^ny idé$|^new idea$/i })
+  // On a hub with several processes the form names the one the idea goes to.
+  const form = page.getByRole('dialog', { name: /^ny idé( i «|$)|^new idea( in “|$)/i })
   await expect(form).toBeVisible({ timeout: 30_000 })
   await scanAccessibility(page, { component: 'IdeaForm', include: [SURFACES.drawer] })
   // Every field the list requires gets the title, which is unique to the run.

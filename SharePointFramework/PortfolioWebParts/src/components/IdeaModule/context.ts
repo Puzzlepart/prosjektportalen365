@@ -52,12 +52,12 @@ export interface IIdeaModuleContext {
   notify: (intent: ToastIntent, title: string, body?: string) => void
 
   /**
-   * The processes the user can pick, for the picker on the start page.
+   * The processes the user can pick, for the dropdown where there are several.
    */
   pickableProcesses: IdeaConfigurationModel[]
 
   /**
-   * The views the user has of the process, with their ideas: the start page's cards.
+   * The views the user has of the process, with their ideas: the start page's cards and queues.
    */
   views: IIdeaViewEntry[]
 
@@ -90,11 +90,6 @@ export interface IIdeaModuleContext {
    * Shows a process's start page, and remembers it on this device (D7).
    */
   chooseProcess: (processId: number) => void
-
-  /**
-   * Shows the picker of processes, forgetting the one chosen.
-   */
-  changeProcess: () => void
 
   /**
    * Opens «Alle ideer» rather than the start page from now on, on this device (D15).

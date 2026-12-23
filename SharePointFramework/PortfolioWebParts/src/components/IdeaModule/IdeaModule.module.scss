@@ -44,9 +44,18 @@
   padding: 32px;
 }
 
-// Why a process shows no ideas, in from the edges as the idea page is.
+// Why a process shows no ideas, and the way on, in from the edges as the idea page is.
 .notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
   padding: 32px;
+
+  // The message over the whole width, the way on as wide as it is.
+  > :first-child {
+    align-self: stretch;
+  }
 
   .noticeText {
     margin: 4px 0;
@@ -55,10 +64,6 @@
   .legacyLists {
     margin: 4px 0;
     padding-left: 20px;
-  }
-
-  .changeProcess {
-    margin-top: 16px;
   }
 }
 

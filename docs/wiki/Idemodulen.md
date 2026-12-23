@@ -16,8 +16,8 @@ liste.
 - En idéprosess er en rad i listen **Idékonfigurasjon** på huben. Raden har prosessens navn, og
   tittelen på listen ideene ligger i.
 - En ny installasjon har prosessen **Standard** med listen **Ideer** (engelsk: Ideas).
-- Huben kan ha flere idéprosesser, hver med sin egen liste. Brukeren velger prosess på
-  idémodulens startside, og valget huskes.
+- Huben kan ha flere idéprosesser, hver med sin egen liste. Modulen åpner i den første, og
+  brukeren bytter i nedtrekkslisten **Idéprosess** på startsiden. Valget huskes på enheten.
 - En områdeadministrator endrer en prosess under **Innstillinger** på idémodulens startside: navn
   og liste, overskrift og setning på startsiden, tekstene i anbefalingen og beslutningen, og
   valgene der, med verdien hvert valg skriver i listen. Der legges også nye prosesser til

@@ -1,0 +1,20 @@
+.growingTextarea {
+  height: fit-content;
+
+  // As tall as its text (`field-sizing`, in every browser since June 2026; an older one keeps the
+  // least height and scrolls), from the least number of lines up to twenty or most of the screen.
+  .textarea {
+    field-sizing: content;
+    width: 100%;
+    height: auto;
+    min-height: calc(var(--least-lines) * 1lh + 2 * var(--spacingVerticalSNudge));
+    max-height: min(calc(20 * 1lh + 2 * var(--spacingVerticalSNudge)), 60vh);
+
+    // The browser writes the height the user drags the corner to in the element's style. It is the
+    // user's then, down to two lines and without a limit upwards, until the focus leaves the field.
+    &[style*='height'] {
+      min-height: calc(2 * 1lh + 2 * var(--spacingVerticalSNudge));
+      max-height: none;
+    }
+  }
+}

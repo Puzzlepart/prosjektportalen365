@@ -1,15 +1,6 @@
-import {
-  Button,
-  Field,
-  Input,
-  Link,
-  Select,
-  Spinner,
-  Textarea,
-  useId
-} from '@fluentui/react-components'
+import { Button, Field, Input, Link, Select, Spinner, useId } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { BasePanel, getFluentIcon, UserMessage } from 'pp365-shared-library'
+import { BasePanel, getFluentIcon, GrowingTextarea, UserMessage } from 'pp365-shared-library'
 import React, { FC } from 'react'
 import { SETTINGS_FOCUS_TARGET } from '../focusTargets'
 import styles from './IdeaSettings.module.scss'
@@ -30,12 +21,7 @@ const StepSection: FC<{ title: string; step: StepSettings }> = ({ title, step })
         {title}
       </h3>
       <Field label={strings.Idea.DialogTextLabel}>
-        <Textarea
-          value={step.text}
-          rows={3}
-          resize='vertical'
-          onChange={(_event, data) => step.setText(data.value)}
-        />
+        <GrowingTextarea value={step.text} onChange={(_event, data) => step.setText(data.value)} />
       </Field>
       <div className={styles.choices}>
         {step.choices.map((choice) => (
@@ -156,11 +142,9 @@ export const IdeaSettings: FC = () => {
             />
           </Field>
           <Field label={strings.Idea.StartIntroLabel} hint={strings.Idea.ModuleTextHint}>
-            <Textarea
+            <GrowingTextarea
               value={view.settings.startIntro}
               placeholder={strings.Idea.StartPageIntro}
-              rows={2}
-              resize='vertical'
               onChange={(_event, data) => view.update({ startIntro: data.value })}
             />
           </Field>

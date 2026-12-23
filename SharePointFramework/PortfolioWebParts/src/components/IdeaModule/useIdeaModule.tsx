@@ -47,9 +47,9 @@ const NAVIGATION_FOLDER_FOCUS = [
 ].join(', ')
 
 /**
- * Where the module is, as a list's folders for `useNavigationFocus`: the picker of processes at
- * the root, a process's start page (and its settings and notices) below it, and a view of its ideas
- * below that. The keys are the start page cards' (`process2`, `all`), which take the focus back.
+ * Where the module is, as a list's folders for `useNavigationFocus`: the loading at the root, a
+ * process's start page (and its settings and notices) below it, and a view of its ideas below that.
+ * A view's key is its card's or queue's on the start page (`all`), which takes the focus back.
  *
  * @param page What the module shows
  * @param processId The process shown
@@ -60,7 +60,7 @@ export function getNavigationFolder(
   processId?: number,
   viewKey?: string
 ): string {
-  if (!processId || page === 'loading' || page === 'processes') return ''
+  if (!processId || page === 'loading') return ''
   const processFolder = `process${processId}`
   return page === 'view' && viewKey ? `${processFolder}/${viewKey}` : processFolder
 }
@@ -76,10 +76,10 @@ function isNarrowScreen() {
 }
 
 /**
- * What the module shows: the loading, a message, the picker or start page, a view, or a process's
+ * What the module shows: the loading, a message, a process's start page, a view, or a process's
  * settings for a site administrator (D16).
  */
-export type IdeaModulePage = 'loading' | 'notice' | 'processes' | 'start' | 'view' | 'settings'
+export type IdeaModulePage = 'loading' | 'notice' | 'start' | 'view' | 'settings'
 
 /** A phase in the menu, with the open view's ideas in it. */
 export interface IIdeaMenuGroup {
@@ -206,11 +206,6 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     [navigate, props.webAbsoluteUrl]
   )
 
-  const changeProcess = useCallback(() => {
-    setChoices(writeChoices(props.webAbsoluteUrl, { processId: undefined }))
-    navigate({})
-  }, [navigate, props.webAbsoluteUrl])
-
   const setOpenInOverview = useCallback(
     (openInOverview: boolean) => setChoices(writeChoices(props.webAbsoluteUrl, { openInOverview })),
     [props.webAbsoluteUrl]
@@ -263,7 +258,6 @@ export function useIdeaModule(props: IIdeaModuleProps) {
   else if (process?.isMoved && state.location.view === 'settings' && props.isSiteAdmin) {
     page = 'settings'
   } else if (notice) page = 'notice'
-  else if (!process) page = 'processes'
   else if (!view) page = 'start'
 
   // A view, a process or an idea opened from a link replaces the link, which dropped the focus to
@@ -397,7 +391,6 @@ export function useIdeaModule(props: IIdeaModuleProps) {
     hrefFor,
     navigate,
     chooseProcess,
-    changeProcess,
     setOpenInOverview
   }
 

@@ -47,9 +47,7 @@ describe('IdeaModule, actions', () => {
 
   it('registers an idea from the start page in the shared form, with the user as its reporter, and shows the receipt in the panel (D38, D88)', async () => {
     const { dataAdapter } = renderModule()
-    const register = await screen.findByRole('button', { name: strings.Idea.RegisterCardTitle })
-    expect(register).toHaveAccessibleDescription(strings.Idea.RegisterCardDescription)
-    fireEvent.click(register)
+    fireEvent.click(await screen.findByRole('button', { name: strings.Idea.RegisterIdeaText }))
     const dialog = screen.getByRole('dialog', { name: strings.Idea.NewIdeaTitle })
     // The registration's fields, those the content type requires marked.
     expect(
@@ -95,7 +93,7 @@ describe('IdeaModule, actions', () => {
 
   it('opens the form again from the receipt, and says so in the form when a registration fails', async () => {
     renderModule()
-    fireEvent.click(await screen.findByRole('button', { name: strings.Idea.RegisterCardTitle }))
+    fireEvent.click(await screen.findByRole('button', { name: strings.Idea.RegisterIdeaText }))
     itemActions.addItem.mockResolvedValueOnce(9)
     form.properties = { Title: 'Ladestasjoner' }
     fireEvent.click(screen.getByRole('button', { name: strings.Idea.RegisterText }))

@@ -69,14 +69,28 @@ describe('resolveLocation', () => {
     })
   })
 
-  it('opens a bare address in the process the user chose, and else the picker (D7)', () => {
+  it('opens a bare address in the process the user chose (D7), and else in the first (D93)', () => {
     expect(resolveLocation({}, processes, { processId: 3 }, true)).toEqual({
       processId: 3,
       view: undefined,
       ideaId: undefined
     })
-    expect(resolveLocation({}, processes, {}, true)).toEqual({})
-    expect(resolveLocation({}, processes, { processId: 9 }, true)).toEqual({})
+    expect(resolveLocation({}, processes, {}, true).processId).toBe(1)
+    // A process the user can no longer read is no choice.
+    expect(resolveLocation({}, processes, { processId: 9 }, true).processId).toBe(1)
+    expect(resolveLocation({}, [], {}, true)).toEqual({})
+  })
+
+  it('opens a process with ideas to show before one not moved yet, unless the user chose that (D93)', () => {
+    const pair = new IdeaConfigurationModel({
+      Id: 8,
+      Title: 'Gammel prosess',
+      GtIdeaRegistrationList: 'Idéregistrering',
+      GtIdeaProcessingList: 'Idébehandling'
+    } as any)
+    expect(resolveLocation({}, [pair, SECOND], {}, true).processId).toBe(2)
+    expect(resolveLocation({}, [pair, SECOND], { processId: 8 }, true).processId).toBe(8)
+    expect(resolveLocation({}, [pair], {}, true).processId).toBe(8)
   })
 
   it('opens the only process there is', () => {

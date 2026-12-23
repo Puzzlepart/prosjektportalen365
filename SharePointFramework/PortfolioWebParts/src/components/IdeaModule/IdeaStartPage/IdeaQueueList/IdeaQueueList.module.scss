@@ -1,0 +1,91 @@
+.queues {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+
+  .heading {
+    margin: 0;
+    font-size: var(--fontSizeBase500);
+    line-height: var(--lineHeightBase500);
+    font-weight: var(--fontWeightSemibold);
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusXLarge);
+    list-style: none;
+
+    > li:not(:last-child) {
+      border-bottom: 1px solid var(--colorNeutralStroke2);
+    }
+
+    .queue {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background-color: var(--colorNeutralBackground1);
+      color: var(--colorNeutralForeground1);
+      text-decoration: none;
+
+      &:hover {
+        background-color: var(--colorNeutralBackground1Hover);
+
+        // The icon fills, as the cards' above.
+        .icon {
+          :global(.fui-Icon-filled) {
+            display: inline;
+          }
+
+          :global(.fui-Icon-regular) {
+            display: none;
+          }
+        }
+      }
+
+      // Inside the row: the frame cuts off what is drawn outside it.
+      &:focus-visible {
+        outline: 2px solid var(--colorStrokeFocus2);
+        outline-offset: -3px;
+        border-radius: var(--borderRadiusXLarge);
+      }
+
+      .icon {
+        display: flex;
+        flex-shrink: 0;
+        color: var(--colorBrandForeground1);
+      }
+
+      .text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        .title {
+          font-size: var(--fontSizeBase300);
+          line-height: var(--lineHeightBase300);
+          font-weight: var(--fontWeightSemibold);
+        }
+
+        .description {
+          font-size: var(--fontSizeBase200);
+          line-height: var(--lineHeightBase200);
+          color: var(--colorNeutralForeground2);
+        }
+      }
+
+      .arrow {
+        display: flex;
+        flex-shrink: 0;
+        color: var(--colorNeutralForeground3);
+      }
+    }
+  }
+}

@@ -125,6 +125,8 @@ import {
   LightbulbCircleRegular,
   LightbulbFilled,
   LightbulbRegular,
+  LightbulbSparkleFilled,
+  LightbulbSparkleRegular,
   LinkFilled,
   LinkMultipleFilled,
   LinkMultipleRegular,
@@ -514,6 +516,10 @@ export const iconCatalog = {
   LightbulbCircle: {
     regular: LightbulbCircleRegular,
     filled: LightbulbCircleFilled
+  },
+  LightbulbSparkle: {
+    regular: LightbulbSparkleRegular,
+    filled: LightbulbSparkleFilled
   },
   Bot: {
     regular: BotRegular,

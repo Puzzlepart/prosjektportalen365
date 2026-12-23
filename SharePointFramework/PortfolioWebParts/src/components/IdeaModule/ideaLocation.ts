@@ -8,7 +8,7 @@ import { IIdeaModuleLocation, IIdeaProcessData } from './types'
 /**
  * The processes the user can pick: those whose list could be read, and the pairs not moved yet,
  * whose old lists the module links to. A process whose list the user cannot read is left out, so
- * a user with access to one process gets no picker.
+ * a user with access to one process gets no dropdown.
  *
  * @param processes Every process
  * @param processData What was read of each
@@ -55,8 +55,8 @@ export function getLocationHash(target: IIdeaModuleLocation, namesProcess: boole
 /**
  * What the module shows for an address. A process the address names comes first. An address
  * with a view or an idea but no process is from a hub with one process, so it is the first. A
- * bare address opens the process the user chose before (D7), or the only one the user can pick;
- * with several and none chosen, the picker shows. At the start (`isStart`), a bare address opens
+ * bare address opens the process the user chose before (D7), or else the first (D93), one with
+ * ideas to show before one not moved yet. At the start (`isStart`), a bare address opens
  * «Alle ideer» for a user who chose to open in the overview (D15).
  *
  * @param target What the address asks for
@@ -85,7 +85,8 @@ export function resolveLocation(
     settingsProcess ??
     (!isBare && !target.processId ? processes[0] : undefined) ??
     processes.find((p) => p.id === choices.processId) ??
-    (processes.length === 1 ? processes[0] : undefined)
+    processes.find((p) => p.isMoved) ??
+    processes[0]
   if (!process) return {}
   if (isBare && isStart && choices.openInOverview) {
     return { processId: process.id, view: 'all' }

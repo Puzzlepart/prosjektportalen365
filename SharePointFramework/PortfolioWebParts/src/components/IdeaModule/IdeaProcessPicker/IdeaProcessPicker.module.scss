@@ -1,0 +1,16 @@
+.processPicker {
+  min-width: 0;
+
+  // The label beside the dropdown: a field has it above (`FieldContainer`, which the child selectors
+  // outrank).
+  > div > :global(.fui-Field) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+
+  :global(.fui-Dropdown) {
+    min-width: 200px;
+  }
+}

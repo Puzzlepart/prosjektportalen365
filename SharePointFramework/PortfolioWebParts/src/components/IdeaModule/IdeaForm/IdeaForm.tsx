@@ -14,6 +14,7 @@ export const IdeaForm: FC = () => {
   const {
     isOpen,
     isNew,
+    title,
     fields,
     fieldValues,
     panelAdapter,
@@ -30,7 +31,7 @@ export const IdeaForm: FC = () => {
       {isOpen && (
         <CustomEditPanel
           open
-          headerText={isNew ? strings.Idea.NewIdeaTitle : strings.Idea.EditIdeaTitle}
+          headerText={title}
           fields={fields}
           fieldValues={fieldValues}
           dataAdapter={panelAdapter}

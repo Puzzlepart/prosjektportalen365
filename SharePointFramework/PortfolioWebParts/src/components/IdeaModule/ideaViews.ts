@@ -17,7 +17,10 @@ export interface IIdeaViewContext {
   userId?: number
 }
 
-/** A view of a process's ideas: a card on the start page, and the menu's heading once opened. */
+/**
+ * A view of a process's ideas: a card or a queue on the start page, and the menu's heading once
+ * opened.
+ */
 export interface IIdeaView {
   key: IdeaViewKey
   title: string
@@ -70,7 +73,7 @@ export function isOwnIdea(item: Record<string, any>, userId?: number): boolean {
 }
 
 /**
- * The views, in the order of the cards: «Mine ideer» and «Alle ideer» for everyone, and the four
+ * The views, in the start page's order: «Mine ideer» and «Alle ideer» for everyone, and the four
  * queues for processors. «Til anbefaling» and «Til beslutning» hold the ideas without a choice and
  * those under consideration, until they are approved or rejected (D20).
  */
@@ -95,7 +98,7 @@ export const IDEA_VIEWS: IIdeaView[] = [
     key: 'recommend',
     title: strings.Idea.ViewRecommendTitle,
     description: strings.Idea.ViewRecommendDescription,
-    iconName: 'ApprovalsApp',
+    iconName: 'ClipboardTask',
     forProcessors: true,
     includes: (item, { process }) =>
       !item.GtIdeaRecommendation ||
@@ -139,6 +142,22 @@ export const IDEA_VIEWS: IIdeaView[] = [
  */
 export function getAvailableViews(isProcessor: boolean): IIdeaView[] {
   return IDEA_VIEWS.filter((view) => isProcessor || !view.forProcessors)
+}
+
+/** How many of the user's own ideas the start page shows. */
+const LATEST_IDEAS = 5
+
+/**
+ * The ideas changed last, the last one first: «Mine siste ideer» on the start page.
+ *
+ * @param ideas The user's own ideas
+ */
+export function getLatestIdeas(ideas: Record<string, any>[]): Record<string, any>[] {
+  // The dates are SharePoint's own, all in UTC and one format, so their text sorts as they do.
+  const changed = (item: Record<string, any>) => String(item.Modified ?? '')
+  return [...ideas]
+    .sort((a, b) => changed(b).localeCompare(changed(a)) || b.Id - a.Id)
+    .slice(0, LATEST_IDEAS)
 }
 
 /**

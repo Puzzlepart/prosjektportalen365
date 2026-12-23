@@ -54,10 +54,10 @@ declare interface IPortfolioWebPartsStrings {
     ModuleLoadingText: string
     StartPageHeading: string
     StartPageIntro: string
-    ProcessPickerHeading: string
-    ProcessPickerIntro: string
-    ProcessNotMovedDescription: string
-    ChangeProcessText: string
+    ProcessPickerLabel: string
+    RegisterIdeaText: string
+    QueuesHeading: string
+    LatestIdeasHeading: string
     OpenInOverviewLabel: string
     ViewMineTitle: string
     ViewMineDescription: string
@@ -82,9 +82,8 @@ declare interface IPortfolioWebPartsStrings {
     GroupByNone: string
     GroupByPhase: string
     GroupByPriority: string
-    RegisterCardTitle: string
-    RegisterCardDescription: string
     NewIdeaTitle: string
+    NewIdeaInProcessTitle: string
     EditIdeaTitle: string
     RegisterText: string
     RegisterProgressText: string

@@ -1,4 +1,10 @@
-import { getAvailableViews, IDEA_VIEWS, isIdeaViewKey, isOwnIdea } from './ideaViews'
+import {
+  getAvailableViews,
+  getLatestIdeas,
+  IDEA_VIEWS,
+  isIdeaViewKey,
+  isOwnIdea
+} from './ideaViews'
 import { IdeaViewKey } from './types'
 
 /** A process's choices, in its own words. */
@@ -106,5 +112,22 @@ describe('isOwnIdea', () => {
     expect(isOwnIdea({ GtIdeaOwnerId: { results: [7] } }, 7)).toBe(true)
     expect(isOwnIdea({ AuthorId: 3 }, 7)).toBe(false)
     expect(isOwnIdea({ AuthorId: 7 }, undefined)).toBe(false)
+  })
+})
+
+describe('getLatestIdeas', () => {
+  it('gives the five changed last, the last one first, and leaves the list as it was (D92)', () => {
+    const ideas = [
+      { Id: 1, Modified: '2026-12-01T08:00:00Z' },
+      { Id: 2, Modified: '2026-12-09T08:00:00Z' },
+      { Id: 3, Modified: '2026-12-10T07:59:00Z' },
+      { Id: 4, Modified: '2026-12-10T08:00:00Z' },
+      { Id: 5 },
+      { Id: 6, Modified: '2026-12-02T08:00:00Z' },
+      { Id: 7, Modified: '2026-12-02T08:00:00Z' }
+    ]
+    expect(getLatestIdeas(ideas).map(({ Id }) => Id)).toEqual([4, 3, 2, 7, 6])
+    expect(ideas.map(({ Id }) => Id)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(getLatestIdeas([])).toEqual([])
   })
 })

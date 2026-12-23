@@ -1,4 +1,4 @@
-import { Button, Switch } from '@fluentui/react-components'
+import { Button, Divider, Switch } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
 import {
   getFluentIcon,
@@ -7,120 +7,115 @@ import {
 } from 'pp365-shared-library'
 import React, { FC } from 'react'
 import { REGISTER_FOCUS_TARGET, SETTINGS_FOCUS_TARGET } from '../focusTargets'
+import { IdeaProcessPicker } from '../IdeaProcessPicker'
+import { IdeaQueueList } from './IdeaQueueList'
 import styles from './IdeaStartPage.module.scss'
+import { LatestIdeas } from './LatestIdeas'
 import { useIdeaStartPage } from './useIdeaStartPage'
 
 /**
- * The module's start page (R4, D35): a heading, a sentence and large cards, each a link, with no
- * menu. With several processes and none chosen, a card per process (D7); otherwise a card per
- * view the user has, with its number of ideas, the queues only for processors (D34). Under the
- * cards, the switch to open in the overview from now on (D15), and the way to another process. A
- * site administrator has the process's settings beside the heading (R1, D16).
+ * The module's start page (R4, D91): a heading and a sentence, «Registrer ny idé» as its one
+ * primary action, and «Mine ideer» and «Alle ideer» as two cards with their number of ideas; then,
+ * side by side where there is room, the processors' queues (D34) and the user's latest ideas. Last
+ * the switch to open in the overview from now on (D15). Beside the heading, the process where
+ * there are several (D93), and its settings for a site administrator (D16). No menu.
  */
 export const IdeaStartPage: FC = () => {
   const {
     heading,
     intro,
+    register,
     cards,
-    isPicker,
-    canChangeProcess,
+    queues,
+    latestIdeas,
+    settings,
     openInOverview,
-    setOpenInOverview,
-    changeProcess,
-    settings
+    setOpenInOverview
   } = useIdeaStartPage()
   return (
     <div className={styles.startPage}>
       <div className={styles.header}>
         <div className={styles.headingRow}>
-          {/* Focusable from code, as a process opens from the picker, whose card leaves the page. */}
+          {/* Focusable from code, for a start page that comes in place of what had the focus. */}
           <h2 className={styles.heading} tabIndex={-1} {...{ [NAVIGATION_FOCUS_ATTRIBUTE]: '' }}>
             {heading}
           </h2>
-          {settings && (
-            <Button
-              as='a'
-              appearance='subtle'
-              icon={getFluentIcon('Settings', { size: 20 })}
-              href={settings.href}
-              onClick={settings.onClick}
-              {...{ [SETTINGS_FOCUS_TARGET]: 'link' }}
-            >
-              {strings.Idea.SettingsText}
-            </Button>
-          )}
+          <div className={styles.headerActions}>
+            <IdeaProcessPicker />
+            {settings && (
+              <Button
+                as='a'
+                appearance='subtle'
+                icon={getFluentIcon('Settings', { size: 20 })}
+                href={settings.href}
+                onClick={settings.onClick}
+                {...{ [SETTINGS_FOCUS_TARGET]: 'link' }}
+              >
+                {strings.Idea.SettingsText}
+              </Button>
+            )}
+          </div>
         </div>
         <p className={styles.intro}>{intro}</p>
       </div>
-      <ul className={styles.cards}>
-        {cards.map((card) => {
-          const content = (
-            <>
-              <span className={styles.cardIcon} aria-hidden>
-                {getFluentIcon(card.iconName, { size: 40 })}
-              </span>
-              {/* Blocks, so the parts of its name are read apart: «Mine ideer 1 idé». */}
-              <div className={styles.cardText}>
-                <div className={styles.cardTitle}>{card.title}</div>
-                {card.countText && <div className={styles.cardCount}>{card.countText}</div>}
-                {card.description && (
-                  <div id={card.descriptionId} className={styles.cardDescription} aria-hidden>
-                    {card.description}
-                  </div>
-                )}
-              </div>
-            </>
-          )
-          // Named by its title and count; its description is read after them, not in its name,
-          // so a list of the page's links stays short. Its key takes the focus back to it when
-          // the view or process it opened goes back to the start page.
-          const describedBy = card.description ? card.descriptionId : undefined
-          const navigationKey = { [NAVIGATION_KEY_ATTRIBUTE]: card.key }
-          return (
-            <li key={card.key}>
-              {card.href ? (
-                <a
-                  className={styles.card}
-                  href={card.href}
-                  onClick={card.onClick}
-                  aria-describedby={describedBy}
-                  {...navigationKey}
-                >
-                  {content}
-                </a>
-              ) : (
-                <button
-                  type='button'
-                  className={styles.card}
-                  onClick={card.onClick}
-                  aria-describedby={describedBy}
-                  {...{ [REGISTER_FOCUS_TARGET]: '' }}
-                >
-                  {content}
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      {!isPicker && (
-        <div className={styles.footer}>
-          <Switch
-            checked={openInOverview}
-            onChange={(_event, data) => setOpenInOverview(data.checked)}
-            label={strings.Idea.OpenInOverviewLabel}
-          />
-          {canChangeProcess && (
-            <Button
-              appearance='subtle'
-              icon={getFluentIcon('ArrowSync', { size: 20 })}
-              onClick={changeProcess}
-            >
-              {strings.Idea.ChangeProcessText}
-            </Button>
-          )}
-        </div>
+      {register && (
+        <Button
+          className={styles.register}
+          appearance='primary'
+          size='large'
+          icon={getFluentIcon('LightbulbSparkle', { size: 24 })}
+          onClick={register}
+          {...{ [REGISTER_FOCUS_TARGET]: '' }}
+        >
+          {strings.Idea.RegisterIdeaText}
+        </Button>
       )}
+      {/* An explicit role: Safari drops a list's role when its markers are hidden. */}
+      <ul className={styles.cards} role='list'>
+        {cards.map((card) => (
+          <li key={card.key}>
+            {/* Named by its title and count, and its description read after them, so a list of the
+                page's links stays short. Its key takes the focus back when its view closes. */}
+            <a
+              className={styles.card}
+              href={card.href}
+              onClick={card.onClick}
+              aria-label={card.label}
+              aria-describedby={card.descriptionId}
+              {...{ [NAVIGATION_KEY_ATTRIBUTE]: card.key }}
+            >
+              <span className={styles.cardHeader}>
+                <span className={styles.cardIcon}>
+                  {getFluentIcon(card.iconName, { size: 24 })}
+                </span>
+                <span className={styles.cardTitle}>{card.title}</span>
+                <span className={styles.cardArrow}>
+                  {getFluentIcon('ChevronRight', { size: 20 })}
+                </span>
+              </span>
+              <span className={styles.cardCount}>{card.count}</span>
+              <span id={card.descriptionId} className={styles.cardDescription}>
+                {card.description}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {(queues.length > 0 || latestIdeas.length > 0) && (
+        <>
+          <Divider />
+          <div className={styles.sections}>
+            {queues.length > 0 && <IdeaQueueList queues={queues} />}
+            {latestIdeas.length > 0 && <LatestIdeas ideas={latestIdeas} />}
+          </div>
+        </>
+      )}
+      <Switch
+        className={styles.openInOverview}
+        checked={openInOverview}
+        onChange={(_event, data) => setOpenInOverview(data.checked)}
+        label={strings.Idea.OpenInOverviewLabel}
+      />
     </div>
   )
 }

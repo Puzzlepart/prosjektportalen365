@@ -1,8 +1,9 @@
-import { Input, Switch, Textarea } from '@fluentui/react-components'
+import { Input, Switch } from '@fluentui/react-components'
 import strings from 'SharedLibraryStrings'
 import React, { FC } from 'react'
 import { BasePanel } from '../BasePanel'
 import { FieldContainer } from '../FieldContainer'
+import { GrowingTextarea } from '../GrowingTextarea'
 import { UserMessage } from '../UserMessage'
 import styles from './ViewFormPanel.module.scss'
 import { ViewFormPanelFooter } from './ViewFormPanelFooter'
@@ -70,9 +71,8 @@ export const ViewFormPanel: FC<IViewFormPanelProps> = (props) => {
           description={list.searchQueryDescription}
           required={true}
         >
-          <Textarea
+          <GrowingTextarea
             value={view.searchQuery ?? ''}
-            rows={12}
             placeholder={strings.ViewFormTextFieldPlaceholder}
             onChange={(_, data) => setView('searchQuery', data.value)}
           />

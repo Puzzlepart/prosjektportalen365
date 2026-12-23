@@ -1,6 +1,6 @@
-import { Button, Field, Input, Radio, RadioGroup, Textarea } from '@fluentui/react-components'
+import { Button, Field, Input, Radio, RadioGroup } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { BasePanel, UserMessage } from 'pp365-shared-library'
+import { BasePanel, GrowingTextarea, UserMessage } from 'pp365-shared-library'
 import React, { FC } from 'react'
 import { PriorityBadge } from '../PriorityBadge'
 import styles from './IdeaScoringPanel.module.scss'
@@ -73,10 +73,8 @@ const ScoringDrawer: FC<{ idea: Record<string, any> }> = ({ idea }) => {
           validationState={panel.commentError ? 'error' : 'none'}
           validationMessage={panel.commentError}
         >
-          <Textarea
+          <GrowingTextarea
             value={panel.comment}
-            rows={3}
-            resize='vertical'
             onChange={(_event, data) => panel.setComment(data.value)}
           />
         </Field>

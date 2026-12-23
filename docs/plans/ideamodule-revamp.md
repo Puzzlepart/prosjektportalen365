@@ -291,7 +291,7 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
 - **D6. A further idea list is made by hand,** as today, after a guide. Not from the settings and
   not by script.
 - **D7. The user picks the idea process in the module,** on the start page, and the choice is
-  remembered. With one process there is no picker.
+  remembered. With one process there is no picker. Changed by D93: a dropdown on the start page.
 - **D8. The old flow ships through 1.16** and is removed in the next version: the old lists and
   the three list command sets keep working on upgraded hubs until the ideas are moved. Changed by
   D33 on 2026-12-10: the command sets leave in 1.16.
@@ -390,7 +390,8 @@ ProjectWebParts 60/72/58/60, PortfolioWebParts 67/78/56/67, PortfolioExtensions 
   with its count. «Registrer ny idé» comes with the registration panel in slice 6. A click on a
   card opens its overview, and the menu to the left then shows «Start», the card's name with a
   link to its overview, and under it only the card's ideas, grouped by phase. An idea opens from
-  the menu or from the overview's table. The menu no longer lists every idea.
+  the menu or from the overview's table. The menu no longer lists every idea. Changed by D91: the
+  start page is a work surface, and only the two views are cards; the menu is as it was.
 - **D36. The phase is read from the two fields** (was P5), from slice 5, since the overview
   groups by phase: an idea without an approved recommendation is Registrert, an approved
   recommendation is I behandling, an approved decision is Godkjent, and «Godkjent og
@@ -697,6 +698,57 @@ portfolio overview, and asked for these in every list where they apply.
   in processing. Both now ask the same function (`canScoreIdea`), and a registered idea's score is
   an empty cell.
 
+The start page from the user's design proposal (a PDF of two pages, 2026-12-23, not in the
+repository), confirmed by the user the same day («Ja, bygg alt») and built as slice 17. D91 is its
+first page, D92 and D93 come from its second, and D94 is ours.
+
+- **D91. A work surface instead of equal cards** (was P23; changes D35). From the top: the heading
+  with «Innstillinger» (site administrators), the sentence, «Registrer ny idé» as the one primary
+  button (whoever may add), «Mine ideer» and «Alle ideer» as two cards with a large number, a
+  divider, and «Behandlingskøer» (processors only) as a framed list of the four queues, each a row
+  with its icon, name, description, number and an arrow. The switch stays last.
+  - A card or a row is one link with an address of its own, as today, named by its title and number.
+    Fluent's `Card` renders only a `div` in the version we have, so the links keep their own element
+    and take the look of its outline: a thin border, no shadow.
+  - The numbers in the queues are Fluent's `Tag`, not the pill the proposal draws, as the user asked
+    for labels elsewhere (2026-12-17), in the brand's colour as the phase's beside them (2026-12-23,
+    the user). «Til anbefaling» gets the clipboard icon.
+  - The icon of a card or a row fills under the pointer, as in Fluent's own buttons (2026-12-23, the
+    user, after seeing the page); a link of ours has to say so in its stylesheet, as the status
+    report's cards do. So does «Registrer ny idé», a large button with the icon `LightbulbSparkle`
+    (the user, the same day): Fluent's primary button leaves its icon as it is.
+  - The module's own heading and sentence become «Idémodulen» and «Registrer, følg opp og behandle
+    ideer i idéprosessen.»; a process with its own from the settings keeps them.
+  - The queues say «under vurdering», the name of the choice, where the proposal and today's cards
+    say «til vurdering», the name of another queue.
+  - The queues overlap (a partly scored idea is in two), so nothing sums them or draws them as steps.
+  - The bar «Idémodulen / Start» is read as the frame of the drawing and not built: SharePoint has
+    the page's title and navigation above the module.
+- **D92. «Mine siste ideer»** (was P24). The user's five ideas changed last, under a heading of its
+  own, in the shared `ListGrid`: the title as the link to the idea, the phase as a `Tag` and when it
+  was changed. For everyone, and left out for a user without ideas. The rows are those already read
+  (`Modified` is among `IDEA_FIELDS`), so no request and no field is added.
+- **D93. The process in a dropdown** (was P25; changes D7's page of processes): «Idéprosess» beside the
+  heading when the user can read more than one. The module opens in the process chosen last on the
+  device, or the first one, instead of asking first. «Bytt idéprosess» goes, on the start page and
+  on the message of a process not moved yet, which gets the same dropdown. With several processes
+  the form for a new idea names the one it registers in, since nobody has to choose first.
+- **D94. The whole width, as the settings (D89)** (was P26). From about 1100 px the queues and «Mine
+  siste ideer» stand side by side, below that under each other; a user without the queues has the
+  list over the whole width. Replaces the page's limit of 1200 px.
+- **D95. Two columns as a choice of the shared form, used by none** (2026-12-23, the user). The
+  shared `CustomEditPanel` takes `columns={2}`, which also makes the drawer `large`; the fields keep
+  their order, read from left to right, and stand under each other where one would get less than
+  240 px. The idea module's forms had it for a moment; after seeing them the user wanted one column
+  back and the property kept.
+- **D96. One field for text over several lines, in every form** (2026-12-23, the user). The shared
+  `GrowingTextarea` shows two lines, opens to the column's `NumLines` while it has the focus (three
+  where no column says, the dialogs' and settings' fields among them), grows with its text, and
+  takes the height the user drags its corner to. When the focus leaves it is as it was before (the
+  user, the same day; it first stayed open): two lines, or what its text needs, the dragged height
+  gone. Text shows whole, in use or not, up to twenty lines. The 39 editable columns of the hub's template that named no number get
+  `NumLines="3"`; those with 6 or 10 of their own keep it.
+
 ### Proposed, not confirmed
 
 - **P1. Content type «Idé».** Confirmed as D23.
@@ -744,6 +796,13 @@ portfolio overview, and asked for these in every list where they apply.
   the aggregated overview, in PortfolioWebParts, each taking the configuration list it works on.
 - **P22. The portfolio's own cells stay in PortfolioWebParts** and are registered in the shared
   registry; the second `useOnRenderItemColumn` goes.
+- **P23 to P26. The start page from the user's design proposal** (2026-12-23). Confirmed as D91 to
+  D94.
+- Not now, from the proposal's second page: the key figures as cards (the list of queues holds the
+  same); «Nylig registrerte ideer» («Alle ideer» opens newest first); «Idéprosessen i tall»; «Om
+  idéprosessen», which needs a text in the settings; and «Krever oppfølging», which needs to know
+  how long an idea has waited: no field holds when a step was taken, and `Modified` changes with
+  every edit.
 
 ### Open, and to be tried
 
@@ -826,9 +885,11 @@ sources. Nothing is deleted from an existing hub by the template: an upgraded hu
   | Klar for prosjektdata (count) | Processors | Approved ideas without project data |
 
   The counts come from the same list read as the overview. A processor is whoever the process's
-  list lets edit every idea (D34). With more than one process the user can read, the start page
-  first shows one card per process, and the choice is remembered (D7). «Innstillinger» sits in
-  the header, for site administrators.
+  list lets edit every idea (D34). «Registrer ny idé» is the page's primary button, the two views
+  for everyone are cards, and the four queues a framed list, «Behandlingskøer», beside the user's
+  five ideas changed last, «Mine siste ideer» (D91, D92, D94). With more than one process the user
+  can read, the header has the dropdown «Idéprosess», and the choice is remembered (D7, D93).
+  «Innstillinger» sits in the header, for site administrators.
 - **The menu (D35).** It comes with a card: «Start», the card's name with a link to its
   overview, and the card's ideas under it, grouped by phase.
 - **The user's own choice (D15).** The start page has a switch to open straight in the overview
@@ -1174,6 +1235,31 @@ Efforts are rough estimates.
       (ProjectExtensions' `IdeaDecisionStatusApprovedAndSynced`), and whatever the design adds.
     - Done when: a project set up from an idea sets «Godkjent og synkronisert» on the idea's list,
       new or old, in the list's own language.
+17. **The start page from the design proposal (D91 to D94).** Four parts, each green on its own.
+    - Depends on: 5, 6.
+    - Part 1, the page (D91, D94). Files: `IdeaStartPage` (its hook gives the cards and the queues
+      apart; `IdeaQueueList` in a folder of its own), `ideaViews.ts` (`forProcessors` already tells
+      them apart; the icon), and the strings in the three loc files: the heading, the sentence, three
+      descriptions and «Behandlingskøer».
+    - Part 2, «Mine siste ideer» (D92). Files: `LatestIdeas` in a folder of its own; `isOwnIdea`
+      picks the ideas, as for «Mine ideer».
+    - Part 3, the dropdown (D93). Files: `IdeaProcessPicker` (new), `ideaLocation.ts` (without a
+      choice, the first process), `useIdeaModule.tsx` and `IdeaModule.tsx` (the page «processes» and
+      `changeProcess` go), `IdeaForm` (the process's name), and the strings of the page of processes
+      out.
+    - Part 4, the rest: `CHANGELOG.md`, `releasenotes/1.16.0.md`, `docs/wiki/Idemodulen.md`,
+      `docs/manual/3.10-Idemodul.md`, the test overview and the accessibility overview.
+    - Tests: the start page's and the pick of a process in `IdeaModule.test.tsx`, `ideaLocation` and
+      `ideaViews`; new ones for the order and the number of the latest ideas, the sections a user
+      without the queues has, and axe. The browser flow finds «Registrer ny idé» by role and name,
+      which stay.
+    - Focus: the link left takes it back when its view closes, «Mine siste ideer» included, and the
+      form gives it back to the primary button (WCAG 2.4.3).
+    - Done when: the tests, the coverage floors and `validate-loc` are green; the page is seen on
+      `IdemodulTestNy` at 1920, 1024, 768 and 375 px without anything past the edge, as a processor
+      and as a user without the queues; and the dropdown is seen with two processes that can be read
+      («S9 Testprosess» there has no list).
+    - No change to the templates, the list, the permissions, an upgrade or the usage contract.
 
 ## Rules for the executing agent
 
@@ -1187,7 +1273,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D90. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D96. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2958,3 +3044,58 @@ overview, an idea's page, the project data form, the scoring drawer and the sett
   texts showed two things: D90, and that the shared item view ran a text's lines together, so a
   numbered list read as one paragraph. `ListItemView` keeps the line breaks now, in the dynamic
   list's item view too.
+- Slice 17, the start page from the user's design proposal (D91 to D94, 2026-12-23), built in one
+  go:
+  - The links to a view or an idea come from one hook (`useLinkTo`), which the overview uses too.
+    The page «processes» is gone from the module's state, and without a choice on the device
+    `resolveLocation` takes the first process whose ideas are moved, else the first.
+  - Two new test files, `IdeaStartPage.test.tsx` and `IdeaOverview.test.tsx`: with the start page's
+    new tests, `IdeaModule.test.tsx` again ran its coverage data past what a string can hold (slice
+    8's finding), its tests green.
+  - Seen on `IdemodulTestNy` at 1920, 1680, 1280, 1024, 768 and 375 px with nothing past the page's
+    edge: the two parts side by side from 1280 up, under each other below; at 375 the table of the
+    latest ideas scrolls sideways in its frame. The numbers were 7, 9, 4, 1, 2 and 1. An idea opened
+    from «Mine siste ideer», the browser's back gave its link the focus again, and Escape in the
+    form gave it to «Registrer ny idé».
+  - Changed after seeing it: the queues and the latest ideas in line with the cards above, and the
+    date's column wider, since it was cut short at 1280 px.
+  - «S9 Testprosess» has no list that can be read and the browser's user is an administrator, so two
+    answers were changed in the browser on their way to the module, nothing in SharePoint: the second
+    process given the first one's list, which showed the dropdown and «Ny idé i «S9 Testprosess»»,
+    and the user's permissions without the processors' right, which showed the page without the
+    queues. Not seen signed in as such a user.
+  - All of PortfolioWebParts' tests green (642), the coverage well over its floors, `validate-loc`
+    without a missing key.
+- D95, `columns` on the shared `CustomEditPanel` (2026-12-23), one by default. Tried in the new
+  idea's form, «Rediger» and «Rediger prosjektdata» on `IdemodulTestNy`: two columns from 940 px
+  down to 560, one at 375 and 320 px, nothing past the edge. A short field beside a tall one
+  («Tittel» beside «Bakgrunn») left room under it, since the fields keep the form's order row by
+  row. Taken out of the forms again the same day, at the user's word; the property and its test stay.
+- D96, `GrowingTextarea` (2026-12-23): in place of eight uses of Fluent's `Textarea` in three
+  solutions, the form's `Note` among them. The height is CSS (`field-sizing: content`, in every
+  browser since June 2026: Chrome 123, Safari 26.2, Firefox 152); an older one keeps the least height
+  and scrolls.
+  - Seen on `IdemodulTestNy`: 52 px closed, 72 px once clicked, 132 px with six lines of text, 412 px
+    at thirty, and back to 72 when the text was cut; the corner dragged down to 577 px and up to 52;
+    a click from one open field to the next lands. The same in «Rediger», «Vurder idé», «Sett
+    anbefaling» and the settings. Nothing was saved. Not seen in the other solutions' forms, whose
+    tests are green.
+  - On that hub the 39 site columns, and the 15 of them in «Ideer» and Prosjektdata, were set to
+    three lines by script. Writing a list's column took «required» off four of the five links in the
+    list's «Idé» (slice 3's finding 1 is the same thing on a push); set back at once. An upgrade
+    ends right, since the content type is written after the columns.
+  - Existing projects' own lists keep the number they have, 6 where none was given: the upgrade
+    writes the hub's columns only.
+  - Closing as the focus leaves (the same day) waits for the click that took it to be over: closed as
+    the button goes down, the field under it moves up, the button comes up on something else, and
+    the browser sends no click. Seen on `IdemodulTestNy`: from field to field with the mouse and
+    with Tab, the one left at 52 px and the next at 72; a field dragged to 329 px back to the 112 its
+    five lines need; «Avbryt» right under a comment field dragged to 169 px closed the dialog on the
+    first click. A corner dragged on a field not in use gave it no focus, and its height stayed: the
+    field takes the focus as the corner is let go.
+  - The height glides both ways (the same day, the user found the jump abrupt): 250 ms with Fluent's
+    `curveEasyEase`, measured before and after the render and played with the element's `animate`,
+    since a CSS transition to or from `auto` (a dragged height let go) works only in Chromium.
+    Nothing moves under `prefers-reduced-motion`. Seen on `IdemodulTestNy` frame by frame: 52 to 72
+    and back in even steps, 471 to 52 after a dragged corner. From field to field one closes as the
+    next opens, so what lies under both stays where it is.

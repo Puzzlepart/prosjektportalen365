@@ -8,11 +8,10 @@ import {
   DialogTitle,
   Field,
   Radio,
-  RadioGroup,
-  Textarea
+  RadioGroup
 } from '@fluentui/react-components'
 import * as strings from 'PortfolioWebPartsStrings'
-import { getFluentIcon, UserMessage } from 'pp365-shared-library'
+import { getFluentIcon, GrowingTextarea, UserMessage } from 'pp365-shared-library'
 import React, { FC } from 'react'
 import styles from './IdeaStepDialog.module.scss'
 import { useIdeaStepDialog } from './useIdeaStepDialog'
@@ -74,10 +73,8 @@ export const IdeaStepDialog: FC = () => {
               </RadioGroup>
             </Field>
             <Field label={dialog.commentLabel} required>
-              <Textarea
+              <GrowingTextarea
                 value={dialog.comment}
-                rows={3}
-                resize='vertical'
                 onChange={(_event, data) => dialog.setComment(data.value)}
               />
             </Field>

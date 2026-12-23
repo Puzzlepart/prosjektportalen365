@@ -10,6 +10,32 @@ export const projectDataActions = { addItem: jest.fn(), updateItem: jest.fn() }
 export const form: { properties: Record<string, any>; fieldValues?: any } = { properties: {} }
 
 /**
+ * Fluent's components with `Dropdown` and `Option` as a native select that keeps their contract
+ * (`onOptionSelect` gets the option's value) and takes the field's label: Fluent's own opens slowly
+ * under jsdom.
+ */
+export function fluentWithDropdownStandIn() {
+  const fluent = jest.requireActual('@fluentui/react-components')
+  return {
+    __esModule: true,
+    ...fluent,
+    Dropdown: ({ children, value: _value, clearButton: _clear, ...props }: any) => {
+      const { selectedOptions, onOptionSelect, ...rest } = props
+      return React.createElement(
+        'select',
+        {
+          ...fluent.useFieldControlProps_unstable(rest, { supportsLabelFor: true }),
+          value: selectedOptions[0],
+          onChange: (event: any) => onOptionSelect(event, { optionValue: event.target.value })
+        },
+        children
+      )
+    },
+    Option: ({ value, text }: any) => React.createElement('option', { value }, text)
+  }
+}
+
+/**
  * The shared library's form, panel and item hook as the module's tests stand in for them; they are
  * tested in the library. The form names itself, lists its fields (a required one marked) and its
  * error, and saves `form.properties`; the panel shows its title, body and footer while open; the

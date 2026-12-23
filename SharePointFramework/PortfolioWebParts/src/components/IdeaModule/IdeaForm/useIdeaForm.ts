@@ -82,6 +82,15 @@ export function useIdeaForm() {
     }
   }
 
+  // With several processes the form says which one the new idea goes to (D93).
+  let title = strings.Idea.EditIdeaTitle
+  if (isNew) {
+    title =
+      context.pickableProcesses.length > 1
+        ? format(strings.Idea.NewIdeaInProcessTitle, process.title)
+        : strings.Idea.NewIdeaTitle
+  }
+
   const closeForm = () => {
     setError(undefined)
     dispatch(CLOSE_FORM())
@@ -100,6 +109,7 @@ export function useIdeaForm() {
   return {
     isOpen: !!state.form,
     isNew,
+    title,
     fields,
     fieldValues,
     panelAdapter,

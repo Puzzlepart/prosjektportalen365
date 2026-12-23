@@ -19,11 +19,11 @@ import {
   useListGridSort,
   useResultsAnnouncement
 } from 'pp365-shared-library'
-import { MouseEvent, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useIdeaModuleContext } from '../context'
 import { SCORING_NUMBER_FIELDS } from '../ideaFlow'
 import { groupIdeas, IdeaGroupBy } from '../ideaGroups'
-import { isPlainClick } from '../ideaLocation'
+import { useLinkTo } from '../useLinkTo'
 
 /** A column's least width when the list gives it none. */
 const DEFAULT_MIN_WIDTH = 120
@@ -120,9 +120,9 @@ function forExport(item: Record<string, any>): Record<string, any> {
  * the idea.
  */
 export function useIdeaOverview() {
-  const context = useIdeaModuleContext()
+  const { view, process, list, props } = useIdeaModuleContext()
+  const linkTo = useLinkTo()
   useColumnRenderComponentRegistry()
-  const { view, process, list, props } = context
   const toasterId = useId('idea-overview-toaster')
   const exportItems = useExportToExcel(toasterId)
 
@@ -174,18 +174,10 @@ export function useIdeaOverview() {
    *
    * @param item The idea's row
    */
-  const ideaLink = (item: Record<string, any>) => {
-    const target = { processId: process.id, view: view.view.key, ideaId: item.Id }
-    return {
-      href: context.hrefFor(target),
-      [NAVIGATION_KEY_ATTRIBUTE]: String(item.Id),
-      onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!isPlainClick(event)) return
-        event.preventDefault()
-        context.navigate(target)
-      }
-    }
-  }
+  const ideaLink = (item: Record<string, any>) => ({
+    ...linkTo({ processId: process.id, view: view.view.key, ideaId: item.Id }),
+    [NAVIGATION_KEY_ATTRIBUTE]: String(item.Id)
+  })
 
   // The search box beside the toolbar, named by the text it shows.
   const searchBox: SearchBoxProps = {
