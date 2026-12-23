@@ -53,6 +53,12 @@ describe('ListItemView', () => {
     expect(within(fields).getByText('Design av bane')).toBeInTheDocument()
   })
 
+  it('keeps the line breaks of a long text, which the stylesheet shows', () => {
+    const text = '1. Kjøpe anlegget.\n2. Leie anlegget.'
+    render(<ListItemView item={{ Id: 9, Title: 'Solceller', GtStatus: text }} columns={columns} />)
+    expect(screen.getByText('Status').nextElementSibling.textContent).toBe(text)
+  })
+
   it('says there is no item to show', () => {
     render(<ListItemView columns={columns} />)
     expect(screen.getByText(strings.ListItemNotFoundTitle)).toBeInTheDocument()

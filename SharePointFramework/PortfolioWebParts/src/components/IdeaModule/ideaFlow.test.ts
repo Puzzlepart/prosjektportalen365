@@ -3,6 +3,7 @@ import resource from 'SharedResources'
 import {
   canCreateProjectData,
   canEditIdea,
+  canScoreIdea,
   canTakeStep,
   choiceVariant,
   getFormFieldNames,
@@ -162,6 +163,15 @@ describe('canTakeStep', () => {
       IDEA_PHASES.map((phase) => steps.filter((step) => canTakeStep(step, phase, isProcessor)))
     expect(allowed(true)).toEqual([['recommendation'], ['decision'], [], []])
     expect(allowed(false)).toEqual([[], [], [], []])
+  })
+})
+
+describe('canScoreIdea', () => {
+  it('lets a processor score an idea once it is in processing, and no one else (R5)', () => {
+    const allowed = (isProcessor: boolean) =>
+      IDEA_PHASES.map((phase) => canScoreIdea(phase, isProcessor))
+    expect(allowed(true)).toEqual([false, true, true, true])
+    expect(allowed(false)).toEqual([false, false, false, false])
   })
 })
 

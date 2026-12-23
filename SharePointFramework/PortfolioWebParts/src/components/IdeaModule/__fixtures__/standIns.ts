@@ -6,8 +6,8 @@ export const itemActions = { addItem: jest.fn(), updateItem: jest.fn(), deleteIt
 /** The shared item hook's actions on Prosjektdata, which the module's tests answer. */
 export const projectDataActions = { addItem: jest.fn(), updateItem: jest.fn() }
 
-/** What the stand-in form saves when its button is clicked. */
-export const form: { properties: Record<string, any> } = { properties: {} }
+/** What the stand-in form saves when its button is clicked, and the values it was opened with. */
+export const form: { properties: Record<string, any>; fieldValues?: any } = { properties: {} }
 
 /**
  * The shared library's form, panel and item hook as the module's tests stand in for them; they are
@@ -18,8 +18,9 @@ export const form: { properties: Record<string, any> } = { properties: {} }
  */
 export function sharedLibraryStandIns() {
   return {
-    CustomEditPanel: (props: any) =>
-      React.createElement(
+    CustomEditPanel: (props: any) => {
+      form.fieldValues = props.fieldValues
+      return React.createElement(
         'div',
         { role: 'dialog', 'aria-label': props.headerText },
         React.createElement(
@@ -40,7 +41,8 @@ export function sharedLibraryStandIns() {
           props.submit.text ?? 'Lagre'
         ),
         React.createElement('button', { onClick: props.onClose }, 'Avbryt')
-      ),
+      )
+    },
     BasePanel: (props: any) =>
       props.open
         ? React.createElement(
@@ -66,4 +68,5 @@ export function resetModuleTest() {
   window.localStorage.clear()
   jest.clearAllMocks()
   form.properties = {}
+  form.fieldValues = undefined
 }

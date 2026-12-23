@@ -285,6 +285,17 @@ export function canTakeStep(step: IdeaStep, phase: IdeaPhase, isProcessor: boole
 }
 
 /**
+ * Whether a processor may score an idea: once it is in processing, and later (R5). The idea page's
+ * button and the score in the overview follow it alike.
+ *
+ * @param phase The idea's phase
+ * @param isProcessor Whether the user can edit every idea in the list (D34)
+ */
+export function canScoreIdea(phase: IdeaPhase, isProcessor: boolean): boolean {
+  return isProcessor && phase !== IdeaPhase.Registration
+}
+
+/**
  * Whether the idea is linked to its row in Prosjektdata.
  *
  * @param item The idea's row

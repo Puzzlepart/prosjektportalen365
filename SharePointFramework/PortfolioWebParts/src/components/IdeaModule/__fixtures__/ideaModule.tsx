@@ -13,6 +13,9 @@ import { form, itemActions } from './standIns'
  */
 export const HUB = 'https://contoso.sharepoint.com/sites/pp365'
 
+/** The signed-in user, as the page names them; their id on the hub is 7. */
+export const USER = { displayName: 'Kari Nordmann', email: 'kari@contoso.com' }
+
 export const CHOICES = {
   GtIdeaRegistrationChoices: JSON.stringify({
     approve: { choice: 'Godkjenn', recommendation: 'Anbefalt' },
@@ -219,11 +222,13 @@ export function adapter(reads: Record<string, jest.Mock> = {}) {
     saveIdeaProcess: jest.fn(() => Promise.resolve()),
     addIdeaProcess: jest.fn(() => Promise.resolve(5)),
     // An idea's row in Prosjektdata, as the form edits it.
-    getProjectDataForm: jest.fn((id: number) =>
+    getProjectData: jest.fn((id: number) =>
       Promise.resolve({
+        id,
         fields: [{ internalName: 'Title' }, { internalName: 'GtProjectOwner' }],
-        item: { Id: id, Title: 'Grønt tak' },
-        listId: 'project-data'
+        fieldValues: { id },
+        listId: 'project-data',
+        canEdit: true
       })
     ),
     ...reads
@@ -256,7 +261,7 @@ export function renderModule({
           ideaConfigurationList='Idékonfigurasjon'
           dataAdapter={dataAdapter as any}
           webAbsoluteUrl={HUB}
-          pageContext={{ legacyPageContext: { userId: 7 } } as any}
+          pageContext={{ legacyPageContext: { userId: 7 }, user: USER } as any}
           isSiteAdmin={isSiteAdmin}
         />
       </TelemetryProvider>

@@ -71,8 +71,8 @@ const StepSection: FC<{ title: string; step: StepSettings }> = ({ title, step })
 /**
  * A process's settings, for a site administrator (R1, D16, D43): its name and list, the start
  * page's heading and sentence, the recommendation's and the decision's texts and choices, and the
- * check of its list (D42); with the way back to the start page, to a new process and to the other
- * processes' settings.
+ * check of its list (D42), each a part of its own, two side by side where there is room (D89); with
+ * the way back to the start page, to a new process and to the other processes' settings.
  */
 export const IdeaSettings: FC = () => {
   const view = useIdeaSettings()
@@ -115,81 +115,84 @@ export const IdeaSettings: FC = () => {
           </ul>
         </nav>
       )}
-      <section className={styles.section} aria-labelledby={processHeadingId}>
-        <h3 id={processHeadingId} className={styles.sectionTitle}>
-          {strings.Idea.ProcessSectionTitle}
-        </h3>
-        <Field
-          label={strings.Idea.ProcessNameLabel}
-          required
-          validationState={view.nameError ? 'error' : 'none'}
-          validationMessage={view.nameError}
-        >
-          <Input
-            value={view.settings.title}
-            onChange={(_event, data) => view.update({ title: data.value })}
-          />
-        </Field>
-        <Field
-          label={strings.Idea.ProcessListLabel}
-          required
-          hint={strings.Idea.ProcessListHint}
-          validationState={view.listError ? 'error' : 'none'}
-          validationMessage={view.listError}
-        >
-          <Input
-            value={view.settings.listTitle}
-            onChange={(_event, data) => view.update({ listTitle: data.value })}
-          />
-        </Field>
-      </section>
-      <section className={styles.section} aria-labelledby={startHeadingId}>
-        <h3 id={startHeadingId} className={styles.sectionTitle}>
-          {strings.Idea.StartPageSectionTitle}
-        </h3>
-        <Field label={strings.Idea.StartHeadingLabel} hint={strings.Idea.ModuleTextHint}>
-          <Input
-            value={view.settings.startHeading}
-            placeholder={strings.Idea.StartPageHeading}
-            onChange={(_event, data) => view.update({ startHeading: data.value })}
-          />
-        </Field>
-        <Field label={strings.Idea.StartIntroLabel} hint={strings.Idea.ModuleTextHint}>
-          <Textarea
-            value={view.settings.startIntro}
-            placeholder={strings.Idea.StartPageIntro}
-            rows={2}
-            resize='vertical'
-            onChange={(_event, data) => view.update({ startIntro: data.value })}
-          />
-        </Field>
-      </section>
-      <StepSection title={strings.Idea.RecommendationSectionTitle} step={view.recommendation} />
-      <StepSection title={strings.Idea.DecisionSectionTitle} step={view.decision} />
-      <section className={styles.section} aria-labelledby={checkHeadingId}>
-        <h3 id={checkHeadingId} className={styles.sectionTitle}>
-          {strings.Idea.ListCheckSectionTitle}
-        </h3>
-        {view.isChecking ? (
-          <Spinner size='tiny' labelPosition='after' label={strings.Idea.ListCheckRunningText} />
-        ) : (
-          <ul className={styles.checks}>
-            {view.checkLines.map((line) => (
-              <li key={line.text} className={line.ok ? styles.ok : styles.problem}>
-                <span className={styles.checkIcon} aria-hidden>
-                  {getFluentIcon(line.ok ? 'CheckmarkCircle' : 'Warning', { size: 20 })}
-                </span>
-                <span>{line.text}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div>
-          <Button disabledFocusable={!view.canCheck} onClick={view.checkAgain}>
-            {strings.Idea.ListCheckAgainText}
-          </Button>
-        </div>
-      </section>
+      <div className={styles.sections}>
+        <section className={styles.section} aria-labelledby={processHeadingId}>
+          <h3 id={processHeadingId} className={styles.sectionTitle}>
+            {strings.Idea.ProcessSectionTitle}
+          </h3>
+          <Field
+            label={strings.Idea.ProcessNameLabel}
+            required
+            validationState={view.nameError ? 'error' : 'none'}
+            validationMessage={view.nameError}
+          >
+            <Input
+              value={view.settings.title}
+              onChange={(_event, data) => view.update({ title: data.value })}
+            />
+          </Field>
+          <Field
+            label={strings.Idea.ProcessListLabel}
+            required
+            hint={strings.Idea.ProcessListHint}
+            validationState={view.listError ? 'error' : 'none'}
+            validationMessage={view.listError}
+          >
+            <Input
+              value={view.settings.listTitle}
+              onChange={(_event, data) => view.update({ listTitle: data.value })}
+            />
+          </Field>
+        </section>
+        <section className={styles.section} aria-labelledby={startHeadingId}>
+          <h3 id={startHeadingId} className={styles.sectionTitle}>
+            {strings.Idea.StartPageSectionTitle}
+          </h3>
+          <Field label={strings.Idea.StartHeadingLabel} hint={strings.Idea.ModuleTextHint}>
+            <Input
+              value={view.settings.startHeading}
+              placeholder={strings.Idea.StartPageHeading}
+              onChange={(_event, data) => view.update({ startHeading: data.value })}
+            />
+          </Field>
+          <Field label={strings.Idea.StartIntroLabel} hint={strings.Idea.ModuleTextHint}>
+            <Textarea
+              value={view.settings.startIntro}
+              placeholder={strings.Idea.StartPageIntro}
+              rows={2}
+              resize='vertical'
+              onChange={(_event, data) => view.update({ startIntro: data.value })}
+            />
+          </Field>
+        </section>
+        <StepSection title={strings.Idea.RecommendationSectionTitle} step={view.recommendation} />
+        <StepSection title={strings.Idea.DecisionSectionTitle} step={view.decision} />
+        <section className={styles.section} aria-labelledby={checkHeadingId}>
+          <h3 id={checkHeadingId} className={styles.sectionTitle}>
+            {strings.Idea.ListCheckSectionTitle}
+          </h3>
+          <p className={styles.sectionText}>{strings.Idea.ListCheckDescription}</p>
+          {view.isChecking ? (
+            <Spinner size='tiny' labelPosition='after' label={strings.Idea.ListCheckRunningText} />
+          ) : (
+            <ul className={styles.checks}>
+              {view.checkLines.map((line) => (
+                <li key={line.text} className={line.ok ? styles.ok : styles.problem}>
+                  <span className={styles.checkIcon} aria-hidden>
+                    {getFluentIcon(line.ok ? 'CheckmarkCircle' : 'Warning', { size: 20 })}
+                  </span>
+                  <span>{line.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div>
+            <Button disabledFocusable={!view.canCheck} onClick={view.checkAgain}>
+              {strings.Idea.ListCheckAgainText}
+            </Button>
+          </div>
+        </section>
+      </div>
       {/* Rendered only on a failure: a message bar reads itself out as it mounts. The buttons stay
           focusable while they wait, so the focus is not lost as they save or check (WCAG 2.4.3). */}
       {view.error && <UserMessage intent='error' text={view.error} />}

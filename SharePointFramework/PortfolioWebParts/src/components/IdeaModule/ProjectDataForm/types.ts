@@ -8,7 +8,7 @@ export interface IProjectDataFormProps {
    */
   headerText: string
   /**
-   * The list's fields; the form shows those it may edit.
+   * The fields of the row's content type; the form shows those it may edit.
    */
   fields: EditableSPField[]
   /**

@@ -621,9 +621,8 @@ portfolio overview, and asked for these in every list where they apply.
   them and without those it hides (the user's rule, 2026-12-22): the list holds a content type per
   kind of project, and until then a «Prosjekt» row's form had the research project's fields too
   (38 fields, now 16: the ones the setup takes, D83). «Prosjekt» hides its title, so neither shows it, though the setup still
-  takes the project's title from the row. The idea module's project data form (D39,
-  `readProjectDataForm`) still shows every field of the list, and takes a field for required when
-  any content type requires it: left for the idea module's walkthrough. A save goes to the hub's row, and the saved row to the dialog's state
+  takes the project's title from the row. The idea module's project data form (D39)
+  follows since D85. A save goes to the hub's row, and the saved row to the dialog's state
   (`PROJECT_DATA_SAVED`), which the setup lays over its data, so `SetupProjectInformation` fills
   the project information from the edited values. The tab area keeps one height whatever the tab
   holds, so the tabs do not move under the pointer. In a low window the tab gives way down to
@@ -666,6 +665,37 @@ portfolio overview, and asked for these in every list where they apply.
   `margin-left: auto` where a toolbar spans its row (the status page's). The screens' info boxes
   got 16 px above and below their text (`infoMessage`). Seen: 15 px between them, as in every
   list header, the button flush with the table, the text 16 px from the box's edges.
+
+- **D85. The idea module's lists and forms as every other** (2026-12-23, found in its walkthrough,
+  by what the user decided for the other lists): a click on a header in the overview opens the
+  column menu (it sorted), and the menu groups by a column whose values repeat, as the dynamic
+  list decides it (`isGroupableType`), and by the priority, calculated as it is, in the toolbar's
+  order («Må ha» to «Ikke satt»). The toolbar's grouping by phase stays, and the two never apply at
+  once. «Rediger prosjektdata» shows the fields of the row's content type, through the read the
+  project setup uses (`readProjectDataProperties`, D81): `readProjectDataForm` is gone. The
+  overview scrolls in a box of its own, so its title, search box and toolbar stay in place while
+  the ideas scroll either way, as in the hub's lists (`usePinnedListHeader`, shared with `List`).
+- **D86. A narrower menu** (2026-12-23, the user: it takes too much room, back to the width it had):
+  it had 340 px in every release since 1.11, measured in the installed module too, so going back
+  changed nothing. It has 260 px, Fluent's own width for a navigation drawer. On a screen of up to
+  480 px it covers the content while it is open, as it did up to 340 px.
+- **D87. Descriptions that help** (2026-12-23, the user: they repeat the title and add «for idéen»):
+  each of the 40 idea fields says what to write, with examples where that helps, in both languages.
+  The five criteria say how many points they give, and that a low risk gives the most; the
+  calculated fields how the value comes about; Idékonfigurasjon's say that the module's settings
+  are the easier way, and which keys must stay. Its text field's description still told of
+  texts parted by semicolons. The descriptions are the site columns', so an upgrade brings them.
+- **D88. The user is the reporter from the start** (2026-12-23, the user): the form for a new idea
+  opens with whoever registers it as «Innmelder», who may pick another. Until then the field was
+  empty in the form, and the user set as the idea was saved.
+- **D89. The settings over the whole width** (2026-12-23, the user): each part is a framed part of
+  its own, two side by side where each gets 440 px, one below that, never three; the check of the
+  list fills the last row. A choice is a row, its text beside the value it writes. The check says
+  what it looks at and that it changes nothing, since the user had to ask.
+- **D90. Scoring starts in processing, in the overview too** (2026-12-23, the user): the overview
+  offered «Vurder idé» on ideas only registered, where the idea's page offers it once the idea is
+  in processing. Both now ask the same function (`canScoreIdea`), and a registered idea's score is
+  an empty cell.
 
 ### Proposed, not confirmed
 
@@ -1157,7 +1187,7 @@ Efforts are rough estimates.
 - Commit messages follow pp365-release, with its CI tags. A change under `Templates/` never
   carries `[apps-only]`. A push to `feat/**` deploys nothing; only `ci-build-debug.yml` starts,
   and it builds only with `[build-debug]`.
-- Build on D1 to D84. Ask before building on a P that the slice depends on, and run V1 before
+- Build on D1 to D90. Ask before building on a P that the slice depends on, and run V1 before
   slice 3.
 - No new SharePoint field without the cost and benefit shown to the user first.
 - Do not change a shipped internal name, field id, content type id or list URL.
@@ -2891,3 +2921,40 @@ person card and the shared table through them.
 - The pull request's first build after the merge failed on one test of the dynamic list's
   deletion, the second time CI met it: the test asked for a button Fluent held hidden for a
   moment. It no longer asks whether the button can be reached, which is the library's own test.
+
+### The idea module's walkthrough (from 2026-12-23)
+
+Served on the main channel, on `IdemodulTestNy`, as its administrator: the start page, the
+overview, an idea's page, the project data form, the scoring drawer and the settings.
+
+- Changed: D85 to D90. «Rediger prosjektdata» on «S7 Delebiler» shows 16 fields, those of
+  «Prosjekt». Grouped by the reporter, the decision and the priority, with the groups' counts right.
+- At first every «Grupper etter» in the overview was grey: the shared list read gives a column its
+  field type but not whether it can be grouped by, which the dynamic list adds itself. The unit
+  tests had set the mark by hand and saw nothing; they now give the columns as the read does.
+- Measured with the menu open: the overview 1158 px wide where it had 1078, and the search box and
+  the column headers in place with the rows scrolled 290 px sideways and to the end.
+- The descriptions were put on `IdemodulTestNy` with a script outside the repository, which reads
+  the resource file and writes only descriptions that differ (41, Idékonfigurasjon's text field
+  included; site columns and lists). `IdemodulTestOppgradert` has the old ones until its next
+  upgrade. Pushing the site columns took the requirement off the five registration fields in the
+  list's content type, as the upgrade's field handler does (slice 3's finding 1); the script does
+  not run the content type handler, which puts it back in an upgrade, so it was set back by hand.
+  Compared with the untouched hub afterwards: the two lists' fields and field links are the same.
+- The settings measured at four widths of the page: two columns at 1920 and 1024 px, one at 768 and
+  375, nothing past the edge. The form for a new idea shows the signed-in user as the reporter.
+- The user asked what a field added to the content type or the list does. As built: it is read, and
+  shows in the overview (with search, filters, the column menu and the export) once it is in the
+  list's default view (D27). The form and the idea's page show the module's own fields only, by
+  name (`ideaFlow.ts`), and the check of the list tells of missing fields, not of new ones. A
+  required one is not asked for, and the idea is saved without it: SharePoint's REST took an idea
+  with a title only on `IdemodulTestNy`, though the content type requires five more fields (the row
+  is in the recycle bin). Open: whether the form and the idea's page should show such fields.
+- A hub set up before slice 7's texts keeps the recommendation dialog's old one, which tells of an
+  item in «Idébehandlingslisten»: the row in Idékonfigurasjon is never overwritten. An
+  administrator changes it in the settings. Open: whether the move script should.
+- The nine ideas on `IdemodulTestNy` were filled in with content that fits each one's step
+  (2026-12-23, the user), 111 empty fields; steps, scores and titles as they were. The first real
+  texts showed two things: D90, and that the shared item view ran a text's lines together, so a
+  numbered list read as one paragraph. `ListItemView` keeps the line breaks now, in the dynamic
+  list's item view too.

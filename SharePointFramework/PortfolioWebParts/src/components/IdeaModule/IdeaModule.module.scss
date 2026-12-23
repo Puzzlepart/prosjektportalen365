@@ -1,5 +1,5 @@
-// A view: the menu beside the content, which scrolls on its own, so the overview's column headers
-// stay pinned at its top.
+// A view: the menu beside the content. An idea's page scrolls in the content area; the overview fills
+// it and scrolls in a box of its own, so its header stays in place.
 .ideaModule {
   margin: 0;
   position: absolute;
@@ -10,6 +10,8 @@
 
   .content {
     position: relative;
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
     height: 100%;
@@ -18,8 +20,14 @@
 
   .nav {
     min-height: -webkit-fill-available;
-    width: 340px;
+    // The width Fluent gives a navigation drawer with no size of its own.
+    width: 260px;
     max-width: 100%;
+
+    // Open on a narrow screen (`NARROW_SCREEN_QUERY`), it covers the content rather than squeeze it.
+    @media (max-width: 480px) {
+      width: 100%;
+    }
 
     .navBody {
       padding-bottom: 20px;

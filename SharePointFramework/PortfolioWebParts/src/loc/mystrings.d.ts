@@ -149,6 +149,7 @@ declare interface IPortfolioWebPartsStrings {
     ChoiceTextLabel: string
     ChoiceValueLabel: string
     ListCheckSectionTitle: string
+    ListCheckDescription: string
     ListCheckRunningText: string
     ListCheckAgainText: string
     ListCheckOkText: string

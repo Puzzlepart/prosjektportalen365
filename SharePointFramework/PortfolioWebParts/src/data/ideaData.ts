@@ -8,9 +8,7 @@ import {
   IListReadOptions,
   IListReadSources
 } from 'pp365-shared-library/lib/data/listData'
-import { EditableSPField } from 'pp365-shared-library/lib/models/EditableSPField'
 import { IListColumn } from 'pp365-shared-library/lib/types'
-import resource from 'SharedResources'
 import { IDEA_FIELDS } from '../components/IdeaModule/ideaFlow'
 import {
   IdeaConfigurationModel,
@@ -131,51 +129,6 @@ export function readIdea(
   sources: IListReadSources
 ): Promise<Record<string, any>> {
   return fetchSingleItem(ideaListOptions(process), sources, id, columns)
-}
-
-/** An idea's row in Prosjektdata, as the module's form edits it (D39). */
-export interface IProjectDataForm {
-  /**
-   * The list's fields, those its content types require marked; the form shows those it may edit.
-   */
-  fields: EditableSPField[]
-  /**
-   * The row, as the list read gives it.
-   */
-  item: Record<string, any>
-  /**
-   * The list's id, which the form needs to save the values of some field types.
-   */
-  listId: string
-}
-
-/**
- * An idea's row in Prosjektdata for the module's form (D39): the list's fields, the row and the
- * list's id, read together.
- *
- * @param id The row's id
- * @param sources The hub's web, the portal data service and the web of the term store
- */
-export async function readProjectDataForm(
-  id: number,
-  sources: IListReadSources
-): Promise<IProjectDataForm> {
-  const listName = resource.Lists_ProjectData_Title
-  const [fields, required, item, list] = await Promise.all([
-    sources.portalDataService.getListFields(listName, undefined, sources.web),
-    readRequiredFields(sources.web, listName),
-    fetchSingleItem({ listName, useProjectContentColumnNames: false }, sources, id),
-    sources.web.lists.getByTitle(listName).select('Id')<{ Id: string }>()
-  ])
-  return {
-    fields: fields.map((field) => {
-      const editable = new EditableSPField(field)
-      if (required.has(editable.internalName)) editable.required = true
-      return editable
-    }),
-    item,
-    listId: list.Id
-  }
 }
 
 /** What the user may do in a process's list. */

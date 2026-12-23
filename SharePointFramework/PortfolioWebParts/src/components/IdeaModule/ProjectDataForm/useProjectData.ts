@@ -1,6 +1,5 @@
-import type { IProjectDataForm } from 'data/ideaData'
 import * as strings from 'PortfolioWebPartsStrings'
-import { format, ItemFieldValues } from 'pp365-shared-library'
+import { format, IProjectDataProperties } from 'pp365-shared-library'
 import { useTelemetry } from 'pp365-shared-library/lib/telemetry'
 import { useState } from 'react'
 import { useIdeaModuleContext } from '../context'
@@ -10,12 +9,6 @@ import { IDEA_SAVED, PROJECT_DATA_CREATED, PROJECT_DATA_LINKED } from '../reduce
 import { useIdeaReadBack } from '../useIdeaReadBack'
 import { usePanelAdapter } from '../usePanelAdapter'
 import { IProjectDataFormProps } from './types'
-
-/** The project data form once its row is read: the row's id and values beside the list's fields. */
-interface IOpenProjectDataForm extends IProjectDataForm {
-  id: number
-  fieldValues: ItemFieldValues
-}
 
 /**
  * Logic hook for an idea's project data on its page (D39): «Opprett prosjektdata» for a processor
@@ -32,7 +25,7 @@ export function useProjectData() {
   const readBack = useIdeaReadBack()
   const panelAdapter = usePanelAdapter()
   const [busy, setBusy] = useState<'creating' | 'opening'>()
-  const [form, setForm] = useState<IOpenProjectDataForm>()
+  const [form, setForm] = useState<IProjectDataProperties>()
   const [error, setError] = useState<string>()
   const item = idea?.item
   const isProcessor = context.permissions.isProcessor
@@ -45,9 +38,9 @@ export function useProjectData() {
   const openForm = async (projectDataId: number) => {
     setBusy('opening')
     try {
-      const loaded = await props.dataAdapter.getProjectDataForm(projectDataId)
+      const loaded = await props.dataAdapter.getProjectData(projectDataId)
       setError(undefined)
-      setForm({ ...loaded, id: projectDataId, fieldValues: new ItemFieldValues(loaded.item) })
+      setForm(loaded)
     } catch (loadError) {
       telemetry.trackError(loadError)
       notify('error', strings.Idea.ProjectDataLoadFailedText)

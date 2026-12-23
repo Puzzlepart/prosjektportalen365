@@ -51,6 +51,8 @@
         font-size: var(--fontSizeBase300);
         line-height: var(--lineHeightBase300);
         color: var(--colorNeutralForeground1);
+        // A long text keeps the line breaks it was written with, a numbered list its lines.
+        white-space: pre-line;
       }
     }
   }

@@ -16,8 +16,8 @@ import { usePanelAdapter } from '../usePanelAdapter'
 
 /**
  * Component logic hook for `IdeaForm`: the shared `CustomEditPanel` with the idea's fields, the
- * registration's and for a processor in processing the processing's too (D37); a new idea is
- * added with the user as its reporter when the form names none, read again, and shown in the
+ * registration's and for a processor in processing the processing's too (D37); a new idea's form
+ * opens with the user as its reporter (D88), and the idea is added, read again, and shown in the
  * receipt (D38), and the registration is counted for usage statistics; an edited idea is saved,
  * read again and told in a toast. Nothing reloads the page, and a save that fails is told in the
  * panel.
@@ -44,7 +44,13 @@ export function useIdeaForm() {
     [list, phase, permissions.isProcessor]
   )
 
-  const fieldValues = useMemo(() => new ItemFieldValues(idea ?? {}), [idea])
+  /** The idea's values, or a new idea's: the user as its reporter, who may pick another (D88). */
+  const user = props.pageContext?.user
+  const fieldValues = useMemo(() => {
+    if (idea || !userId) return new ItemFieldValues(idea ?? {})
+    const reporter = { Id: userId, Title: user?.displayName, EMail: user?.email }
+    return new ItemFieldValues({ GtIdeaReporter: reporter })
+  }, [idea, userId, user?.displayName, user?.email])
 
   /**
    * Saves the form: adds a new idea and shows its receipt, or updates the idea and closes.
@@ -55,6 +61,7 @@ export function useIdeaForm() {
     setError(undefined)
     try {
       if (isNew) {
+        // The form gives only what was changed in it, not the reporter it opened with.
         const reporter = userId ? { GtIdeaReporterId: userId } : {}
         const id = await itemActions.addItem({ ...reporter, ...properties })
         telemetry.track('idea.registered')

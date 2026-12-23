@@ -44,7 +44,10 @@ import { IdeaScoringPanel } from './IdeaScoringPanel'
 const process = new IdeaConfigurationModel({
   Id: 1,
   Title: 'Standard',
-  GtIdeaRegistrationList: 'Ideer'
+  GtIdeaRegistrationList: 'Ideer',
+  GtIdeaRegistrationChoices: JSON.stringify({
+    approve: { choice: 'Godkjenn', recommendation: 'Anbefalt' }
+  })
 } as any)
 
 const CRITERION_NAMES = [
@@ -88,10 +91,11 @@ const SCORED = Object.fromEntries(
 )
 
 /** An idea in processing, not scored, and one scored with an adjustment. */
-const NOT_SCORED = { Id: 2, Title: 'Solceller på taket' }
+const NOT_SCORED = { Id: 2, Title: 'Solceller på taket', GtIdeaRecommendation: 'Anbefalt' }
 const WITH_SCORING = {
   Id: 3,
   Title: 'Grønt tak',
+  GtIdeaRecommendation: 'Anbefalt',
   ...SCORED,
   GtIdeaManualScore: -2,
   GtIdeaManualComment: 'Krever mye drift',
@@ -307,6 +311,13 @@ describe('ScoreCell', () => {
     unmount()
     renderIn(<ScoreCell item={NOT_SCORED} />, contextWith())
     expect(screen.getByRole('button')).toHaveTextContent(strings.Idea.ScoreIdeaText)
+  })
+
+  it('offers no scoring of an idea that is only registered, as the idea page offers none (R5)', () => {
+    const registered = { ...NOT_SCORED, GtIdeaRecommendation: 'Under vurdering' }
+    const { container } = renderIn(<ScoreCell item={registered} />, contextWith())
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(container).toHaveTextContent('')
   })
 
   it('shows how many criteria are set while some are not, and the score as text to a user who is no processor', () => {

@@ -7,8 +7,9 @@ import { IScoreCellProps } from './types'
 import { useScoreCell } from './useScoreCell'
 
 /**
- * An idea's score in the overview (R5): text for everyone (D10), and for a processor a button that
- * opens the scoring drawer, named by what it shows and by the idea it scores.
+ * An idea's score in the overview (R5): text for everyone (D10), and for a processor, once the idea
+ * is in processing, a button that opens the scoring drawer, named by what it shows and by the idea
+ * it scores.
  */
 export const ScoreCell: FC<IScoreCellProps> = ({ item }) => {
   const { text, canScore, actionText, openScoring } = useScoreCell(item)

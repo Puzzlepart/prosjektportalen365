@@ -1,5 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
-import { groupListItems, isGroupableType, useListGridGroups } from './useListGridGroups'
+import {
+  getListItemGroupText,
+  getListItemGroupTextFor,
+  groupListItems,
+  isGroupableType,
+  useListGridGroups
+} from './useListGridGroups'
 
 /**
  * Grouping a list by a column from its menu, as the overviews group: by the text a row shows, the
@@ -55,5 +61,32 @@ describe('useListGridGroups', () => {
     for (const type of ['Note', 'URL', 'DateTime', 'Number', 'Currency', 'Boolean', undefined]) {
       expect(isGroupableType(type)).toBe(false)
     }
+  })
+})
+
+/** The text a SharePoint list's row groups by, for the dynamic list and the idea module. */
+describe('getListItemGroupText', () => {
+  const column = (fieldName: string, isGroupable = true): any => ({
+    fieldName,
+    data: { isGroupable }
+  })
+
+  it('reads a text, a person, several people and the labels of a term field', () => {
+    const row = {
+      GtStatus: 'Åpen',
+      GtOwner: { Title: 'Kari Nordmann' },
+      GtMembers: [{ Title: 'Kari Nordmann' }, { Title: 'Ola Hansen' }],
+      GtArea: 'Kultur;Idrett;'
+    }
+    expect(getListItemGroupText(row, column('GtStatus'))).toBe('Åpen')
+    expect(getListItemGroupText(row, column('GtOwner'))).toBe('Kari Nordmann')
+    expect(getListItemGroupText(row, column('GtMembers'))).toBe('Kari Nordmann, Ola Hansen')
+    expect(getListItemGroupText(row, column('GtArea'))).toBe('Kultur, Idrett')
+    expect(getListItemGroupText(row, column('GtMissing'))).toBe('')
+  })
+
+  it('gives nothing to group by for a column that cannot be grouped by', () => {
+    expect(getListItemGroupTextFor(column('GtStatus', false))).toBeUndefined()
+    expect(getListItemGroupTextFor(column('GtStatus'))({ GtStatus: 'Åpen' })).toBe('Åpen')
   })
 })

@@ -4,26 +4,10 @@ import {
   ResizeColumn,
   useOnRenderItemColumn
 } from 'pp365-shared-library'
-import { ReactNode, RefObject, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactNode, useMemo } from 'react'
 import { PORTFOLIO_CELLS } from './ItemColumn'
 import { IListProps } from './types'
-
-/**
- * Height of an element, kept up to date as it changes.
- */
-function useElementHeight(ref: RefObject<HTMLElement>): number {
-  const [height, setHeight] = useState(0)
-  useEffect(() => {
-    const element = ref.current
-    if (!element || typeof ResizeObserver === 'undefined') return undefined
-    const measure = () => setHeight(element.getBoundingClientRect().height)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [ref])
-  return height
-}
+import { usePinnedListHeader } from './usePinnedListHeader'
 
 /**
  * The registered component of a column's data type, or null. Looked up as the grid renders: the
@@ -74,8 +58,7 @@ export function useList(props: IListProps<any>) {
   ) => {
     props.onColumnContextMenu?.({ column, target, resizeColumn })
   }
-  const commandBarRef = useRef<HTMLDivElement>(null)
-  const stickyTop = useElementHeight(commandBarRef)
+  const { commandBarRef, pinnedHeaderStyle } = usePinnedListHeader()
 
   return {
     columns,
@@ -84,6 +67,6 @@ export function useList(props: IListProps<any>) {
     renderHeaderAddon,
     getColumnMinWidth,
     commandBarRef,
-    stickyTop
+    pinnedHeaderStyle
   } as const
 }

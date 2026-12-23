@@ -29,6 +29,7 @@ import {
   isBenefitOverviewCategory,
   parseScopedSiteId,
   IGraphGroup,
+  IProjectDataProperties,
   invalidateProjectsCache,
   IPortalDataServiceConfiguration,
   PortalDataService,
@@ -44,7 +45,8 @@ import {
   TimelineContentModel,
   format,
   IListColumn,
-  IListData
+  IListData,
+  readProjectDataProperties
 } from 'pp365-shared-library'
 import resource from 'SharedResources'
 import _ from 'underscore'
@@ -72,13 +74,11 @@ import {
   checkIdeaList,
   IIdeaListCheck,
   IIdeaPermissions,
-  IProjectDataForm,
   readIdea,
   readIdeaList,
   readIdeaPermissions,
   readIdeaProcesses,
   readLegacyIdeaLists,
-  readProjectDataForm,
   saveIdeaProcess
 } from './ideaData'
 import { fetchMergedViewData, replaceDepartmentId } from './mergedViewData'
@@ -1355,15 +1355,16 @@ export class DataAdapter implements IPortfolioWebPartsDataAdapter {
   }
 
   /**
-   * An idea's row in Prosjektdata, for the module's form (`readProjectDataForm`, D39).
+   * An idea's row in Prosjektdata, for the module's form (D39), read as the project setup reads
+   * it (`readProjectDataProperties`): the fields of the row's content type with their values.
    *
    * @param id The row's id
    */
-  public getProjectDataForm(id: number): Promise<IProjectDataForm> {
-    return readProjectDataForm(id, {
+  public getProjectData(id: number): Promise<IProjectDataProperties> {
+    return readProjectDataProperties(id, {
       web: this._sp.web,
       portalDataService: this.portalDataService,
-      termStoreWeb: this._sp.web
+      locale: this._spfxContext.pageContext.cultureInfo.currentUICultureName.toLowerCase()
     })
   }
 

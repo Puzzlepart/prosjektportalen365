@@ -31,6 +31,34 @@ export function isGroupableType(type: string | undefined): boolean {
 }
 
 /**
+ * The text a row of a SharePoint list shows in a column, to group by: the list read gives a
+ * person's or a lookup's title, several values joined, and a term field's labels split by
+ * semicolons.
+ *
+ * @param item The row, as the shared list read gives it
+ * @param column The column
+ */
+export function getListItemGroupText(item: Record<string, any>, column: IListColumn): string {
+  const value = item?.[column.fieldName]
+  if (value === null || value === undefined) return ''
+  if (Array.isArray(value)) return value.map((v) => v?.Title ?? v).join(', ')
+  if (typeof value === 'object') return value.Title ?? ''
+  return String(value).split(';').filter(Boolean).join(', ')
+}
+
+/**
+ * `useListGridGroups`' `textFor` for the rows of a SharePoint list: the text to group by a column
+ * with, for a column that can be grouped by (`data.isGroupable`).
+ *
+ * @param column The column
+ */
+export function getListItemGroupTextFor(column: IListColumn) {
+  return column.data?.isGroupable
+    ? (item: Record<string, any>) => getListItemGroupText(item, column)
+    : undefined
+}
+
+/**
  * Rows grouped by the text a column shows, as the portfolio overview groups its rows: the groups
  * in Norwegian order with «Ikke satt» last, each named by the column and the text, and the rows in
  * each in the order they came in.

@@ -336,6 +336,7 @@ define([], function () {
       ChoiceTextLabel: 'Text of the choice',
       ChoiceValueLabel: 'Value in the list',
       ListCheckSectionTitle: 'Check of the list',
+      ListCheckDescription: 'Looks at whether the list in the field «List» has what the module needs: the content type «Idé», the fields and the permissions. The check changes nothing.',
       ListCheckRunningText: 'Checking the list...',
       ListCheckAgainText: 'Check again',
       ListCheckOkText: 'The list is set up as the module needs.',

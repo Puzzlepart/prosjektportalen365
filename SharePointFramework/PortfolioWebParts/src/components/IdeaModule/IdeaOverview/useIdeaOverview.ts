@@ -3,11 +3,14 @@ import * as strings from 'PortfolioWebPartsStrings'
 import {
   filterListItems,
   generateFilters,
+  getListItemGroupTextFor,
+  groupListItems,
   IFilterItemProps,
   IFilterPanelProps,
   IListColumn,
   IListData,
   IListGridColumnMenuTarget,
+  isGroupableType,
   ListMenuItem,
   NAVIGATION_KEY_ATTRIBUTE,
   ResizeColumn,
@@ -28,14 +31,36 @@ const DEFAULT_MIN_WIDTH = 120
 /** A column's starting width when the list gives it none (`ListGrid` starts at `maxWidth`). */
 const DEFAULT_WIDTH = 160
 
+/**
+ * What the overview is grouped by: the toolbar's phase or priority, in their own order, or a column
+ * the column menu groups by.
+ */
+type OverviewGroupBy = IdeaGroupBy | IListColumn
+
+/** The toolbar's groupings that are a column's too. */
+const COLUMN_OF_GROUP: Partial<Record<IdeaGroupBy, string>> = { priority: 'GtIdeaPriority' }
+
 /** The scoring's two columns, after the view's own (R5): the score, sorted as a number, and the priority. */
 const SCORING_COLUMNS = ['GtIdeaScore', 'GtIdeaPriority']
+
+/**
+ * Whether the column menu groups by a column, as the dynamic list decides it: as configured, else
+ * where the field type's values repeat. The priority does, though SharePoint has it calculated.
+ *
+ * @param column The column, as the shared list read gives it
+ */
+function isGroupable(column: IListColumn): boolean {
+  return (
+    column.fieldName === COLUMN_OF_GROUP.priority ||
+    (column.data?.isGroupable ?? isGroupableType(column.data?.fieldType ?? column['dataType']))
+  )
+}
 
 /**
  * The overview's columns: those of the list's default view, in its order (D27), then the score
  * and the priority where the view has not got them (R5). Without the view's fields, the list's
  * columns less those the default view leaves out. Each at least 120 pixels wide and starting at
- * 160, unless the list says otherwise.
+ * 160, unless the list says otherwise, and marked with whether it can be grouped by.
  *
  * @param list The idea list, as the shared list read gives it
  */
@@ -56,6 +81,7 @@ export function getOverviewColumns(list: IListData): IListColumn[] {
   return [...viewColumns, ...scoringColumns].map((column) => ({
     ...column,
     ...(column.fieldName === 'GtIdeaScore' ? { dataType: 'number' } : {}),
+    data: { ...column.data, isGroupable: isGroupable(column) },
     minWidth: column.minWidth || DEFAULT_MIN_WIDTH,
     maxWidth: column.maxWidth || DEFAULT_WIDTH
   }))
@@ -88,9 +114,10 @@ function forExport(item: Record<string, any>): Record<string, any> {
 /**
  * Component logic hook for `IdeaOverview`: the open view's ideas in the list's default view's
  * columns, newest first as the view orders them. The search box and the filters narrow them,
- * which is told to screen readers; a header's click sorts them, and its menu on a right click
- * sorts both ways or changes the width with the arrow keys; the toolbar groups them by phase or
- * priority and exports what is shown to Excel. The title is the link that opens the idea.
+ * which is told to screen readers; a header's click or right click opens the column menu, which
+ * sorts both ways, groups by the column and changes its width, as in every list; the toolbar groups
+ * them by phase or priority and exports what is shown to Excel. The title is the link that opens
+ * the idea.
  */
 export function useIdeaOverview() {
   const context = useIdeaModuleContext()
@@ -102,7 +129,7 @@ export function useIdeaOverview() {
   const [searchTerm, setSearchTerm] = useState('')
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({})
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false)
-  const [groupBy, setGroupBy] = useState<IdeaGroupBy>()
+  const [groupBy, setGroupBy] = useState<OverviewGroupBy>()
 
   const ideas = view?.ideas ?? []
   const columns = useMemo(() => getOverviewColumns(list), [list])
@@ -116,13 +143,25 @@ export function useIdeaOverview() {
     ? { fieldName: 'Created', descending: true }
     : undefined
   const sort = useListGridSort(filteredIdeas, columns, initialSort)
-  const grouped = useMemo(
-    () => groupIdeas(sort.items, groupBy, process),
-    [sort.items, groupBy, process]
-  )
+  const grouped = useMemo(() => {
+    if (typeof groupBy === 'object') {
+      return groupListItems(sort.items, groupBy, getListItemGroupTextFor(groupBy))
+    }
+    return groupIdeas(sort.items, groupBy, process)
+  }, [sort.items, groupBy, process])
+  // The column the rows are grouped by, for its header and the menu's check. The phase has none.
+  const groupedBy = typeof groupBy === 'object' ? groupBy.fieldName : COLUMN_OF_GROUP[groupBy]
+  /**
+   * Groups by a column from its menu, or takes its grouping away. The priority groups as from the
+   * toolbar, from «Må ha» to «Ikke satt», not by the alphabet.
+   */
+  const onGroupBy = (column: IListColumn) => {
+    if (column.fieldName === groupedBy) setGroupBy(undefined)
+    else setGroupBy(column.fieldName === COLUMN_OF_GROUP.priority ? 'priority' : column)
+  }
 
   const [menu, setMenu] = useState<IListGridColumnMenuTarget>()
-  const onColumnHeaderContextMenu = useCallback(
+  const openMenu = useCallback(
     (column: IListColumn, target: HTMLElement, resizeColumn?: ResizeColumn) =>
       setMenu({ column, target, resizeColumn }),
     []
@@ -194,22 +233,21 @@ export function useIdeaOverview() {
     })
 
   const menuItems = [
-    new ListMenuItem(null, strings.Idea.GroupByLabel)
-      .setIcon('GroupList')
-      .setItems(
-        [
-          new ListMenuItem(strings.Idea.GroupByNone)
-            .makeCheckable({ name: 'groupBy', value: 'none' })
-            .setOnClick(() => setGroupBy(undefined)),
-          new ListMenuItem(strings.Idea.GroupByPhase)
-            .makeCheckable({ name: 'groupBy', value: 'phase' })
-            .setOnClick(() => setGroupBy('phase')),
-          new ListMenuItem(strings.Idea.GroupByPriority)
-            .makeCheckable({ name: 'groupBy', value: 'priority' })
-            .setOnClick(() => setGroupBy('priority'))
-        ],
-        { groupBy: [groupBy ?? 'none'] }
-      ),
+    new ListMenuItem(null, strings.Idea.GroupByLabel).setIcon('GroupList').setItems(
+      [
+        new ListMenuItem(strings.Idea.GroupByNone)
+          .makeCheckable({ name: 'groupBy', value: 'none' })
+          .setOnClick(() => setGroupBy(undefined)),
+        new ListMenuItem(strings.Idea.GroupByPhase)
+          .makeCheckable({ name: 'groupBy', value: 'phase' })
+          .setOnClick(() => setGroupBy('phase')),
+        new ListMenuItem(strings.Idea.GroupByPriority)
+          .makeCheckable({ name: 'groupBy', value: 'priority' })
+          .setOnClick(() => setGroupBy('priority'))
+      ],
+      // None of the three while a column's menu groups.
+      { groupBy: typeof groupBy === 'object' ? [] : [groupBy ?? 'none'] }
+    ),
     new ListMenuItem(null, strings.ExcelExportButtonLabel)
       .setIcon('ExcelLogoInverse')
       .setOnClick(exportToExcel)
@@ -231,11 +269,12 @@ export function useIdeaOverview() {
     hasIdeas: ideas.length > 0,
     items: grouped.items,
     groups: grouped.groups,
+    groupedBy,
+    onGroupBy,
     columns: sort.columns,
     linkColumnKey: columns.find((column) => column.fieldName === 'Title')?.key,
     ideaLink,
-    onColumnHeaderClick: sort.toggleSort,
-    onColumnHeaderContextMenu,
+    openMenu,
     onSort: sort.sortBy,
     onClearSort: sort.clearSort,
     menu,

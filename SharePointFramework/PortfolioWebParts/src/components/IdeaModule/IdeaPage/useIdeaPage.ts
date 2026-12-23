@@ -3,6 +3,7 @@ import { CSSProperties, useMemo, useState } from 'react'
 import { useIdeaModuleContext } from '../context'
 import {
   canEditIdea,
+  canScoreIdea,
   canTakeStep,
   DECISION_FIELDS,
   getStepChoices,
@@ -113,7 +114,7 @@ export function useIdeaPage() {
     canRecommend: canTake('recommendation'),
     canDecide: canTake('decision'),
     // The scoring for a processor once the idea is in processing; first while it is not scored.
-    canScore: isProcessor && isInProcessing,
+    canScore: canScoreIdea(idea.phase, isProcessor),
     isScoringNext: idea.phase === IdeaPhase.Processing && !isFullyScored(idea.item),
     openScoring: () => context.dispatch(OPEN_SCORING({ ideaId: idea.item.Id })),
     openStep: (step: IdeaStep) => context.dispatch(OPEN_DIALOG({ step, ideaId: idea.item.Id })),

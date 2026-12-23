@@ -186,6 +186,8 @@ describe('IdeaSettings', () => {
       hasProcessorsLevel: false
     })
     await renderSettings()
+    // The part says what the check looks at, and that it changes nothing.
+    expect(screen.getByText(strings.Idea.ListCheckDescription)).toBeInTheDocument()
     expect(await screen.findByText(strings.Idea.ListCheckContentTypeText)).toBeInTheDocument()
     expect(
       screen.getByText(format(strings.Idea.ListCheckFieldsText, 'GtIdeaScore, GtIdeaPriority'))

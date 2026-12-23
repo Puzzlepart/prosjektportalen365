@@ -9,6 +9,7 @@ import {
   UserMessage
 } from 'pp365-shared-library'
 import React, { FC } from 'react'
+import { usePinnedListHeader } from '../../List/usePinnedListHeader'
 import { PriorityBadge } from '../PriorityBadge'
 import styles from './IdeaOverview.module.scss'
 import { ScoreCell } from './ScoreCell'
@@ -18,9 +19,8 @@ import { useIdeaOverview } from './useIdeaOverview'
  * The open view's ideas in a table (the shared `ListGrid`, D14), in the columns of the list's
  * default view (D27) and the scoring's score and priority (R5), under the shared list header: the
  * view's name, the search box and the toolbar, which groups by phase or priority, exports to
- * Excel and opens the filters. A header's
- * click sorts, its right click opens the sort menu; the title opens the idea. Without ideas, or
- * none the search and the filters leave, the view says so.
+ * Excel and opens the filters. A header opens the column menu every list has; the title opens the
+ * idea. The header stays in place while the ideas scroll, as in the hub's lists. Without ideas, or none the search and the filters leave, the view says so.
  */
 export const IdeaOverview: FC = () => {
   const {
@@ -32,16 +32,18 @@ export const IdeaOverview: FC = () => {
     hasIdeas,
     items,
     groups,
+    groupedBy,
+    onGroupBy,
     columns,
     linkColumnKey,
     ideaLink,
-    onColumnHeaderClick,
-    onColumnHeaderContextMenu,
+    openMenu,
     onSort,
     onClearSort,
     menu,
     onDismissMenu
   } = useIdeaOverview()
+  const { commandBarRef, pinnedHeaderStyle } = usePinnedListHeader()
 
   const renderCell = (item: Record<string, any>, _index: number, column: IListColumn) => {
     if (column.fieldName === 'GtIdeaScore') return <ScoreCell item={item} />
@@ -52,13 +54,15 @@ export const IdeaOverview: FC = () => {
   }
 
   return (
-    <div className={styles.overview}>
+    <div className={styles.overview} style={pinnedHeaderStyle}>
       <ListHeader
         title={title}
         searchBox={searchBox}
         menuItems={menuItems}
         filterPanelProps={filterPanelProps}
         hideCommands={!hasIdeas}
+        commandBarRef={commandBarRef}
+        pinned
       />
       {items.length === 0 ? (
         <div className={styles.message}>
@@ -74,16 +78,20 @@ export const IdeaOverview: FC = () => {
             title={title}
             items={items}
             groups={groups}
+            groupedBy={groupedBy}
             columns={columns}
             selectionMode='none'
-            onColumnHeaderClick={onColumnHeaderClick}
-            onColumnHeaderContextMenu={onColumnHeaderContextMenu}
+            onColumnHeaderClick={openMenu}
+            onColumnHeaderContextMenu={openMenu}
+            headerOpensMenu
             renderCell={renderCell}
           />
           <ListGridColumnMenu
             menu={menu}
             onSort={onSort}
             onClearSort={onClearSort}
+            groupBy={groupedBy}
+            onGroupBy={onGroupBy}
             onDismiss={onDismissMenu}
           />
         </>

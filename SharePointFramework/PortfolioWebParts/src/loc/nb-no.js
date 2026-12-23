@@ -150,6 +150,7 @@ define([], function () {
       ChoiceTextLabel: 'Tekst i valget',
       ChoiceValueLabel: 'Verdi i listen',
       ListCheckSectionTitle: 'Kontroll av listen',
+      ListCheckDescription: 'Ser om listen i feltet «Liste» har det modulen trenger: innholdstypen «Idé», feltene og tillatelsene. Kontrollen endrer ingenting.',
       ListCheckRunningText: 'Kontrollerer listen...',
       ListCheckAgainText: 'Kontroller på nytt',
       ListCheckOkText: 'Listen er satt opp slik modulen trenger.',

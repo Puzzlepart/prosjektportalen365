@@ -1,9 +1,9 @@
+// The settings over the content area's whole width, in from the edges as the start page is.
 .settings {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 900px;
-  padding: 16px 24px 32px;
+  padding: 32px;
 
   .header {
     display: flex;
@@ -46,29 +46,55 @@
     }
   }
 
+  // Two parts side by side where each gets 440 px, never three, and one on a narrow screen
+  // (WCAG 1.4.10).
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(440px, 50% - 8px)), 1fr));
+    gap: 16px;
+  }
+
   .section {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusXLarge);
+    background-color: var(--colorNeutralBackground1);
+
+    // The odd one out at the end fills its row.
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
 
     .sectionTitle {
       margin: 0;
       font-size: var(--fontSizeBase400);
+      line-height: var(--lineHeightBase400);
       font-weight: var(--fontWeightSemibold);
+    }
+
+    .sectionText {
+      margin: 0;
+      color: var(--colorNeutralForeground2);
     }
   }
 
+  // A choice a row, its text beside the value it writes where there is room.
   .choices {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 12px;
 
     .choice {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: 8px 12px;
+      min-width: 0;
       margin: 0;
-      padding: 12px;
+      padding: 8px 12px 12px;
       border: 1px solid var(--colorNeutralStroke2);
       border-radius: var(--borderRadiusMedium);
 

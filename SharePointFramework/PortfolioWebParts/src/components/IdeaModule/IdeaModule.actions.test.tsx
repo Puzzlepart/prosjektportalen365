@@ -15,7 +15,7 @@ jest.mock('pp365-shared-library', () => ({
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import strings from 'PortfolioWebPartsStrings'
-import { format } from 'pp365-shared-library'
+import { EditableSPField, format } from 'pp365-shared-library'
 import {
   countedTelemetry,
   startTestTelemetry
@@ -28,7 +28,8 @@ import {
   processorAdapter,
   renderModule,
   SCORED,
-  STANDARD
+  STANDARD,
+  USER
 } from './__fixtures__/ideaModule'
 import { form, itemActions, projectDataActions, resetModuleTest } from './__fixtures__/standIns'
 
@@ -44,7 +45,7 @@ describe('IdeaModule, actions', () => {
     startTestTelemetry()
   })
 
-  it('registers an idea from the start page in the shared form, with the user as its reporter, and shows the receipt in the panel (D38)', async () => {
+  it('registers an idea from the start page in the shared form, with the user as its reporter, and shows the receipt in the panel (D38, D88)', async () => {
     const { dataAdapter } = renderModule()
     const register = await screen.findByRole('button', { name: strings.Idea.RegisterCardTitle })
     expect(register).toHaveAccessibleDescription(strings.Idea.RegisterCardDescription)
@@ -60,6 +61,14 @@ describe('IdeaModule, actions', () => {
         ['Title', 'GtIdeaBackground'].includes(name) ? `${name} *` : name
       )
     )
+    // The user is there as the reporter when the form opens, as the panel's person field reads it.
+    const reporterField = new EditableSPField({
+      InternalName: 'GtIdeaReporter',
+      TypeAsString: 'User'
+    } as any)
+    expect(reporterField.setValue(form.fieldValues).getParsedValue()).toEqual([
+      expect.objectContaining({ key: 7, text: USER.displayName, secondaryText: USER.email })
+    ])
     itemActions.addItem.mockResolvedValueOnce(9)
     form.properties = { Title: 'Ladestasjoner' }
     fireEvent.click(within(dialog).getByRole('button', { name: strings.Idea.RegisterText }))
@@ -278,7 +287,7 @@ describe('IdeaModule, actions', () => {
     // The row made on the first try is linked, not made again.
     expect(projectDataActions.addItem).toHaveBeenCalledTimes(1)
     expect(itemActions.updateItem).toHaveBeenLastCalledWith(3, { GtIdeaProjectDataId: 21 })
-    expect(dataAdapter.getProjectDataForm).toHaveBeenCalledWith(21)
+    expect(dataAdapter.getProjectData).toHaveBeenCalledWith(21)
     expect(Array.from(panel.querySelectorAll('li')).map((field) => field.textContent)).toEqual([
       'Title',
       'GtProjectOwner'

@@ -1,5 +1,6 @@
 import { useId } from '@fluentui/react-components'
 import {
+  getListItemGroupTextFor,
   IListColumn,
   IListGridColumnMenuTarget,
   ResizeColumn,
@@ -16,32 +17,6 @@ import { IDynamicListGridProps } from './types'
  * Whether a row of a document library is a folder.
  */
 const isFolder = (item: Record<string, any>) => item?.FSObjType === 1
-
-/**
- * The text a row shows in a column, to group by: the list read gives a person's or a lookup's
- * title, several values joined, and a term field's labels split by semicolons.
- *
- * @param item The row
- * @param column The column
- */
-function groupText(item: Record<string, any>, column: IListColumn): string {
-  const value = item?.[column.fieldName]
-  if (value === null || value === undefined) return ''
-  if (Array.isArray(value)) return value.map((v) => v?.Title ?? v).join(', ')
-  if (typeof value === 'object') return value.Title ?? ''
-  return String(value).split(';').filter(Boolean).join(', ')
-}
-
-/**
- * The text to group by a column with, for a column that can be grouped by.
- *
- * @param column The column
- */
-function textFor(column: IListColumn) {
-  return column.data?.isGroupable
-    ? (item: Record<string, any>) => groupText(item, column)
-    : undefined
-}
 
 /**
  * Component logic hook for `DynamicListGrid`: the rows sorted (by the first column at the start,
@@ -75,7 +50,7 @@ export function useDynamicListGrid(props: IDynamicListGridProps) {
         : sort.items,
     [sort.items, props.isDocumentLibrary]
   )
-  const grouped = useListGridGroups(sortedItems, textFor)
+  const grouped = useListGridGroups(sortedItems, getListItemGroupTextFor)
 
   const listItems = context.state.data?.listItems
   const selectedItems = useMemo(

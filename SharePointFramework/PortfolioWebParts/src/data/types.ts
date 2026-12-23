@@ -8,6 +8,7 @@ import {
   IGraphGroup,
   IListColumn,
   IListData,
+  IProjectDataProperties,
   PortalDataService,
   PortfolioOverviewView,
   ProjectContentColumn,
@@ -18,7 +19,7 @@ import {
 } from 'pp365-shared-library'
 import { IPortfolioAggregationConfiguration, IPortfolioOverviewConfiguration } from '../components'
 import { IdeaConfigurationModel, ILegacyIdeaList, SPIdeaConfigurationItem } from 'models'
-import type { IIdeaListCheck, IIdeaPermissions, IProjectDataForm } from './ideaData'
+import type { IIdeaListCheck, IIdeaPermissions } from './ideaData'
 import strings from 'PortfolioWebPartsStrings'
 
 /** A portfolio row identified by project, report series and optional source hub. */
@@ -418,9 +419,10 @@ export interface IPortfolioWebPartsDataAdapter {
   ): Promise<Record<string, any>>
 
   /**
-   * An idea's row in Prosjektdata, for the module's form (D39).
+   * An idea's row in Prosjektdata, for the module's form (D39): the fields of its content type
+   * with their values, as the project setup reads it.
    */
-  getProjectDataForm?(id: number): Promise<IProjectDataForm>
+  getProjectData?(id: number): Promise<IProjectDataProperties>
 
   /**
    * Saves a process's settings to its row in Idékonfigurasjon (D43).

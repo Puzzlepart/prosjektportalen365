@@ -1496,7 +1496,7 @@
     <value>Konfigurasjon av idémodulen, oppsett av flere idébehandlingslister.</value>
   </data>
   <data name="Lists_Idea_Configuration_Field_GtDescription_Description" xml:space="preserve">
-    <value>Dialog beskrivelser for 1. Idéregistrering, 2. Idébehandling og 3. Prosjektdata opprettelse, separert med semikolon</value>
+    <value>Tekstene på startsiden og i dialogene, som JSON. Endres enklest i innstillingene i idémodulen.</value>
   </data>
   <data name="Lists_Idea_Configuration_Field_GtDescription_DisplayName" xml:space="preserve">
     <value>Dialogbeskrivelser</value>
@@ -2936,13 +2936,13 @@
     <value>Ikonnavn</value>
   </data>
   <data name="SiteFields_GtIdeaAffectedParties_Description" xml:space="preserve">
-    <value>Berørte parter for idéen</value>
+    <value>Hvem merker endringen? For eksempel brukere, avdelinger, samarbeidspartnere eller leverandører.</value>
   </data>
   <data name="SiteFields_GtIdeaAffectedParties_DisplayName" xml:space="preserve">
     <value>Berørte parter</value>
   </data>
   <data name="SiteFields_GtIdeaBackground_Description" xml:space="preserve">
-    <value>Bakgrunn for idéen</value>
+    <value>Hva er situasjonen i dag, og hvorfor kommer ideen opp nå?</value>
   </data>
   <data name="SiteFields_GtIdeaBackground_DisplayName" xml:space="preserve">
     <value>Bakgrunn</value>
@@ -2954,229 +2954,229 @@
     <value>Kopier til behandling</value>
   </data>
   <data name="SiteFields_GtIdeaCriticalSuccessFactors_Description" xml:space="preserve">
-    <value>Kritiske suksessfaktorer for idéen</value>
+    <value>Hva må være på plass for at ideen skal lykkes? For eksempel støtte fra ledelsen, kompetanse eller finansiering.</value>
   </data>
   <data name="SiteFields_GtIdeaCriticalSuccessFactors_DisplayName" xml:space="preserve">
     <value>Kritiske suksessfaktorer</value>
   </data>
   <data name="SiteFields_GtIdeaDecision_Description" xml:space="preserve">
-    <value>Beslutning for idéen</value>
+    <value>Om ideen godkjennes for konseptutredning, vurderes mer eller avvises. Settes i idémodulen.</value>
   </data>
   <data name="SiteFields_GtIdeaDecision_DisplayName" xml:space="preserve">
     <value>Beslutning</value>
   </data>
   <data name="SiteFields_GtIdeaDecisionComment_Description" xml:space="preserve">
-    <value>Kommentar til beslutning for idéen</value>
+    <value>Begrunnelsen for beslutningen, og eventuelle vilkår for å gå videre.</value>
   </data>
   <data name="SiteFields_GtIdeaDecisionComment_DisplayName" xml:space="preserve">
     <value>Kommentar til beslutning</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicBenefit_Description" xml:space="preserve">
-    <value>Den økonomiske nyttevirkningen for idéen</value>
+    <value>Hvor mye kan virksomheten spare eller tjene, og er det realistisk å ta det ut? Gir 1 til 5 poeng.</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicBenefit_DisplayName" xml:space="preserve">
     <value>Økonomisk nyttevirkning</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicNumber_Description" xml:space="preserve">
-    <value>Økonomisk nyttevirkning for idéen (tall)</value>
+    <value>Poengene for valget i «Økonomisk nyttevirkning». Regnes ut av listen og er med i scoren.</value>
   </data>
   <data name="SiteFields_GtIdeaEconomicNumber_DisplayName" xml:space="preserve">
     <value>Økonomisk nyttevirkning (tall)</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlan_Description" xml:space="preserve">
-    <value>Overordnet gjennomføringsplan for idéen</value>
+    <value>Hva er de viktigste stegene, og omtrent når kan de gjennomføres?</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlan_DisplayName" xml:space="preserve">
     <value>Overordnet gjennomføringsplan</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlanApproach_Description" xml:space="preserve">
-    <value>Tilnærming for idéen (Gjennomføringsplan)</value>
+    <value>Hvordan bør arbeidet legges opp? For eksempel som pilot, i trinn eller som ett samlet prosjekt.</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionPlanApproach_DisplayName" xml:space="preserve">
     <value>Gjennomføringsplan: Tilnærming</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionResourceNeeds_Description" xml:space="preserve">
-    <value>Ressursbehov for idéen (Gjennomføringsplan)</value>
+    <value>Hvilke roller trengs, hvor mye tid må de sette av, og hva er budsjettet?</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionResourceNeeds_DisplayName" xml:space="preserve">
     <value>Gjennomføringsplan: Ressursbehov</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionSuccessFactors_Description" xml:space="preserve">
-    <value>Suksessfaktorer for idéen (Gjennomføringsplan)</value>
+    <value>Hva må være avklart før arbeidet starter, og hvem har ansvaret for det?</value>
   </data>
   <data name="SiteFields_GtIdeaExecutionSuccessFactors_DisplayName" xml:space="preserve">
     <value>Gjennomføringsplan: Suksessfaktorer</value>
   </data>
   <data name="SiteFields_GtIdeaExpectedGain_Description" xml:space="preserve">
-    <value>Forventede nyttevirkninger for idéen</value>
+    <value>Hvilke nyttevirkninger regner dere med, hvor store er de, og når kommer de? Bruk tall der dere kan.</value>
   </data>
   <data name="SiteFields_GtIdeaExpectedGain_DisplayName" xml:space="preserve">
     <value>Forventede nyttevirkninger</value>
   </data>
   <data name="SiteFields_GtIdeaIssue_Description" xml:space="preserve">
-    <value>Problemstilling for idéen</value>
+    <value>Hvilket problem eller behov skal ideen løse, og hva skjer hvis ingenting gjøres?</value>
   </data>
   <data name="SiteFields_GtIdeaIssue_DisplayName" xml:space="preserve">
     <value>Problemstilling</value>
   </data>
   <data name="SiteFields_GtIdeaManualComment_Description" xml:space="preserve">
-    <value>Kommentar til justeringen for idéen</value>
+    <value>Hvorfor scoren er justert. Trengs bare når justeringen er en annen enn 0.</value>
   </data>
   <data name="SiteFields_GtIdeaManualComment_DisplayName" xml:space="preserve">
     <value>Kommentar til justering</value>
   </data>
   <data name="SiteFields_GtIdeaManualScore_Description" xml:space="preserve">
-    <value>Justering av idéen</value>
+    <value>Poeng som legges til scoren, eller trekkes fra med minus foran. 0 betyr ingen justering.</value>
   </data>
   <data name="SiteFields_GtIdeaManualScore_DisplayName" xml:space="preserve">
     <value>Justering</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNeed_Description" xml:space="preserve">
-    <value>Operasjonelt behov for idéen (Lovpålagt)</value>
+    <value>Hvor nødvendig er ideen for driften, eller for å oppfylle lover og krav? Gir 1 til 5 poeng.</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNeed_DisplayName" xml:space="preserve">
     <value>Operasjonelt behov/lovpålagt</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNumber_Description" xml:space="preserve">
-    <value>Operasjonelt behov/lovpålagt for idéen (tall)</value>
+    <value>Poengene for valget i «Operasjonelt behov/lovpålagt». Regnes ut av listen og er med i scoren.</value>
   </data>
   <data name="SiteFields_GtIdeaOperationalNumber_DisplayName" xml:space="preserve">
     <value>Operasjonelt behov/lovpålagt (tall)</value>
   </data>
   <data name="SiteFields_GtIdeaOtherComments_Description" xml:space="preserve">
-    <value>Andre kommentarer for idéen</value>
+    <value>Annet som er nyttig for dem som skal vurdere ideen, for eksempel lenker, avhengigheter eller frister.</value>
   </data>
   <data name="SiteFields_GtIdeaOtherComments_DisplayName" xml:space="preserve">
     <value>Andre kommentarer</value>
   </data>
   <data name="SiteFields_GtIdeaOwner_Description" xml:space="preserve">
-    <value>Eier av idéen</value>
+    <value>Den som har ansvaret for å detaljere ideen og følge den fram til en beslutning.</value>
   </data>
   <data name="SiteFields_GtIdeaOwner_DisplayName" xml:space="preserve">
     <value>Idéeier</value>
   </data>
   <data name="SiteFields_GtIdeaPossibleGains_Description" xml:space="preserve">
-    <value>Mulige nyttevirkninger for idéen</value>
+    <value>Hva kan bli bedre, for eksempel spart tid, lavere kostnader eller bedre kvalitet? Et grovt anslag holder.</value>
   </data>
   <data name="SiteFields_GtIdeaPossibleGains_DisplayName" xml:space="preserve">
     <value>Mulige nyttevirkninger</value>
   </data>
   <data name="SiteFields_GtIdeaPriority_Description" xml:space="preserve">
-    <value>Prioritering for idéen</value>
+    <value>Må ha, Bør ha, Kan ha eller Skal ikke ha, ut fra scoren. Settes av listen når alle fem kriteriene er vurdert.</value>
   </data>
   <data name="SiteFields_GtIdeaPriority_DisplayName" xml:space="preserve">
     <value>Prioritering</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingChoices_Description" xml:space="preserve">
-    <value>Anbefalingsvalg settes opp med JSON, her kan flere valg legges til, merk at nøkkel (key) må forbli lik for standardvalgene</value>
+    <value>Valgene i «Sett beslutning», som JSON. Endres enklest i innstillingene i idémodulen. Ikke endre nøklene approve, consideration og reject.</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingChoices_DisplayName" xml:space="preserve">
     <value>Anbefalingsvalg for behandling</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingList_Description" xml:space="preserve">
-    <value>Hvilken idébehandlingsliste skal elementet kobles mot?</value>
+    <value>Bare for prosesser fra før 1.16 som ikke er flyttet: tittelen på den gamle behandlingslisten. Ellers tomt.</value>
   </data>
   <data name="SiteFields_GtIdeaProcessingList_DisplayName" xml:space="preserve">
     <value>Idébehandling</value>
   </data>
   <data name="SiteFields_GtIdeaProjectData_Description" xml:space="preserve">
-    <value>Hvilken prosjektdata er idéen knyttet til?</value>
+    <value>Elementet i Prosjektdata som prosjektet settes opp med. Kobles til når prosjektdata opprettes i idémodulen.</value>
   </data>
   <data name="SiteFields_GtIdeaProjectData_DisplayName" xml:space="preserve">
     <value>Prosjektdata-tilknytning</value>
   </data>
   <data name="SiteFields_GtIdeaQualityBenefit_Description" xml:space="preserve">
-    <value>Den kvalitative nyttevirkningen for idéen</value>
+    <value>Hvor mye bedre blir kvaliteten på tjenestene eller arbeidet, og kan det dokumenteres? Gir 1 til 5 poeng.</value>
   </data>
   <data name="SiteFields_GtIdeaQualityBenefit_DisplayName" xml:space="preserve">
     <value>Kvalitativ nyttevirkning</value>
   </data>
   <data name="SiteFields_GtIdeaQualityNumber_Description" xml:space="preserve">
-    <value>Kvalitativ nyttevirkning for idéen (tall)</value>
+    <value>Poengene for valget i «Kvalitativ nyttevirkning». Regnes ut av listen og er med i scoren.</value>
   </data>
   <data name="SiteFields_GtIdeaQualityNumber_DisplayName" xml:space="preserve">
     <value>Kvalitativ nyttevirkning (tall)</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendation_Description" xml:space="preserve">
-    <value>Anbefaling for idéen</value>
+    <value>Om ideen bør detaljeres videre, vurderes mer eller avvises. Settes i idémodulen.</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendation_DisplayName" xml:space="preserve">
     <value>Anbefaling</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendationComment_Description" xml:space="preserve">
-    <value>Kommentar til anbefaling for idéen</value>
+    <value>Begrunnelsen for anbefalingen, så innmelderen forstår hvorfor.</value>
   </data>
   <data name="SiteFields_GtIdeaRecommendationComment_DisplayName" xml:space="preserve">
     <value>Kommentar til anbefaling</value>
   </data>
   <data name="SiteFields_GtIdeaReference_Description" xml:space="preserve">
-    <value>Referanse for idéen</value>
+    <value>Lenker eller henvisninger til underlaget, for eksempel utredninger, saksnumre eller lignende prosjekter.</value>
   </data>
   <data name="SiteFields_GtIdeaReference_DisplayName" xml:space="preserve">
     <value>Referanse</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationChoices_Description" xml:space="preserve">
-    <value>Anbefalingsvalg settes opp med JSON, her kan flere valg legges til, merk at nøkkel (key) må forbli lik for standardvalgene</value>
+    <value>Valgene i «Sett anbefaling», som JSON. Endres enklest i innstillingene i idémodulen. Ikke endre nøklene approve, consideration og reject.</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationChoices_DisplayName" xml:space="preserve">
     <value>Anbefalingsvalg for registrering</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationList_Description" xml:space="preserve">
-    <value>Hvilken idéregisreringsliste skal elementet kobles mot? (må inneholde registrering)</value>
+    <value>Tittelen på listen der ideene i prosessen ligger, for eksempel Ideer.</value>
   </data>
   <data name="SiteFields_GtIdeaRegistrationList_DisplayName" xml:space="preserve">
     <value>Idéregistrering</value>
   </data>
   <data name="SiteFields_GtIdeaReporter_Description" xml:space="preserve">
-    <value>Innmelder av idéen</value>
+    <value>Den som har meldt inn ideen og kan svare på spørsmål om den.</value>
   </data>
   <data name="SiteFields_GtIdeaReporter_DisplayName" xml:space="preserve">
     <value>Innmelder</value>
   </data>
   <data name="SiteFields_GtIdeaResourceRequirements_Description" xml:space="preserve">
-    <value>Ressursbehov for idéen</value>
+    <value>Hva trengs av folk, kompetanse, utstyr og penger? Et grovt anslag holder.</value>
   </data>
   <data name="SiteFields_GtIdeaResourceRequirements_DisplayName" xml:space="preserve">
     <value>Ressursbehov</value>
   </data>
   <data name="SiteFields_GtIdeaRisk_Description" xml:space="preserve">
-    <value>Risiko for idéen</value>
+    <value>Hvor stor er risikoen for ikke å lykkes? Lav risiko gir 5 poeng, kritisk risiko gir 1.</value>
   </data>
   <data name="SiteFields_GtIdeaRisk_DisplayName" xml:space="preserve">
     <value>Risiko</value>
   </data>
   <data name="SiteFields_GtIdeaRiskNumber_Description" xml:space="preserve">
-    <value>Risiko for idéen (tall)</value>
+    <value>Poengene for valget i «Risiko»: jo lavere risiko, jo flere poeng. Regnes ut av listen og er med i scoren.</value>
   </data>
   <data name="SiteFields_GtIdeaRiskNumber_DisplayName" xml:space="preserve">
     <value>Risiko (tall)</value>
   </data>
   <data name="SiteFields_GtIdeaScore_Description" xml:space="preserve">
-    <value>Score for idéen</value>
+    <value>Summen av poengene for de fem kriteriene og justeringen. Regnes ut av listen.</value>
   </data>
   <data name="SiteFields_GtIdeaScore_DisplayName" xml:space="preserve">
     <value>Score</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionDescription_Description" xml:space="preserve">
-    <value>Overordnet løsningsbeskrivelse for idéen</value>
+    <value>Hva består den valgte løsningen av, og hva er ikke med?</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionDescription_DisplayName" xml:space="preserve">
     <value>Overordnet løsningsbeskrivelse</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionProposals_Description" xml:space="preserve">
-    <value>Løsningsforslag for idéen</value>
+    <value>Hvordan kan problemet løses? Ta gjerne med flere alternativer.</value>
   </data>
   <data name="SiteFields_GtIdeaSolutionProposals_DisplayName" xml:space="preserve">
     <value>Løsningsforslag</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicNumber_Description" xml:space="preserve">
-    <value>Strategisk verdi for idéen (tall)</value>
+    <value>Poengene for valget i «Strategisk verdi». Regnes ut av listen og er med i scoren.</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicNumber_DisplayName" xml:space="preserve">
     <value>Strategisk verdi (tall)</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicValue_Description" xml:space="preserve">
-    <value>Den strategiske verdien for idéen</value>
+    <value>Hvor tydelig bidrar ideen til virksomhetens strategi? Gir 1 til 5 poeng.</value>
   </data>
   <data name="SiteFields_GtIdeaStrategicValue_DisplayName" xml:space="preserve">
     <value>Strategisk verdi</value>

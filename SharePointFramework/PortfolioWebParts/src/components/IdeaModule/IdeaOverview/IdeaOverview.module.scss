@@ -1,9 +1,11 @@
-// The overview fills the content area, which scrolls it: no box of its own scrolls, so the
-// table's column headers stay pinned at the top of the content area.
+// The overview fills what the menu's button leaves of the content area and scrolls in it, both ways,
+// with the list header directly inside: the header sticks to this box as the hub's lists' does, and
+// the column headers under it.
 .overview {
-  display: flex;
-  flex-direction: column;
+  flex: 1 1 0;
   min-width: 0;
+  min-height: 0;
+  overflow: auto;
 
   .message {
     padding: 0 32px;

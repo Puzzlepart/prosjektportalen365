@@ -44,21 +44,36 @@ const IDEAS = [
 
 /** The list's columns, as the shared list read gives them, without widths. */
 const COLUMNS: any[] = [
-  ['Title', 'Tittel'],
-  ['Created', 'Opprettet'],
-  ['GtIdeaDecision', 'Beslutning']
-].map(([fieldName, name]) => ({ key: fieldName, fieldName, name, dataType: 'text' }))
+  ['Title', 'Tittel', 'Text'],
+  ['Created', 'Opprettet', 'DateTime'],
+  ['GtIdeaDecision', 'Beslutning', 'Choice']
+].map(([fieldName, name, fieldType]) => ({
+  key: fieldName,
+  fieldName,
+  name,
+  dataType: 'text',
+  data: { fieldType }
+}))
+
+/** The priority's column, which the overview adds to the view's own. */
+const PRIORITY: any = {
+  key: 'GtIdeaPriority',
+  fieldName: 'GtIdeaPriority',
+  name: 'Prioritering',
+  data: { fieldType: 'Calculated' }
+}
 
 /**
  * The hook in «Alle ideer» of «Standard».
  *
  * @param props The web part's properties that differ
+ * @param viewFieldNames The fields of the list's default view
  */
-function renderOverview(props: Record<string, any> = {}) {
+function renderOverview(props: Record<string, any> = {}, viewFieldNames = ['Title', 'Created']) {
   const value = {
     props: { showFilters: true, showExcelExportButton: true, ...props },
     process,
-    list: { listItems: IDEAS, listColumns: COLUMNS, viewFieldNames: ['Title', 'Created'] },
+    list: { listItems: IDEAS, listColumns: [...COLUMNS, PRIORITY], viewFieldNames },
     view: { view: IDEA_VIEWS.find((view) => view.key === 'all'), ideas: IDEAS },
     hrefFor: () => '#',
     navigate: jest.fn()
@@ -109,6 +124,47 @@ describe('useIdeaOverview', () => {
     expect(result.current.groups).toBeUndefined()
   })
 
+  it('groups by a column from its menu, in place of the toolbar, and takes it away again (D75)', () => {
+    const { result } = renderOverview({}, ['Title', 'GtIdeaDecision', 'GtIdeaPriority'])
+    const column = (fieldName: string) =>
+      result.current.columns.find((candidate) => candidate.fieldName === fieldName)
+    act(() => result.current.menuItems[0].items[1].onClick(undefined))
+    // The phase is no column: no header is marked.
+    expect(result.current.groupedBy).toBeUndefined()
+
+    act(() => result.current.onGroupBy(column('GtIdeaDecision')))
+    expect(result.current.groupedBy).toBe('GtIdeaDecision')
+    expect(groupsOf(result.current.groups)).toEqual([
+      ['Beslutning: Godkjent', 1],
+      ['Beslutning: Ikke satt', 2]
+    ])
+    expect(result.current.menuItems[0].checkedValues).toEqual({ groupBy: [] })
+
+    // The priority in its own order, the same grouping as the toolbar's.
+    act(() => result.current.onGroupBy(column('GtIdeaPriority')))
+    expect(result.current.groupedBy).toBe('GtIdeaPriority')
+    expect(groupsOf(result.current.groups)).toEqual([
+      ['Må ha', 1],
+      ['Ikke satt', 2]
+    ])
+    expect(result.current.menuItems[0].checkedValues).toEqual({ groupBy: ['priority'] })
+
+    act(() => result.current.onGroupBy(column('GtIdeaPriority')))
+    expect(result.current.groups).toBeUndefined()
+    expect(result.current.menuItems[0].checkedValues).toEqual({ groupBy: ['none'] })
+  })
+
+  it('opens the column menu with the column, its header and its resize command', () => {
+    const { result } = renderOverview()
+    const [title] = result.current.columns
+    const target = document.createElement('div')
+    const resizeColumn = jest.fn()
+    act(() => result.current.openMenu(title, target, resizeColumn))
+    expect(result.current.menu).toEqual({ column: title, target, resizeColumn })
+    act(() => result.current.onDismissMenu())
+    expect(result.current.menu).toBeUndefined()
+  })
+
   it('hides the export and the filters when the web part turns them off', () => {
     const { result } = renderOverview({ showFilters: false, showExcelExportButton: false })
     expect(result.current.menuItems.map((item) => !!item.hidden)).toEqual([false, true, true])
@@ -137,6 +193,23 @@ describe('getOverviewColumns', () => {
     })
     expect(columns.map((column) => column.fieldName)).toEqual(['Title', 'GtIdeaDecision'])
     expect(getOverviewColumns(undefined)).toEqual([])
+  })
+
+  it('groups by the columns whose values repeat, and by the calculated priority, not by a date or the score', () => {
+    const calculated = (fieldName: string) => ({
+      key: fieldName,
+      fieldName,
+      name: fieldName,
+      data: { fieldType: 'Calculated' }
+    })
+    const columns = getOverviewColumns({
+      listItems: [],
+      listColumns: [...COLUMNS, calculated('GtIdeaScore'), calculated('GtIdeaPriority')] as any,
+      viewFieldNames: ['Title', 'Created', 'GtIdeaDecision']
+    })
+    expect(
+      columns.filter((column) => column.data.isGroupable).map((column) => column.fieldName)
+    ).toEqual(['Title', 'GtIdeaDecision', 'GtIdeaPriority'])
   })
 
   it("puts the score, sorted as a number, and the priority after the view's columns, unless the view has them (R5)", () => {
