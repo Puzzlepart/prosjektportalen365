@@ -50,10 +50,10 @@ skjermet prosjekt ligger de på prosjektområdet:
 ## Slik tar dere det i bruk
 
 1. Hent tillegget **Skjerming** fra malpakkekatalogen. Åpne **Maloppsett** på porteføljeområdet, velg
-   **Malpakkekatalog** på kommandolinjen, finn pakken **Skjerming** og velg **Legg til som
-   prosjekttillegg**. Kommandoen vises for eiere av porteføljeområdet. Tillegget legges i listen
-   **Prosjekttillegg**, og heter Shielding på engelske huber. Det følger ikke med installasjonen
-   eller oppgraderingen.
+   **Malpakkekatalog** på kommandolinjen, og sett filteret **Type** til **Tillegg**. Åpne pakken
+   **Skjerming**, og velg **Legg til som prosjekttillegg**. **Malpakkekatalog** vises for eiere av
+   porteføljeområdet. Tillegget legges i listen **Prosjekttillegg**, og heter Shielding på engelske
+   huber. Det følger ikke med installasjonen eller oppgraderingen.
 2. Legg tillegget til i kolonnen **Utvidelser** på malene i **Maloppsett** som skal være skjermet, og
    huk av for **Lås valgte utvidelser?**, så tillegget ikke kan velges bort. Alle som setter opp et
    prosjekt med en annen mal, kan også velge tillegget i oppsettveiviseren. Skal det bare følge

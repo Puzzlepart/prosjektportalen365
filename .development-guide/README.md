@@ -2951,6 +2951,7 @@ Kjør aldri `npm version` inne i en løsning; se [NPM](npm.md).
 - Teksten lenker til release notes og gjentar endringsloggens seksjon for versjonen under overskriftene i `.github/RELEASE_TEMPLATE.md`.
 - Legg ved installasjonspakkene som zip-filer. For 1.14.0 het de `pp365-1.14.0.zip` og `pp365-1.14.0-test.zip`. Ingen bygg gir disse navnene: pakk innholdet i artefaktene `release-package` og `release-package-test`, eller gi nytt navn til zip-filene et lokalt bygg på `main` lager: `release/pp365-<versjon>.<hash>.zip`, og `release/pp365-<versjon>.<hash>-test.zip` med `-Channel test` (se [Bygge en ny utgivelse](bygge-utgivelse.md)).
 - Taggen starter `generate-sbom.yml`, som bare laster opp SBOM-en som artefaktet `sbom`; den committer ingenting. `SBOM.md` er allerede oppdatert av `postversion`.
+- Malpakker som har ventet på versjonen, har taggen `kommende` i katalogen i [prosjektportalen-hosting](https://github.com/Puzzlepart/prosjektportalen-hosting). Ta bort taggen i manifestet, bygg pakkene på nytt og push til `main` der. Pushen publiserer med en gang. Regelen står i README-en der, under «Kommende pakker».
 
 ### 5. Neste versjon
 
