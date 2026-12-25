@@ -23,6 +23,8 @@ const planner = {
   requests: [] as string[],
   /** The starts of the requests that are throttled, each once, before they are answered */
   throttled: [] as string[],
+  /** The starts of the requests answered with a status code once each, as for an object not in place */
+  notReady: [] as Array<[start: string, statusCode: number]>,
   /** The titles of the tasks Planner refuses */
   refused: [] as string[]
 }
@@ -40,6 +42,11 @@ function graph(method: string, url: string, body?: Record<string, any>, select?:
   if (throttled !== -1) {
     planner.throttled.splice(throttled, 1)
     throw graphError(429, 'Too many requests')
+  }
+  const notReady = planner.notReady.findIndex(([start]) => request.startsWith(start))
+  if (notReady !== -1) {
+    const [[, statusCode]] = planner.notReady.splice(notReady, 1)
+    throw graphError(statusCode, 'Not ready')
   }
   const [, id] = /^planner\/(?:plans|buckets|tasks)\/([^/]+)/.exec(url) ?? []
   switch (true) {
@@ -91,7 +98,11 @@ jest.mock('msgraph-helper', () => ({
     Patch: (url: string, body: string) => send('PATCH', url, body)
   }
 }))
-jest.mock('pp365-shared-library/lib/util/sleep', () => ({ sleep: () => Promise.resolve() }))
+/** The waits the task has asked for, in seconds */
+const waits: number[] = []
+jest.mock('pp365-shared-library/lib/util/sleep', () => ({
+  sleep: (seconds: number) => Promise.resolve(waits.push(seconds))
+}))
 const hubLog: Array<{ message: string; level: string }> = []
 jest.mock('pp365-shared-library/lib/logging', () => ({
   ListLogger: {
@@ -147,8 +158,9 @@ function requests(start: string) {
 
 beforeEach(() => {
   Object.assign(planner, { plans: [], buckets: [], tasks: [], planDetails: {}, taskDetails: {} })
-  Object.assign(planner, { requests: [], throttled: [], refused: [] })
+  Object.assign(planner, { requests: [], throttled: [], notReady: [], refused: [] })
   hubLog.length = 0
+  waits.length = 0
 })
 
 describe('PlannerConfiguration', () => {
@@ -316,6 +328,44 @@ describe('PlannerConfiguration', () => {
       checklist: {},
       references: {}
     })
+  })
+
+  it('does not wait when Planner has everything in place', async () => {
+    await setUpPlan({ Konsept: { 'Avklare mål': { name: 'Avklare mål' } } }, ['Go/No-go'])
+    expect(planner.planDetails).toEqual({ categoryDescriptions: { category1: 'Go/No-go' } })
+    expect(Object.keys(planner.taskDetails)).toEqual(['task-1'])
+    expect(waits).toEqual([])
+  })
+
+  it('sends a request again when what was just created is not in place, or has changed since it was read', async () => {
+    planner.notReady = [
+      ['GET planner/plans/plan-1/details', 404],
+      ['PATCH planner/plans/plan-1/details', 412],
+      ['GET planner/plans/plan-1/buckets', 404],
+      ['POST planner/buckets', 404],
+      ['GET planner/buckets/', 404],
+      ['POST planner/tasks', 404],
+      ['GET planner/tasks/', 404],
+      ['PATCH planner/tasks/', 409]
+    ]
+    await setUpPlan({ Konsept: { 'Avklare mål': { name: 'Avklare mål' } } }, ['Go/No-go'])
+    expect(planner.notReady).toEqual([])
+    expect(board()).toEqual(['Konsept'])
+    expect(planner.tasks.map((task) => task.title)).toEqual(['Avklare mål'])
+    expect(planner.planDetails).toEqual({ categoryDescriptions: { category1: 'Go/No-go' } })
+    expect(Object.keys(planner.taskDetails)).toEqual(['task-1'])
+    // The ETag is read again before each new attempt to write.
+    expect(requests('GET planner/tasks/task-1/details')).toHaveLength(3)
+    expect(waits).toEqual([0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 1])
+  })
+
+  it('gives up on a task whose details never come in place, and goes on with the next', async () => {
+    planner.notReady = Array.from({ length: 6 }, () => ['GET planner/tasks/task-1/details', 404])
+    await setUpPlan({
+      Konsept: { 'Avklare mål': { name: 'Avklare mål' }, 'Velge bane': { name: 'Velge bane' } }
+    })
+    expect(waits).toEqual([0.5, 1, 2, 4, 8])
+    expect(Object.keys(planner.taskDetails)).toEqual(['task-2'])
   })
 
   it('goes on with the next task when Planner refuses one', async () => {

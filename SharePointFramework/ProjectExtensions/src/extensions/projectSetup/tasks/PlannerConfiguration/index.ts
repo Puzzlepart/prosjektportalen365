@@ -13,6 +13,12 @@ import _ from 'underscore'
 import resource from 'SharedResources'
 import { format } from 'pp365-shared-library'
 
+/** The answers Planner gives while an object it has just created is not in place everywhere. */
+const NOT_READY_STATUS_CODES = [404, 409, 412]
+
+/** The waits in seconds before a request is sent again to an object that is not in place. */
+const NOT_READY_DELAYS = [0.5, 1, 2, 4, 8]
+
 /** Ensures a group plan, buckets and tasks from configured source content. */
 export class PlannerConfiguration extends BaseTask {
   constructor(
@@ -25,6 +31,36 @@ export class PlannerConfiguration extends BaseTask {
   }
 
   private _categoryDescriptions: { [key: string]: string } = {}
+
+  /**
+   * Sends a request that follows the creation of a plan, bucket or task, again after a short wait
+   * for as long as Planner doesn't know the new object yet (404) or has changed it since its ETag
+   * was read (409 and 412). Nothing is written in either case. Throttling and server errors are
+   * retried as elsewhere.
+   *
+   * @param action What the request does, for the log
+   */
+  private async _sendWhenReady<T>(request: () => Promise<T>, action: string): Promise<T> {
+    const send = () =>
+      retryWithBackoff(request, {
+        onRetry: (attempt, error, delay) =>
+          this.logWarning(
+            `Retry ${attempt} ${action} after ${delay}s (${error.statusCode ?? error.message})`
+          )
+      })
+    for (const delay of NOT_READY_DELAYS) {
+      try {
+        return await send()
+      } catch (error) {
+        if (!NOT_READY_STATUS_CODES.includes(error.statusCode)) throw error
+        this.logInformation(
+          `Planner is not ready for ${action} (${error.statusCode}), trying again in ${delay}s`
+        )
+        await sleep(delay)
+      }
+    }
+    return send()
+  }
 
   /**
    * Replaces the first {site} token with the site-collection URL encoded for Planner references.
@@ -105,14 +141,8 @@ export class PlannerConfiguration extends BaseTask {
     }
   }
 
-  /**
-   * Applies up to 25 labels and logs a warning if the configuration exceeds Planner's limit.
-   *
-   * @param delay Delay in seconds before updating the plan to ensure it's created properly
-   */
-  private async _setupLabels(plan: IPlannerPlan, pageContext: PageContext, delay: number = 8) {
-    this.logInformation(`Sleeping ${delay} seconds before updating the plan with labels`)
-    await sleep(delay)
+  /** Applies up to 25 labels and logs a warning if the configuration exceeds Planner's limit. */
+  private async _setupLabels(plan: IPlannerPlan, pageContext: PageContext) {
     if (this._labels.length > 0) {
       this.logInformation(`Updating the plan with labels ${JSON.stringify(this._labels)}`)
 
@@ -135,24 +165,14 @@ export class PlannerConfiguration extends BaseTask {
         .slice(0, 25)
         .reduce((obj, value, idx) => ({ ...obj, [`category${idx + 1}`]: value }), {})
 
-      await retryWithBackoff(
-        async () => {
-          const eTag = (await MSGraphHelper.Get(`planner/plans/${plan.id}/details`))['@odata.etag']
-          await MSGraphHelper.Patch(
-            `planner/plans/${plan.id}/details`,
-            JSON.stringify({ categoryDescriptions: this._categoryDescriptions }),
-            eTag
-          )
-        },
-        {
-          onRetry: (attempt, error, delaySec) =>
-            this.logWarning(
-              `Retry ${attempt} updating labels for plan ${plan.title} after ${delaySec}s (${
-                error.statusCode ?? error.message
-              })`
-            )
-        }
-      )
+      await this._sendWhenReady(async () => {
+        const eTag = (await MSGraphHelper.Get(`planner/plans/${plan.id}/details`))['@odata.etag']
+        await MSGraphHelper.Patch(
+          `planner/plans/${plan.id}/details`,
+          JSON.stringify({ categoryDescriptions: this._categoryDescriptions }),
+          eTag
+        )
+      }, `updating labels for plan ${plan.title}`)
     }
   }
 
@@ -171,7 +191,7 @@ export class PlannerConfiguration extends BaseTask {
   ) {
     let [bucket] = existingBuckets.filter((p) => p.name === name)
     if (!bucket) {
-      bucket = await retryWithBackoff(
+      bucket = await this._sendWhenReady(
         () =>
           MSGraphHelper.Post(
             'planner/buckets',
@@ -181,30 +201,18 @@ export class PlannerConfiguration extends BaseTask {
               orderHint: `${previousBucket?.orderHint ?? ''} !`
             })
           ),
-        {
-          onRetry: (attempt, error, delay) =>
-            this.logWarning(
-              `Retry ${attempt} creating bucket ${name} after ${delay}s (${
-                error.statusCode ?? error.message
-              })`
-            )
-        }
+        `creating bucket ${name}`
       )
     }
     return bucket
   }
 
-  /**
-   * Adds tasks missing from the bucket by title, continuing past individual task failures.
-   *
-   * @param delay Delay in seconds before updating the task details to ensure it's created properly
-   */
+  /** Adds tasks missing from the bucket by title, continuing past individual task failures. */
   private async _createTasks(
     planId: string,
     bucket: IPlannerBucket,
     pageContext: PageContext,
-    appliedCategories: Record<string, boolean> = {},
-    delay: number = 2
+    appliedCategories: Record<string, boolean> = {}
   ) {
     const tasks = Object.keys(this._configuration[bucket.name])
     const existingTasks = await this._fetchBucketTasks(bucket.id)
@@ -233,7 +241,7 @@ export class PlannerConfiguration extends BaseTask {
 
       try {
         this.logInformation(`Creating task ${name} in bucket ${bucket.name}`)
-        const task = await retryWithBackoff(
+        const task = await this._sendWhenReady(
           () =>
             this._createTask({
               title: name,
@@ -241,21 +249,9 @@ export class PlannerConfiguration extends BaseTask {
               planId,
               appliedCategories
             }),
-          {
-            onRetry: (attempt, error, delaySec) =>
-              this.logWarning(
-                `Retry ${attempt} creating task ${name} after ${delaySec}s (${
-                  error.statusCode ?? error.message
-                })`
-              )
-          }
+          `creating task ${name}`
         )
-        await this._updateTaskDetails(
-          task.id,
-          this._configuration[bucket.name][name],
-          pageContext,
-          delay
-        )
+        await this._updateTaskDetails(task.id, this._configuration[bucket.name][name], pageContext)
         this.logInformation(`Successfully created task ${name} in bucket ${bucket.name}`, {
           taskId: task.id,
           checklist,
@@ -271,16 +267,11 @@ export class PlannerConfiguration extends BaseTask {
     }
   }
 
-  /**
-   * Updates task details within Planner's limits using a fresh ETag and retry handling.
-   *
-   * @param delay Delay in seconds before updating the task details to ensure it's created properly
-   */
+  /** Updates task details within Planner's limits using a fresh ETag and retry handling. */
   private async _updateTaskDetails(
     taskId: any,
     taskDetails: ITaskDetails,
-    pageContext: PageContext,
-    delay: number = 2
+    pageContext: PageContext
   ) {
     if (
       !taskDetails.name &&
@@ -291,9 +282,6 @@ export class PlannerConfiguration extends BaseTask {
       taskDetails.previewType === 'automatic'
     )
       return
-
-    this.logInformation(`Sleeping ${delay}s before updating task details for ${taskId}`)
-    await sleep(delay)
 
     if (
       this.data.hasHubWriteAccess !== false &&
@@ -355,24 +343,14 @@ export class PlannerConfiguration extends BaseTask {
       previewType: taskDetails.previewType
     }
 
-    await retryWithBackoff(
-      async () => {
-        const eTag = (await MSGraphHelper.Get(`planner/tasks/${taskId}/details`))['@odata.etag']
-        await MSGraphHelper.Patch(
-          `planner/tasks/${taskId}/details`,
-          JSON.stringify(taskDetailsJson),
-          eTag
-        )
-      },
-      {
-        onRetry: (attempt, error, delaySec) =>
-          this.logWarning(
-            `Retry ${attempt} updating task details for ${taskId} after ${delaySec}s (${
-              error.statusCode ?? error.message
-            })`
-          )
-      }
-    )
+    await this._sendWhenReady(async () => {
+      const eTag = (await MSGraphHelper.Get(`planner/tasks/${taskId}/details`))['@odata.etag']
+      await MSGraphHelper.Patch(
+        `planner/tasks/${taskId}/details`,
+        JSON.stringify(taskDetailsJson),
+        eTag
+      )
+    }, `updating task details for ${taskId}`)
   }
 
   private async _createTask(task: Record<string, any>) {
@@ -396,7 +374,7 @@ export class PlannerConfiguration extends BaseTask {
 
   /** Reads the plan's buckets with retry handling. */
   private _fetchBuckets(planId: string) {
-    return retryWithBackoff(
+    return this._sendWhenReady(
       () =>
         MSGraphHelper.Get<IPlannerBucket[]>(`planner/plans/${planId}/buckets`, [
           'id',
@@ -404,33 +382,19 @@ export class PlannerConfiguration extends BaseTask {
           'planId',
           'orderHint'
         ]),
-      {
-        onRetry: (attempt, error, delay) =>
-          this.logWarning(
-            `Retry ${attempt} fetching buckets for plan ${planId} after ${delay}s (${
-              error.statusCode ?? error.message
-            })`
-          )
-      }
+      `fetching buckets for plan ${planId}`
     )
   }
 
   /** Reads existing bucket tasks to avoid creating duplicate titles. */
   private _fetchBucketTasks(bucketId: string) {
-    return retryWithBackoff(
+    return this._sendWhenReady(
       () =>
         MSGraphHelper.Get<{ id: string; title: string; bucketId: string }[]>(
           `planner/buckets/${bucketId}/tasks`,
           ['id', 'title', 'bucketId']
         ),
-      {
-        onRetry: (attempt, error, delay) =>
-          this.logWarning(
-            `Retry ${attempt} fetching tasks for bucket ${bucketId} after ${delay}s (${
-              error.statusCode ?? error.message
-            })`
-          )
-      }
+      `fetching tasks for bucket ${bucketId}`
     )
   }
 
