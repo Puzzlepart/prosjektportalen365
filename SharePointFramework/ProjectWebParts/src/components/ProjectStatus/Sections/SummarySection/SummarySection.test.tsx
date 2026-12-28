@@ -20,7 +20,7 @@ jest.mock('../../../ProjectInformation', () => ({
 jest.mock('../useCreateContextValue', () => ({
   useCreateContextValue: () => (section: any) => ({
     section,
-    headerProps: { label: section.name, value: section.value }
+    headerProps: { label: section.name, value: section.value, comment: section.comment }
   })
 }))
 
@@ -30,8 +30,8 @@ import { ProjectStatusContext } from '../../context'
 import { SummarySection } from './SummarySection'
 
 /**
- * The report's summary: a status element for every section that has a value, or that is the
- * overall status, laid out beside the project information when that is shown. Asserted through
+ * The report's summary: a status element for every section that has a value, and for the overall
+ * status when it has a text (its context holds the text as the comment), laid out beside the project information when that is shown. Asserted through
  * text, so it holds whatever grid draws the layout — which jsdom cannot see anyway.
  */
 const sections = [
@@ -40,7 +40,8 @@ const sections = [
     name: 'Overordnet status',
     fieldName: 'GtOverallStatus',
     showInStatusSection: true,
-    value: ''
+    value: '',
+    comment: 'Kontrakt signert'
   },
   {
     id: 2,
@@ -53,12 +54,12 @@ const sections = [
   { id: 4, name: 'Skjult', fieldName: 'GtStatusHidden', showInStatusSection: false, value: 'Gul' }
 ]
 
-function renderSummary(props: Record<string, any> = {}) {
+function renderSummary(props: Record<string, any> = {}, shownSections = sections) {
   render(
     <ProjectStatusContext.Provider
       value={
         {
-          state: { isDataLoaded: true, data: { sections }, selectedScope: '' },
+          state: { isDataLoaded: true, data: { sections: shownSections }, selectedScope: '' },
           props: { siteId: 'x', webAbsoluteUrl: '/sites/x', spfxContext: {} },
           dispatch: jest.fn()
         } as any
@@ -75,6 +76,15 @@ describe('SummarySection', () => {
     expect(screen.getByText('Overordnet status')).toBeInTheDocument()
     expect(screen.getByText('Fremdrift')).toBeInTheDocument()
     expect(screen.queryByText('Økonomi')).toBeNull()
+  })
+
+  it('leaves out an overall status without a text, and keeps the other statuses', () => {
+    renderSummary(
+      {},
+      sections.map((sec) => ({ ...sec, comment: '' }))
+    )
+    expect(screen.queryByText('Overordnet status')).toBeNull()
+    expect(screen.getByText('Fremdrift')).toBeInTheDocument()
   })
 
   it('leaves out sections not meant for the summary', () => {

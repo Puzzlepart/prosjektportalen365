@@ -7,8 +7,8 @@ import { useSections } from './useSections'
 
 /**
  * Which sections the status page shows for a report: those with a value or comment (or, for a
- * project properties section, a field with text), those configured as sections (the summary
- * always), and scoped sections only when a report series is selected.
+ * project properties section, a field with text; the summary needs neither), those configured as
+ * sections (the summary always), and scoped sections only when a report series is selected.
  */
 function sectionsFor(state: Record<string, any>): SectionModel[] {
   const captured: { sections: SectionModel[] } = { sections: [] }
@@ -71,6 +71,24 @@ describe('useSections', () => {
     expect(names(sectionsFor({ data: { sections }, selectedReport }))).toEqual([
       'Overordnet status'
     ])
+  })
+
+  it('keeps the summary when the overall status is empty, as it holds the whole overview', () => {
+    const sections = [
+      section(1, 'Overordnet status', 'GtOverallStatus', undefined, { GtSecShowAsSection: false }),
+      section(2, 'Fremdrift', 'GtStatusTime'),
+      section(3, 'Økonomi', 'GtStatusBudget')
+    ]
+    const selectedReport = report({ GtStatusTime: 'Grønn' })
+    expect(names(sectionsFor({ data: { sections }, selectedReport }))).toEqual([
+      'Overordnet status',
+      'Fremdrift'
+    ])
+  })
+
+  it('leaves out the summary when no report is selected', () => {
+    const sections = [section(1, 'Overordnet status', 'GtOverallStatus')]
+    expect(sectionsFor({ data: { sections }, selectedReport: undefined })).toEqual([])
   })
 
   it('hides a scoped section for the default series and shows it for a selected series', () => {
