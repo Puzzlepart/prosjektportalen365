@@ -2,10 +2,20 @@
 
 Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer detaljert endringslogg for siste hovedversjon.
 
-## 1.15.2 - TBA
+## 1.16.0 - TBA
+
+### Ny funksjonalitet
+
+### Forbedringer
+
+- Siden `Konfigurasjon` på porteføljeområdet har fått `Malpakkekatalog` som eget element. Lenken åpner katalogen direkte, uten at man må finne knappen på listen `Maloppsett`
+- Siden `Konfigurasjon` lenker nå til `Grupper på området` og `Termlagringsbehandling`, to av SharePoints egne sider som mange lette etter. `Grupper på området` erstatter `Porteføljeinnsyn`, som gikk til samme side. Termlageret åpnes i en ny fane
+- Lenkene på siden `Konfigurasjon` er gruppert på nytt: `Standardinnhold`, `Hjelp og lenker`, `Porteføljedata` og `Innstillinger og drift` erstatter `Lister og bibliotek`, `Konfigurasjon`, `Prosjektdata` og `Avansert`. `Idékonfigurasjon` ligger nå under `Idémodul`, `Tidslinjekonfigurasjon` under `Kolonner og visninger`, og `Ressursallokering` og `Arkiveringslogg` har fått lenker
 
 ### Feilrettinger
 
+- Rettet en feil i oppsettveiviseren hvor malvelgeren var åpen for endring når området var bestilt med en mal som er skjult i `Maloppsett`. Brukeren kunne tømme feltet og fikk ikke valgt malen igjen. Malen vises nå som eneste valg og er låst, og den kan velges når oppsettveiviseren kjøres på nytt på området. Skjulte maler vises fortsatt ikke på andre områder
+- Rettet en feil i `Fasevelger` hvor visningen «Gjeldende fase» i dokumentbiblioteket ikke ble filtrert på den nye fasen etter et fasebytte. Det gjaldt norske og engelske prosjekter og programmer satt opp med 1.12.0 til 1.15.1. Etter oppgraderingen blir visningen riktig ved neste fasebytte
 - Rettet en feil i `Prosjektstatus` hvor hele toppseksjonen, med prosjektinformasjon og alle statusene samlet, ble borte når `Overordnet status` var tom, for eksempel fordi innholdstypen for statusrapporten skjuler feltet. Toppseksjonen vises nå alltid når en rapport er valgt, og en tom `Overordnet status` utelates fra den, også i `Prosjektinformasjon`
 
 ---

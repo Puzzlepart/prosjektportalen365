@@ -18,8 +18,12 @@ const template = (id: number, text: string, extra: Record<string, any> = {}) =>
 
 /** Exposes matching templates without depending on the combobox's popup rendering. */
 const Probe: React.FC = () => {
-  const { matchingTemplates } = useTemplateSelector()
-  return <div data-testid='templates'>{matchingTemplates.map((t) => t.text).join('|')}</div>
+  const { matchingTemplates, isSingleTemplate } = useTemplateSelector()
+  return (
+    <div data-testid='templates' data-single={isSingleTemplate}>
+      {matchingTemplates.map((t) => t.text).join('|')}
+    </div>
+  )
 }
 
 function renderProbe(templates: any[]) {
@@ -48,5 +52,11 @@ describe('useTemplateSelector', () => {
     renderProbe([template(1, 'Alfa-mal'), template(2, 'Skjult mal', { hidden: true })])
     expect(screen.getByTestId('templates')).toHaveTextContent('Alfa-mal')
     expect(screen.getByTestId('templates')).not.toHaveTextContent('Skjult mal')
+  })
+
+  it('shows a hidden template the site is locked to, as the only choice', () => {
+    renderProbe([template(2, 'Skjult mal', { hidden: true, isLocked: true })])
+    expect(screen.getByTestId('templates')).toHaveTextContent('Skjult mal')
+    expect(screen.getByTestId('templates')).toHaveAttribute('data-single', 'true')
   })
 })
