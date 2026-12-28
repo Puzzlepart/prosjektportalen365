@@ -2,6 +2,14 @@
 
 Sjekk ut [release notes](./releasenotes/1.15.0.md) for høydepunkter og mer detaljert endringslogg for siste hovedversjon.
 
+## 1.15.2 - TBA
+
+### Feilrettinger
+
+- Rettet en feil i `Prosjektstatus` hvor hele toppseksjonen, med prosjektinformasjon og alle statusene samlet, ble borte når `Overordnet status` var tom, for eksempel fordi innholdstypen for statusrapporten skjuler feltet. Toppseksjonen vises nå alltid når en rapport er valgt, og en tom `Overordnet status` utelates fra den, også i `Prosjektinformasjon`
+
+---
+
 ## 1.15.1 - 23.12.2026
 
 ### Ny funksjonalitet

@@ -19,8 +19,9 @@ export const SummarySection: FC<ISummarySectionProps> = (props) => {
   const hasSelectedScope = !stringIsNullOrEmpty((context.state.selectedScope ?? '').trim())
 
   /**
-   * Render status elements where `ctxValue.headerProps.value` is set,
-   * or the `fieldName` is **GtOverallStatus**. Sections whose configuration
+   * Render status elements where `ctxValue.headerProps.value` is set. The section
+   * for **GtOverallStatus** holds its text as the comment instead, and is left out
+   * when that is empty. Sections whose configuration
    * contains scope tokens are hidden for the default report series.
    */
   function renderStatusElements() {
@@ -29,7 +30,8 @@ export const SummarySection: FC<ISummarySectionProps> = (props) => {
       const shouldRender =
         sec.showInStatusSection &&
         (!sectionContainsScopeTokens(sec) || hasSelectedScope) &&
-        (ctxValue.headerProps.value || sec.fieldName === 'GtOverallStatus')
+        (ctxValue.headerProps.value ||
+          (sec.fieldName === 'GtOverallStatus' && ctxValue.headerProps.comment))
       return shouldRender ? (
         <SectionContext.Provider key={idx} value={ctxValue}>
           <div
